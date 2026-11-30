@@ -3,6 +3,7 @@ import { Trans, useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router-dom'
 import type { Me } from '../api/client'
 import { useDeleteAccount } from '../api/useAccount'
+import { useWaitMessage } from '../auth/codeFlow'
 import { accountDeleted } from '../auth/session'
 import { Banner } from './Banner'
 import { Button } from './Button'
@@ -23,6 +24,7 @@ export function DeleteAccount({ user }: { user: Me }) {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const remove = useDeleteAccount()
+  const waitMessage = useWaitMessage()
   const [open, setOpen] = useState(false)
   const [typed, setTyped] = useState('')
   const expected = confirmationOf(user)
@@ -81,7 +83,7 @@ export function DeleteAccount({ user }: { user: Me }) {
           />
           {remove.isError && (
             <Banner tone="error" role="alert">
-              {t('deleteAccount.failed')}
+              {waitMessage(remove.error) ?? t('deleteAccount.failed')}
             </Banner>
           )}
           <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">

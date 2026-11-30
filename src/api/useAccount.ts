@@ -1,5 +1,6 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { updateUser } from '../auth/session'
+import type { Language } from '../i18n'
 import { api, unwrap } from './client'
 
 /** `GET /me`, kept fresh on the account page (UPT may have been linked on another device). */
@@ -33,5 +34,22 @@ export function useDeleteAccount() {
     mutationFn: async () => {
       unwrap(await api.DELETE('/me'))
     },
+  })
+}
+
+/** `POST /me/email/start`: emails a code to the address an account without one wants to add. */
+export function useStartAddEmail() {
+  return useMutation({
+    mutationFn: async ({ email, language }: { email: string; language: Language }) =>
+      unwrap(await api.POST('/me/email/start', { body: { email, language } })),
+  })
+}
+
+/** `POST /me/email/verify`: adds the address with its code; the account as it is now (the caller
+ * shows it with `updateUser` once its dialog has closed). */
+export function useVerifyAddEmail() {
+  return useMutation({
+    mutationFn: async ({ email, code }: { email: string; code: string }) =>
+      unwrap(await api.POST('/me/email/verify', { body: { email, code } })),
   })
 }

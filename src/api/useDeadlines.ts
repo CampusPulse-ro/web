@@ -58,7 +58,7 @@ export function useUpdateDeadline() {
  * `onFailed` runs for every call that fails (the mutation's own error state follows only the
  * latest call, so an earlier one failing after a later started would go unnoticed).
  */
-export function useSetDeadlineDone(onFailed?: () => void) {
+export function useSetDeadlineDone(onFailed?: (error: unknown) => void) {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: async ({ id, done }: { id: string; done: boolean }) =>
@@ -70,11 +70,11 @@ export function useSetDeadlineDone(onFailed?: () => void) {
       )
     },
     // Only this item goes back: other rows ticked meanwhile keep their change.
-    onError: (_err, { id, done }) => {
+    onError: (err, { id, done }) => {
       queryClient.setQueryData<Deadline[]>(deadlinesKey, (list) =>
         list?.map((item) => (item.id === id ? { ...item, done: !done } : item)),
       )
-      onFailed?.()
+      onFailed?.(err)
     },
     onSettled: () => queryClient.invalidateQueries({ queryKey: deadlinesKey }),
   })

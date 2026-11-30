@@ -5,6 +5,7 @@ import { Button } from '../components/Button'
 import { useAuth } from './context'
 import { EmailSignIn } from './EmailSignIn'
 import { ProblemMessage } from './ProblemMessage'
+import { UptChoiceDialog } from './UptChoiceDialog'
 
 /**
  * Signing in: "Continue with UPT" first (UPT brings deadlines and Campus Virtual), then "Or use
@@ -79,6 +80,7 @@ export function SignInCard() {
           </Button>
         )}
       </div>
+      <UptChoiceDialog />
     </section>
   )
 }

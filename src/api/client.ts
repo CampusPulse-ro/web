@@ -35,7 +35,8 @@ export interface SessionHooks {
   replaceRejected(rejected: string): Promise<string | null>
   /** Even a fresh token was refused: the session is over. */
   sessionRefused(): void
-  /** A `GET /me…` answered 404: the account was deleted, maybe from another device. */
+  /** `404 account-gone` from any per-student call (or a bare 404 from `GET /me…` on an older API):
+   * the account was deleted, maybe from another device. */
   accountGone(): void
 }
 
@@ -61,15 +62,23 @@ function send(request: Request, timeout = timeoutMs): Promise<Response> {
 }
 
 /**
- * A 401 about our bearer token comes with no body (only `WWW-Authenticate`). A 401 an endpoint
- * answers itself is a ProblemDetails about something in the request, e.g. linking UPT with a
- * Microsoft token the API refuses (`microsoft-token-invalid`): that's not the session's fault.
+ * Whether the account behind a valid token is gone (deleted, maybe on another device): the API
+ * answers `404 account-gone` on every per-student endpoint. A bare 404 from `GET /me…` means the
+ * same on an API from before that type.
  */
-function refusesBearer(response: Response): boolean {
-  return (
-    response.status === 401 &&
-    !(response.headers.get('Content-Type') ?? '').includes('application/problem+json')
-  )
+async function accountIsGone(request: Request, response: Response, path: string): Promise<boolean> {
+  if (response.status !== 404) return false
+  if ((response.headers.get('Content-Type') ?? '').includes('json')) {
+    try {
+      const body: unknown = await response.clone().json()
+      if (typeof body === 'object' && body !== null && 'type' in body) {
+        return body.type === 'account-gone'
+      }
+    } catch {
+      // not JSON after all: fall through
+    }
+  }
+  return request.method === 'GET' && /^\/me(\/|$)/.test(path)
 }
 
 function withBearer(request: Request, token: string): Request {
@@ -81,8 +90,8 @@ function withBearer(request: Request, token: string): Request {
 /**
  * Every request carries the signed-in student's access token. `/auth/*` never does (it is how a
  * session starts or ends), nor a request that sets its own `Authorization`. A 401 is retried once
- * with a refreshed token; if that is refused too, the session is over. A 404 from `GET /me…`
- * means the account is gone.
+ * with a refreshed token; if that is refused too, the session is over. `404 account-gone` means
+ * the account was deleted.
  */
 async function authorizedFetch(request: Request): Promise<Response> {
   const path = apiPath(request)
@@ -96,16 +105,15 @@ async function authorizedFetch(request: Request): Promise<Response> {
   const retry = request.clone()
   let response = await send(withBearer(request, token))
 
-  if (refusesBearer(response)) {
+  // A 401 always means our session token: the API answers a refused Microsoft token with 422.
+  if (response.status === 401) {
     const fresh = await session.replaceRejected(token)
     if (!fresh) return response
     response = await send(withBearer(retry, fresh))
-    if (refusesBearer(response)) session.sessionRefused()
+    if (response.status === 401) session.sessionRefused()
   }
 
-  if (response.status === 404 && request.method === 'GET' && /^\/me(\/|$)/.test(path)) {
-    session.accountGone()
-  }
+  if (await accountIsGone(request, response, path)) session.accountGone()
   return response
 }
 
@@ -117,6 +125,8 @@ export class ApiError extends Error {
   readonly body: unknown
   /** Seconds from the `Retry-After` header (a 429), or null. */
   readonly retryAfterSeconds: number | null
+  /** When that wait ends, in ms since the epoch (fixed when the answer came), or null. */
+  readonly retryAt: number | null
 
   constructor(status: number, body: unknown, retryAfterSeconds: number | null = null) {
     super(`The API answered HTTP ${status}`)
@@ -124,6 +134,7 @@ export class ApiError extends Error {
     this.status = status
     this.body = body
     this.retryAfterSeconds = retryAfterSeconds
+    this.retryAt = retryAfterSeconds ? Date.now() + retryAfterSeconds * 1000 : null
   }
 
   /** The ProblemDetails `type` the API sent (a slug like `invalid-code`), if any. */

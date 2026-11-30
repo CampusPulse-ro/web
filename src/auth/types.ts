@@ -19,6 +19,20 @@ export interface AuthProblem {
   code: AuthProblemCode
   /** Microsoft's own message, for `microsoft-error`. */
   detail?: string
+  /** For `rate-limited`: when to try again (from `Retry-After`), in ms since the epoch, and
+   * whether that's hours away (then the day is shown too). */
+  retryAt?: number
+  retryIsHoursAway?: boolean
+}
+
+/**
+ * "Continue with UPT" found a UPT account the student unlinked from a CampusPulse account
+ * (`409 upt-previously-linked`): reconnect it to that account (a code goes to `emailHint`), or
+ * make a new account. The Microsoft token stays in memory only while this is open.
+ */
+export interface UptChoice {
+  accessToken: string
+  emailHint: string
 }
 
 /** How the last UPT sign-in or link ended: `problem` is null when it worked. */
@@ -41,6 +55,9 @@ export interface AuthContextValue {
   /** The Microsoft window is open for this; starting again replaces it. */
   uptWaiting: UptIntent | null
   uptOutcome: UptOutcome | null
+  /** The reconnect-or-new question after "Continue with UPT", while it's open. */
+  uptChoice: UptChoice | null
+  closeUptChoice: () => void
   signInWithUpt: () => Promise<void>
   linkUpt: () => Promise<void>
   signOut: () => Promise<void>
