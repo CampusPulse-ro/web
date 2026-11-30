@@ -60,7 +60,7 @@
       "send": "Send code",
       "codeSentTo": "Enter the 6-digit code we sent to <email>{{email}}</email>.",
       "codeLabel": "Code",
-      "codeHint": "It works until {{time}}. Not there? Check your spam folder.",
+      "codeHint": "It works until {{time}}. Not there? Check your Junk or Spam folder.",
       "verify": "Sign in",
       "resend": "Send a new code",
       "resendIn": "Send a new code in {{seconds}} s",

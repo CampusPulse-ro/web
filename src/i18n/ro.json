@@ -60,7 +60,7 @@
       "send": "Trimite codul",
       "codeSentTo": "Introdu codul de 6 cifre trimis la <email>{{email}}</email>.",
       "codeLabel": "Cod",
-      "codeHint": "Este valabil până la {{time}}. Nu-l găsești? Uită-te și în spam.",
+      "codeHint": "Este valabil până la {{time}}. Nu-l găsești? Uită-te și în dosarul Spam sau E-mail nedorit.",
       "verify": "Conectează-te",
       "resend": "Trimite un cod nou",
       "resendIn": "Trimite un cod nou în {{seconds}} s",
