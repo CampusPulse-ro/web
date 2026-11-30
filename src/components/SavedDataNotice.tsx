@@ -47,22 +47,24 @@ export function SavedDataNotice({ query }: { query: SavedQuery }) {
         })
 
   return (
-    <p
-      role="status"
-      className="m-0 flex flex-wrap items-center gap-x-2 gap-y-1 text-body-small text-ink-muted"
-    >
-      <Icon name="clock" size={16} className="shrink-0" />
-      <span>{online ? t('saved.unreachable', { when }) : t('saved.offline', { when })}</span>
-      {online && (
-        <button
-          type="button"
-          onClick={() => void query.refetch()}
-          disabled={query.isFetching}
-          className={`cursor-pointer disabled:cursor-default disabled:opacity-60 ${textLinkClasses}`}
-        >
-          {t('saved.retry')}
-        </button>
-      )}
+    <p role="status" className="m-0 flex items-start gap-2 text-body-small text-ink-muted">
+      <Icon name="clock" size={16} className="mt-0.5 shrink-0" />
+      <span>
+        {online ? t('saved.unreachable', { when }) : t('saved.offline', { when })}
+        {online && (
+          <>
+            {' '}
+            <button
+              type="button"
+              onClick={() => void query.refetch()}
+              disabled={query.isFetching}
+              className={`cursor-pointer disabled:cursor-default disabled:opacity-60 ${textLinkClasses}`}
+            >
+              {t('saved.retry')}
+            </button>
+          </>
+        )}
+      </span>
     </p>
   )
 }
