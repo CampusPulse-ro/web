@@ -52,7 +52,8 @@
       "unreachable": "Can't reach CampusPulse. Check your connection and try again.",
       "microsoft-timeout": "The Microsoft sign-in took too long. Try again.",
       "microsoft-error": "Microsoft couldn't sign you in.",
-      "unknown": "Something went wrong. Try again."
+      "unknown": "Something went wrong. Try again.",
+      "microsoft-token-expired": "Microsoft's sign-in for this has expired. Close this and continue with UPT again."
     },
     "email": {
       "label": "Email",
@@ -74,8 +75,22 @@
         "tooManyCodesUntil": "Too many codes for this address. Try again after {{time}}.",
         "rateLimitedUntil": "Too many attempts from this network. Try again after {{time}}.",
         "emailUnavailable": "We couldn't send the email right now. Try again, or continue with UPT.",
-        "expired": "This code has expired. Send a new one."
+        "expired": "This code has expired. Send a new one.",
+        "emailInUse": "Another CampusPulse account already uses this address.",
+        "emailAlreadyVerified": "This account already has an email, and it can't be changed."
       }
+    },
+    "reconnect": {
+      "title": "This UPT account was unlinked",
+      "body": "You unlinked it from your CampusPulse account <email>{{email}}</email>. Reconnect it to that account, or make a new one.",
+      "reconnect": "Reconnect to {{email}}",
+      "reconnectWhy": "We'll email a code to {{email}}.",
+      "createNew": "Create a new CampusPulse account",
+      "createNewWhy": "It starts empty: the other account's deadlines stay there.",
+      "cancel": "Cancel",
+      "verify": "Reconnect",
+      "back": "Back",
+      "alreadyLinked": "That account has linked a different UPT account since. Create a new account instead, or sign in with its email."
     }
   },
   "account": {
@@ -83,7 +98,13 @@
     "methodsTitle": "How you sign in",
     "email": {
       "label": "Email",
-      "none": "None: you sign in with UPT."
+      "none": "None yet.",
+      "why": "Add one to sign in without UPT. You need it before you can unlink UPT.",
+      "add": "Add an email",
+      "addTitle": "Add an email",
+      "addBody": "We'll send a code to it. Once added, it can't be changed.",
+      "addSubmit": "Add email",
+      "added": "{{email}} is added: you can now sign in with it."
     },
     "upt": {
       "label": "UPT account",
@@ -94,7 +115,7 @@
       "waiting": "Finish in the Microsoft window. Closed it? Select Link UPT account again.",
       "link": "Link UPT account",
       "unlink": "Unlink",
-      "lastMethod": "UPT is your only way to sign in, so it can't be unlinked.",
+      "lastMethod": "Add an email first: without one, UPT is your only way to sign in.",
       "unlinkFailed": "Couldn't unlink your UPT account. Try again.",
       "linked": "Your UPT account is linked.",
       "unlinked": "Your UPT account is unlinked.",
@@ -353,5 +374,8 @@
   "notFound": {
     "title": "Page not found",
     "body": "There is nothing at this address. <home>Go to the home page</home>."
+  },
+  "problems": {
+    "rateLimitedUntil": "Too many requests. Try again after {{time}}."
   }
 }

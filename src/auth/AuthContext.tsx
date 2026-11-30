@@ -20,15 +20,21 @@ import {
   updateUser,
   useSession,
 } from './session'
-import type { AuthContextValue, UptOutcome } from './types'
+import type { AuthContextValue, UptChoice, UptOutcome } from './types'
+import { signInWithMicrosoft } from './uptAccount'
 
-/** Signs in with a UPT Entra access token: the API answers with our own tokens. */
-async function exchange(accessToken: string): Promise<void> {
-  try {
-    await startSession(unwrap(await api.POST('/auth/microsoft', { body: { accessToken } })))
-  } finally {
-    void forgetMicrosoft()
-  }
+/**
+ * Signs in with a UPT Entra access token: the API answers with our own tokens, or (the student
+ * unlinked this UPT account from an account before) asks whether to reconnect it or start anew.
+ * Microsoft's cache is cleared at once either way; only the token itself stays in memory while
+ * that question is open.
+ */
+async function exchange(accessToken: string): Promise<UptChoice | null> {
+  void forgetMicrosoft()
+  const result = await signInWithMicrosoft(accessToken)
+  if (result.kind === 'previouslyLinked') return { accessToken, emailHint: result.emailHint }
+  await startSession(result.tokens)
+  return null
 }
 
 /** Links the UPT account of an Entra access token to the signed-in account. */
@@ -40,12 +46,19 @@ async function link(accessToken: string): Promise<void> {
   }
 }
 
+/** How the Microsoft step ended: what to say, and the reconnect question if there is one. */
+interface Finished {
+  outcome: UptOutcome | null
+  choice: UptChoice | null
+}
+
 /** Runs the Microsoft step's own work for `intent`: a sign-in, or linking to this account. */
-async function finish(intent: UptIntent, accessToken: string): Promise<UptOutcome | null> {
-  if (intent === 'sign-in') {
-    await exchange(accessToken)
-    return null
-  }
+async function finish(intent: UptIntent, accessToken: string): Promise<Finished> {
+  if (intent === 'sign-in') return { outcome: null, choice: await exchange(accessToken) }
+  return { outcome: await linkIfSignedIn(intent, accessToken), choice: null }
+}
+
+async function linkIfSignedIn(intent: UptIntent, accessToken: string): Promise<UptOutcome | null> {
   const status = getSessionState().status
   if (status !== 'signedIn') {
     void forgetMicrosoft()
@@ -60,19 +73,25 @@ async function finish(intent: UptIntent, accessToken: string): Promise<UptOutcom
  * What the page load itself has to finish, once, whatever React re-mounts: resume the stored
  * session, and finish a redirect sign-in or link Microsoft just returned from (or report its error).
  */
-let pageLoad: Promise<UptOutcome | null> | null = null
+let pageLoad: Promise<Finished> | null = null
 
-async function settlePageLoad(): Promise<UptOutcome | null> {
+async function settlePageLoad(): Promise<Finished> {
+  const nothing: Finished = { outcome: null, choice: null }
   const resumed = resumeSession()
   const redirect = await redirectOutcome
   await resumed
-  if (!redirect) return null
-  if (redirect.error) return { intent: redirect.intent, problem: authProblem(redirect.error) }
-  if (!redirect.result) return null
+  if (!redirect) return nothing
+  if (redirect.error) {
+    return {
+      outcome: { intent: redirect.intent, problem: authProblem(redirect.error) },
+      choice: null,
+    }
+  }
+  if (!redirect.result) return nothing
   try {
     return await finish(redirect.intent, redirect.result.accessToken)
   } catch (err) {
-    return { intent: redirect.intent, problem: authProblem(err) }
+    return { outcome: { intent: redirect.intent, problem: authProblem(err) }, choice: null }
   }
 }
 
@@ -88,11 +107,13 @@ function InnerAuthProvider({ children }: { children: ReactNode }) {
   const busy = useRef(false)
   const attempt = useRef(0)
   const [uptOutcome, setUptOutcome] = useState<UptOutcome | null>(null)
+  const [uptChoice, setUptChoice] = useState<UptChoice | null>(null)
 
   useEffect(() => {
     pageLoad ??= settlePageLoad()
-    void pageLoad.then((outcome) => {
+    void pageLoad.then(({ outcome, choice }) => {
       if (outcome) setUptOutcome(outcome)
+      if (choice) setUptChoice(choice)
       setPageLoadSettled(true)
     })
   }, [])
@@ -104,6 +125,7 @@ function InnerAuthProvider({ children }: { children: ReactNode }) {
     const current = () => mine === attempt.current
     setUptWaiting(intent)
     setUptOutcome(null)
+    setUptChoice(null)
     clearSignedOutReason()
     try {
       const token = await microsoftAccessToken(intent)
@@ -115,8 +137,9 @@ function InnerAuthProvider({ children }: { children: ReactNode }) {
       // On its way to Microsoft: stay busy until the page goes.
       if (token.kind === 'redirecting') return
       try {
-        const outcome = await finish(intent, token.accessToken)
+        const { outcome, choice } = await finish(intent, token.accessToken)
         if (outcome) setUptOutcome(outcome)
+        if (choice) setUptChoice(choice)
       } finally {
         busy.current = false
         setUptBusy(false)
@@ -136,11 +159,14 @@ function InnerAuthProvider({ children }: { children: ReactNode }) {
   // UPT app.
   const signOut = useCallback(async () => {
     setUptOutcome(null)
+    setUptChoice(null)
     void forgetMicrosoft()
     await endSession()
   }, [])
 
   const retryResume = useCallback(() => void resumeSession(), [])
+  // Drops the Microsoft token kept for the reconnect question.
+  const closeUptChoice = useCallback(() => setUptChoice(null), [])
   const clearUptOutcome = useCallback(() => setUptOutcome(null), [])
 
   const value = useMemo<AuthContextValue>(() => {
@@ -159,6 +185,8 @@ function InnerAuthProvider({ children }: { children: ReactNode }) {
         inProgress === InteractionStatus.HandleRedirect,
       uptWaiting,
       uptOutcome,
+      uptChoice,
+      closeUptChoice,
       signInWithUpt,
       linkUpt,
       signOut,
@@ -173,6 +201,8 @@ function InnerAuthProvider({ children }: { children: ReactNode }) {
     uptWaiting,
     inProgress,
     uptOutcome,
+    uptChoice,
+    closeUptChoice,
     signInWithUpt,
     linkUpt,
     signOut,

@@ -25,7 +25,9 @@ export function authProblem(err: unknown): AuthProblem {
   if (err instanceof ApiError) {
     const code = apiTypes.find((type) => type === err.type)
     if (code) return { code }
-    if (err.status === 429) return { code: 'rate-limited' }
+    if (err.status === 429) {
+      return { code: 'rate-limited', retryAt: err.retryAt ?? undefined }
+    }
     return { code: 'unknown' }
   }
   if (isUnreachable(err)) return { code: 'unreachable' }

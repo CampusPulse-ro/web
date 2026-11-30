@@ -52,7 +52,8 @@
       "unreachable": "CampusPulse nu poate fi contactat. Verifică-ți conexiunea și încearcă din nou.",
       "microsoft-timeout": "Conectarea Microsoft a durat prea mult. Încearcă din nou.",
       "microsoft-error": "Microsoft nu te-a putut conecta.",
-      "unknown": "Ceva n-a mers. Încearcă din nou."
+      "unknown": "Ceva n-a mers. Încearcă din nou.",
+      "microsoft-token-expired": "Conectarea Microsoft a expirat. Închide fereastra și continuă din nou cu UPT."
     },
     "email": {
       "label": "Email",
@@ -74,8 +75,22 @@
         "tooManyCodesUntil": "Prea multe coduri pentru această adresă. Încearcă din nou după {{time}}.",
         "rateLimitedUntil": "Prea multe încercări din această rețea. Încearcă din nou după {{time}}.",
         "emailUnavailable": "Nu am putut trimite emailul acum. Încearcă din nou sau continuă cu UPT.",
-        "expired": "Codul a expirat. Cere unul nou."
+        "expired": "Codul a expirat. Cere unul nou.",
+        "emailInUse": "Adresa e folosită deja de alt cont CampusPulse.",
+        "emailAlreadyVerified": "Contul are deja o adresă de email, care nu poate fi schimbată."
       }
+    },
+    "reconnect": {
+      "title": "Asocierea acestui cont UPT a fost eliminată",
+      "body": "Ai eliminat asocierea lui cu contul tău CampusPulse <email>{{email}}</email>. Asociază-l din nou cu acel cont sau fă un cont nou.",
+      "reconnect": "Asociază din nou cu {{email}}",
+      "reconnectWhy": "Îți trimitem un cod la {{email}}.",
+      "createNew": "Creează un cont CampusPulse nou",
+      "createNewWhy": "Pornește gol: termenele celuilalt cont rămân acolo.",
+      "cancel": "Anulează",
+      "verify": "Asociază din nou",
+      "back": "Înapoi",
+      "alreadyLinked": "Între timp, acel cont a fost asociat cu alt cont UPT. Creează un cont nou sau conectează-te cu emailul lui."
     }
   },
   "account": {
@@ -83,7 +98,13 @@
     "methodsTitle": "Cum te conectezi",
     "email": {
       "label": "Email",
-      "none": "Niciunul: te conectezi cu UPT."
+      "none": "Niciuna încă.",
+      "why": "Adaug-o ca să te poți conecta fără UPT. Ai nevoie de ea înainte să elimini asocierea cu UPT.",
+      "add": "Adaugă un email",
+      "addTitle": "Adaugă o adresă de email",
+      "addBody": "Îți trimitem un cod pe ea. După ce o adaugi, nu mai poate fi schimbată.",
+      "addSubmit": "Adaugă emailul",
+      "added": "{{email}} a fost adăugată: acum te poți conecta cu ea."
     },
     "upt": {
       "label": "Contul UPT",
@@ -94,7 +115,7 @@
       "waiting": "Termină în fereastra Microsoft. Ai închis-o? Apasă din nou Asociază contul UPT.",
       "link": "Asociază contul UPT",
       "unlink": "Elimină asocierea",
-      "lastMethod": "UPT este singurul mod în care te poți conecta, așa că asocierea nu poate fi eliminată.",
+      "lastMethod": "Adaugă mai întâi o adresă de email: fără ea, UPT e singurul mod în care te poți conecta.",
       "unlinkFailed": "Asocierea cu contul UPT nu a putut fi eliminată. Încearcă din nou.",
       "linked": "Contul tău UPT este asociat.",
       "unlinked": "Asocierea cu contul UPT a fost eliminată.",
@@ -353,5 +374,8 @@
   "notFound": {
     "title": "Pagina nu a fost găsită",
     "body": "Nu există nimic la această adresă. <home>Mergi la pagina principală</home>."
+  },
+  "problems": {
+    "rateLimitedUntil": "Prea multe cereri. Încearcă din nou după {{time}}."
   }
 }

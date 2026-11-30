@@ -11,6 +11,7 @@ import {
   type DeadlineInput,
 } from '../api/useDeadlines'
 import { useAuth } from '../auth'
+import { useWaitMessage } from '../auth/codeFlow'
 import { Banner } from '../components/Banner'
 import { Button } from '../components/Button'
 import { Dialog } from '../components/Dialog'
@@ -53,10 +54,11 @@ export function DeadlinesPage() {
   const deadlines = useDeadlines()
   const now = useMinute()
   // Kept here, not in the row: ticking moves the row to another group, which remounts it.
-  const [toggleFailed, setToggleFailed] = useState(false)
-  const setDone = useSetDeadlineDone(() => setToggleFailed(true))
+  const waitMessage = useWaitMessage()
+  const [toggleFailed, setToggleFailed] = useState<{ error: unknown } | null>(null)
+  const setDone = useSetDeadlineDone((error) => setToggleFailed({ error }))
   const toggle = (deadline: Deadline, done: boolean) => {
-    setToggleFailed(false)
+    setToggleFailed(null)
     setDone.mutate({ id: deadline.id, done })
   }
   const [editing, setEditing] = useState<Editing>(null)
@@ -105,14 +107,14 @@ export function DeadlinesPage() {
         </span>
       </p>
 
-      {toggleFailed && (
+      {toggleFailed !== null && (
         <Banner
           tone="error"
           role="alert"
           dismissLabel={t('signIn.dismiss')}
-          onDismiss={() => setToggleFailed(false)}
+          onDismiss={() => setToggleFailed(null)}
         >
-          {t('deadlines.doneFailed')}
+          {waitMessage(toggleFailed.error) ?? t('deadlines.doneFailed')}
         </Banner>
       )}
 
@@ -375,6 +377,7 @@ function initialForm(editing: Editing): FormState {
 /** Add or edit a deadline in a dialog. Date and time are campus time. */
 function DeadlineForm({ editing, onClose }: { editing: Editing; onClose: () => void }) {
   const { t } = useTranslation()
+  const waitMessage = useWaitMessage()
   const create = useCreateDeadline()
   const update = useUpdateDeadline()
   const [form, setForm] = useState<FormState>(() => initialForm(editing))
@@ -502,7 +505,7 @@ function DeadlineForm({ editing, onClose }: { editing: Editing; onClose: () => v
           <Banner tone="error" role="alert">
             {failure instanceof ApiError && failure.type === 'deadline-limit'
               ? t('deadlines.form.limit')
-              : t('deadlines.saveFailed')}
+              : (waitMessage(failure) ?? t('deadlines.saveFailed'))}
           </Banner>
         )}
 
@@ -522,6 +525,7 @@ function DeadlineForm({ editing, onClose }: { editing: Editing; onClose: () => v
 /** Asks before deleting, naming the deadline. */
 function DeleteDeadline({ deadline, onClose }: { deadline: Deadline | null; onClose: () => void }) {
   const { t } = useTranslation()
+  const waitMessage = useWaitMessage()
   const remove = useDeleteDeadline()
   const { reset } = remove
   useEffect(() => reset(), [deadline, reset])
@@ -536,7 +540,7 @@ function DeleteDeadline({ deadline, onClose }: { deadline: Deadline | null; onCl
     >
       {remove.isError && (
         <Banner tone="error" role="alert">
-          {t('deadlines.delete.failed')}
+          {waitMessage(remove.error) ?? t('deadlines.delete.failed')}
         </Banner>
       )}
       <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
