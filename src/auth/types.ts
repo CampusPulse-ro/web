@@ -29,6 +29,8 @@ export interface UptOutcome {
 
 export interface AuthContextValue {
   status: SessionState['status']
+  /** Signed in, or showing this browser's saved copy of the account while its session resumes or
+   * the API can't be reached (`status` says which). */
   isAuthenticated: boolean
   /** Resuming a stored session, or finishing a Microsoft redirect. */
   isLoading: boolean

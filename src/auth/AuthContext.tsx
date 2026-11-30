@@ -142,7 +142,8 @@ function InnerAuthProvider({ children }: { children: ReactNode }) {
   const clearUptOutcome = useCallback(() => setUptOutcome(null), [])
 
   const value = useMemo<AuthContextValue>(() => {
-    const user = session.status === 'signedIn' ? session.user : null
+    // While resuming or offline, the saved copy of the account stands in (`savedCache.ts`).
+    const user = session.status === 'signedOut' ? null : session.user
     return {
       status: session.status,
       isAuthenticated: user !== null,

@@ -5,7 +5,7 @@ import { runRedirectBridge, urlCarriesAuthResponse } from './auth/bridge'
 async function start() {
   if (urlCarriesAuthResponse() && (await runRedirectBridge())) return
   const { renderApp } = await import('./App')
-  renderApp()
+  await renderApp()
 }
 
 void start()

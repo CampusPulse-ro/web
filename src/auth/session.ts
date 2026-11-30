@@ -15,17 +15,23 @@
 import { useSyncExternalStore } from 'react'
 import { api, setSessionHooks, type Me, type TokenResponse } from '../api/client'
 import { queryClient } from '../api/queryClient'
+import { forgetSavedCache, keepCacheFor } from '../api/savedCache'
 
 /** Why the student was signed out; the sign-in card says so. */
 export type SignedOutReason = 'sessionExpired' | 'accountGone' | 'accountDeleted'
 
+/**
+ * While a stored session is resumed, or can't be because the API doesn't answer, `user` is the
+ * account's saved copy when this browser has one (`savedCache.ts`): the app shows the saved data
+ * at once instead of a spinner, and offline instead of an error.
+ */
 export type SessionState =
   /** A stored session is being resumed (page load). */
-  | { status: 'loading' }
+  | { status: 'loading'; user: Me | null }
   | { status: 'signedIn'; user: Me }
   | { status: 'signedOut'; reason: SignedOutReason | null }
   /** A stored session exists, but the API can't be reached to resume it. */
-  | { status: 'unreachable' }
+  | { status: 'unreachable'; user: Me | null }
 
 interface StoredSession {
   refreshToken: string
@@ -85,7 +91,7 @@ function withLock<T>(task: () => Promise<T>): Promise<T> {
 // State.
 
 let state: SessionState = readStored()
-  ? { status: 'loading' }
+  ? { status: 'loading', user: null }
   : { status: 'signedOut', reason: null }
 let access: { token: string; expiresAt: number } | null = null
 /** Bumped whenever the session starts or ends here, so an answer for an older one is dropped. */
@@ -97,8 +103,34 @@ function setState(next: SessionState) {
   for (const listener of listeners) listener()
 }
 
+/** The account shown now: signed in, or its saved copy while resuming or offline. */
+function currentUser(): Me | null {
+  return state.status === 'signedOut' ? null : state.user
+}
+
 function currentUserId(): string | null {
-  return state.status === 'signedIn' ? state.user.id : null
+  return currentUser()?.id ?? null
+}
+
+const meKey = ['me'] as const
+
+/** The saved copy of this account, if the restored cache holds one. */
+function savedUser(userId: string): Me | null {
+  const saved = queryClient.getQueryData<Me>(meKey)
+  return saved?.id === userId ? saved : null
+}
+
+/**
+ * Before the first render: puts this browser's saved copy of the stored account into the cache
+ * and shows that account while its session resumes, so a warm start renders at once.
+ */
+export async function restoreSavedSession(): Promise<void> {
+  const stored = readStored()
+  if (!stored) return
+  await keepCacheFor(stored.userId)
+  if (state.status === 'loading' && !state.user && readStored()?.userId === stored.userId) {
+    setState({ status: 'loading', user: savedUser(stored.userId) })
+  }
 }
 
 /** How long a token is valid, from its own claims (`exp - iat`), so a wrong device clock can't
@@ -128,6 +160,8 @@ function lifetimeMs(tokens: TokenResponse): number {
 /** Takes a TokenResponse (sign-in or refresh) as this tab's session. */
 function adopt(tokens: TokenResponse) {
   if (currentUserId() !== tokens.user.id) queryClient.clear() // never show another account's data
+  void keepCacheFor(tokens.user.id)
+  queryClient.setQueryData(meKey, tokens.user)
   writeStored({ refreshToken: tokens.refreshToken, userId: tokens.user.id })
   access = { token: tokens.accessToken, expiresAt: Date.now() + lifetimeMs(tokens) }
   setState({ status: 'signedIn', user: tokens.user })
@@ -137,6 +171,8 @@ function adopt(tokens: TokenResponse) {
 function endHere(reason: SignedOutReason | null) {
   generation += 1
   access = null
+  // Stop saving first, so clearing the cache can't write an empty copy back.
+  forgetSavedCache()
   queryClient.clear()
   setState({ status: 'signedOut', reason })
 }
@@ -223,11 +259,14 @@ let resuming: Promise<void> | null = null
 
 export function resumeSession(): Promise<void> {
   resuming ??= (async () => {
-    if (!readStored()) return
-    if (state.status !== 'signedIn') setState({ status: 'loading' })
+    const stored = readStored()
+    if (!stored) return
+    const shown = () => currentUser() ?? savedUser(stored.userId)
+    if (state.status !== 'signedIn') setState({ status: 'loading', user: shown() })
     const outcome = await refresh()
-    if (outcome === 'unreachable' && state.status !== 'signedIn')
-      setState({ status: 'unreachable' })
+    if (outcome === 'unreachable' && state.status !== 'signedIn') {
+      setState({ status: 'unreachable', user: shown() })
+    }
   })().finally(() => {
     resuming = null
   })
@@ -324,6 +363,7 @@ export function accountDeleted() {
 /** A newer copy of the account (`GET /me`, linking UPT). */
 export function updateUser(user: Me) {
   if (state.status === 'signedIn' && state.user.id === user.id) {
+    queryClient.setQueryData(meKey, user)
     setState({ status: 'signedIn', user })
   }
 }
@@ -347,9 +387,18 @@ if (typeof window !== 'undefined') {
     if (stored.userId !== currentUserId()) {
       generation += 1
       access = null
+      // Not the account shown so far: show none until the new session is resumed.
+      if (state.status !== 'signedOut') setState({ status: 'loading', user: null })
       void resumeSession()
     }
     // The same account's token rotated in another tab: nothing to do, the next refresh reads it.
+  })
+}
+
+// Back online with a session that couldn't be resumed: try again now.
+if (typeof window !== 'undefined') {
+  window.addEventListener('online', () => {
+    if (state.status === 'unreachable') void resumeSession()
   })
 }
 

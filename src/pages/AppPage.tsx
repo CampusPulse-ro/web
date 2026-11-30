@@ -7,6 +7,7 @@ import { useDeadlines } from '../api/useDeadlines'
 import { useAuth } from '../auth'
 import { Banner } from '../components/Banner'
 import { Icon } from '../components/Icon'
+import { SavedDataNotice } from '../components/SavedDataNotice'
 import { buttonClasses, textLinkClasses } from '../components/styles'
 import { formatDateTime, useDateTimeFormat, useMinute } from '../i18n/format'
 
@@ -28,6 +29,7 @@ const sampleClasses = [
 export function AppPage() {
   const { t } = useTranslation()
   const { user } = useAuth()
+  const deadlines = useDeadlines()
   const [now] = useState(() => Date.now())
   const todayText = formatDateTime(now, {
     weekday: 'long',
@@ -51,6 +53,8 @@ export function AppPage() {
       </header>
 
       {user && !user.uptLinked && <LinkUptNudge user={user} />}
+
+      <SavedDataNotice query={deadlines} />
 
       {/* Backend API status line */}
       <ApiStatusLine />

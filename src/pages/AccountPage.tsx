@@ -9,6 +9,7 @@ import { Button } from '../components/Button'
 import { DeleteAccount } from '../components/DeleteAccount'
 import { Dialog } from '../components/Dialog'
 import { Icon } from '../components/Icon'
+import { SavedDataNotice } from '../components/SavedDataNotice'
 import { useDateTimeFormat } from '../i18n/format'
 
 /** The account: how the student signs in (email, UPT), deleting it, and signing out. */
@@ -16,7 +17,7 @@ export function AccountPage() {
   const { t } = useTranslation()
   const { user, signOut } = useAuth()
   // Re-read on every visit: UPT may have been linked or unlinked on another device.
-  useMe()
+  const me = useMe()
   if (!user) return null
 
   return (
@@ -25,6 +26,8 @@ export function AccountPage() {
         <h1 className="m-0 text-title text-ink">{t('account.title')}</h1>
         <p className="m-0 text-body text-ink-muted">{user.displayName}</p>
       </header>
+
+      <SavedDataNotice query={me} />
 
       <SignInMethods user={user} />
 
