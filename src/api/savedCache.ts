@@ -9,7 +9,7 @@
  * that saved it, and signing out removes it (`forgetSavedCache`). Tokens are never in the query
  * cache, so they are never in the copy.
  */
-import type { Query } from '@tanstack/react-query'
+import { onlineManager, type Query } from '@tanstack/react-query'
 import {
   persistQueryClient,
   type PersistedClient,
@@ -31,6 +31,8 @@ const writeDelayMs = 1000
  * back; here a sign-out drops the pending write, and a copy of another account is never written.
  */
 let activeBuster: string | null = null
+/** Whether the account being saved is still the one signed in on this device (any tab). */
+let stillSignedIn: () => boolean = () => false
 let pending: PersistedClient | null = null
 let timer: number | null = null
 
@@ -39,7 +41,8 @@ function writePending() {
   timer = null
   const client = pending
   pending = null
-  if (!client || client.buster !== activeBuster) return
+  // Another tab may have signed out (or in as someone else) a moment ago, before this tab heard.
+  if (!client || client.buster !== activeBuster || !stillSignedIn()) return
   try {
     localStorage.setItem(storageKey, JSON.stringify(client))
   } catch {
@@ -75,15 +78,31 @@ const persister: Persister = {
 // The last second of changes is written before the tab goes away.
 if (typeof window !== 'undefined') window.addEventListener('pagehide', writePending)
 
+// TanStack Query assumes it starts online and only listens for changes; a tab that starts with no
+// connection then fetches and errors instead of showing the saved data as offline.
+if (typeof navigator !== 'undefined' && navigator.onLine === false) onlineManager.setOnline(false)
+
 let stopSaving: (() => void) | null = null
 let restored: Promise<void> = Promise.resolve()
 
+/** A saved query is kept while it has data, also after a refetch failed (offline keeps that
+ * data on screen), and only for a week after it was last loaded. */
+function worthSaving(query: Query): boolean {
+  return (
+    query.state.data !== undefined &&
+    Date.now() - query.state.dataUpdatedAt < OFFLINE_FOR_MS &&
+    SAVED_ROOTS.has(String(query.queryKey[0]))
+  )
+}
+
 /**
  * Restores this account's saved copy (another account's is thrown away) and keeps saving from
- * now on. Resolves once the copy is in the cache.
+ * now on, while `signedIn()` says the account is still the one signed in. Resolves once the copy
+ * is in the cache.
  */
-export function keepCacheFor(userId: string): Promise<void> {
+export function keepCacheFor(userId: string, signedIn: () => boolean): Promise<void> {
   const buster = `${CACHE_SHAPE}:${userId}`
+  stillSignedIn = signedIn
   if (buster === activeBuster && stopSaving) return restored
   stopSaving?.()
   activeBuster = buster
@@ -92,9 +111,10 @@ export function keepCacheFor(userId: string): Promise<void> {
     persister,
     buster,
     maxAge: OFFLINE_FOR_MS,
+    // A copy saved more than a week ago is dropped on restore; a query loaded more than a week ago
+    // isn't saved (`worthSaving`), so re-saving can't keep old data alive.
     dehydrateOptions: {
-      shouldDehydrateQuery: (query: Query) =>
-        query.state.status === 'success' && SAVED_ROOTS.has(String(query.queryKey[0])),
+      shouldDehydrateQuery: worthSaving,
       shouldDehydrateMutation: () => false,
     },
   })
@@ -103,10 +123,21 @@ export function keepCacheFor(userId: string): Promise<void> {
   return restored
 }
 
-/** Stops saving and removes the saved copy (sign-out, or the session ended). */
-export function forgetSavedCache(): void {
+/** The account whose copy is being saved, if any. */
+export function savedCacheOwner(): string | null {
+  return activeBuster?.slice(activeBuster.indexOf(':') + 1) ?? null
+}
+
+/** Stops saving, leaving the copy where it is (another tab signed in as someone else: it's theirs). */
+export function stopSavingCache(): void {
   stopSaving?.()
   stopSaving = null
   activeBuster = null
+  pending = null
+}
+
+/** Stops saving and removes the saved copy (sign-out, or the session ended). */
+export function forgetSavedCache(): void {
+  stopSavingCache()
   persister.removeClient()
 }

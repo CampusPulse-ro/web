@@ -15,7 +15,7 @@
 import { useSyncExternalStore } from 'react'
 import { api, setSessionHooks, type Me, type TokenResponse } from '../api/client'
 import { queryClient } from '../api/queryClient'
-import { forgetSavedCache, keepCacheFor } from '../api/savedCache'
+import { forgetSavedCache, keepCacheFor, savedCacheOwner, stopSavingCache } from '../api/savedCache'
 
 /** Why the student was signed out; the sign-in card says so. */
 export type SignedOutReason = 'sessionExpired' | 'accountGone' | 'accountDeleted'
@@ -114,6 +114,11 @@ function currentUserId(): string | null {
 
 const meKey = ['me'] as const
 
+/** Saves this account's data while it is the one signed in on this device. */
+function keepCache(userId: string): Promise<void> {
+  return keepCacheFor(userId, () => readStored()?.userId === userId)
+}
+
 /** The saved copy of this account, if the restored cache holds one. */
 function savedUser(userId: string): Me | null {
   const saved = queryClient.getQueryData<Me>(meKey)
@@ -127,7 +132,7 @@ function savedUser(userId: string): Me | null {
 export async function restoreSavedSession(): Promise<void> {
   const stored = readStored()
   if (!stored) return
-  await keepCacheFor(stored.userId)
+  await keepCache(stored.userId)
   if (state.status === 'loading' && !state.user && readStored()?.userId === stored.userId) {
     setState({ status: 'loading', user: savedUser(stored.userId) })
   }
@@ -159,8 +164,11 @@ function lifetimeMs(tokens: TokenResponse): number {
 
 /** Takes a TokenResponse (sign-in or refresh) as this tab's session. */
 function adopt(tokens: TokenResponse) {
-  if (currentUserId() !== tokens.user.id) queryClient.clear() // never show another account's data
-  void keepCacheFor(tokens.user.id)
+  // Never show another account's data. The cache holds the shown account's, or (resuming, before
+  // its saved copy had an account entry) the one whose saved copy was restored.
+  const cacheFor = currentUserId() ?? savedCacheOwner()
+  if (cacheFor !== tokens.user.id) queryClient.clear()
+  void keepCache(tokens.user.id)
   queryClient.setQueryData(meKey, tokens.user)
   writeStored({ refreshToken: tokens.refreshToken, userId: tokens.user.id })
   access = { token: tokens.accessToken, expiresAt: Date.now() + lifetimeMs(tokens) }
@@ -387,11 +395,17 @@ if (typeof window !== 'undefined') {
     if (stored.userId !== currentUserId()) {
       generation += 1
       access = null
-      // Not the account shown so far: show none until the new session is resumed.
+      // Not the account shown so far: drop its data (the saved copy is the other tab's now) and
+      // show none until the new session is resumed.
+      stopSavingCache()
+      queryClient.clear()
       if (state.status !== 'signedOut') setState({ status: 'loading', user: null })
       void resumeSession()
+      return
     }
-    // The same account's token rotated in another tab: nothing to do, the next refresh reads it.
+    // The same account's token rotated in another tab, which reached the API: if this one
+    // couldn't, try again now. Otherwise nothing to do, the next refresh reads it.
+    if (state.status === 'unreachable') void resumeSession()
   })
 }
 
