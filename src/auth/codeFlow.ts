@@ -48,7 +48,18 @@ export function useWaitMessage() {
 export function useCodeRefusal() {
   const { t } = useTranslation()
   const waitMessage = useWaitMessage()
+  const retryAfter = useRetryAfter()
   return (err: unknown): Refusal => {
+    // In these flows a `rate-limited` 429 is the per-network limit on emailing codes.
+    if (err instanceof ApiError && err.status === 429 && err.type !== 'too-many-codes') {
+      const time = retryAfter(err)
+      return {
+        field: null,
+        message: time
+          ? t('signIn.email.errors.rateLimitedUntil', { time })
+          : t('signIn.problems.rate-limited'),
+      }
+    }
     const wait = waitMessage(err)
     if (wait) return { field: null, message: wait }
     if (err instanceof ApiError) {

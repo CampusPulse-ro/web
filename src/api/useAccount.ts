@@ -45,13 +45,11 @@ export function useStartAddEmail() {
   })
 }
 
-/** `POST /me/email/verify`: adds the address with its code; the account as it is now. */
+/** `POST /me/email/verify`: adds the address with its code; the account as it is now (the caller
+ * shows it with `updateUser` once its dialog has closed). */
 export function useVerifyAddEmail() {
   return useMutation({
-    mutationFn: async ({ email, code }: { email: string; code: string }) => {
-      const me = unwrap(await api.POST('/me/email/verify', { body: { email, code } }))
-      updateUser(me)
-      return me
-    },
+    mutationFn: async ({ email, code }: { email: string; code: string }) =>
+      unwrap(await api.POST('/me/email/verify', { body: { email, code } })),
   })
 }

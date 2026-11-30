@@ -90,7 +90,8 @@
       "cancel": "Anulează",
       "verify": "Asociază din nou",
       "back": "Înapoi",
-      "alreadyLinked": "Între timp, acel cont a fost asociat cu alt cont UPT. Creează un cont nou sau conectează-te cu emailul lui."
+      "alreadyLinked": "Între timp, acel cont a fost asociat cu alt cont UPT. Creează un cont nou sau conectează-te cu emailul lui.",
+      "nothingToReconnect": "Nu mai e nimic de asociat din nou: acel cont poate a fost șters sau acest cont UPT e deja asociat. Continuă cu UPT ca să te conectezi sau creează un cont nou."
     }
   },
   "account": {

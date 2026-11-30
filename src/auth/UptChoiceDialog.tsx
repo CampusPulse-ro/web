@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import type { TokenResponse } from '../api/client'
 import { Banner } from '../components/Banner'
@@ -9,44 +9,59 @@ import { CodeStep } from './CodeStep'
 import { useCodeRefusal, type SentCode } from './codeFlow'
 import { useAuth } from './context'
 import { startSession } from './session'
-import { createNewAccount, reconnectOrSignIn, verifyReconnectOrSignIn } from './uptAccount'
+import type { UptChoice } from './types'
+import { continueWithUpt, createNewAccount, reconnectCode, reconnectWithCode } from './uptAccount'
 
 type Step =
-  { name: 'choose' } | { name: 'code'; sent: SentCode; emailHint: string; resent: boolean }
+  /** `nothingLeft`: the API said there's nothing to reconnect any more (the account was deleted,
+   * or the UPT account is linked again): the student may continue with a plain UPT sign-in. */
+  | { name: 'choose'; nothingLeft: boolean }
+  | { name: 'code'; sent: SentCode; emailHint: string; resent: boolean }
+
+type Busy = 'reconnect' | 'continue' | 'new' | 'code' | null
 
 /**
  * After "Continue with UPT" found a UPT account the student unlinked from a CampusPulse account
  * (`409 upt-previously-linked`): reconnect it to that account (a code goes to its email, shown
- * masked) or make a new account. Shown wherever the sign-in card is.
+ * masked) or make a new account. Nothing signs in, or makes an account, without the student's
+ * choice. Shown wherever the sign-in card is.
  */
 export function UptChoiceDialog() {
   const { t, i18n } = useTranslation()
   const { uptChoice, closeUptChoice } = useAuth()
   const refusalOf = useCodeRefusal()
-  const [step, setStep] = useState<Step>({ name: 'choose' })
+  const [step, setStep] = useState<Step>({ name: 'choose', nothingLeft: false })
   const [problem, setProblem] = useState<string | null>(null)
-  const [busy, setBusy] = useState<'reconnect' | 'new' | null>(null)
+  const [busy, setBusy] = useState<Busy>(null)
   const [shownFor, setShownFor] = useState(uptChoice)
+  // The question still open now: an answer for one that was closed meanwhile doesn't sign in.
+  const openChoice = useRef<UptChoice | null>(uptChoice)
+  useEffect(() => {
+    openChoice.current = uptChoice
+  }, [uptChoice])
 
   // A new question starts at the choice (state reset while rendering, React's pattern).
   if (shownFor !== uptChoice) {
     setShownFor(uptChoice)
-    setStep({ name: 'choose' })
+    setStep({ name: 'choose', nothingLeft: false })
     setProblem(null)
     setBusy(null)
   }
+
+  const onCodeBusy = useCallback((working: boolean) => setBusy(working ? 'code' : null), [])
 
   // Kept mounted, closed, when there is no question: closing it then puts focus back.
   const accessToken = uptChoice?.accessToken ?? ''
   const emailHint = uptChoice?.emailHint ?? ''
   const language = isLanguage(i18n.resolvedLanguage) ? i18n.resolvedLanguage : currentLanguage()
 
-  const signIn = async (tokens: TokenResponse) => {
+  const signIn = async (forChoice: UptChoice | null, tokens: TokenResponse) => {
+    if (!forChoice || openChoice.current !== forChoice) return
     await startSession(tokens)
     closeUptChoice()
   }
 
-  const run = (which: 'reconnect' | 'new', action: () => Promise<void>) => {
+  const run = (which: Exclude<Busy, 'code' | null>, action: () => Promise<void>) => {
     setProblem(null)
     setBusy(which)
     action()
@@ -54,10 +69,19 @@ export function UptChoiceDialog() {
       .finally(() => setBusy(null))
   }
 
+  const nothingLeft = () => setStep({ name: 'choose', nothingLeft: true })
+
   const sendCode = async (resent: boolean) => {
-    const next = await reconnectOrSignIn(accessToken, language)
-    if (next.kind === 'signedIn') return signIn(next.tokens)
-    setStep({ name: 'code', sent: next.sent, emailHint: next.emailHint || emailHint, resent })
+    const started = await reconnectCode(accessToken, language)
+    if (started.kind === 'nothingToReconnect') return nothingLeft()
+    setStep({ name: 'code', sent: started.sent, emailHint: started.emailHint || emailHint, resent })
+  }
+
+  const verify = async (code: string) => {
+    const choice = uptChoice
+    const verified = await reconnectWithCode(accessToken, code)
+    if (verified.kind === 'nothingToReconnect') return nothingLeft()
+    await signIn(choice, verified.tokens)
   }
 
   return (
@@ -67,7 +91,7 @@ export function UptChoiceDialog() {
       busy={busy !== null}
       title={t('signIn.reconnect.title')}
       description={
-        step.name === 'choose' ? (
+        step.name === 'choose' && !step.nothingLeft ? (
           <Trans
             t={t}
             i18nKey="signIn.reconnect.body"
@@ -82,40 +106,63 @@ export function UptChoiceDialog() {
           sentTo={step.emailHint}
           sent={step.sent}
           resent={step.resent}
-          verify={async (code) => signIn(await verifyReconnectOrSignIn(accessToken, code))}
+          verify={verify}
           resend={() => sendCode(true)}
           submitLabel={t('signIn.reconnect.verify')}
           back={{
             label: t('signIn.reconnect.back'),
-            onClick: () => setStep({ name: 'choose' }),
+            onClick: () => setStep({ name: 'choose', nothingLeft: false }),
           }}
+          onBusyChange={onCodeBusy}
         />
       ) : (
         <div className="flex flex-col gap-5">
+          {step.nothingLeft && (
+            <Banner tone="info" role="status">
+              {t('signIn.reconnect.nothingToReconnect')}
+            </Banner>
+          )}
           {problem && (
             <Banner tone="error" role="alert">
               {problem}
             </Banner>
           )}
-          <div className="flex flex-col gap-1.5">
+          {step.nothingLeft ? (
             <Button
               data-autofocus
-              loading={busy === 'reconnect'}
-              disabled={busy === 'new'}
-              onClick={() => run('reconnect', () => sendCode(false))}
+              loading={busy === 'continue'}
+              disabled={busy !== null && busy !== 'continue'}
+              onClick={() => {
+                const choice = uptChoice
+                run('continue', async () => signIn(choice, await continueWithUpt(accessToken)))
+              }}
             >
-              {t('signIn.reconnect.reconnect', { email: emailHint })}
+              {t('signIn.continueWithUpt')}
             </Button>
-            <p className="m-0 text-center text-caption text-ink-muted">
-              {t('signIn.reconnect.reconnectWhy', { email: emailHint })}
-            </p>
-          </div>
+          ) : (
+            <div className="flex flex-col gap-1.5">
+              <Button
+                data-autofocus
+                loading={busy === 'reconnect'}
+                disabled={busy !== null && busy !== 'reconnect'}
+                onClick={() => run('reconnect', () => sendCode(false))}
+              >
+                {t('signIn.reconnect.reconnect', { email: emailHint })}
+              </Button>
+              <p className="m-0 text-center text-caption text-ink-muted">
+                {t('signIn.reconnect.reconnectWhy', { email: emailHint })}
+              </p>
+            </div>
+          )}
           <div className="flex flex-col gap-1.5">
             <Button
               variant="secondary"
               loading={busy === 'new'}
-              disabled={busy === 'reconnect'}
-              onClick={() => run('new', async () => signIn(await createNewAccount(accessToken)))}
+              disabled={busy !== null && busy !== 'new'}
+              onClick={() => {
+                const choice = uptChoice
+                run('new', async () => signIn(choice, await createNewAccount(accessToken)))
+              }}
             >
               {t('signIn.reconnect.createNew')}
             </Button>

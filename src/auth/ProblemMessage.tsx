@@ -7,7 +7,11 @@ export function ProblemMessage({ problem }: { problem: AuthProblem }) {
   const { t } = useTranslation()
   const format = useDateTimeFormat()
   const wait =
-    problem.code === 'rate-limited' && problem.retryAt ? format.time(problem.retryAt) : null
+    problem.code === 'rate-limited' && problem.retryAt
+      ? problem.retryIsHoursAway
+        ? format.dateTime(problem.retryAt)
+        : format.time(problem.retryAt)
+      : null
   return (
     <>
       <span>

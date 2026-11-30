@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
+import type { Me } from '../api/client'
 import { useStartAddEmail, useVerifyAddEmail } from '../api/useAccount'
 import { Banner } from '../components/Banner'
 import { Button } from '../components/Button'
@@ -16,7 +17,7 @@ type Step = { name: 'email' } | { name: 'code'; email: string; sent: SentCode; r
  * or isn't a UPT one): the address, then the code sent to it. With an email the student can sign
  * in without UPT, and so unlink UPT. The address can't be changed afterwards.
  */
-export function AddEmail({ onAdded }: { onAdded: () => void }) {
+export function AddEmail({ onAdded }: { onAdded: (me: Me) => void }) {
   const { t, i18n } = useTranslation()
   const refusalOf = useCodeRefusal()
   const start = useStartAddEmail()
@@ -79,9 +80,9 @@ export function AddEmail({ onAdded }: { onAdded: () => void }) {
             sent={step.sent}
             resent={step.resent}
             verify={async (code) => {
-              await verify.mutateAsync({ email: step.email, code })
+              const me = await verify.mutateAsync({ email: step.email, code })
               close()
-              onAdded()
+              onAdded(me)
             }}
             resend={() => sendCode(step.email, true)}
             submitLabel={t('account.email.addSubmit')}

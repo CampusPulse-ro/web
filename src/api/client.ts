@@ -35,7 +35,8 @@ export interface SessionHooks {
   replaceRejected(rejected: string): Promise<string | null>
   /** Even a fresh token was refused: the session is over. */
   sessionRefused(): void
-  /** A `GET /me…` answered 404: the account was deleted, maybe from another device. */
+  /** `404 account-gone` from any per-student call (or a bare 404 from `GET /me…` on an older API):
+   * the account was deleted, maybe from another device. */
   accountGone(): void
 }
 

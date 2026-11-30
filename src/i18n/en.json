@@ -90,7 +90,8 @@
       "cancel": "Cancel",
       "verify": "Reconnect",
       "back": "Back",
-      "alreadyLinked": "That account has linked a different UPT account since. Create a new account instead, or sign in with its email."
+      "alreadyLinked": "That account has linked a different UPT account since. Create a new account instead, or sign in with its email.",
+      "nothingToReconnect": "There's nothing to reconnect any more: that account may have been deleted, or this UPT account is linked again. Continue with UPT to sign in, or create a new account."
     }
   },
   "account": {

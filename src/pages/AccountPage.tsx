@@ -1,8 +1,9 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ApiError, type Me } from '../api/client'
 import { useMe, useUnlinkUpt } from '../api/useAccount'
 import { useAuth } from '../auth'
+import { updateUser } from '../auth/session'
 import { AddEmail } from '../auth/AddEmail'
 import { useWaitMessage } from '../auth/codeFlow'
 import { ProblemMessage } from '../auth/ProblemMessage'
@@ -58,6 +59,11 @@ function SignInMethods({ user }: { user: Me }) {
   const unlink = useUnlinkUpt()
   const [confirming, setConfirming] = useState(false)
   const [emailAdded, setEmailAdded] = useState(false)
+  // The "Add an email" button goes away with the dialog it opened: focus the confirmation instead.
+  const addedRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (emailAdded) addedRef.current?.focus()
+  }, [emailAdded])
   const waitMessage = useWaitMessage()
   const upt = user.identities.find((item) => item.provider === 'upt-microsoft')
   const linkOutcome = uptOutcome?.intent === 'link' ? uptOutcome : null
@@ -97,14 +103,16 @@ function SignInMethods({ user }: { user: Me }) {
         </Banner>
       )}
       {emailAdded && user.email && (
-        <Banner
-          tone="success"
-          role="status"
-          dismissLabel={t('signIn.dismiss')}
-          onDismiss={() => setEmailAdded(false)}
-        >
-          {t('account.email.added', { email: user.email })}
-        </Banner>
+        <div ref={addedRef} tabIndex={-1} className="outline-none">
+          <Banner
+            tone="success"
+            role="status"
+            dismissLabel={t('signIn.dismiss')}
+            onDismiss={() => setEmailAdded(false)}
+          >
+            {t('account.email.added', { email: user.email })}
+          </Banner>
+        </div>
       )}
       {unlink.isSuccess && !upt && (
         <Banner tone="success" role="status">
@@ -125,7 +133,14 @@ function SignInMethods({ user }: { user: Me }) {
               </dd>
             )}
           </div>
-          {!user.email && <AddEmail onAdded={() => setEmailAdded(true)} />}
+          {!user.email && (
+            <AddEmail
+              onAdded={(me) => {
+                updateUser(me)
+                setEmailAdded(true)
+              }}
+            />
+          )}
         </div>
 
         <div className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between">

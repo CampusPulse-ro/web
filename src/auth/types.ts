@@ -19,8 +19,10 @@ export interface AuthProblem {
   code: AuthProblemCode
   /** Microsoft's own message, for `microsoft-error`. */
   detail?: string
-  /** For `rate-limited`: when to try again (from `Retry-After`), in ms since the epoch. */
+  /** For `rate-limited`: when to try again (from `Retry-After`), in ms since the epoch, and
+   * whether that's hours away (then the day is shown too). */
   retryAt?: number
+  retryIsHoursAway?: boolean
 }
 
 /**

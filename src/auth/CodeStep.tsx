@@ -37,6 +37,8 @@ export interface CodeStepProps {
   submitLabel: string
   /** A way back (another address, or the previous choice). */
   back?: { label: string; onClick: () => void }
+  /** Told while a check or a new code is under way (a dialog then can't be closed mid-way). */
+  onBusyChange?: (busy: boolean) => void
 }
 
 /**
@@ -52,6 +54,7 @@ export function CodeStep({
   resend,
   submitLabel,
   back,
+  onBusyChange,
 }: CodeStepProps) {
   const { t } = useTranslation()
   const format = useDateTimeFormat()
@@ -62,6 +65,10 @@ export function CodeStep({
   const [verifying, setVerifying] = useState(false)
   const [resending, setResending] = useState(false)
   const codeRef = useRef<HTMLInputElement>(null)
+
+  useEffect(() => {
+    onBusyChange?.(verifying || resending)
+  }, [verifying, resending, onBusyChange])
 
   // Focus starts in the code field, and comes back to it after a new code.
   useEffect(() => {

@@ -80,29 +80,32 @@ export async function verifyReconnect(accessToken: string, code: string): Promis
   }
 }
 
-// What the reconnect-or-new dialog does with these (`UptChoiceDialog`).
+// What the reconnect-or-new dialog does with these (`UptChoiceDialog`). `nothing-to-reconnect`
+// is never turned into a sign-in by itself: besides "linked again meanwhile", the API answers it
+// when the old account was deleted, and a plain sign-in would then make a new account the
+// student didn't choose. The dialog says so and lets them continue.
 
-/** Reconnect: a code goes to the account's email. With nothing to reconnect (linked meanwhile, or
- * never unlinked), a plain UPT sign-in does it instead. */
-export async function reconnectOrSignIn(
+/** Reconnect: a code goes to the account's email (or there is nothing to reconnect any more). */
+export async function reconnectCode(
   accessToken: string,
   language: Language,
-): Promise<
-  { kind: 'code'; sent: SentCode; emailHint: string } | { kind: 'signedIn'; tokens: TokenResponse }
-> {
-  const started = await startReconnect(accessToken, language)
-  if (started.kind === 'sent')
-    return { kind: 'code', sent: started.sent, emailHint: started.emailHint }
-  return { kind: 'signedIn', tokens: await plainSignIn(accessToken) }
+): Promise<ReconnectStart> {
+  return startReconnect(accessToken, language)
 }
 
-/** The code from that email: signed in to the account, UPT linked again. */
-export async function verifyReconnectOrSignIn(
+/** The code from that email: signed in to the account with UPT linked again. */
+export async function reconnectWithCode(
   accessToken: string,
   code: string,
-): Promise<TokenResponse> {
-  const verified = await verifyReconnect(accessToken, code)
-  return verified.kind === 'signedIn' ? verified.tokens : plainSignIn(accessToken)
+): Promise<ReconnectVerify> {
+  return verifyReconnect(accessToken, code)
+}
+
+/** A plain UPT sign-in, chosen by the student after there was nothing to reconnect. */
+export async function continueWithUpt(accessToken: string): Promise<TokenResponse> {
+  const result = await signInWithMicrosoft(accessToken)
+  if (result.kind === 'signedIn') return result.tokens
+  throw new Error('The API asked to reconnect again')
 }
 
 /** Make a new account instead (UPT linked to it). */
@@ -110,10 +113,4 @@ export async function createNewAccount(accessToken: string): Promise<TokenRespon
   const result = await signInWithMicrosoft(accessToken, true)
   if (result.kind === 'signedIn') return result.tokens
   throw new Error('The API asked to reconnect after createNew')
-}
-
-async function plainSignIn(accessToken: string): Promise<TokenResponse> {
-  const result = await signInWithMicrosoft(accessToken)
-  if (result.kind === 'signedIn') return result.tokens
-  throw new Error('The API asked to reconnect after nothing-to-reconnect')
 }
