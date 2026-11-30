@@ -13,6 +13,7 @@ import type { components, paths } from './schema'
 export type Me = components['schemas']['MeResponse']
 export type TokenResponse = components['schemas']['TokenResponse']
 export type Deadline = components['schemas']['DeadlineResponse']
+export type RoomLocation = components['schemas']['RoomLocationResponse']
 
 /** Every request gives up after this long instead of hanging the screen. */
 const timeoutMs = 8000

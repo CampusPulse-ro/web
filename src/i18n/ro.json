@@ -347,6 +347,21 @@
       "confirm": "Șterge"
     }
   },
+  "rooms": {
+    "location": {
+      "unknown": "Locul nu e cunoscut încă",
+      "probablyBuilding": "{{building}} (probabil)",
+      "groundFloor": "parter",
+      "basement": "subsol",
+      "floor": "etajul {{floor}}",
+      "probably": "probabil {{place}}",
+      "buildingAndFloor": "{{building}}, {{floor}}",
+      "directions": "Direcții",
+      "directionsTo": "Direcții spre {{building}} (se deschide într-o filă nouă)",
+      "credit": "© OpenStreetMap",
+      "creditLabel": "Date despre locații © contribuitorii OpenStreetMap (se deschide într-o filă nouă)"
+    }
+  },
   "privacy": {
     "title": "Politica de confidențialitate",
     "body": "Această pagină va descrie ce date colectează CampusPulse, de ce, unde sunt stocate, cât timp sunt păstrate și cum ne poți contacta. Google Play o cere înainte ca aplicația să poată fi publicată."
