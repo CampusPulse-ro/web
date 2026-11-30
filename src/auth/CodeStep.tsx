@@ -69,6 +69,8 @@ export function CodeStep({
   useEffect(() => {
     onBusyChange?.(verifying || resending)
   }, [verifying, resending, onBusyChange])
+  // Gone mid-check (the flow moved on, or Back): not busy any more, or a dialog stays locked.
+  useEffect(() => () => onBusyChange?.(false), [onBusyChange])
 
   // Focus starts in the code field, and comes back to it after a new code.
   useEffect(() => {
@@ -185,6 +187,7 @@ export function CodeStep({
             variant="ghost"
             size="sm"
             className="-ml-3"
+            disabled={verifying || resending}
             onClick={() => {
               setRefusal(null)
               back.onClick()

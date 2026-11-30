@@ -69,7 +69,10 @@ export function UptChoiceDialog() {
       .finally(() => setBusy(null))
   }
 
-  const nothingLeft = () => setStep({ name: 'choose', nothingLeft: true })
+  const nothingLeft = () => {
+    setBusy(null)
+    setStep({ name: 'choose', nothingLeft: true })
+  }
 
   const sendCode = async (resent: boolean) => {
     const started = await reconnectCode(accessToken, language)
