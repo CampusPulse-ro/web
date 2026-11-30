@@ -7,6 +7,7 @@ import './index.css'
 import './i18n'
 import { queryClient } from './api/queryClient'
 import { AuthProvider, ProtectedRoute } from './auth'
+import { restoreSavedSession } from './auth/session'
 import { Layout } from './Layout'
 import { AccountDeletionPage } from './pages/AccountDeletionPage'
 import { AccountPage } from './pages/AccountPage'
@@ -18,8 +19,12 @@ import { PrivacyPage } from './pages/PrivacyPage'
 import { SignInPage } from './pages/SignInPage'
 import { TimetablePage } from './pages/TimetablePage'
 
-/** Renders the app (started by `main.tsx` when the URL isn't a sign-in answer). */
-export function renderApp() {
+/**
+ * Renders the app (started by `main.tsx` when the URL isn't a sign-in answer), after putting this
+ * browser's saved copy of the account's data in the cache, so a warm start shows it at once.
+ */
+export async function renderApp() {
+  await restoreSavedSession().catch(() => undefined)
   createRoot(document.getElementById('root')!).render(
     <StrictMode>
       <QueryClientProvider client={queryClient}>

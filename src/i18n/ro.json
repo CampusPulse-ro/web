@@ -116,6 +116,12 @@
     "confirm": "Șterge contul"
   },
   "draftNotice": "Ciornă: această pagină este provizorie și nu conține textul final.",
+  "saved": {
+    "offline": "Ești offline: vezi datele salvate la {{when}}.",
+    "unreachable": "CampusPulse nu răspunde: vezi datele salvate la {{when}}.",
+    "retry": "Încearcă din nou",
+    "nothingYet": "Ești offline și nu s-a salvat încă nimic aici. Se încarcă atunci când revii online."
+  },
   "home": {
     "overline": "Pentru studenții UPT, făcut de studenți",
     "tagline": "Campusul tău UPT, într-o singură aplicație.",

@@ -116,6 +116,12 @@
     "confirm": "Delete account"
   },
   "draftNotice": "Draft: this page is a placeholder and is not the final text.",
+  "saved": {
+    "offline": "You're offline: showing what was saved at {{when}}.",
+    "unreachable": "CampusPulse isn't answering: showing what was saved at {{when}}.",
+    "retry": "Try again",
+    "nothingYet": "You're offline, and nothing was saved here yet. It loads when you're back online."
+  },
   "home": {
     "overline": "For UPT students, made by students",
     "tagline": "Your UPT campus, in one app.",

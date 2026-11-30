@@ -16,6 +16,7 @@ import { Button } from '../components/Button'
 import { Dialog } from '../components/Dialog'
 import { Icon } from '../components/Icon'
 import { Input } from '../components/Input'
+import { SavedDataNotice } from '../components/SavedDataNotice'
 import { inputClasses, textLinkClasses } from '../components/styles'
 import {
   campusDate,
@@ -86,6 +87,8 @@ export function DeadlinesPage() {
         </Button>
       </header>
 
+      <SavedDataNotice query={deadlines} />
+
       <p className="m-0 flex items-start gap-2 text-body-small text-ink-muted">
         <Icon name="info" size={16} className="mt-0.5 shrink-0 text-ink-muted" />
         <span>
@@ -115,7 +118,8 @@ export function DeadlinesPage() {
 
       {deadlines.isPending ? (
         <p role="status" className="m-0 text-body text-ink-muted">
-          {t('deadlines.loading')}
+          {/* Paused: offline, and nothing saved yet to show instead. */}
+          {deadlines.fetchStatus === 'paused' ? t('saved.nothingYet') : t('deadlines.loading')}
         </p>
       ) : deadlines.isError && !deadlines.data ? (
         <Banner
