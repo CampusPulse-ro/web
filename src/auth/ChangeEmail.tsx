@@ -159,7 +159,7 @@ export function ChangeEmail({
           resent={step.resent}
           verify={(code, currentCode) => checkCodes(step.email, code, currentCode)}
           resend={() => sendCodes(step.email, true)}
-          submitLabel={t('account.email.changeSubmit')}
+          submitLabel={personal ? t('account.email.addSubmit') : t('account.email.changeSubmit')}
           back={{
             label: t('signIn.email.differentEmail'),
             onClick: () => setStep({ name: 'email' }),
@@ -168,9 +168,10 @@ export function ChangeEmail({
       ) : (
         <form onSubmit={submitEmail} noValidate className="flex flex-col gap-4">
           {suggestLinkingUpt && (
-            <Banner
-              tone="info"
-              action={
+            // The button under the text, not beside it: the dialog is too narrow for both.
+            <Banner tone="info">
+              <div className="flex flex-col items-start gap-3">
+                <span>{t('account.email.linkUptFirst')}</span>
                 <Button
                   variant="secondary"
                   size="sm"
@@ -182,9 +183,7 @@ export function ChangeEmail({
                 >
                   {t('account.email.linkUptFirstAction')}
                 </Button>
-              }
-            >
-              {t('account.email.linkUptFirst')}
+              </div>
             </Banner>
           )}
           {refusal && refusal.field !== 'email' && (
