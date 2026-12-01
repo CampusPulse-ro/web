@@ -1,5 +1,12 @@
 /** Pieces of the code flows with no React or i18n in them (`uptAccount.ts` uses them). */
 
+import type {
+  AccountUsesAnotherEmailProblem,
+  EmailHintProblem,
+  WrongCode,
+  WrongCodesProblem,
+} from '../api/client'
+
 /** A plain address like name@example.com; the API checks it properly. */
 export function looksLikeEmail(text: string): boolean {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(text)
@@ -23,39 +30,32 @@ export function sentCodeOf(sent: {
   }
 }
 
-/** The masked address an API problem carries (`emailHint`: `s***@gmail.com`), or ''. */
+// The bodies below are the contract's shapes, read defensively: an `ApiError` body is whatever
+// came back (an older API, a proxy's HTML), so a missing or odd field reads as absent.
+
+/** The masked address of `upt-previously-linked` / `account-uses-another-email`, or ''. */
 export function emailHintOf(body: unknown): string {
-  return typeof body === 'object' &&
-    body !== null &&
-    'emailHint' in body &&
-    typeof body.emailHint === 'string'
-    ? body.emailHint
-    : ''
+  const hint = (body as Partial<EmailHintProblem> | null)?.emailHint
+  return typeof hint === 'string' ? hint : ''
 }
 
-/** Whether a problem says the account has UPT linked (`uptLinked`, on `account-uses-another-email`). */
+/** Whether `account-uses-another-email` says the account has UPT linked. */
 export function uptLinkedOf(body: unknown): boolean {
-  return typeof body === 'object' && body !== null && 'uptLinked' in body && body.uptLinked === true
+  return (body as Partial<AccountUsesAnotherEmailProblem> | null)?.uptLinked === true
 }
 
-/** A wrong code a refused check names, and whether only new codes can help (`dead`). */
-export interface WrongCode {
-  field: 'code' | 'currentCode'
-  /** Burned (too many tries) or expired (none left to match: expired, used, or never sent). */
-  dead: boolean
-}
-
-/** Every wrong code of a refused change (`wrongCodes`: `[{ field, burned, expired }]`). */
+/** Every wrong code of a refused change (`WrongCodesProblem.wrongCodes`); a missing flag is false. */
 export function wrongCodesOf(body: unknown): WrongCode[] {
-  if (typeof body !== 'object' || body === null || !('wrongCodes' in body)) return []
-  const list: unknown = body.wrongCodes
+  const list: unknown = (body as Partial<WrongCodesProblem> | null)?.wrongCodes
   if (!Array.isArray(list)) return []
   return list.flatMap((item: unknown): WrongCode[] => {
-    if (typeof item !== 'object' || item === null || !('field' in item)) return []
-    const { field } = item
-    if (field !== 'code' && field !== 'currentCode') return []
-    const burned = 'burned' in item && item.burned === true
-    const expired = 'expired' in item && item.expired === true
-    return [{ field, dead: burned || expired }]
+    const code = item as Partial<WrongCode> | null
+    if (code?.field !== 'code' && code?.field !== 'currentCode') return []
+    return [{ field: code.field, burned: code.burned === true, expired: code.expired === true }]
   })
+}
+
+/** Burned (5 wrong tries) or expired (nothing left to match): only new codes help. */
+export function isDead(code: WrongCode): boolean {
+  return code.burned || code.expired
 }

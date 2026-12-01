@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ApiError, type Me } from '../api/client'
+import { ApiError, type Me, type ProblemType } from '../api/client'
 import { refreshMe, useStartChangeEmail, useVerifyChangeEmail } from '../api/useAccount'
 import { Banner } from '../components/Banner'
 import { Button } from '../components/Button'
@@ -16,9 +16,14 @@ type Step =
   | { name: 'code'; email: string; sent: SentCode; resent: boolean; currentRequired: boolean }
 
 /** Refusals of the check that mean the codes can't work any more: back to the address. */
-const startAgain = new Set(['email-changed', 'current-code-required', 'email-in-use', 'no-email'])
+const startAgain = new Set<ProblemType>([
+  'email-changed',
+  'current-code-required',
+  'email-in-use',
+  'no-email',
+])
 /** Refusals that mean the account changed elsewhere (its email, or UPT unlinked): re-read it. */
-const accountChanged = new Set(['email-changed', 'current-code-required', 'no-email'])
+const accountChanged = new Set<ProblemType>(['email-changed', 'current-code-required', 'no-email'])
 
 export interface ChangeEmailProps {
   user: Me

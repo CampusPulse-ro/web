@@ -7,11 +7,12 @@ import { Button } from '../components/Button'
 import { Input } from '../components/Input'
 import { useDateTimeFormat } from '../i18n/format'
 import { useCodeRefusal, type SentCode } from './codeFlow'
-import { wrongCodesOf, type WrongCode } from './codes'
+import type { WrongCode } from '../api/client'
+import { isDead, wrongCodesOf } from './codes'
 
 const codeLength = 6
 
-type Field = 'code' | 'currentCode'
+type Field = WrongCode['field']
 
 /** What went wrong: a sentence per wrong field, or one for the whole step. */
 interface Problems {
@@ -115,12 +116,12 @@ export function CodeStep({
     const type = err instanceof ApiError ? err.type : null
     const wrong = err instanceof ApiError ? wrongCodesOf(err.body) : []
     if (wrong.length > 0) {
-      const sentence = ({ field, dead }: WrongCode) =>
-        dead
+      const sentence = (code: WrongCode) =>
+        isDead(code)
           ? current
             ? t('signIn.email.errors.codeDead')
             : t('signIn.email.errors.codeDeadOne')
-          : field === 'code'
+          : code.field === 'code'
             ? t('signIn.email.errors.codeWrong')
             : t('signIn.email.errors.invalidCurrentCode')
       const named = (field: Field) => wrong.find((item) => item.field === field)
@@ -130,7 +131,7 @@ export function CodeStep({
         banner: null,
         code: code ? sentence(code) : null,
         currentCode: currentCode ? sentence(currentCode) : null,
-        dead: wrong.filter((item) => item.dead).map((item) => item.field),
+        dead: wrong.filter(isDead).map((item) => item.field),
       }
     }
     // No `wrongCodes`: the type names the one wrong code.
