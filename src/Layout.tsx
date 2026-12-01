@@ -4,6 +4,7 @@ import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import type { Me } from './api/client'
 import { getInitials, useAuth } from './auth'
 import { Icon } from './components/Icon'
+import { Breakable } from './components/Breakable'
 import { LanguageSwitch } from './components/LanguageSwitch'
 import { buttonClasses } from './components/styles'
 
@@ -140,7 +141,9 @@ function AccountMenu({ user }: { user: Me }) {
         >
           {getInitials(user.displayName || user.email || '')}
         </span>
-        <span className="hidden max-w-40 truncate text-label sm:inline">{user.displayName}</span>
+        <span className="hidden max-w-40 truncate text-label sm:inline" title={user.displayName}>
+          {user.displayName}
+        </span>
         <span className="sr-only">{t('nav.accountMenu')}</span>
         <Icon name="chevron-down" size={16} className="text-ink-muted max-sm:hidden" />
       </button>
@@ -151,9 +154,14 @@ function AccountMenu({ user }: { user: Me }) {
           className="absolute top-full right-0 z-20 mt-2 flex w-72 flex-col gap-1 rounded-lg border border-line bg-raised p-2 shadow-lg"
         >
           <div className="flex flex-col gap-0.5 px-3 pt-2 pb-3">
-            <span className="truncate text-label text-ink">{user.displayName}</span>
+            {/* The whole name and email, wrapped: this is where the student checks who is signed in. */}
+            <span className="text-label text-ink">
+              <Breakable>{user.displayName}</Breakable>
+            </span>
             {user.email && (
-              <span className="truncate text-body-small text-ink-muted">{user.email}</span>
+              <span className="text-body-small text-ink-muted">
+                <Breakable>{user.email}</Breakable>
+              </span>
             )}
           </div>
 

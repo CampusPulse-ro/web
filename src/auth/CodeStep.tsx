@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ClipboardEvent, type RefObject } from
 import { Trans, useTranslation } from 'react-i18next'
 import { ApiError } from '../api/client'
 import { Banner } from '../components/Banner'
+import { Breakable } from '../components/Breakable'
 import { Button } from '../components/Button'
 import { Input } from '../components/Input'
 import { useDateTimeFormat } from '../i18n/format'
@@ -268,7 +269,7 @@ export function CodeStep({
             t={t}
             i18nKey="signIn.email.codeSentTo"
             values={{ email: sentTo }}
-            components={{ email: <strong className="font-semibold break-words text-ink" /> }}
+            components={{ email: <Breakable as="strong" className="font-semibold text-ink" /> }}
           />
         )}
       </p>

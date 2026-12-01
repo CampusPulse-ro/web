@@ -15,6 +15,8 @@
 
 body {
   margin: 0;
+  /* A word too long for its line (an email in a sentence) wraps instead of running off the page. */
+  overflow-wrap: break-word;
   background: var(--color-page);
   color: var(--color-ink);
   font-family: var(--font-sans);

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useTranslation } from 'react-i18next'
+import { Trans, useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router-dom'
 import type { Me } from '../api/client'
 import { useApiStatus } from '../api/useApiStatus'
@@ -7,6 +7,7 @@ import { useDeadlines } from '../api/useDeadlines'
 import { useAuth } from '../auth'
 import { PersonalEmailPrompt } from '../auth/PersonalEmailPrompt'
 import { Banner } from '../components/Banner'
+import { Breakable } from '../components/Breakable'
 import { Icon } from '../components/Icon'
 import { SavedDataNotice } from '../components/SavedDataNotice'
 import { buttonClasses, textLinkClasses } from '../components/styles'
@@ -47,9 +48,16 @@ export function AppPage() {
           {todayText}
         </span>
         <h1 className="m-0 text-title font-bold tracking-tight text-ink">
-          {user?.displayName
-            ? t('appPage.greetingWithName', { name: user.displayName })
-            : t('appPage.title')}
+          {user?.displayName ? (
+            <Trans
+              t={t}
+              i18nKey="appPage.greetingWithName"
+              values={{ name: user.displayName }}
+              components={{ name: <Breakable /> }}
+            />
+          ) : (
+            t('appPage.title')
+          )}
         </h1>
         <p className="m-0 max-w-2xl text-body text-ink-muted">{t('appPage.subtitle')}</p>
       </header>
