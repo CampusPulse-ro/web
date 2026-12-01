@@ -1,9 +1,10 @@
 import { AuthError, BrowserAuthError } from '@azure/msal-browser'
-import { ApiError } from '../api/client'
+import { ApiError, type ProblemType } from '../api/client'
 import { SessionUnavailableError } from './session'
 import type { AuthProblem, AuthProblemCode } from './types'
 
-const apiTypes: readonly AuthProblemCode[] = [
+/** The API's problem types a UPT sign-in or link can end in (each checked against the contract). */
+const apiTypes: readonly (AuthProblemCode & ProblemType)[] = [
   'identity-in-use',
   'already-linked',
   'microsoft-token-invalid',

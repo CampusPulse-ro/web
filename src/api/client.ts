@@ -15,6 +15,18 @@ export type TokenResponse = components['schemas']['TokenResponse']
 export type Deadline = components['schemas']['DeadlineResponse']
 export type RoomLocation = components['schemas']['RoomLocationResponse']
 
+/** Every problem `type` the API sends (an RFC 9110 URL for the framework's own 4xx/5xx). */
+export type ProblemType = components['schemas']['ProblemType']
+/** The body of every non-2xx answer; some types add fields (the `…Problem` types below). */
+export type ProblemDetails = components['schemas']['ProblemDetails']
+/** `upt-previously-linked`: the masked email of the account UPT was unlinked from. */
+export type EmailHintProblem = components['schemas']['EmailHintProblem']
+/** `account-uses-another-email`: the account's email now (masked) and whether UPT is linked. */
+export type AccountUsesAnotherEmailProblem = components['schemas']['AccountUsesAnotherEmailProblem']
+/** A wrong-code 400 of `/me/email/change/verify`: every wrong code in `wrongCodes`. */
+export type WrongCodesProblem = components['schemas']['WrongCodesProblem']
+export type WrongCode = components['schemas']['WrongCode']
+
 /** Every request gives up after this long instead of hanging the screen. */
 const timeoutMs = 8000
 /**
@@ -73,10 +85,8 @@ async function accountIsGone(request: Request, response: Response, path: string)
   if (response.status !== 404) return false
   if ((response.headers.get('Content-Type') ?? '').includes('json')) {
     try {
-      const body: unknown = await response.clone().json()
-      if (typeof body === 'object' && body !== null && 'type' in body) {
-        return body.type === 'account-gone'
-      }
+      const body = (await response.clone().json()) as Partial<ProblemDetails> | null
+      if (body?.type !== undefined) return body.type === 'account-gone'
     } catch {
       // not JSON after all: fall through
     }
@@ -141,13 +151,13 @@ export class ApiError extends Error {
     this.retryAt = retryAfterSeconds ? Date.now() + retryAfterSeconds * 1000 : null
   }
 
-  /** The ProblemDetails `type` the API sent (a slug like `invalid-code`), if any. */
-  get type(): string | null {
-    const body = this.body
-    if (typeof body === 'object' && body !== null && 'type' in body) {
-      return typeof body.type === 'string' ? body.type : null
-    }
-    return null
+  /**
+   * The problem `type` the API sent (`invalid-code`, …), if any. Typed by the contract; a type a
+   * newer API adds comes through as is and matches no case.
+   */
+  get type(): ProblemType | null {
+    const type = (this.body as Partial<ProblemDetails> | null)?.type
+    return typeof type === 'string' ? type : null
   }
 }
 

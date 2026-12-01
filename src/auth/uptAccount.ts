@@ -4,7 +4,7 @@
  * (`409 upt-previously-linked`): they choose to reconnect it to that account (a code goes to its
  * email) or to make a new account. Free of React and MSAL, so the flow can be checked on its own.
  */
-import { ApiError, api, unwrap, type TokenResponse } from '../api/client'
+import { ApiError, api, unwrap, type TokenResponse, type ProblemType } from '../api/client'
 import type { Language } from '../i18n'
 import { emailHintOf, sentCodeOf, type SentCode } from './codes'
 
@@ -21,7 +21,7 @@ export type ReconnectStart =
 export type ReconnectVerify =
   { kind: 'signedIn'; tokens: TokenResponse } | { kind: 'nothingToReconnect' }
 
-function isType(err: unknown, type: string): err is ApiError {
+function isType(err: unknown, type: ProblemType): err is ApiError {
   return err instanceof ApiError && err.type === type
 }
 
