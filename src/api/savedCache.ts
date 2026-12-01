@@ -11,7 +11,9 @@
  */
 import { onlineManager, type Query } from '@tanstack/react-query'
 import {
-  persistQueryClient,
+  persistQueryClientRestore,
+  persistQueryClientSave,
+  persistQueryClientSubscribe,
   type PersistedClient,
   type Persister,
 } from '@tanstack/react-query-persist-client'
@@ -106,7 +108,7 @@ export function keepCacheFor(userId: string, signedIn: () => boolean): Promise<v
   if (buster === activeBuster && stopSaving) return restored
   stopSaving?.()
   activeBuster = buster
-  const [stop, restore] = persistQueryClient({
+  const options = {
     queryClient,
     persister,
     buster,
@@ -117,9 +119,25 @@ export function keepCacheFor(userId: string, signedIn: () => boolean): Promise<v
       shouldDehydrateQuery: worthSaving,
       shouldDehydrateMutation: () => false,
     },
-  })
-  stopSaving = stop
-  restored = restore.catch(() => undefined) // a broken copy is removed; start without it
+  }
+  // Restore, then save on every change, as `persistQueryClient` does, with two differences:
+  // a broken copy (the restore throws, and removes it) still leads to saving, and what is in the
+  // cache already is saved at once. The subscription only sees later changes, so the account a
+  // sign-in just put there would otherwise wait for some other change to be saved (#71).
+  let stopped = false
+  let unsubscribe: (() => void) | null = null
+  stopSaving = () => {
+    stopped = true
+    unsubscribe?.()
+  }
+  restored = persistQueryClientRestore(options)
+    .catch(() => undefined)
+    .then(() => {
+      if (stopped) return
+      unsubscribe = persistQueryClientSubscribe(options)
+      return persistQueryClientSave(options)
+    })
+    .catch(() => undefined)
   return restored
 }
 
