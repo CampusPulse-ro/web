@@ -1,10 +1,11 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import type { Me } from '../api/client'
 import { useApiStatus } from '../api/useApiStatus'
 import { useDeadlines } from '../api/useDeadlines'
 import { useAuth } from '../auth'
+import { PersonalEmailPrompt } from '../auth/PersonalEmailPrompt'
 import { Banner } from '../components/Banner'
 import { Icon } from '../components/Icon'
 import { SavedDataNotice } from '../components/SavedDataNotice'
@@ -28,7 +29,8 @@ const sampleClasses = [
 
 export function AppPage() {
   const { t } = useTranslation()
-  const { user } = useAuth()
+  const { user, linkUpt } = useAuth()
+  const navigate = useNavigate()
   const deadlines = useDeadlines()
   const [now] = useState(() => Date.now())
   const todayText = formatDateTime(now, {
@@ -51,6 +53,18 @@ export function AppPage() {
         </h1>
         <p className="m-0 max-w-2xl text-body text-ink-muted">{t('appPage.subtitle')}</p>
       </header>
+
+      {user && (
+        <PersonalEmailPrompt
+          user={user}
+          closedClassName="-mt-8"
+          // The account page shows how linking goes (the Microsoft window, then the outcome).
+          onLinkUpt={() => {
+            void linkUpt()
+            navigate('/account')
+          }}
+        />
+      )}
 
       {user && !user.uptLinked && <LinkUptNudge user={user} />}
 

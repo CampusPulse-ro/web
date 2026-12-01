@@ -15,6 +15,15 @@ export function useMe() {
   })
 }
 
+/** Re-reads the account and shows it everywhere (best effort: unreachable, it stays as it was). */
+export async function refreshMe(): Promise<void> {
+  try {
+    updateUser(unwrap(await api.GET('/me')))
+  } catch {
+    // The next visit to the account page reads it again.
+  }
+}
+
 /** `DELETE /me/identities/upt-microsoft`, then the account as it is now. */
 export function useUnlinkUpt() {
   return useMutation({
@@ -51,5 +60,26 @@ export function useVerifyAddEmail() {
   return useMutation({
     mutationFn: async ({ email, code }: { email: string; code: string }) =>
       unwrap(await api.POST('/me/email/verify', { body: { email, code } })),
+  })
+}
+
+/** `POST /me/email/change/start`: a code to the new address, and (no UPT linked) one to the current. */
+export function useStartChangeEmail() {
+  return useMutation({
+    mutationFn: async ({ email, language }: { email: string; language: Language }) =>
+      unwrap(await api.POST('/me/email/change/start', { body: { email, language } })),
+  })
+}
+
+/** `POST /me/email/change/verify`: moves the account to the new address; the account as it is now
+ * (the caller shows it with `updateUser` once its dialog has closed). */
+export function useVerifyChangeEmail() {
+  return useMutation({
+    mutationFn: async (body: {
+      email: string
+      code: string
+      currentCode?: string
+      language: Language
+    }) => unwrap(await api.POST('/me/email/change/verify', { body })),
   })
 }

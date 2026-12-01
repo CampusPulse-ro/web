@@ -6,7 +6,7 @@
  */
 import { ApiError, api, unwrap, type TokenResponse } from '../api/client'
 import type { Language } from '../i18n'
-import { sentCodeOf, type SentCode } from './codes'
+import { emailHintOf, sentCodeOf, type SentCode } from './codes'
 
 export type MicrosoftSignIn =
   | { kind: 'signedIn'; tokens: TokenResponse }
@@ -20,16 +20,6 @@ export type ReconnectStart =
 
 export type ReconnectVerify =
   { kind: 'signedIn'; tokens: TokenResponse } | { kind: 'nothingToReconnect' }
-
-/** The masked address in a `409 upt-previously-linked` (`s***@gmail.com`). */
-function emailHintOf(body: unknown): string {
-  return typeof body === 'object' &&
-    body !== null &&
-    'emailHint' in body &&
-    typeof body.emailHint === 'string'
-    ? body.emailHint
-    : ''
-}
 
 function isType(err: unknown, type: string): err is ApiError {
   return err instanceof ApiError && err.type === type

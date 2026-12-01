@@ -1,13 +1,14 @@
 import { useTranslation } from 'react-i18next'
 import { ApiError } from '../api/client'
 import { useDateTimeFormat } from '../i18n/format'
+import { emailHintOf, uptLinkedOf } from './codes'
 import { isUnreachable } from './problems'
 
 export { looksLikeEmail, sentCodeOf, type SentCode } from './codes'
 
 /** Where a refusal is shown: under the field it concerns, or above the form. */
 export interface Refusal {
-  field: 'email' | 'code' | null
+  field: 'email' | 'code' | 'currentCode' | null
   message: string
 }
 
@@ -66,6 +67,24 @@ export function useCodeRefusal() {
       switch (err.type) {
         case 'invalid-email':
           return { field: 'email', message: t('signIn.email.errors.invalidEmail') }
+        case 'email-unchanged':
+          return { field: 'email', message: t('signIn.email.errors.emailUnchanged') }
+        case 'email-changed':
+          return { field: null, message: t('signIn.email.errors.emailChanged') }
+        case 'no-email':
+          return { field: null, message: t('signIn.email.errors.noEmail') }
+        case 'current-code-required':
+          return { field: null, message: t('signIn.email.errors.currentCodeRequired') }
+        case 'account-uses-another-email':
+          return {
+            field: null,
+            // "Or Continue with UPT" only when that gets back in: the account has UPT linked.
+            message: uptLinkedOf(err.body)
+              ? t('signIn.email.errors.accountUsesAnotherEmailOrUpt', {
+                  email: emailHintOf(err.body),
+                })
+              : t('signIn.email.errors.accountUsesAnotherEmail', { email: emailHintOf(err.body) }),
+          }
         case 'email-in-use':
           return { field: 'email', message: t('signIn.email.errors.emailInUse') }
         case 'invalid-code':

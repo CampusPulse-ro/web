@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes } from 'react'
+import type { ButtonHTMLAttributes, Ref } from 'react'
 import { buttonClasses, type ButtonSize, type ButtonVariant } from './styles'
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
@@ -6,6 +6,7 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   size?: ButtonSize
   /** Shows a spinner and blocks clicks; the label stays, so the button keeps its size. */
   loading?: boolean
+  ref?: Ref<HTMLButtonElement>
 }
 
 export function Button({

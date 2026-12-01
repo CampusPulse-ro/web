@@ -5,7 +5,9 @@ import { useMe, useUnlinkUpt } from '../api/useAccount'
 import { useAuth } from '../auth'
 import { updateUser } from '../auth/session'
 import { AddEmail } from '../auth/AddEmail'
+import { ChangeEmail } from '../auth/ChangeEmail'
 import { useWaitMessage } from '../auth/codeFlow'
+import { PersonalEmailPrompt } from '../auth/PersonalEmailPrompt'
 import { ProblemMessage } from '../auth/ProblemMessage'
 import { Banner } from '../components/Banner'
 import { Button } from '../components/Button'
@@ -18,10 +20,12 @@ import { useDateTimeFormat } from '../i18n/format'
 /** The account: how the student signs in (email, UPT), deleting it, and signing out. */
 export function AccountPage() {
   const { t } = useTranslation()
-  const { user, signOut } = useAuth()
+  const { user, signOut, linkUpt } = useAuth()
   // Re-read on every visit: UPT may have been linked or unlinked on another device.
   const me = useMe()
   if (!user) return null
+
+  const startLinkingUpt = () => void linkUpt()
 
   return (
     <section className="mx-auto flex max-w-2xl flex-col gap-10">
@@ -32,7 +36,7 @@ export function AccountPage() {
 
       <SavedDataNotice query={me} />
 
-      <SignInMethods user={user} />
+      <SignInMethods user={user} startLinkingUpt={startLinkingUpt} />
 
       <section aria-labelledby="account-delete" className="flex flex-col gap-3">
         <h2 id="account-delete" className="m-0 text-heading text-danger">
@@ -52,18 +56,20 @@ export function AccountPage() {
   )
 }
 
-function SignInMethods({ user }: { user: Me }) {
+function SignInMethods({ user, startLinkingUpt }: { user: Me; startLinkingUpt: () => void }) {
   const { t } = useTranslation()
   const format = useDateTimeFormat()
-  const { linkUpt, uptBusy, uptWaiting, uptOutcome, clearUptOutcome } = useAuth()
+  const { uptBusy, uptWaiting, uptOutcome, clearUptOutcome } = useAuth()
   const unlink = useUnlinkUpt()
   const [confirming, setConfirming] = useState(false)
-  const [emailAdded, setEmailAdded] = useState(false)
-  // The "Add an email" button goes away with the dialog it opened: focus the confirmation instead.
-  const addedRef = useRef<HTMLDivElement>(null)
+  const [changing, setChanging] = useState(false)
+  const [emailSaved, setEmailSaved] = useState<'added' | 'changed' | null>(null)
+  // The "Add an email" button goes away with the dialog it opened: focus the confirmation instead
+  // (and after a change, so the new address is read out).
+  const savedRef = useRef<HTMLDivElement>(null)
   useEffect(() => {
-    if (emailAdded) addedRef.current?.focus()
-  }, [emailAdded])
+    if (emailSaved) savedRef.current?.focus()
+  }, [emailSaved])
   const waitMessage = useWaitMessage()
   const upt = user.identities.find((item) => item.provider === 'upt-microsoft')
   const linkOutcome = uptOutcome?.intent === 'link' ? uptOutcome : null
@@ -82,6 +88,16 @@ function SignInMethods({ user }: { user: Me }) {
       <h2 id="account-methods" className="m-0 text-heading text-ink">
         {t('account.methodsTitle')}
       </h2>
+
+      <PersonalEmailPrompt
+        user={user}
+        closedClassName="-mt-4"
+        headingLevel="h3"
+        onLinkUpt={() => {
+          unlink.reset()
+          startLinkingUpt()
+        }}
+      />
 
       {linkOutcome && (
         <Banner
@@ -102,15 +118,17 @@ function SignInMethods({ user }: { user: Me }) {
           {unlinkRefusal}
         </Banner>
       )}
-      {emailAdded && user.email && (
-        <div ref={addedRef} tabIndex={-1} className="outline-none">
+      {emailSaved && user.email && (
+        <div ref={savedRef} tabIndex={-1} className="outline-none">
           <Banner
             tone="success"
             role="status"
             dismissLabel={t('signIn.dismiss')}
-            onDismiss={() => setEmailAdded(false)}
+            onDismiss={() => setEmailSaved(null)}
           >
-            {t('account.email.added', { email: user.email })}
+            {emailSaved === 'added'
+              ? t('account.email.added', { email: user.email })
+              : t('account.email.changed', { email: user.email })}
           </Banner>
         </div>
       )}
@@ -133,11 +151,23 @@ function SignInMethods({ user }: { user: Me }) {
               </dd>
             )}
           </div>
-          {!user.email && (
+          {user.email ? (
+            <Button
+              variant="secondary"
+              size="sm"
+              className="shrink-0 self-start sm:self-auto"
+              onClick={() => {
+                setEmailSaved(null)
+                setChanging(true)
+              }}
+            >
+              {t('account.email.change')}
+            </Button>
+          ) : (
             <AddEmail
               onAdded={(me) => {
                 updateUser(me)
-                setEmailAdded(true)
+                setEmailSaved('added')
               }}
             />
           )}
@@ -190,7 +220,7 @@ function SignInMethods({ user }: { user: Me }) {
               loading={uptBusy}
               onClick={() => {
                 unlink.reset()
-                void linkUpt()
+                startLinkingUpt()
               }}
             >
               {t('account.upt.link')}
@@ -198,6 +228,20 @@ function SignInMethods({ user }: { user: Me }) {
           )}
         </div>
       </dl>
+
+      <ChangeEmail
+        user={user}
+        open={changing}
+        onClose={() => setChanging(false)}
+        onChanged={(me) => {
+          updateUser(me)
+          setEmailSaved('changed')
+        }}
+        onLinkUpt={() => {
+          unlink.reset()
+          startLinkingUpt()
+        }}
+      />
 
       <Dialog
         open={confirming}
