@@ -27,11 +27,9 @@ export function AddEmail({ onAdded }: { onAdded: (me: Me) => void }) {
   const [email, setEmail] = useState('')
   const [refusal, setRefusal] = useState<Refusal | null>(null)
   const emailRef = useRef<HTMLInputElement>(null)
-  // Closed while the code was on its way (a second Escape): the answer must not reopen on it.
-  const openRef = useRef(open)
-  useEffect(() => {
-    openRef.current = open
-  })
+  // Counts closings: an answer for an earlier opening (closed with a second Escape while the
+  // code was on its way, maybe opened again since) must not show its step or its refusal.
+  const opening = useRef(0)
 
   useEffect(() => {
     if (open && step.name === 'email') emailRef.current?.focus()
@@ -40,14 +38,23 @@ export function AddEmail({ onAdded }: { onAdded: (me: Me) => void }) {
   const language = isLanguage(i18n.resolvedLanguage) ? i18n.resolvedLanguage : currentLanguage()
 
   const close = () => {
+    opening.current += 1
     setOpen(false)
     setStep({ name: 'email' })
     setRefusal(null)
   }
 
+  /** Sends the code; an answer that comes after the dialog was closed is dropped, refusal too. */
   const sendCode = async (address: string, resent: boolean) => {
-    const sent = await start.mutateAsync({ email: address, language })
-    if (!openRef.current) return
+    const mine = opening.current
+    let sent
+    try {
+      sent = await start.mutateAsync({ email: address, language })
+    } catch (err) {
+      if (mine !== opening.current) return
+      throw err
+    }
+    if (mine !== opening.current) return
     setStep({ name: 'code', email: address, sent: sentCodeOf(sent), resent })
   }
 

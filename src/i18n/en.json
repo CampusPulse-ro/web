@@ -79,6 +79,7 @@
         "codeWrong": "That code isn't right. Check the newest email.",
         "invalidCurrentCode": "That code isn't right. Check the newest email at your current address.",
         "codeDead": "This code no longer works. Send new codes.",
+        "codeDeadOne": "This code no longer works. Send a new one.",
         "tooManyCodes": "Too many codes for this address. Try again later.",
         "tooManyCodesUntil": "Too many codes for this address. Try again after {{time}}.",
         "rateLimitedUntil": "Too many attempts from this network. Try again after {{time}}.",

@@ -56,11 +56,9 @@ export function ChangeEmail({
   const [email, setEmail] = useState('')
   const [refusal, setRefusal] = useState<Refusal | null>(null)
   const emailRef = useRef<HTMLInputElement>(null)
-  // Closed while the codes were on their way (a second Escape): the answer must not reopen on them.
-  const openRef = useRef(open)
-  useEffect(() => {
-    openRef.current = open
-  })
+  // Counts closings: an answer for an earlier opening (closed with a second Escape while the
+  // codes were on their way, maybe opened again since) must not show its step or its refusal.
+  const opening = useRef(0)
 
   // Focus the address (not the "link UPT first" button above it) on opening and on coming back.
   useEffect(() => {
@@ -71,6 +69,7 @@ export function ChangeEmail({
   const suggestLinkingUpt = user.emailIsUpt && !user.uptLinked
 
   const close = () => {
+    opening.current += 1
     onClose()
     setStep({ name: 'email' })
     setEmail('')
@@ -83,9 +82,17 @@ export function ChangeEmail({
     if (err instanceof ApiError && err.type && accountChanged.has(err.type)) void refreshMe()
   }
 
+  /** Sends the codes; an answer that comes after the dialog was closed is dropped, refusal too. */
   const sendCodes = async (address: string, resent: boolean) => {
-    const sent = await start.mutateAsync({ email: address, language })
-    if (!openRef.current) return
+    const mine = opening.current
+    let sent
+    try {
+      sent = await start.mutateAsync({ email: address, language })
+    } catch (err) {
+      if (mine !== opening.current) return
+      throw err
+    }
+    if (mine !== opening.current) return
     setStep({
       name: 'code',
       email: address,
@@ -115,12 +122,18 @@ export function ChangeEmail({
   }
 
   const checkCodes = async (address: string, code: string, currentCode?: string) => {
+    const mine = opening.current
     let me: Me
     try {
       me = await verify.mutateAsync({ email: address, code, currentCode, language })
     } catch (err) {
       // The account changed under the codes (another device): say why, from the address again.
-      if (err instanceof ApiError && err.type && startAgain.has(err.type)) {
+      if (
+        mine === opening.current &&
+        err instanceof ApiError &&
+        err.type &&
+        startAgain.has(err.type)
+      ) {
         refuse(err)
         setStep({ name: 'email' })
         return
@@ -158,7 +171,17 @@ export function ChangeEmail({
           sent={step.sent}
           resent={step.resent}
           verify={(code, currentCode) => checkCodes(step.email, code, currentCode)}
-          resend={() => sendCodes(step.email, true)}
+          resend={() =>
+            sendCodes(step.email, true).catch((err: unknown) => {
+              // As at the check: the account changed, or the address was taken, meanwhile.
+              if (err instanceof ApiError && err.type && startAgain.has(err.type)) {
+                refuse(err)
+                setStep({ name: 'email' })
+                return
+              }
+              throw err
+            })
+          }
           submitLabel={personal ? t('account.email.addSubmit') : t('account.email.changeSubmit')}
           back={{
             label: t('signIn.email.differentEmail'),

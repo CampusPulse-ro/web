@@ -79,6 +79,7 @@
         "codeWrong": "Codul nu este corect. Verifică cel mai recent email.",
         "invalidCurrentCode": "Codul nu este corect. Verifică cel mai recent email de la adresa ta actuală.",
         "codeDead": "Codul nu mai funcționează. Cere coduri noi.",
+        "codeDeadOne": "Codul nu mai funcționează. Cere unul nou.",
         "tooManyCodes": "Prea multe coduri pentru această adresă. Încearcă mai târziu.",
         "tooManyCodesUntil": "Prea multe coduri pentru această adresă. Încearcă din nou după {{time}}.",
         "rateLimitedUntil": "Prea multe încercări din această rețea. Încearcă din nou după {{time}}.",

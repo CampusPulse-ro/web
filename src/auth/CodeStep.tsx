@@ -81,10 +81,13 @@ export function CodeStep({
   const now = useSeconds()
   const [codes, setCodes] = useState<Record<Field, string>>({ code: '', currentCode: '' })
   const [problems, setProblems] = useState<Problems>(noProblems)
+  // Burned or expired: only new codes help, so these stay read-only and out of focus until then.
+  const [dead, setDead] = useState<Field[]>([])
   const [verifying, setVerifying] = useState(false)
   const [resending, setResending] = useState(false)
   const codeRef = useRef<HTMLInputElement>(null)
   const currentRef = useRef<HTMLInputElement>(null)
+  const resendRef = useRef<HTMLButtonElement>(null)
   const refs: Record<Field, RefObject<HTMLInputElement | null>> = {
     code: codeRef,
     currentCode: currentRef,
@@ -113,7 +116,9 @@ export function CodeStep({
     if (wrong.length > 0) {
       const sentence = ({ field, dead }: WrongCode) =>
         dead
-          ? t('signIn.email.errors.codeDead')
+          ? current
+            ? t('signIn.email.errors.codeDead')
+            : t('signIn.email.errors.codeDeadOne')
           : field === 'code'
             ? t('signIn.email.errors.codeWrong')
             : t('signIn.email.errors.invalidCurrentCode')
@@ -127,11 +132,22 @@ export function CodeStep({
         dead: wrong.filter((item) => item.dead).map((item) => item.field),
       }
     }
+    // No `wrongCodes`: the type names the one wrong code.
     if (type === 'invalid-code') {
       return { ...noProblems, code: t('signIn.email.errors.invalidCode'), dead: [] }
     }
     if (type === 'code-burned') {
       return { ...noProblems, code: t('signIn.email.errors.codeBurned'), dead: ['code'] }
+    }
+    if (type === 'invalid-current-code') {
+      return { ...noProblems, currentCode: t('signIn.email.errors.invalidCurrentCode'), dead: [] }
+    }
+    if (type === 'current-code-burned') {
+      return {
+        ...noProblems,
+        currentCode: t('signIn.email.errors.codeDead'),
+        dead: ['currentCode'],
+      }
     }
     return { ...noProblems, banner: refusalOf(err).message, dead: [] }
   }
@@ -145,16 +161,20 @@ export function CodeStep({
     setVerifying(true)
     verify(values.code, current ? values.currentCode : undefined)
       .catch((err: unknown) => {
-        const { dead, ...next } = problemsOf(err)
+        const { dead: gone, ...next } = problemsOf(err)
         setProblems(next)
+        setDead(gone)
         const wrong = fields.filter((field) => next[field])
         if (wrong.length === 0) return
         // Dead: clear it, only a new code helps. Mistyped: keep it selected, so typing replaces it.
-        if (dead.length > 0) {
-          setCodes((was) => ({ ...was, ...Object.fromEntries(dead.map((field) => [field, ''])) }))
+        if (gone.length > 0) {
+          setCodes((was) => ({ ...was, ...Object.fromEntries(gone.map((field) => [field, ''])) }))
         }
+        const retype = wrong.find((field) => !gone.includes(field))
         window.setTimeout(() => {
-          const first = refs[wrong[0]].current
+          // Nothing to retype: on to "Send new codes" (while it counts down it takes no focus).
+          if (!retype) return resendRef.current?.focus()
+          const first = refs[retype].current
           first?.focus()
           first?.select()
         })
@@ -166,7 +186,10 @@ export function CodeStep({
     setProblems(noProblems)
     setResending(true)
     resend()
-      .then(() => setCodes({ code: '', currentCode: '' }))
+      .then(() => {
+        setCodes({ code: '', currentCode: '' })
+        setDead([])
+      })
       .catch((err: unknown) => setProblems({ ...noProblems, banner: refusalOf(err).message }))
       .finally(() => setResending(false))
   }
@@ -175,11 +198,14 @@ export function CodeStep({
     const next = { ...codes, [field]: digitsOf(text) }
     setCodes(next)
     if (problems[field]) setProblems((was) => ({ ...was, [field]: null }))
-    // The other field still marked wrong: on to it, rather than spend a try on a code known to fail.
+    // The other field still marked wrong: on to it (unless it's dead and only new codes help),
+    // rather than spend a try on a code known to fail.
     const stillWrong = fields.find((other) => other !== field && problems[other])
     if (stillWrong && next[field].length === codeLength) {
-      refs[stillWrong].current?.focus()
-      refs[stillWrong].current?.select()
+      if (!dead.includes(stillWrong)) {
+        refs[stillWrong].current?.focus()
+        refs[stillWrong].current?.select()
+      }
     } else if (complete(next)) check(next)
     // Two fields: a finished first code moves on to the second.
     else if (field === 'code' && current && next.code.length === codeLength) {
@@ -211,7 +237,7 @@ export function CodeStep({
       value={codes[field]}
       onChange={(event) => changeCode(field, event.target.value)}
       onPaste={pasteCode(field)}
-      readOnly={verifying}
+      readOnly={verifying || dead.includes(field)}
       error={problems[field] ?? (expired ? t('signIn.email.errors.expired') : undefined)}
       hint={withHint ? hint : undefined}
       inputClassName="h-14 text-center text-title tracking-widest tabular-nums"
@@ -223,8 +249,13 @@ export function CodeStep({
       onSubmit={(event) => {
         event.preventDefault()
         if (complete(codes)) check(codes)
-        else
-          refs[fields.find((field) => codes[field].length < codeLength) ?? 'code'].current?.focus()
+        else {
+          const missing = fields.find(
+            (field) => codes[field].length < codeLength && !dead.includes(field),
+          )
+          if (missing) refs[missing].current?.focus()
+          else resendRef.current?.focus()
+        }
       }}
       noValidate
       className="flex flex-col gap-4"
@@ -282,6 +313,7 @@ export function CodeStep({
           </Button>
         )}
         <Button
+          ref={resendRef}
           variant="ghost"
           size="sm"
           className="-ml-3"
