@@ -18,12 +18,14 @@ export type RoomLocation = components['schemas']['RoomLocationResponse']
 /** Every request gives up after this long instead of hanging the screen. */
 const timeoutMs = 8000
 /**
- * `/auth/*` waits longer than the API's own request timeout (30 s), so a client that gives up
- * means the server gave up too. A refresh the server finished while the client had already
- * stopped waiting would leave the client holding a rotated token, and showing that one again
- * later ends the session.
+ * `/auth/*` and `/me/email/*` wait longer than the API's own request timeout (30 s), so a client
+ * that gives up means the server gave up too. A refresh the server finished while the client had
+ * already stopped waiting would leave the client holding a rotated token, and showing that one
+ * again later ends the session. The email routes send mail, a few seconds per message (a change
+ * sends two): giving up sooner says "can't reach" while the codes are already on their way.
  */
-const authTimeoutMs = 35_000
+const longTimeoutMs = 35_000
+const waitsLong = (path: string) => path.startsWith('/auth/') || path.startsWith('/me/email/')
 
 /**
  * How requests get the signed-in student's access token, set by `auth/session.ts` (which owns the
@@ -96,21 +98,22 @@ function withBearer(request: Request, token: string): Request {
  */
 async function authorizedFetch(request: Request): Promise<Response> {
   const path = apiPath(request)
-  if (path.startsWith('/auth/')) return send(request, authTimeoutMs)
-  if (!session || request.headers.has('Authorization')) return send(request)
+  if (path.startsWith('/auth/')) return send(request, longTimeoutMs)
+  const timeout = waitsLong(path) ? longTimeoutMs : timeoutMs
+  if (!session || request.headers.has('Authorization')) return send(request, timeout)
 
   const token = await session.accessToken()
-  if (!token) return send(request)
+  if (!token) return send(request, timeout)
 
   // The body can be read only once: keep a copy for the retry.
   const retry = request.clone()
-  let response = await send(withBearer(request, token))
+  let response = await send(withBearer(request, token), timeout)
 
   // A 401 always means our session token: the API answers a refused Microsoft token with 422.
   if (response.status === 401) {
     const fresh = await session.replaceRejected(token)
     if (!fresh) return response
-    response = await send(withBearer(retry, fresh))
+    response = await send(withBearer(retry, fresh), timeout)
     if (response.status === 401) session.sessionRefused()
   }
 
