@@ -11,7 +11,9 @@
  */
 import { onlineManager, type Query } from '@tanstack/react-query'
 import {
-  persistQueryClient,
+  persistQueryClientRestore,
+  persistQueryClientSave,
+  persistQueryClientSubscribe,
   type PersistedClient,
   type Persister,
 } from '@tanstack/react-query-persist-client'
@@ -50,19 +52,22 @@ function writePending() {
   }
 }
 
+/** The saved copy, or undefined when there is none or it can't be read. */
+function readCopy(): PersistedClient | undefined {
+  try {
+    const raw = localStorage.getItem(storageKey)
+    return raw ? (JSON.parse(raw) as PersistedClient) : undefined
+  } catch {
+    return undefined
+  }
+}
+
 const persister: Persister = {
   persistClient(client) {
     pending = client
     timer ??= window.setTimeout(writePending, writeDelayMs)
   },
-  restoreClient() {
-    try {
-      const raw = localStorage.getItem(storageKey)
-      return raw ? (JSON.parse(raw) as PersistedClient) : undefined
-    } catch {
-      return undefined
-    }
-  },
+  restoreClient: readCopy,
   removeClient() {
     pending = null
     if (timer !== null) window.clearTimeout(timer)
@@ -106,7 +111,7 @@ export function keepCacheFor(userId: string, signedIn: () => boolean): Promise<v
   if (buster === activeBuster && stopSaving) return restored
   stopSaving?.()
   activeBuster = buster
-  const [stop, restore] = persistQueryClient({
+  const options = {
     queryClient,
     persister,
     buster,
@@ -117,9 +122,37 @@ export function keepCacheFor(userId: string, signedIn: () => boolean): Promise<v
       shouldDehydrateQuery: worthSaving,
       shouldDehydrateMutation: () => false,
     },
-  })
-  stopSaving = stop
-  restored = restore.catch(() => undefined) // a broken copy is removed; start without it
+  }
+  // Restore, then save on every change, as `persistQueryClient` does, with two differences:
+  // saving starts even when the restore fails (a copy that won't load into the cache, which it
+  // then removes), and what is in the cache is saved at once unless the restore brought in this
+  // account's own copy. The subscription only sees later changes, so the account a sign-in just
+  // put in the cache would otherwise wait for some other change to be saved (#71). A copy that
+  // can't be read at all is left alone by the restore and written over by that first save.
+  // With its own copy restored (a new tab), saving at once would only write over what another
+  // tab saved meanwhile.
+  const copy = readCopy()
+  const ownCopy = copy?.buster === buster && Date.now() - copy.timestamp < OFFLINE_FOR_MS
+  let stopped = false
+  let unsubscribe: (() => void) | null = null
+  stopSaving = () => {
+    stopped = true
+    unsubscribe?.()
+  }
+  let restoreFailed = false
+  restored = persistQueryClientRestore(options)
+    .catch(() => {
+      restoreFailed = true
+    })
+    .then(() => {
+      if (stopped) return
+      unsubscribe = persistQueryClientSubscribe(options)
+      if (!ownCopy || restoreFailed) return persistQueryClientSave(options)
+    })
+    .catch((err: unknown) => {
+      // Not saving means no offline copy, silently: say so while developing.
+      if (import.meta.env.DEV) console.warn('Saving the cache for offline use failed', err)
+    })
   return restored
 }
 
