@@ -22,3 +22,24 @@ export function sentCodeOf(sent: {
     resendAt: at + sent.resendAfterSeconds * 1000,
   }
 }
+
+/** The masked address an API problem carries (`emailHint`: `s***@gmail.com`), or ''. */
+export function emailHintOf(body: unknown): string {
+  return typeof body === 'object' &&
+    body !== null &&
+    'emailHint' in body &&
+    typeof body.emailHint === 'string'
+    ? body.emailHint
+    : ''
+}
+
+/** The code fields a refused check names (`wrongCodes`: `["code", "currentCode"]`). */
+export function wrongCodesOf(body: unknown): ('code' | 'currentCode')[] {
+  if (typeof body !== 'object' || body === null || !('wrongCodes' in body)) return []
+  const list = body.wrongCodes
+  return Array.isArray(list)
+    ? list.filter(
+        (item): item is 'code' | 'currentCode' => item === 'code' || item === 'currentCode',
+      )
+    : []
+}

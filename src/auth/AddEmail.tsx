@@ -15,7 +15,7 @@ type Step = { name: 'email' } | { name: 'code'; email: string; sent: SentCode; r
 /**
  * "Add an email" for an account that has none (made with UPT, whose address another account had
  * or isn't a UPT one): the address, then the code sent to it. With an email the student can sign
- * in without UPT, and so unlink UPT. The address can't be changed afterwards.
+ * in without UPT, and so unlink UPT. Changing it later is `ChangeEmail`.
  */
 export function AddEmail({ onAdded }: { onAdded: (me: Me) => void }) {
   const { t, i18n } = useTranslation()

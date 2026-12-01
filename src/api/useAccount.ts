@@ -53,3 +53,24 @@ export function useVerifyAddEmail() {
       unwrap(await api.POST('/me/email/verify', { body: { email, code } })),
   })
 }
+
+/** `POST /me/email/change/start`: a code to the new address, and (no UPT linked) one to the current. */
+export function useStartChangeEmail() {
+  return useMutation({
+    mutationFn: async ({ email, language }: { email: string; language: Language }) =>
+      unwrap(await api.POST('/me/email/change/start', { body: { email, language } })),
+  })
+}
+
+/** `POST /me/email/change/verify`: moves the account to the new address; the account as it is now
+ * (the caller shows it with `updateUser` once its dialog has closed). */
+export function useVerifyChangeEmail() {
+  return useMutation({
+    mutationFn: async (body: {
+      email: string
+      code: string
+      currentCode?: string
+      language: Language
+    }) => unwrap(await api.POST('/me/email/change/verify', { body })),
+  })
+}

@@ -22,6 +22,7 @@ export type IconName =
   | 'error'
   | 'success'
   | 'chevron-down'
+  | 'mail'
 
 export interface IconProps {
   name: IconName
@@ -88,6 +89,12 @@ export function Icon({ name, size = 24, className }: IconProps) {
         <>
           <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
           <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+        </>
+      )}
+      {name === 'mail' && (
+        <>
+          <rect x="2" y="4" width="20" height="16" rx="2" />
+          <polyline points="22 6 12 13 2 6" />
         </>
       )}
       {name === 'chevron-right' && <polyline points="9 18 15 12 9 6" />}

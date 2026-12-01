@@ -60,24 +60,34 @@
       "send": "Send code",
       "codeSentTo": "Enter the 6-digit code we sent to <email>{{email}}</email>.",
       "codeLabel": "Code",
+      "codesSentToBoth": "We sent a 6-digit code to each address. Enter both.",
+      "codeFrom": "Code sent to {{email}}",
       "codeHint": "It works until {{time}}. Not there? Check your Junk or Spam folder.",
       "verify": "Sign in",
       "resend": "Send a new code",
       "resendIn": "Send a new code in {{seconds}} s",
       "resent": "We sent a new code. Only the newest one works.",
+      "resentBoth": "We sent new codes to both addresses. Only the newest ones work.",
       "differentEmail": "Use a different email",
       "errors": {
         "invalidEmail": "Enter an email address like name@example.com.",
         "emailRequired": "Enter your email address.",
         "invalidCode": "That code isn't right, or it has expired. Check the newest email.",
         "codeBurned": "Too many wrong tries: this code no longer works. Send a new one.",
+        "invalidCurrentCode": "That code isn't right, or it has expired. Check the newest email at your current address.",
+        "currentCodeBurned": "Too many wrong tries: this code no longer works. Send new codes.",
         "tooManyCodes": "Too many codes for this address. Try again later.",
         "tooManyCodesUntil": "Too many codes for this address. Try again after {{time}}.",
         "rateLimitedUntil": "Too many attempts from this network. Try again after {{time}}.",
         "emailUnavailable": "We couldn't send the email right now. Try again, or continue with UPT.",
         "expired": "This code has expired. Send a new one.",
         "emailInUse": "Another CampusPulse account already uses this address.",
-        "emailAlreadyVerified": "This account already has an email, and it can't be changed."
+        "emailAlreadyVerified": "This account already has an email. Use Change email instead.",
+        "emailUnchanged": "That's your email already. Enter a different address.",
+        "emailChanged": "Your account's email changed in the meantime. Start again.",
+        "noEmail": "This account has no email yet. Add one instead.",
+        "currentCodeRequired": "We need a code from your current address too. Start again to get one.",
+        "accountUsesAnotherEmail": "Your account now signs in with {{email}} (or Continue with UPT)."
       }
     },
     "reconnect": {
@@ -102,8 +112,19 @@
       "none": "None yet.",
       "why": "Add one to sign in without UPT. You need it before you can unlink UPT.",
       "add": "Add an email",
+      "change": "Change email",
+      "changeTitle": "Change your email",
+      "changeBody": "We'll send a code to the new address.",
+      "changeBodyBoth": "We'll send a code to the new address, and one to {{email}} to check it's you.",
+      "personalTitle": "Add a personal email",
+      "personalBody": "We'll send a code to it. It replaces {{email}} for signing in with email, and Continue with UPT keeps working.",
+      "newLabel": "New email",
+      "changeSubmit": "Change email",
+      "changed": "Your email is now {{email}}: sign in and get your codes there.",
+      "linkUptFirst": "Link your UPT account first: then only the new address needs a code, and nothing goes to your UPT mail, which often files our codes as Junk.",
+      "linkUptFirstAction": "Link UPT account",
       "addTitle": "Add an email",
-      "addBody": "We'll send a code to it. Once added, it can't be changed.",
+      "addBody": "We'll send a code to it, and then you can sign in with it.",
       "addSubmit": "Add email",
       "added": "{{email}} is added: you can now sign in with it."
     },
@@ -125,6 +146,14 @@
       "cancel": "Cancel",
       "unlinkConfirm": "Unlink"
     }
+  },
+  "personalEmail": {
+    "title": "Where should we send your sign-in codes?",
+    "body": "Your UPT mail often files them as Junk. A personal address (Gmail, Yahoo…) works better, and Continue with UPT keeps working.",
+    "add": "Add personal email",
+    "dismiss": "Keep my UPT email",
+    "done": "Done: your codes now go to {{email}}.",
+    "close": "Close"
   },
   "deleteAccount": {
     "title": "Delete account",

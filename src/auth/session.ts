@@ -15,6 +15,7 @@
 import { useSyncExternalStore } from 'react'
 import { api, setSessionHooks, type Me, type TokenResponse } from '../api/client'
 import { queryClient } from '../api/queryClient'
+import { offerPersonalEmail } from './personalEmailState'
 import { forgetSavedCache, keepCacheFor, savedCacheOwner, stopSavingCache } from '../api/savedCache'
 
 /** Why the student was signed out; the sign-in card says so. */
@@ -331,6 +332,8 @@ setSessionHooks({
 
 /** A sign-in succeeded (`/auth/email/verify` or `/auth/microsoft`): this is the session now. */
 export async function startSession(tokens: TokenResponse): Promise<void> {
+  // Made just now with a UPT email: suggest a personal address for the codes (#74).
+  if (tokens.isNew && tokens.user.emailIsUpt) offerPersonalEmail(tokens.user.id)
   generation += 1
   // Under the lock, so a refresh of an older session in another tab can't write over it.
   await withLock(async () => adopt(tokens))
