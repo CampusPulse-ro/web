@@ -111,18 +111,24 @@ export function CodeStep({
       wrong = ['currentCode']
     }
     if (wrong.length === 0) return { ...noProblems, banner: refusalOf(err).message }
+    // The type names only the first wrong code: the other one may be wrong or burned, so it
+    // gets wording that fits both.
     return {
       banner: null,
-      code: wrong.includes('code')
-        ? type === 'code-burned'
+      code: !wrong.includes('code')
+        ? null
+        : type === 'code-burned'
           ? t('signIn.email.errors.codeBurned')
-          : t('signIn.email.errors.invalidCode')
-        : null,
-      currentCode: wrong.includes('currentCode')
-        ? type === 'current-code-burned'
+          : type === 'invalid-code'
+            ? t('signIn.email.errors.invalidCode')
+            : t('signIn.email.errors.codeRefused'),
+      currentCode: !wrong.includes('currentCode')
+        ? null
+        : type === 'current-code-burned'
           ? t('signIn.email.errors.currentCodeBurned')
-          : t('signIn.email.errors.invalidCurrentCode')
-        : null,
+          : type === 'invalid-current-code'
+            ? t('signIn.email.errors.invalidCurrentCode')
+            : t('signIn.email.errors.codeRefused'),
     }
   }
 
@@ -168,7 +174,12 @@ export function CodeStep({
     const next = { ...codes, [field]: digitsOf(text) }
     setCodes(next)
     if (problems[field]) setProblems((was) => ({ ...was, [field]: null }))
-    if (complete(next)) check(next)
+    // The other field still marked wrong: on to it, rather than spend a try on a code known to fail.
+    const stillWrong = fields.find((other) => other !== field && problems[other])
+    if (stillWrong && next[field].length === codeLength) {
+      refs[stillWrong].current?.focus()
+      refs[stillWrong].current?.select()
+    } else if (complete(next)) check(next)
     // Two fields: a finished first code moves on to the second.
     else if (field === 'code' && current && next.code.length === codeLength) {
       currentRef.current?.focus()

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ApiError, type Me } from '../api/client'
-import { useStartChangeEmail, useVerifyChangeEmail } from '../api/useAccount'
+import { refreshMe, useStartChangeEmail, useVerifyChangeEmail } from '../api/useAccount'
 import { Banner } from '../components/Banner'
 import { Button } from '../components/Button'
 import { Dialog } from '../components/Dialog'
@@ -17,6 +17,8 @@ type Step =
 
 /** Refusals of the check that mean the codes can't work any more: back to the address. */
 const startAgain = new Set(['email-changed', 'current-code-required', 'email-in-use', 'no-email'])
+/** Refusals that mean the account changed elsewhere (its email, or UPT unlinked): re-read it. */
+const accountChanged = new Set(['email-changed', 'current-code-required', 'no-email'])
 
 export interface ChangeEmailProps {
   user: Me
@@ -54,6 +56,11 @@ export function ChangeEmail({
   const [email, setEmail] = useState('')
   const [refusal, setRefusal] = useState<Refusal | null>(null)
   const emailRef = useRef<HTMLInputElement>(null)
+  // Closed while the codes were on their way (a second Escape): the answer must not reopen on them.
+  const openRef = useRef(open)
+  useEffect(() => {
+    openRef.current = open
+  })
 
   // Focus the address (not the "link UPT first" button above it) on opening and on coming back.
   useEffect(() => {
@@ -70,8 +77,15 @@ export function ChangeEmail({
     setRefusal(null)
   }
 
+  /** A refusal shown at the address; the account is re-read when it says it changed elsewhere. */
+  const refuse = (err: unknown) => {
+    setRefusal(refusalOf(err))
+    if (err instanceof ApiError && err.type && accountChanged.has(err.type)) void refreshMe()
+  }
+
   const sendCodes = async (address: string, resent: boolean) => {
     const sent = await start.mutateAsync({ email: address, language })
+    if (!openRef.current) return
     setStep({
       name: 'code',
       email: address,
@@ -97,7 +111,7 @@ export function ChangeEmail({
       return
     }
     setRefusal(null)
-    sendCodes(address, false).catch((err: unknown) => setRefusal(refusalOf(err)))
+    sendCodes(address, false).catch(refuse)
   }
 
   const checkCodes = async (address: string, code: string, currentCode?: string) => {
@@ -107,7 +121,7 @@ export function ChangeEmail({
     } catch (err) {
       // The account changed under the codes (another device): say why, from the address again.
       if (err instanceof ApiError && err.type && startAgain.has(err.type)) {
-        setRefusal(refusalOf(err))
+        refuse(err)
         setStep({ name: 'email' })
         return
       }
@@ -122,7 +136,9 @@ export function ChangeEmail({
     step.name !== 'email'
       ? undefined
       : personal
-        ? t('account.email.personalBody', { email: user.email ?? '' })
+        ? user.uptLinked
+          ? t('account.email.personalBody', { email: user.email ?? '' })
+          : t('account.email.personalBodyBoth', { email: user.email ?? '' })
         : user.uptLinked
           ? t('account.email.changeBody')
           : t('account.email.changeBodyBoth', { email: user.email ?? '' })

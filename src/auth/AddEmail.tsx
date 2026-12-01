@@ -27,6 +27,11 @@ export function AddEmail({ onAdded }: { onAdded: (me: Me) => void }) {
   const [email, setEmail] = useState('')
   const [refusal, setRefusal] = useState<Refusal | null>(null)
   const emailRef = useRef<HTMLInputElement>(null)
+  // Closed while the code was on its way (a second Escape): the answer must not reopen on it.
+  const openRef = useRef(open)
+  useEffect(() => {
+    openRef.current = open
+  })
 
   useEffect(() => {
     if (open && step.name === 'email') emailRef.current?.focus()
@@ -42,6 +47,7 @@ export function AddEmail({ onAdded }: { onAdded: (me: Me) => void }) {
 
   const sendCode = async (address: string, resent: boolean) => {
     const sent = await start.mutateAsync({ email: address, language })
+    if (!openRef.current) return
     setStep({ name: 'code', email: address, sent: sentCodeOf(sent), resent })
   }
 

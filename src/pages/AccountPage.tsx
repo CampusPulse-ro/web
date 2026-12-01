@@ -34,8 +34,6 @@ export function AccountPage() {
         <p className="m-0 text-body text-ink-muted">{user.displayName}</p>
       </header>
 
-      <PersonalEmailPrompt user={user} closedClassName="-mt-10" onLinkUpt={startLinkingUpt} />
-
       <SavedDataNotice query={me} />
 
       <SignInMethods user={user} startLinkingUpt={startLinkingUpt} />
@@ -90,6 +88,16 @@ function SignInMethods({ user, startLinkingUpt }: { user: Me; startLinkingUpt: (
       <h2 id="account-methods" className="m-0 text-heading text-ink">
         {t('account.methodsTitle')}
       </h2>
+
+      <PersonalEmailPrompt
+        user={user}
+        closedClassName="-mt-4"
+        headingLevel="h3"
+        onLinkUpt={() => {
+          unlink.reset()
+          startLinkingUpt()
+        }}
+      />
 
       {linkOutcome && (
         <Banner

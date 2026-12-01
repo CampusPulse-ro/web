@@ -15,11 +15,13 @@ export interface PersonalEmailPromptProps {
   closedClassName: string
   /** Links UPT, offered by the dialog when that saves a code to the UPT mail. */
   onLinkUpt: () => void
+  /** `h3` inside a section that has its own `h2`. */
+  headingLevel?: 'h2' | 'h3'
 }
 
 /**
- * "Where should we send your sign-in codes?" (#74): after "Continue with UPT" made the account,
- * on the dashboard and the account page until the student adds a personal address or dismisses it
+ * "Where should we send your sign-in codes?" (#74): after a sign-in made the account with a UPT
+ * email (`isNew && user.emailIsUpt`, mostly "Continue with UPT"), on the dashboard and the account page until the student adds a personal address or dismisses it
  * (then it stays dismissed for that account). Adding one changes the account's email; the card
  * then says where the codes go now, until closed.
  */
@@ -27,6 +29,7 @@ export function PersonalEmailPrompt({
   user,
   closedClassName,
   onLinkUpt,
+  headingLevel: Heading = 'h2',
 }: PersonalEmailPromptProps) {
   const { t } = useTranslation()
   const prompt = usePersonalEmailPrompt(user)
@@ -64,9 +67,9 @@ export function PersonalEmailPrompt({
               <Icon name="mail" size={20} />
             </div>
             <div className="flex min-w-0 flex-1 flex-col gap-1">
-              <h2 id={titleId} className="m-0 text-subtitle font-semibold text-ink">
+              <Heading id={titleId} className="m-0 text-subtitle font-semibold text-ink">
                 {t('personalEmail.title')}
-              </h2>
+              </Heading>
               <p className="m-0 max-w-prose text-body-small text-ink-muted">
                 {t('personalEmail.body')}
               </p>

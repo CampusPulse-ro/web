@@ -15,6 +15,15 @@ export function useMe() {
   })
 }
 
+/** Re-reads the account and shows it everywhere (best effort: unreachable, it stays as it was). */
+export async function refreshMe(): Promise<void> {
+  try {
+    updateUser(unwrap(await api.GET('/me')))
+  } catch {
+    // The next visit to the account page reads it again.
+  }
+}
+
 /** `DELETE /me/identities/upt-microsoft`, then the account as it is now. */
 export function useUnlinkUpt() {
   return useMutation({
