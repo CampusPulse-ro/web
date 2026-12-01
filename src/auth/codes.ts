@@ -44,19 +44,15 @@ export function uptLinkedOf(body: unknown): boolean {
   return (body as Partial<AccountUsesAnotherEmailProblem> | null)?.uptLinked === true
 }
 
-function isWrongCode(item: unknown): item is WrongCode {
-  const code = item as Partial<WrongCode> | null
-  return (
-    (code?.field === 'code' || code?.field === 'currentCode') &&
-    typeof code.burned === 'boolean' &&
-    typeof code.expired === 'boolean'
-  )
-}
-
-/** Every wrong code of a refused change (`WrongCodesProblem.wrongCodes`). */
+/** Every wrong code of a refused change (`WrongCodesProblem.wrongCodes`); a missing flag is false. */
 export function wrongCodesOf(body: unknown): WrongCode[] {
-  const list = (body as Partial<WrongCodesProblem> | null)?.wrongCodes
-  return Array.isArray(list) ? list.filter(isWrongCode) : []
+  const list: unknown = (body as Partial<WrongCodesProblem> | null)?.wrongCodes
+  if (!Array.isArray(list)) return []
+  return list.flatMap((item: unknown): WrongCode[] => {
+    const code = item as Partial<WrongCode> | null
+    if (code?.field !== 'code' && code?.field !== 'currentCode') return []
+    return [{ field: code.field, burned: code.burned === true, expired: code.expired === true }]
+  })
 }
 
 /** Burned (5 wrong tries) or expired (nothing left to match): only new codes help. */
