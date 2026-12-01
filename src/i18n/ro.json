@@ -76,9 +76,9 @@
         "emailRequired": "Introdu adresa ta de email.",
         "invalidCode": "Codul nu este corect sau a expirat. Verifică cel mai recent email.",
         "codeBurned": "Prea multe încercări greșite: codul nu mai funcționează. Cere unul nou.",
-        "invalidCurrentCode": "Codul nu este corect sau a expirat. Verifică cel mai recent email de la adresa ta actuală.",
-        "currentCodeBurned": "Prea multe încercări greșite: codul nu mai funcționează. Cere coduri noi.",
-        "codeRefused": "Codul nu a funcționat. Verifică cel mai recent email sau cere coduri noi.",
+        "codeWrong": "Codul nu este corect. Verifică cel mai recent email.",
+        "invalidCurrentCode": "Codul nu este corect. Verifică cel mai recent email de la adresa ta actuală.",
+        "codeDead": "Codul nu mai funcționează. Cere coduri noi.",
         "tooManyCodes": "Prea multe coduri pentru această adresă. Încearcă mai târziu.",
         "tooManyCodesUntil": "Prea multe coduri pentru această adresă. Încearcă din nou după {{time}}.",
         "rateLimitedUntil": "Prea multe încercări din această rețea. Încearcă din nou după {{time}}.",
@@ -90,7 +90,8 @@
         "emailChanged": "Adresa de email a contului s-a schimbat între timp. Începe din nou.",
         "noEmail": "Contul nu are încă o adresă de email. Adaug-o mai întâi.",
         "currentCodeRequired": "Avem nevoie și de un cod de la adresa ta actuală. Începe din nou ca să-l primești.",
-        "accountUsesAnotherEmail": "Contul tău se conectează acum cu {{email}} (sau cu Continuă cu UPT)."
+        "accountUsesAnotherEmail": "Contul tău se conectează acum cu {{email}}.",
+        "accountUsesAnotherEmailOrUpt": "Contul tău se conectează acum cu {{email}} (sau cu Continuă cu UPT)."
       }
     },
     "reconnect": {

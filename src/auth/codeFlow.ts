@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import { ApiError } from '../api/client'
 import { useDateTimeFormat } from '../i18n/format'
-import { emailHintOf } from './codes'
+import { emailHintOf, uptLinkedOf } from './codes'
 import { isUnreachable } from './problems'
 
 export { looksLikeEmail, sentCodeOf, type SentCode } from './codes'
@@ -78,9 +78,12 @@ export function useCodeRefusal() {
         case 'account-uses-another-email':
           return {
             field: null,
-            message: t('signIn.email.errors.accountUsesAnotherEmail', {
-              email: emailHintOf(err.body),
-            }),
+            // "Or Continue with UPT" only when that gets back in: the account has UPT linked.
+            message: uptLinkedOf(err.body)
+              ? t('signIn.email.errors.accountUsesAnotherEmailOrUpt', {
+                  email: emailHintOf(err.body),
+                })
+              : t('signIn.email.errors.accountUsesAnotherEmail', { email: emailHintOf(err.body) }),
           }
         case 'email-in-use':
           return { field: 'email', message: t('signIn.email.errors.emailInUse') }

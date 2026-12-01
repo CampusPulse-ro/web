@@ -6,7 +6,7 @@ import { Button } from '../components/Button'
 import { Input } from '../components/Input'
 import { useDateTimeFormat } from '../i18n/format'
 import { useCodeRefusal, type SentCode } from './codeFlow'
-import { wrongCodesOf } from './codes'
+import { wrongCodesOf, type WrongCode } from './codes'
 
 const codeLength = 6
 
@@ -102,34 +102,38 @@ export function CodeStep({
     codeRef.current?.focus()
   }, [sent])
 
-  /** Which fields a refusal names, and the sentence for each (or one for the whole step). */
-  const problemsOf = (err: unknown): Problems => {
+  /**
+   * Which fields a refusal names, the sentence for each (or one for the whole step), and which
+   * are dead. A change lists every wrong code in `wrongCodes`, each burned or expired (only new
+   * codes help) or just mistyped; a single code is named by the type alone.
+   */
+  const problemsOf = (err: unknown): Problems & { dead: Field[] } => {
     const type = err instanceof ApiError ? err.type : null
-    let wrong: Field[] = err instanceof ApiError ? wrongCodesOf(err.body) : []
-    if (wrong.length === 0 && (type === 'invalid-code' || type === 'code-burned')) wrong = ['code']
-    if (wrong.length === 0 && (type === 'invalid-current-code' || type === 'current-code-burned')) {
-      wrong = ['currentCode']
+    const wrong = err instanceof ApiError ? wrongCodesOf(err.body) : []
+    if (wrong.length > 0) {
+      const sentence = ({ field, dead }: WrongCode) =>
+        dead
+          ? t('signIn.email.errors.codeDead')
+          : field === 'code'
+            ? t('signIn.email.errors.codeWrong')
+            : t('signIn.email.errors.invalidCurrentCode')
+      const named = (field: Field) => wrong.find((item) => item.field === field)
+      const code = named('code')
+      const currentCode = named('currentCode')
+      return {
+        banner: null,
+        code: code ? sentence(code) : null,
+        currentCode: currentCode ? sentence(currentCode) : null,
+        dead: wrong.filter((item) => item.dead).map((item) => item.field),
+      }
     }
-    if (wrong.length === 0) return { ...noProblems, banner: refusalOf(err).message }
-    // The type names only the first wrong code: the other one may be wrong or burned, so it
-    // gets wording that fits both.
-    return {
-      banner: null,
-      code: !wrong.includes('code')
-        ? null
-        : type === 'code-burned'
-          ? t('signIn.email.errors.codeBurned')
-          : type === 'invalid-code'
-            ? t('signIn.email.errors.invalidCode')
-            : t('signIn.email.errors.codeRefused'),
-      currentCode: !wrong.includes('currentCode')
-        ? null
-        : type === 'current-code-burned'
-          ? t('signIn.email.errors.currentCodeBurned')
-          : type === 'invalid-current-code'
-            ? t('signIn.email.errors.invalidCurrentCode')
-            : t('signIn.email.errors.codeRefused'),
+    if (type === 'invalid-code') {
+      return { ...noProblems, code: t('signIn.email.errors.invalidCode'), dead: [] }
     }
+    if (type === 'code-burned') {
+      return { ...noProblems, code: t('signIn.email.errors.codeBurned'), dead: ['code'] }
+    }
+    return { ...noProblems, banner: refusalOf(err).message, dead: [] }
   }
 
   const complete = (values: Record<Field, string>) =>
@@ -141,16 +145,13 @@ export function CodeStep({
     setVerifying(true)
     verify(values.code, current ? values.currentCode : undefined)
       .catch((err: unknown) => {
-        const next = problemsOf(err)
+        const { dead, ...next } = problemsOf(err)
         setProblems(next)
         const wrong = fields.filter((field) => next[field])
         if (wrong.length === 0) return
-        // Burned: that code is dead, so clear it. Wrong: keep it selected, so typing replaces it.
-        if (err instanceof ApiError && err.type === 'code-burned') {
-          setCodes((was) => ({ ...was, code: '' }))
-        }
-        if (err instanceof ApiError && err.type === 'current-code-burned') {
-          setCodes((was) => ({ ...was, currentCode: '' }))
+        // Dead: clear it, only a new code helps. Mistyped: keep it selected, so typing replaces it.
+        if (dead.length > 0) {
+          setCodes((was) => ({ ...was, ...Object.fromEntries(dead.map((field) => [field, ''])) }))
         }
         window.setTimeout(() => {
           const first = refs[wrong[0]].current

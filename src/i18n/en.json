@@ -76,9 +76,9 @@
         "emailRequired": "Enter your email address.",
         "invalidCode": "That code isn't right, or it has expired. Check the newest email.",
         "codeBurned": "Too many wrong tries: this code no longer works. Send a new one.",
-        "invalidCurrentCode": "That code isn't right, or it has expired. Check the newest email at your current address.",
-        "currentCodeBurned": "Too many wrong tries: this code no longer works. Send new codes.",
-        "codeRefused": "That code didn't work. Check the newest email, or send new codes.",
+        "codeWrong": "That code isn't right. Check the newest email.",
+        "invalidCurrentCode": "That code isn't right. Check the newest email at your current address.",
+        "codeDead": "This code no longer works. Send new codes.",
         "tooManyCodes": "Too many codes for this address. Try again later.",
         "tooManyCodesUntil": "Too many codes for this address. Try again after {{time}}.",
         "rateLimitedUntil": "Too many attempts from this network. Try again after {{time}}.",
@@ -90,7 +90,8 @@
         "emailChanged": "Your account's email changed in the meantime. Start again.",
         "noEmail": "This account has no email yet. Add one instead.",
         "currentCodeRequired": "We need a code from your current address too. Start again to get one.",
-        "accountUsesAnotherEmail": "Your account now signs in with {{email}} (or Continue with UPT)."
+        "accountUsesAnotherEmail": "Your account now signs in with {{email}}.",
+        "accountUsesAnotherEmailOrUpt": "Your account now signs in with {{email}} (or Continue with UPT)."
       }
     },
     "reconnect": {

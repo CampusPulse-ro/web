@@ -33,13 +33,29 @@ export function emailHintOf(body: unknown): string {
     : ''
 }
 
-/** The code fields a refused check names (`wrongCodes`: `["code", "currentCode"]`). */
-export function wrongCodesOf(body: unknown): ('code' | 'currentCode')[] {
+/** Whether a problem says the account has UPT linked (`uptLinked`, on `account-uses-another-email`). */
+export function uptLinkedOf(body: unknown): boolean {
+  return typeof body === 'object' && body !== null && 'uptLinked' in body && body.uptLinked === true
+}
+
+/** A wrong code a refused check names, and whether only new codes can help (`dead`). */
+export interface WrongCode {
+  field: 'code' | 'currentCode'
+  /** Burned (too many tries) or expired (none left to match: expired, used, or never sent). */
+  dead: boolean
+}
+
+/** Every wrong code of a refused change (`wrongCodes`: `[{ field, burned, expired }]`). */
+export function wrongCodesOf(body: unknown): WrongCode[] {
   if (typeof body !== 'object' || body === null || !('wrongCodes' in body)) return []
-  const list = body.wrongCodes
-  return Array.isArray(list)
-    ? list.filter(
-        (item): item is 'code' | 'currentCode' => item === 'code' || item === 'currentCode',
-      )
-    : []
+  const list: unknown = body.wrongCodes
+  if (!Array.isArray(list)) return []
+  return list.flatMap((item: unknown): WrongCode[] => {
+    if (typeof item !== 'object' || item === null || !('field' in item)) return []
+    const { field } = item
+    if (field !== 'code' && field !== 'currentCode') return []
+    const burned = 'burned' in item && item.burned === true
+    const expired = 'expired' in item && item.expired === true
+    return [{ field, dead: burned || expired }]
+  })
 }
