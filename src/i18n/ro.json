@@ -66,6 +66,8 @@
       "verify": "Conectează-te",
       "resend": "Trimite un cod nou",
       "resendIn": "Trimite un cod nou în {{seconds}} s",
+      "resendBoth": "Trimite coduri noi",
+      "resendInBoth": "Trimite coduri noi în {{seconds}} s",
       "resent": "Ți-am trimis un cod nou. Doar cel mai recent funcționează.",
       "resentBoth": "Ți-am trimis coduri noi la ambele adrese. Doar cele mai recente funcționează.",
       "differentEmail": "Folosește altă adresă",

@@ -277,9 +277,13 @@ export function CodeStep({
           loading={resending}
           onClick={askAgain}
         >
-          {secondsToResend > 0
-            ? t('signIn.email.resendIn', { seconds: secondsToResend })
-            : t('signIn.email.resend')}
+          {current
+            ? secondsToResend > 0
+              ? t('signIn.email.resendInBoth', { seconds: secondsToResend })
+              : t('signIn.email.resendBoth')
+            : secondsToResend > 0
+              ? t('signIn.email.resendIn', { seconds: secondsToResend })
+              : t('signIn.email.resend')}
         </Button>
       </div>
     </form>

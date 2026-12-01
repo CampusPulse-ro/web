@@ -66,6 +66,8 @@
       "verify": "Sign in",
       "resend": "Send a new code",
       "resendIn": "Send a new code in {{seconds}} s",
+      "resendBoth": "Send new codes",
+      "resendInBoth": "Send new codes in {{seconds}} s",
       "resent": "We sent a new code. Only the newest one works.",
       "resentBoth": "We sent new codes to both addresses. Only the newest ones work.",
       "differentEmail": "Use a different email",
