@@ -236,7 +236,7 @@
   },
   "appPage": {
     "title": "Panoul tău de student",
-    "greetingWithName": "Bine ai revenit, {{name}}",
+    "greetingWithName": "Bine ai revenit, <name>{{name}}</name>",
     "subtitle": "Cursurile, termenele și informațiile din campus, toate într-un singur loc.",
     "linkUpt": {
       "message": "Asociază-ți contul UPT ca să-ți primești termenele automat.",

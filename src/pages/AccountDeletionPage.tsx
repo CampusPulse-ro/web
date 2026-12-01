@@ -2,6 +2,7 @@ import { Trans, useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../auth'
 import { Banner } from '../components/Banner'
+import { Breakable } from '../components/Breakable'
 import { DeleteAccount } from '../components/DeleteAccount'
 import { buttonClasses, textLinkClasses } from '../components/styles'
 
@@ -64,7 +65,7 @@ export function AccountDeletionPage() {
                 t={t}
                 i18nKey="accountDeletion.signedInAs"
                 values={{ name: user.email ?? user.displayName }}
-                components={{ name: <strong className="font-semibold break-all text-ink" /> }}
+                components={{ name: <Breakable as="strong" className="font-semibold text-ink" /> }}
               />
             </p>
             <DeleteAccount user={user} />

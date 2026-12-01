@@ -10,6 +10,7 @@ import { useWaitMessage } from '../auth/codeFlow'
 import { PersonalEmailPrompt } from '../auth/PersonalEmailPrompt'
 import { ProblemMessage } from '../auth/ProblemMessage'
 import { Banner } from '../components/Banner'
+import { Breakable } from '../components/Breakable'
 import { Button } from '../components/Button'
 import { DeleteAccount } from '../components/DeleteAccount'
 import { Dialog } from '../components/Dialog'
@@ -31,7 +32,9 @@ export function AccountPage() {
     <section className="mx-auto flex max-w-2xl flex-col gap-10">
       <header className="flex flex-col gap-2">
         <h1 className="m-0 text-title text-ink">{t('account.title')}</h1>
-        <p className="m-0 text-body text-ink-muted">{user.displayName}</p>
+        <p className="m-0 text-body text-ink-muted">
+          <Breakable>{user.displayName}</Breakable>
+        </p>
       </header>
 
       <SavedDataNotice query={me} />
@@ -143,7 +146,9 @@ function SignInMethods({ user, startLinkingUpt }: { user: Me; startLinkingUpt: (
           <div className="flex min-w-0 flex-col gap-1">
             <dt className="text-label text-ink">{t('account.email.label')}</dt>
             {user.email ? (
-              <dd className="m-0 text-body-small break-all text-ink-soft">{user.email}</dd>
+              <dd className="m-0 text-body-small text-ink-soft">
+                <Breakable>{user.email}</Breakable>
+              </dd>
             ) : (
               <dd className="m-0 flex flex-col gap-0.5 text-body-small text-ink-soft">
                 <span>{t('account.email.none')}</span>
@@ -179,7 +184,9 @@ function SignInMethods({ user, startLinkingUpt }: { user: Me; startLinkingUpt: (
             <dd className="m-0 flex flex-col gap-0.5 text-body-small text-ink-soft">
               {upt ? (
                 <>
-                  <span className="break-all">{upt.email ?? t('account.upt.linkedNoEmail')}</span>
+                  <span>
+                    <Breakable>{upt.email ?? t('account.upt.linkedNoEmail')}</Breakable>
+                  </span>
                   <span className="text-caption text-ink-muted">
                     {t('account.upt.linkedOn', { date: format.date(Date.parse(upt.linkedAt)) })}
                   </span>

@@ -5,6 +5,7 @@ import type { Me } from '../api/client'
 import { useDeleteAccount } from '../api/useAccount'
 import { useWaitMessage } from '../auth/codeFlow'
 import { accountDeleted } from '../auth/session'
+import { Breakable } from './Breakable'
 import { Banner } from './Banner'
 import { Button } from './Button'
 import { Dialog } from './Dialog'
@@ -71,7 +72,7 @@ export function DeleteAccount({ user }: { user: Me }) {
                 t={t}
                 i18nKey="deleteAccount.typeToConfirm"
                 values={{ value: expected }}
-                components={{ value: <strong className="font-semibold break-all text-ink" /> }}
+                components={{ value: <Breakable as="strong" className="font-semibold text-ink" /> }}
               />
             }
             value={typed}

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import type { TokenResponse } from '../api/client'
+import { Breakable } from '../components/Breakable'
 import { Banner } from '../components/Banner'
 import { Button } from '../components/Button'
 import { Dialog } from '../components/Dialog'
@@ -99,7 +100,7 @@ export function UptChoiceDialog() {
             t={t}
             i18nKey="signIn.reconnect.body"
             values={{ email: emailHint }}
-            components={{ email: <strong className="font-semibold break-words text-ink" /> }}
+            components={{ email: <Breakable as="strong" className="font-semibold text-ink" /> }}
           />
         ) : undefined
       }

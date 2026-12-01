@@ -236,7 +236,7 @@
   },
   "appPage": {
     "title": "Your student dashboard",
-    "greetingWithName": "Welcome back, {{name}}",
+    "greetingWithName": "Welcome back, <name>{{name}}</name>",
     "subtitle": "Your classes, deadlines and campus information, all in one place.",
     "linkUpt": {
       "message": "Link your UPT account to get your deadlines automatically.",
