@@ -4,10 +4,12 @@ import { useTranslation } from 'react-i18next'
 import { ActivityView } from '../activities/ActivityView'
 import { cachedPanelInfo, usePanelInfo } from '../activities/info'
 import { KIND_ICON } from '../activities/kinds'
-import type { PanelRef } from '../activities/refs'
+import { useSending } from '../activities/assign/send'
+import { parseRef, type PanelRef } from '../activities/refs'
 import { Icon } from '../components/Icon'
 import { IconButton } from '../components/IconButton'
 import { MenuButton } from '../components/Menu'
+import { LoadingIndicator } from '../components/Shape'
 import { useSnackbar } from '../components/snackbarContext'
 import { useModalDialog } from '../components/useModalDialog'
 import { useReducedMotion } from '../design/media'
@@ -210,6 +212,21 @@ function ShelfChip({ panelRef }: { panelRef: PanelRef }) {
   const { t } = useTranslation()
   const ws = useWorkspace()
   const { info } = usePanelInfo(panelRef)
+  const parsed = parseRef(panelRef)
+  // A hand-in keeps going while minimised: the chip shows how far it has got (spec 05 §5.7).
+  const sending = useSending(parsed?.kind === 'cm' ? parsed.cmid : -1)
+  const live =
+    sending.phase === 'uploading'
+      ? t('panel.chipUploading', {
+          percent: sending.total ? Math.round((sending.loaded / sending.total) * 100) : 0,
+        })
+      : sending.phase === 'handing' || sending.phase === 'checking'
+        ? t('panel.chipHandingIn')
+        : sending.phase === 'done'
+          ? t('panel.chipDone')
+          : sending.phase === 'failed'
+            ? t('panel.chipFailed')
+            : null
   const title =
     info?.title ?? (panelRef.startsWith('cm:') ? t('panel.activity') : t('panel.untitled'))
   const icon = info ? (info.kind === 'own' ? 'checklist' : KIND_ICON[info.activity]) : 'event'
@@ -226,10 +243,27 @@ function ShelfChip({ panelRef }: { panelRef: PanelRef }) {
         data-shelf-chip={panelRef}
         className="cp-state flex h-full max-w-56 min-w-0 items-center gap-2 rounded-l-lg pr-1 pl-3 text-label-l"
         onClick={() => ws.focus(panelRef)}
-        aria-label={t('panel.restoreNamed', { title })}
+        aria-label={
+          live
+            ? `${t('panel.restoreNamed', { title })}, ${live}`
+            : t('panel.restoreNamed', { title })
+        }
       >
-        <Icon name={icon} size={18} className="text-on-surface-variant" />
-        <span className="truncate">{title}</span>
+        {live && (sending.phase === 'uploading' || sending.phase === 'handing') ? (
+          <LoadingIndicator contained={false} size={18} />
+        ) : (
+          <Icon name={icon} size={18} className="text-on-surface-variant" />
+        )}
+        <span className="flex min-w-0 flex-col items-start">
+          <span className="max-w-full truncate">{title}</span>
+          {live && (
+            <span
+              className={`text-label-s ${sending.phase === 'failed' ? 'text-error' : 'text-primary'}`}
+            >
+              {live}
+            </span>
+          )}
+        </span>
       </button>
       <IconButton
         icon="close"
@@ -308,6 +342,7 @@ function PhoneScreen({ panelRef }: { panelRef: PanelRef }) {
       role="dialog"
       aria-modal="true"
       aria-labelledby={panelTitleId(panelRef)}
+      data-activity-frame=""
       className="fixed inset-0 z-30 overflow-y-auto overscroll-contain bg-surface"
       initial={
         from
