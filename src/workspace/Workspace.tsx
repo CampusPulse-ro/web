@@ -210,7 +210,8 @@ function ShelfChip({ panelRef }: { panelRef: PanelRef }) {
   const { t } = useTranslation()
   const ws = useWorkspace()
   const { info } = usePanelInfo(panelRef)
-  const title = info?.title ?? t('panel.untitled')
+  const title =
+    info?.title ?? (panelRef.startsWith('cm:') ? t('panel.activity') : t('panel.untitled'))
   const icon = info ? (info.kind === 'own' ? 'checklist' : KIND_ICON[info.activity]) : 'event'
   return (
     <m.div

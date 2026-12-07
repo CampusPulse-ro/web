@@ -66,15 +66,26 @@ export function MenuButton({
     } else if (element.matches(':popover-open')) element.hidePopover()
   }, [open])
 
-  // A press outside closes it.
+  // A press outside closes it; so does Escape wherever focus is, and only the menu closes.
   useEffect(() => {
     if (!open) return
     const onDown = (event: PointerEvent) => {
       const target = event.target as Node
       if (!menu.current?.contains(target) && !button.current?.contains(target)) setOpen(false)
     }
+    const onKey = (event: globalThis.KeyboardEvent) => {
+      if (event.key !== 'Escape') return
+      event.preventDefault()
+      event.stopPropagation()
+      setOpen(false)
+      button.current?.focus()
+    }
     window.addEventListener('pointerdown', onDown, true)
-    return () => window.removeEventListener('pointerdown', onDown, true)
+    window.addEventListener('keydown', onKey, true)
+    return () => {
+      window.removeEventListener('pointerdown', onDown, true)
+      window.removeEventListener('keydown', onKey, true)
+    }
   }, [open])
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
@@ -125,7 +136,12 @@ export function MenuButton({
         role="menu"
         aria-label={label}
         className="cp-menu"
-        style={position ? { top: position.top, left: position.left } : { visibility: 'hidden' }}
+        // Transparent (not hidden) until placed: a hidden element can't take focus.
+        style={
+          position
+            ? { top: position.top, left: position.left }
+            : { opacity: 0, pointerEvents: 'none' }
+        }
         onKeyDown={onKeyDown}
       >
         {open &&

@@ -58,7 +58,9 @@ export function DeadlinesPage() {
   const cv = useCvDeadlines(user?.uptLinked ?? false)
   const twoPanes = page.wide && !compact
 
-  const items = mergeDue(own.data, cv.data)
+  // Nothing saved from Campus Virtual shows once it isn't connected (disconnected or never).
+  const cvUsable = (user?.uptLinked ?? false) && cvProblemOf(cv.error) !== 'notConnected'
+  const items = mergeDue(own.data, cvUsable ? cv.data : undefined)
   const wanted = selectedParam && isRef(selectedParam) ? selectedParam : null
   // The detail pane shows the chosen one, else the most pressing (D: the first not done).
   const selected = twoPanes
@@ -169,7 +171,7 @@ function DeadlinesList({
 
   const linked = user?.uptLinked ?? false
   const cvProblem = linked ? cvProblemOf(cv.error) : 'notLinked'
-  const cvShown = linked && cv.data !== undefined
+  const cvShown = linked && cv.data !== undefined && cvProblem !== 'notConnected'
   const open = items.filter((item) => !item.done)
   const done = items.filter((item) => item.done).sort((a, b) => b.dueAt - a.dueAt)
   const grouped = new Map<Bucket, DueItem[]>()

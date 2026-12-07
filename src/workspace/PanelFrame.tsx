@@ -83,7 +83,8 @@ export function PanelFrame({
   const [drag, setDrag] = useState<{ dx: number; dy: number } | null>(null)
   const [keyboard, setKeyboard] = useState<'move' | 'resize' | null>(null)
 
-  const title = info?.title ?? t('panel.untitled')
+  const title =
+    info?.title ?? (panelRef.startsWith('cm:') ? t('panel.activity') : t('panel.untitled'))
   const kindLabel = info
     ? info.kind === 'own'
       ? t('activity.kind.own')

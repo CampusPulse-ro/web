@@ -5,7 +5,7 @@ import { CvDeadlineRow } from '../activities/CvDeadlineRow'
 import { rememberActivity } from '../activities/hints'
 import { mergeDue, type DueItem } from '../activities/items'
 import { activityUrl } from '../activities/links'
-import { useCvDeadlines } from '../api/useCampusVirtualActivities'
+import { cvProblemOf, useCvDeadlines } from '../api/useCampusVirtualActivities'
 import { useDeadlines } from '../api/useDeadlines'
 import { useAuth } from '../auth'
 import { useMinute } from '../i18n/format'
@@ -28,7 +28,8 @@ export function DueSoon() {
   const deadlines = useDeadlines()
   const cv = useCvDeadlines(user?.uptLinked ?? false)
   const now = useMinute()
-  const next = mergeDue(deadlines.data, cv.data)
+  const cvUsable = (user?.uptLinked ?? false) && cvProblemOf(cv.error) !== 'notConnected'
+  const next = mergeDue(deadlines.data, cvUsable ? cv.data : undefined)
     .filter((item) => !item.done)
     .slice(0, 3)
 

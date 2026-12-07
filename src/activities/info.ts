@@ -101,10 +101,13 @@ export function usePanelInfo(ref: PanelRef) {
     }
   }
   const cmid = parsed?.kind === 'cm' ? parsed.cmid : -1
-  const found = pick(cv.data, cmid)
-  const hint = found ? null : activityHint(cmid)
+  const problem: InfoProblem | null = !linked ? 'notLinked' : cvProblemOf(cv.error)
+  // Without a connection (never made, or the student disconnected) nothing saved from it shows;
+  // an expired one or Campus Virtual not answering still shows the saved copy, with its notice.
+  const usable = problem !== 'notLinked' && problem !== 'notConnected'
+  const found = usable ? pick(cv.data, cmid) : null
+  const hint = usable && !found ? activityHint(cmid) : null
   const info = found ? cvInfo(found, false) : hint ? cvInfo(hint, true) : null
-  const problem: InfoProblem | null = !linked ? 'notLinked' : cv.data ? null : cvProblemOf(cv.error)
   return {
     info,
     pending: linked && cv.isPending && !hint,

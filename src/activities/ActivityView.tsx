@@ -85,7 +85,17 @@ export function ActivityView({
   return (
     <div className="flex flex-col gap-4">
       {frame !== 'panel' && <ActivityHeading info={info} titleId={titleId} />}
-      <SavedDataNotice query={query} />
+      {problem ? (
+        <CvNotice
+          problem={problem}
+          context="activity"
+          savedAt={query.dataUpdatedAt || null}
+          onRetry={() => void query.refetch()}
+          retrying={query.isFetching}
+        />
+      ) : (
+        <SavedDataNotice query={query} />
+      )}
       {info.gone && (
         <p className="m-0 flex items-start gap-2 text-body-m text-on-surface-variant">
           <Icon name="info" size={18} className="mt-0.5" />
