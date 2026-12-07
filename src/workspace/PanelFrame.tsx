@@ -11,7 +11,7 @@ import { ActivityView } from '../activities/ActivityView'
 import { CourseAvatar } from '../activities/CourseAvatar'
 import { useCourseLooks } from '../activities/courseLook'
 import { cachedPanelInfo, usePanelInfo } from '../activities/info'
-import { KIND_ICON } from '../activities/kinds'
+import { usePanelHead } from '../activities/panelHead'
 import type { PanelRef } from '../activities/refs'
 import { Icon } from '../components/Icon'
 import { IconButton } from '../components/IconButton'
@@ -85,13 +85,8 @@ export function PanelFrame({
 
   const title =
     info?.title ?? (panelRef.startsWith('cm:') ? t('panel.activity') : t('panel.untitled'))
-  const kindLabel = info
-    ? info.kind === 'own'
-      ? t('activity.kind.own')
-      : t(`activity.kind.${info.activity}`)
-    : ''
-  const kindIcon = info ? (info.kind === 'own' ? 'checklist' : KIND_ICON[info.activity]) : 'event'
-  const look = info?.kind === 'cv' ? looks(info.course) : null
+  const { kind: kindLabel, icon: kindIcon, course } = usePanelHead(info)
+  const look = course ? looks(course) : null
   const cvUrl = info?.kind === 'cv' ? info.cvUrl : null
   const where = ws.layout
 

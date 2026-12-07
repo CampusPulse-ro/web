@@ -2,6 +2,7 @@ import { useQueries, useQuery } from '@tanstack/react-query'
 import { apiBase } from '../config'
 import { api, ApiError, unwrap } from './client'
 import type { components } from './schema'
+import { cvCourseListKey, fetchCvCourseList, type CvCourseList } from './useCvCourses'
 
 /** One of the student's Campus Virtual deadlines (Moodle's timeline: what still asks for action). */
 export type CvDeadline = components['schemas']['CampusVirtualDeadline']
@@ -122,22 +123,21 @@ export function cvProblemOf(error: unknown): CvProblem | null {
 }
 
 /**
- * `GET /me/campus-virtual/courses`: the student's courses, grouped by study year; flattened here
- * to the courses with their parsed codes (`S1-L-AC-CTIEN4-DSA` → `DSA`), which is how a course
- * finds its timetable subject.
+ * The student's Campus Virtual courses with their parsed codes (`S1-L-AC-CTIEN4-DSA` → `DSA`),
+ * which is how a course finds its timetable subject: the courses list's entry
+ * (`GET /me/campus-virtual/courses`), its groups flattened.
  */
 export function useCvCourses(enabled: boolean) {
   return useQuery({
-    queryKey: [root, 'courses'],
+    queryKey: cvCourseListKey,
     enabled,
-    // Courses change a few times a semester.
-    staleTime: 10 * 60_000,
-    queryFn: async ({ signal }) => {
-      const list = unwrap(await api.GET('/me/campus-virtual/courses', { signal }))
-      return list.groups.flatMap((group) => group.courses)
-    },
+    staleTime: 60_000,
+    queryFn: ({ signal }) => fetchCvCourseList(signal),
+    select: flatten,
   })
 }
+
+const flatten = (list: CvCourseList) => list.groups.flatMap((group) => group.courses)
 
 /** `GET /me/campus-virtual/activities/{cmid}`: an activity's intro and files. */
 export function useCvActivity(cmid: number, enabled = true) {

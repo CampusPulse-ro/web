@@ -11,11 +11,20 @@ import {
   type CvDeadline,
   type CvProblem,
 } from '../api/useCampusVirtualActivities'
+import {
+  cvCourseKey,
+  cvCourseListKey,
+  type CvContents,
+  type CvCourseDetail,
+  type CvCourseList,
+  type CvItem,
+} from '../api/useCvCourses'
 import { useDeadlines } from '../api/useDeadlines'
 import { useAuth } from '../auth'
-import type { CourseRef } from './courseLook'
+import i18n from '../i18n'
+import { shortCodeOf, type CourseRef } from './courseLook'
 import { activityHint } from './hints'
-import { kindOf, type ActivityKind } from './kinds'
+import { kindOf, materialKinds, type ActivityKind } from './kinds'
 import { activityUrl } from './links'
 import { parseRef, type PanelRef } from './refs'
 
@@ -33,8 +42,11 @@ export type PanelInfo =
       cvUrl: string | null
       /** From what was kept when it opened: it isn't on the timeline now. */
       gone: boolean
+      /** It has a date to show (due, closes, opens): course material has none. */
+      dated: boolean
     }
   | { kind: 'own'; title: string; deadline: Deadline }
+  | { kind: 'grades'; title: string; courseId: number; course: CourseRef | null }
 
 export type InfoProblem = CvProblem | 'notLinked'
 
@@ -44,7 +56,7 @@ function pick(list: CvDeadline[] | undefined, cmid: number): CvDeadline | null {
   return matches.find((item) => item.eventType !== 'open') ?? matches[0] ?? null
 }
 
-function cvInfo(deadline: CvDeadline, gone: boolean): PanelInfo {
+function cvInfo(deadline: CvDeadline, gone: boolean, dated = true): PanelInfo {
   return {
     kind: 'cv',
     cmid: deadline.cmid ?? 0,
@@ -60,8 +72,77 @@ function cvInfo(deadline: CvDeadline, gone: boolean): PanelInfo {
       courseId: deadline.course?.id,
     }),
     gone,
+    dated,
   }
 }
+
+/** A course as the cache knows it (its page's header, or the courses list), by id. */
+function cachedCourse(courseId: number): CourseRef | null {
+  const detail = queryClient.getQueryData<CvCourseDetail>(cvCourseKey(courseId))
+  if (detail) return { id: detail.id, shortName: detail.shortName, fullName: detail.fullName }
+  const course = queryClient
+    .getQueryData<CvCourseList>(cvCourseListKey)
+    ?.groups.flatMap((group) => group.courses)
+    .find((item) => item.id === courseId)
+  return course ? { id: course.id, shortName: course.shortName, fullName: course.fullName } : null
+}
+
+/** A course's grades: "DSA grades" once the course is known. */
+function gradesInfo(courseId: number, course: CourseRef | null): PanelInfo {
+  const title = course
+    ? i18n.t('grades.titleOf', { course: shortCodeOf(course) })
+    : i18n.t('grades.title')
+  return { kind: 'grades', title, courseId, course }
+}
+
+/** An item of a course page loaded in this tab (its contents), as a deadline-shaped record. */
+function fromContents(cmid: number): { deadline: CvDeadline; item: CvItem } | null {
+  for (const [key, contents] of queryClient.getQueriesData<CvContents>({
+    queryKey: ['campusVirtual', 'course'],
+  })) {
+    if (key[3] !== 'contents' || !contents) continue
+    const item = findItem(contents, cmid)
+    if (!item) continue
+    const course = cachedCourse(contents.courseId)
+    const dates = [...item.dates].sort((a, b) => Date.parse(b.at) - Date.parse(a.at))
+    return {
+      item,
+      deadline: {
+        id: -cmid,
+        name: item.name,
+        activityName: item.name,
+        module: item.modName,
+        cmid,
+        eventType: 'due',
+        dueAt: dates[0]?.at ?? contents.takenAt,
+        overdue: false,
+        url: item.cvUrl,
+        course: course ?? { id: contents.courseId, shortName: '', fullName: '' },
+        actionName: null,
+      },
+    }
+  }
+  return null
+}
+
+function findItem(contents: CvContents, cmid: number): CvItem | null {
+  const visit = (items: CvItem[]): CvItem | null => {
+    for (const item of items) {
+      if (item.cmid === cmid) return item
+      const inner = item.subsection ? visit(item.subsection.items) : null
+      if (inner) return inner
+    }
+    return null
+  }
+  for (const section of contents.sections) {
+    const found = visit(section.items)
+    if (found) return found
+  }
+  return null
+}
+
+/** Whether an activity has dates worth a due line: not the course's material. */
+const isDated = (module: string, dates: number) => !materialKinds.has(kindOf(module)) && dates > 0
 
 /**
  * A ref's info from what is already loaded (no request): for a snackbar or announcement that
@@ -70,6 +151,7 @@ function cvInfo(deadline: CvDeadline, gone: boolean): PanelInfo {
 export function cachedPanelInfo(ref: PanelRef): PanelInfo | null {
   const parsed = parseRef(ref)
   if (!parsed) return null
+  if (parsed.kind === 'grades') return gradesInfo(parsed.courseId, cachedCourse(parsed.courseId))
   if (parsed.kind === 'deadline') {
     const own = queryClient
       .getQueryData<Deadline[]>(['me', 'deadlines'])
@@ -79,7 +161,11 @@ export function cachedPanelInfo(ref: PanelRef): PanelInfo | null {
   const found = pick(queryClient.getQueryData<CvDeadline[]>(cvDeadlinesKey), parsed.cmid)
   if (found) return cvInfo(found, false)
   const hint = activityHint(parsed.cmid)
-  return hint ? cvInfo(hint, true) : null
+  if (hint) return cvInfo(hint, true)
+  const listed = fromContents(parsed.cmid)
+  return listed
+    ? cvInfo(listed.deadline, false, isDated(listed.item.modName, listed.item.dates.length))
+    : null
 }
 
 /**
@@ -128,10 +214,27 @@ export function usePanelInfo(ref: PanelRef) {
   const usable = parsed?.kind === 'cm' && problem !== 'notLinked' && problem !== 'notConnected'
   const found = usable ? pick(cv.data, cmid) : null
   const hint = usable && !found ? activityHint(cmid) : null
+  // Opened from a course page: its contents already name it.
+  const listed = usable && !found && !hint ? fromContents(cmid) : null
   const offTimeline = usable && cv.isSuccess && !found && !hint
   const activity = useCvActivity(cmid, offTimeline)
-  const courses = useCvCourses(offTimeline)
+  const courses = useCvCourses((offTimeline && !listed) || parsed?.kind === 'grades')
 
+  if (parsed?.kind === 'grades') {
+    const course = courses.data?.find((item) => item.id === parsed.courseId)
+    return {
+      info: gradesInfo(
+        parsed.courseId,
+        course
+          ? { id: course.id, shortName: course.shortName, fullName: course.fullName }
+          : cachedCourse(parsed.courseId),
+      ),
+      pending: false,
+      problem: !linked ? ('notLinked' as InfoProblem) : null,
+      missing: false,
+      query: cv,
+    }
+  }
   if (parsed?.kind === 'deadline') {
     const deadline = own.data?.find((item) => item.id === parsed.id) ?? null
     return {
@@ -142,16 +245,23 @@ export function usePanelInfo(ref: PanelRef) {
       query: own,
     }
   }
+  const material = (module: string) => materialKinds.has(kindOf(module))
   const info = found
     ? cvInfo(found, false)
     : hint
       ? cvInfo(hint, true)
-      : activity.data
-        ? cvInfo(fromActivity(activity.data, courses.data), true)
-        : null
+      : listed
+        ? cvInfo(listed.deadline, false, isDated(listed.item.modName, listed.item.dates.length))
+        : activity.data
+          ? cvInfo(
+              fromActivity(activity.data, courses.data),
+              !material(activity.data.modName),
+              isDated(activity.data.modName, activity.data.dates.length),
+            )
+          : null
   return {
     info,
-    pending: linked && (cv.isPending || (offTimeline && activity.isPending)) && !hint,
+    pending: linked && (cv.isPending || (offTimeline && activity.isPending)) && !hint && !listed,
     problem,
     missing: cv.isSuccess && !info && !activity.isPending,
     query: cv,

@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ActivityView } from '../activities/ActivityView'
 import { cachedPanelInfo, usePanelInfo } from '../activities/info'
-import { KIND_ICON } from '../activities/kinds'
+import { usePanelHead } from '../activities/panelHead'
 import { useSending } from '../activities/assign/send'
 import { parseRef, type PanelRef } from '../activities/refs'
 import { Icon } from '../components/Icon'
@@ -229,7 +229,7 @@ function ShelfChip({ panelRef }: { panelRef: PanelRef }) {
             : null
   const title =
     info?.title ?? (panelRef.startsWith('cm:') ? t('panel.activity') : t('panel.untitled'))
-  const icon = info ? (info.kind === 'own' ? 'checklist' : KIND_ICON[info.activity]) : 'event'
+  const { icon } = usePanelHead(info)
   return (
     <m.div
       layout
@@ -327,11 +327,7 @@ function PhoneScreen({ panelRef }: { panelRef: PanelRef }) {
   const snack = useSnackbar()
   const { info } = usePanelInfo(panelRef)
   const [origin] = useState(() => (reduced ? null : ws.takeOrigin(panelRef)))
-  const kind = info
-    ? info.kind === 'own'
-      ? t('activity.kind.own')
-      : t(`activity.kind.${info.activity}`)
-    : ''
+  const { kind } = usePanelHead(info)
   const cvUrl = info?.kind === 'cv' ? info.cvUrl : null
   const rect = origin?.rect
   const from = rect

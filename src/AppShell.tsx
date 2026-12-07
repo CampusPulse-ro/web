@@ -38,8 +38,8 @@ function Shell() {
   const { pathname } = useLocation()
   const isCurrent = useIsCurrent()
   const profile = isCurrent('/profile')
-  // Screens of their own on the phone (a way back, no navigation bar).
-  const detail = profile || isCurrent('/setup')
+  // Screens of their own on the phone (a way back, no navigation bar): a course's page too.
+  const detail = profile || isCurrent('/setup') || /^\/courses\/\d+/.test(pathname)
   const main = useRef<HTMLElement>(null)
   const ws = useWorkspace()
   const reduced = useReducedMotion()
