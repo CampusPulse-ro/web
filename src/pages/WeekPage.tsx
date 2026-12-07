@@ -262,7 +262,7 @@ export function WeekPage() {
         <div className="min-w-0">
           <SavedDataNotice query={timetable} className="mx-1 mb-3" />
           {content}
-          {!expanded && ready && (
+          {!expanded && ready && classes.length > 0 && (
             <>
               <h2 className="cp-section-title">{t('week.subjects')}</h2>
               <SubjectLegend classes={classes} looks={looks} variant={cellVariant} />
@@ -275,11 +275,19 @@ export function WeekPage() {
         </div>
         {expanded && ready && (
           <aside className="flex flex-col">
-            <h2 className="cp-section-title">{t('week.inNumbers')}</h2>
-            <WeekSummary classes={classes} />
+            {classes.length > 0 && (
+              <>
+                <h2 className="cp-section-title">{t('week.inNumbers')}</h2>
+                <WeekSummary classes={classes} />
+              </>
+            )}
             <DueThisWeek from={monday} to={addDays(monday, 6)} />
-            <h2 className="cp-section-title">{t('week.subjects')}</h2>
-            <SubjectLegend classes={classes} looks={looks} variant={cellVariant} oneColumn />
+            {classes.length > 0 && (
+              <>
+                <h2 className="cp-section-title">{t('week.subjects')}</h2>
+                <SubjectLegend classes={classes} looks={looks} variant={cellVariant} oneColumn />
+              </>
+            )}
             <Notes notes={notes} />
           </aside>
         )}
