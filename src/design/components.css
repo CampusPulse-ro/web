@@ -781,6 +781,11 @@
     }
   }
 
+  /* ── Snackbar: above the FAB when a page has one (M3) ───────────────────────────────────── */
+  body:has(.cp-fab) .cp-snackbar-host {
+    bottom: calc(168px + env(safe-area-inset-bottom));
+  }
+
   /* ── Snackbar ──────────────────────────────────────────────────────────────────────────── */
   .cp-snackbar {
     display: flex;

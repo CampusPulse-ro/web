@@ -27,7 +27,7 @@ export function SnackbarProvider({ children }: { children: ReactNode }) {
     <SnackbarContext.Provider value={show}>
       {children}
       <div
-        className={`pointer-events-none fixed inset-x-0 z-40 flex justify-center px-4 ${
+        className={`cp-snackbar-host pointer-events-none fixed inset-x-0 z-40 flex justify-center px-4 ${
           compact ? 'bottom-24' : 'bottom-6'
         }`}
         role="status"
