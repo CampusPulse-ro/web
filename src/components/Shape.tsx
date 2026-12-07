@@ -51,6 +51,8 @@ export function ShapeBadge({
       >
         <m.path
           fill="currentColor"
+          // Drawn even before the animation features have loaded (LazyMotion in App.tsx).
+          d={shapePath(shape)}
           initial={false}
           animate={{ d: shapePath(shape) }}
           transition={reduced ? { duration: 0 } : springs.spatialDefault}

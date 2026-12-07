@@ -1,5 +1,5 @@
 import { QueryClientProvider } from '@tanstack/react-query'
-import { domMax, LazyMotion, MotionConfig } from 'motion/react'
+import { LazyMotion, MotionConfig } from 'motion/react'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
@@ -23,13 +23,16 @@ import { SignInPage } from './pages/SignInPage'
 import { TodayPage } from './pages/TodayPage'
 import { WeekPage } from './pages/WeekPage'
 
+/** The animation features, in their own chunk (src/design/motionFeatures.ts). */
+const motionFeatures = () => import('./design/motionFeatures').then((module) => module.default)
+
 /**
  * Renders the app (started by `main.tsx` when the URL isn't a sign-in answer), after putting this
  * browser's saved copy of the account's data in the cache, so a warm start shows it at once.
  *
  * Two frames: `Layout` (the site: landing, privacy, account deletion) and `AppShell` (the app:
- * navigation rail or bar, signed in only). Motion: the `m` components with every animation
- * feature, and reduced motion followed everywhere (`reducedMotion="user"`).
+ * navigation rail or bar, signed in only). Motion: the `m` components, their features loaded
+ * after the first render, and reduced motion followed everywhere (`reducedMotion="user"`).
  */
 export async function renderApp() {
   await restoreSavedSession().catch(() => undefined)
@@ -37,7 +40,7 @@ export async function renderApp() {
     <StrictMode>
       <QueryClientProvider client={queryClient}>
         <AuthProvider>
-          <LazyMotion features={domMax} strict>
+          <LazyMotion features={motionFeatures} strict>
             <MotionConfig reducedMotion="user">
               <BrowserRouter>
                 <SnackbarProvider>
