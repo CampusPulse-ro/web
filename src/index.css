@@ -10,7 +10,9 @@
  * - motion.css: the springs as CSS easings (`ease-spatial-fast`…), motion.ts has them for JS.
  * - components.css: the UI kit's classes (`cp-btn`, `cp-item`…), used by src/components/.
  */
-@import '@fontsource-variable/roboto-flex/standard.css';
+/* Roboto Flex with the two axes the design uses, weight and width (`font-narrow`); unicode-range
+   subsets, so latin-ext (ș, ț) loads only on a page that has those letters. */
+@import '@fontsource-variable/roboto-flex/wdth.css';
 @import './design/tokens.css';
 @import './design/motion.css';
 @import './design/components.css';
@@ -45,7 +47,6 @@
     background: var(--color-surface);
     color: var(--color-on-surface);
     font-family: var(--font-sans);
-    font-optical-sizing: auto;
     -webkit-font-smoothing: antialiased;
   }
 

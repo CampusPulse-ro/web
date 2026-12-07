@@ -43,6 +43,12 @@ export function useDateTimeFormat() {
     /** Any other combination, e.g. `{ weekday: 'short', day: 'numeric', month: 'short' }`. */
     custom: (value: Date | number, options: Intl.DateTimeFormatOptions) =>
       formatDateTime(value, options, language),
+    /** Two dates as one range, as the language writes it: "7–11 December", "7–11 decembrie". */
+    range: (from: Date | number, to: Date | number, options: Intl.DateTimeFormatOptions) =>
+      new Intl.DateTimeFormat(locales[language], {
+        timeZone: campusTimeZone,
+        ...options,
+      }).formatRange(from, to),
   }
 }
 

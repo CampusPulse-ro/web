@@ -19,6 +19,7 @@ import { HomePage } from './pages/HomePage'
 import { NotFoundPage } from './pages/NotFoundPage'
 import { PrivacyPage } from './pages/PrivacyPage'
 import { ProfilePage } from './pages/ProfilePage'
+import { SetupPage } from './pages/SetupPage'
 import { SignInPage } from './pages/SignInPage'
 import { TodayPage } from './pages/TodayPage'
 import { WeekPage } from './pages/WeekPage'
@@ -58,6 +59,7 @@ export async function renderApp() {
                       <Route path="deadlines" element={<DeadlinesPage />} />
                       <Route path="courses" element={<CoursesPage />} />
                       <Route path="profile" element={<ProfilePage />} />
+                      <Route path="setup" element={<SetupPage />} />
                     </Route>
                     {/* Addresses from before the app's navigation (#80). */}
                     <Route path="app" element={<Navigate to="/today" replace />} />

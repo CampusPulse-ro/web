@@ -36,6 +36,7 @@ import { useSnackbar } from '../components/snackbarContext'
 import { SwitchRow } from '../components/Switch'
 import { TopAppBar } from '../components/TopAppBar'
 import { useWindowClass } from '../design/media'
+import { useMySubjects, useSettings } from '../timetable/api'
 import { useDateTimeFormat } from '../i18n/format'
 
 /**
@@ -96,6 +97,7 @@ function Profile({ compact }: { compact: boolean }) {
           <SavedDataNotice query={me} className="mt-3" />
 
           <SignInMethods user={user} startLinkingUpt={() => void linkUpt()} />
+          <TimetableSettings />
           <Reminders />
 
           <SectionTitle id="profile-language">{t('profile.language')}</SectionTitle>
@@ -350,6 +352,75 @@ function SignInMethods({ user, startLinkingUpt }: { user: Me; startLinkingUpt: (
           </Button>
         </ModalActions>
       </Modal>
+    </section>
+  )
+}
+
+/** The study group and the optional subjects, each leading to timetable setup. */
+function TimetableSettings() {
+  const { t } = useTranslation()
+  const navigate = useNavigate()
+  const settings = useSettings()
+  const subjects = useMySubjects()
+  const group = settings.data?.studyGroup
+  const warning = settings.data?.fromAnotherSemester
+    ? t('setup.prompt.fromAnotherSemester')
+    : settings.data?.noLongerOffered
+      ? t('setup.prompt.noLongerOffered')
+      : null
+  return (
+    <section aria-labelledby="profile-timetable">
+      <SectionTitle id="profile-timetable">{t('profile.timetable.title')}</SectionTitle>
+      {settings.isPending ? (
+        <div role="status" aria-label={t('setup.loading')}>
+          <Skeleton className="h-18 rounded-lg-inc" />
+        </div>
+      ) : (
+        <List>
+          <ListItem
+            icon="groups"
+            wrapTrailing
+            headline={
+              group
+                ? t('profile.timetable.group', {
+                    programme: group.programmeCode,
+                    year: group.year,
+                    group: group.series ? `${group.series} ${group.label}` : group.label,
+                  })
+                : t('profile.timetable.noGroup')
+            }
+            supporting={
+              warning ? (
+                <span className="text-error">{warning}</span>
+              ) : (
+                (group?.programmeName ?? t('profile.timetable.noGroupWhy'))
+              )
+            }
+            trailing={
+              <Button
+                variant={group ? 'text' : 'filled'}
+                size="sm"
+                onClick={() => navigate('/setup')}
+              >
+                {group ? t('profile.timetable.change') : t('profile.timetable.choose')}
+              </Button>
+            }
+          />
+          {group && (
+            <ListItem
+              icon="school"
+              to="/setup?step=subjects"
+              headline={t('profile.timetable.subjects')}
+              supporting={
+                subjects.data
+                  ? t('profile.timetable.subjectsChosen', { count: subjects.data.length })
+                  : undefined
+              }
+              trailing={<Icon name="chevronRight" className="text-on-surface-variant" />}
+            />
+          )}
+        </List>
+      )}
     </section>
   )
 }

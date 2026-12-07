@@ -24,3 +24,9 @@ export const springs = {
 
 /** For things that only fade. */
 export const fade: Transition = { duration: 0.15, ease: [0.2, 0, 0, 1] }
+
+/** The springs as CSS easing strings, for animations that take one (NumberFlow's WAAPI timing). */
+export const easing = {
+  spatialDefault:
+    'linear(0, 0.05, 0.16, 0.296, 0.435, 0.565, 0.681, 0.774, 0.848, 0.904, 0.945, 0.974, 0.993, 1.005, 1.011, 1.014, 1.014, 1.013, 1.012, 1.01, 1.008, 1.006, 1.004, 1.003, 1)',
+} as const

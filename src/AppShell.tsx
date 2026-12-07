@@ -12,7 +12,7 @@ import { useWindowClass } from './design/media'
  * The app's frame (prototype D): signed in only (otherwise the sign-in screen, at the same
  * address). Wider windows: the navigation rail, the logo on top and Profile at its foot. The
  * phone: the navigation bar at the bottom (Today, Week, Deadlines, Courses); Profile opens from
- * the avatar in each page's top app bar and hides the bar. Each page brings its own top app bar.
+ * the avatar in each page's top app bar and, like timetable setup, hides the bar. Each page brings its own top app bar.
  */
 export function AppShell() {
   return (
@@ -29,6 +29,8 @@ function Shell() {
   const { pathname } = useLocation()
   const isCurrent = useIsCurrent()
   const profile = isCurrent('/profile')
+  // Screens of their own on the phone (a way back, no navigation bar).
+  const detail = profile || isCurrent('/setup')
   const main = useRef<HTMLElement>(null)
 
   // A new page starts at its top, with focus on it, so a screen reader reads the new page (not
@@ -74,11 +76,11 @@ function Shell() {
         id="main"
         ref={main}
         tabIndex={-1}
-        className={`outline-none ${compact ? (profile ? 'pb-8' : 'pb-24') : 'pl-24'}`}
+        className={`outline-none ${compact ? (detail ? 'pb-8' : 'pb-24') : 'pl-24'}`}
       >
         <Outlet />
       </main>
-      {compact && !profile && <NavBar />}
+      {compact && !detail && <NavBar />}
     </>
   )
 }
