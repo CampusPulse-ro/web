@@ -201,57 +201,67 @@
   "home": {
     "overline": "Pentru studenții UPT, făcut de studenți",
     "tagline": "Campusul tău UPT, într-o singură aplicație.",
-    "pitch": "CampusPulse adună orarul, examenele, harta campusului și Campus Virtual într-un singur loc. Aplicația Android urmează să fie lansată; aplicația web funcționează deja.",
+    "pitch": "Orarul, termenele și Campus Virtual într-un singur loc, cu un memento înainte de fiecare oră. Aplicația web funcționează deja; aplicația Android vine în curând.",
     "openWebApp": "Deschide aplicația web",
     "googlePlayComingSoon": "Google Play · în curând",
     "notice": "Un proiect studențesc. Nu este o aplicație oficială UPT.",
-    "featuresTitle": "Funcționalități",
+    "featuresTitle": "Ce face",
     "preview": {
-      "overline": "Experimentează CampusPulse",
-      "title": "Creat pentru viața ta zilnică de student la UPT",
-      "subtitle": "Vezi cum arată cursurile, sălile și termenele tale într-o vizualizare unificată și clară.",
-      "todayScheduleTitle": "Orarul de azi",
-      "todayScheduleMeta": "Luni · Săptămâna 4 (Pară)",
-      "groupBadge": "CTI-EN Anul 4 · Gr. 1.1",
-      "statusNowWithTime": "Acum · 10:00 – 12:00",
-      "statusNextWithTime": "Următor · 12:00 – 14:00",
-      "msaTitle": "Sisteme și Aplicații Mobile",
-      "msaType": "Laborator",
-      "msaRoom": "Sala B528A · Electro",
-      "msaTeacher": "Conf. dr. ing. Sebastian Boghiu",
-      "dsaTitle": "Arhitectura Sistemelor Distribuite",
-      "dsaType": "Curs",
-      "dsaRoom": "Sala A101 · Electro",
-      "insightsTitle": "Informații utile și termene",
-      "deadlineTitle": "Temă Campus Virtual",
-      "deadlineItem": "SAM Etapa de proiect 1",
-      "deadlineTime": "Termen în 3 zile",
-      "studySpaceTitle": "Biblioteca Centrală UPT",
-      "studySpaceItem": "Etaj 2 · Zonă de studiu individual",
-      "studySpaceCrowd": "Locuri disponibile (45% ocupat)",
-      "exploreAppCta": "Deschide aplicația web interactivă",
-      "msaShort": "SAM",
-      "dsaShort": "ASD"
+      "overline": "O privire în aplicație",
+      "title": "Gândită în jurul zilei tale la UPT",
+      "subtitle": "Unde e următoarea oră, ce ai de predat și Campus Virtual, într-o singură privire.",
+      "groupBadge": "CTI-EN, anul 4, grupa 2.1",
+      "exploreAppCta": "Deschide aplicația web",
+      "todayTitle": "Azi",
+      "todayMeta": "Marți · săptămâna 11 din 14",
+      "nowLabel": "În oră acum · până la 16:00",
+      "nowRoom": "B528A",
+      "nowPlace": "Electro B, etajul 5",
+      "directions": "Indicații",
+      "nowShort": "SAM",
+      "nowSubject": "Sisteme și Aplicații Mobile",
+      "nowKind": "Laborator, 14:00–16:00",
+      "nextLabel": "Urmează · 16:00–18:00",
+      "nextShort": "VVS",
+      "nextSubject": "Verificarea și Validarea Software-ului",
+      "nextRoom": "B515 · Electro B",
+      "nextKind": "Curs",
+      "dueTitle": "Termene apropiate",
+      "due1Title": "Laboratorul 6: raport de testare prin mutații",
+      "due1Meta": "Campus Virtual · temă",
+      "due1When": "în 2 zile",
+      "due2Title": "Printează posterul",
+      "due2Meta": "Adăugat de tine",
+      "due2When": "joi, 11:00"
     },
     "features": {
       "timetable": {
         "title": "Orarul tău",
-        "description": "Săptămâna grupei tale, cu săptămâni pare și impare, sărbători și laboratoarele opționale deja aplicate."
+        "description": "Săptămâna grupei tale, cu săptămânile pare și impare, sărbătorile și laboratoarele alese deja aplicate."
       },
-      "exams": {
-        "title": "Examene",
-        "description": "Datele și sălile examenelor tale, imediat ce facultatea le publică."
+      "rooms": {
+        "title": "Unde e fiecare oră",
+        "description": "Clădirea și etajul sălii fiecărei ore, cu indicații până acolo."
       },
-      "map": {
-        "title": "Harta campusului",
-        "description": "Găsește B528A sau 303CP fără să întrebi în jur."
+      "deadlines": {
+        "title": "Termene",
+        "description": "Temele din Campus Virtual alături de termenele pe care le adaugi tu, cele mai apropiate primele."
       },
-      "campusVirtual": {
-        "title": "Campus Virtual",
-        "description": "Cursurile și termenele tale din Campus Virtual, doar pentru citire."
+      "courses": {
+        "title": "Cursuri și Campus Virtual",
+        "description": "Cursurile tale, materialele și notele, fără să deschizi Campus Virtual."
+      },
+      "reminders": {
+        "title": "Notificări pentru ore",
+        "description": "O notificare pe telefon înainte de fiecare oră, cu sala ei."
+      },
+      "messages": {
+        "title": "Mesaje cu profesorii",
+        "description": "Scrie-le profesorilor și citește-le răspunsurile în aplicație."
       }
     },
-    "openApp": "Deschide CampusPulse"
+    "openApp": "Deschide CampusPulse",
+    "coming": "În curând"
   },
   "linkUpt": {
     "dismiss": "Ascunde",
@@ -259,20 +269,210 @@
     "title": "Asociază-ți contul UPT",
     "message": "Prin el vin termenele și cursurile din Campus Virtual, pe măsură ce ajung în aplicația web."
   },
+  "time": {
+    "today": "azi",
+    "tomorrow": "mâine",
+    "minutes": "{{count}} min",
+    "hours": "{{count}} h",
+    "hoursMinutes": "{{hours}} h {{minutes}} min"
+  },
+  "classKind": {
+    "course": "Curs",
+    "lab": "Laborator",
+    "seminar": "Seminar",
+    "project": "Proiect",
+    "facultative": "Facultativ"
+  },
   "today": {
     "allDeadlines": "Toate termenele",
     "nothingDue": "Nimic de predat. Adaugă un termen ca să-l urmărești.",
-    "subtitle": "Azi",
-    "dueSoon": "Termene apropiate"
+    "dueSoon": "Termene apropiate",
+    "todayWeek": "Azi, săptămâna {{week}} din {{weeks}}",
+    "week": "Săptămâna {{week}} din {{weeks}}",
+    "previousDay": "Ziua anterioară",
+    "nextDay": "Ziua următoare",
+    "backToToday": "Înapoi la azi",
+    "classesToday": "Orele de azi",
+    "classes": "Ore",
+    "earlier": "Mai devreme azi ({{count}})",
+    "earlierAllDone": "Mai devreme azi ({{count}}), toate încheiate",
+    "free": "{{duration}} liber",
+    "offNoClasses": "{{name}}: fără ore.",
+    "weekendNoClasses": "Weekend: fără ore.",
+    "offNext": "{{why}} Următoarea: {{when}} la {{time}}, {{short}} în {{room}}.",
+    "pickDay": "Alege o zi ca s-o vezi în stânga",
+    "updated": "Din orarul oficial. Actualizat la {{time}}.",
+    "refresh": "Reîmprospătează",
+    "keys": "← → schimbă ziua, T înapoi la azi",
+    "loading": "Se încarcă orarul…",
+    "card": {
+      "startingNow": "Începe acum",
+      "nextClass": "Următoarea oră",
+      "firstToday": "Prima oră de azi",
+      "startsAt": "Începe la {{time}}",
+      "until": "Până la {{time}}",
+      "inClass": "În oră acum",
+      "free": "Timp liber",
+      "done": "Gata pe azi",
+      "weekend": "Weekend",
+      "noClassesToday": "Azi nu ai ore",
+      "holidayLine": "Fără ore: sărbătoare legală",
+      "breakLine": "Orele reîncep {{day}}",
+      "isFree": "{{day}} e liberă",
+      "then": "Apoi",
+      "next": "Urmează:",
+      "straightAfter": "Imediat după:",
+      "lastThenNext": "Ultima oră de azi. Următoarea:",
+      "onlyToday": "Singura ta oră de azi",
+      "lastToday": "Ultima ta oră de azi",
+      "nextLine": "{{lead}} {{when}}<b>{{time}}</b> {{short}} în <b>{{room}}</b>",
+      "nothingAhead": "Nicio altă oră în următoarele săptămâni.",
+      "shortInRoom": "{{short}} în {{room}}",
+      "subjectUntil": "{{subject}}, {{kind}} până la {{time}}",
+      "kindTime": "{{kind}}, {{time}}",
+      "kindTimeTeacher": "{{kind}}, {{time}}, cu {{teacher}}",
+      "holidayIs": "{{day}} e {{name}}, fără ore",
+      "progress": "Cât a trecut din oră",
+      "leftSpoken": "mai sunt {{left}}",
+      "announceAt": "{{short}} în {{room}} la {{time}}",
+      "announceUntil": "{{short}} în {{room}} până la {{time}}",
+      "announceNext": "următoarea oră {{when}} la {{time}}",
+      "details": "Detalii: {{subject}}, {{time}}, {{room}}",
+      "units": {
+        "min": "min",
+        "minLeft": "min rămase",
+        "minFree": "min libere",
+        "minHours": "h {{minutes}}",
+        "minLeftHours": "h {{minutes}} rămase",
+        "minFreeHours": "h {{minutes}} libere",
+        "minHoursOnly": "h",
+        "minLeftHoursOnly": "h rămase",
+        "minFreeHoursOnly": "h libere"
+      },
+      "allOver_one": "Singura ta oră s-a terminat",
+      "allOver_few": "Toate cele {{count}} ore s-au terminat",
+      "allOver_other": "Toate cele {{count}} de ore s-au terminat"
+    },
+    "otherDay_one": "O oră, la {{time}} în {{room}}.",
+    "otherDay_few": "{{count}} ore, prima la {{time}} în {{room}}.",
+    "otherDay_other": "{{count}} de ore, prima la {{time}} în {{room}}."
   },
   "timetable": {
-    "comingTitle": "Orarul tău e pe drum",
-    "comingBody": "În curând îți alegi aici specializarea, anul și grupa. Apoi apar orele tale, cu sălile lor și ce se ține chiar acum."
+    "now": "Acum",
+    "finished": "încheiată",
+    "until": "până la {{time}}",
+    "fromTo": "{{from}}–{{to}}",
+    "inRoom": "sala {{room}}",
+    "kindInRoom": "{{kind}} în {{room}}",
+    "noRoom": "Fără sală încă",
+    "cellHeader": "{{time}}, sala {{room}}",
+    "dayToday": "{{day}}, azi",
+    "break": "Vacanță",
+    "noClasses": "Nicio oră",
+    "offNoClasses": "{{name}}: fără ore",
+    "kinds": "Tipuri de oră",
+    "legendCourse": "Curs: în relief",
+    "legendActivity": "Laborator, seminar sau proiect: plat",
+    "loadFailed": "Orarul nu a putut fi încărcat.",
+    "retry": "Încearcă din nou",
+    "noSemesterTitle": "Încă nu există orar pentru acest semestru",
+    "noSemesterBody": "Orarul semestrului nu a fost încă încărcat. Revino mai târziu.",
+    "detail": {
+      "title": "Oră",
+      "optional": "Opțională",
+      "nowLeft": "acum, mai sunt {{left}}",
+      "endedAt": "s-a încheiat la {{time}}",
+      "wasOn": "a fost {{day}}",
+      "startsIn": "începe în {{left}}",
+      "dayAndWeek": "{{day}}, săptămâna {{week}}",
+      "room": "Sala",
+      "noTeacher": "Niciun cadru didactic trecut",
+      "noTeacherWhy": "Orarul nu numește unul pentru această oră.",
+      "campusVirtual": "Cursul în Campus Virtual",
+      "campusVirtualWhy": "Deschide cv.upt.ro într-o filă nouă",
+      "chosen": "Ai ales această materie la configurarea orarului."
+    }
   },
   "week": {
-    "title": "Săptămâna",
-    "comingTitle": "Săptămâna ta dintr-o privire",
-    "comingBody": "După ce îți alegi grupa, aici apare toată săptămâna, ca un calendar sau ca o listă."
+    "title": "Săptămâna {{week}}",
+    "thisWeek": "Săptămâna aceasta",
+    "rangeThisWeek": "{{range}}, săptămâna aceasta",
+    "previous": "Săptămâna anterioară",
+    "next": "Săptămâna următoare",
+    "view": "Vizualizare",
+    "calendar": "Săptămână",
+    "agenda": "Agendă",
+    "backToThisWeek": "Săptămâna aceasta",
+    "keys": "← → săptămâni, T săptămâna aceasta",
+    "subjects": "Materii și tipuri",
+    "inNumbers": "Săptămâna aceasta",
+    "facts": {
+      "classes": "Ore",
+      "hours": "Ore pe ceas",
+      "courses": "Cursuri",
+      "labs": "Laboratoare și seminare"
+    },
+    "dueThisWeek": "De predat săptămâna aceasta",
+    "nothingDue": "Nu ai nimic de predat săptămâna aceasta.",
+    "notes": "Pentru anul tău",
+    "swipe": "Glisează lateral ca să schimbi săptămâna."
+  },
+  "setup": {
+    "title": "Configurarea orarului",
+    "stepOf": "Pasul {{step}} din {{steps}}",
+    "previousStep": "Pasul anterior",
+    "programme": {
+      "heading": "Specializarea ta",
+      "about": "Alege specializarea la care studiezi. Poți schimba totul aici mai târziu."
+    },
+    "group": {
+      "heading": "Anul și grupa ta",
+      "year": "An",
+      "yearN": "Anul {{year}}",
+      "group": "Grupă",
+      "groupAbout": "1.2 înseamnă grupa 1, semigrupa 2: laboratoarele urmează semigrupa.",
+      "pickYear": "Alege mai întâi anul."
+    },
+    "subjects": {
+      "heading": "Materiile tale",
+      "about": "Activează materiile opționale pe care le urmezi și alege ora acolo unde ai de ales. Poți sări peste acest pas.",
+      "everyonePicks": "Toți aleg o oră",
+      "optional": "Materii opționale",
+      "pickTime": "Alege o oră",
+      "notChosen": "Nealeasă",
+      "noTimeNeeded": "Ora ei e fixă",
+      "timeNeeded": "Alege o oră pentru ea",
+      "chooseTime": "Alege",
+      "changeTime": "Schimbă",
+      "timeTitle": "Alege o oră",
+      "weeks": "săptămânile {{weeks}}",
+      "none": "Nimic de ales",
+      "noneAbout": "Grupa ta nu are materii opționale sau ore de ales. Totul e gata.",
+      "missingTime": "Alege o oră pentru: {{subjects}}.",
+      "noLongerOffered": "Nu se mai țin, așa că ies din orarul tău când salvezi: {{subjects}}.",
+      "fixed_one": "O materie pe care o face toată grupa e mereu în orarul tău.",
+      "fixed_few": "{{count}} materii pe care le face toată grupa sunt mereu în orarul tău.",
+      "fixed_other": "{{count}} de materii pe care le face toată grupa sunt mereu în orarul tău.",
+      "timesOffered_one": "Un interval",
+      "timesOffered_few": "{{count}} intervale",
+      "timesOffered_other": "{{count}} de intervale"
+    },
+    "current": "A ta",
+    "continue": "Continuă",
+    "skip": "Sari peste materii",
+    "done": "Gata",
+    "saved": "Orarul tău e configurat",
+    "saveFailed": "Alegerile nu au putut fi salvate. Încearcă din nou.",
+    "loadFailed": "Specializările semestrului nu au putut fi încărcate.",
+    "loading": "Se încarcă…",
+    "prompt": {
+      "title": "Alege-ți grupa",
+      "body": "Alege o singură dată specializarea, anul și grupa, iar orele tale apar aici, cu sălile lor și ce se ține acum.",
+      "action": "Configurează orarul",
+      "pickAgain": "Alege din nou grupa",
+      "fromAnotherSemester": "Grupa ta este dintr-un alt semestru. Alege-ți grupa pentru semestrul acesta.",
+      "noLongerOffered": "Grupa ta nu mai apare în orarul actual. Alege-o din nou."
+    }
   },
   "courses": {
     "title": "Cursuri",
@@ -383,6 +583,18 @@
       "onBody_one": "O notificare cu un minut înainte de fiecare curs",
       "onBody_few": "O notificare cu {{count}} minute înainte de fiecare curs",
       "onBody_other": "O notificare cu {{count}} de minute înainte de fiecare curs"
+    },
+    "timetable": {
+      "title": "Orar",
+      "group": "{{programme}}, anul {{year}}, grupa {{group}}",
+      "noGroup": "Încă nicio grupă",
+      "noGroupWhy": "Alege-o ca să-ți vezi orele.",
+      "change": "Schimbă",
+      "choose": "Alege",
+      "subjects": "Materii opționale",
+      "subjectsChosen_one": "Alese: {{count}}",
+      "subjectsChosen_few": "Alese: {{count}}",
+      "subjectsChosen_other": "Alese: {{count}}"
     }
   },
   "rooms": {

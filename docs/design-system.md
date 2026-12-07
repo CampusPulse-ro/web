@@ -70,8 +70,8 @@ fidelity complement). Every text pair the app uses is at least 4.5:1.
 
 ### Type
 
-The M3 2025 type scale on **Roboto Flex** (variable: weight, width, optical size), bundled from
-`@fontsource-variable/roboto-flex`. One utility sets size, line height, weight and letter spacing.
+The M3 2025 type scale on **Roboto Flex**, bundled from `@fontsource-variable/roboto-flex` with only
+the two axes the design uses, weight and width (`wdth.css`). One utility sets size, line height, weight and letter spacing.
 
 | Role (`text-…`)                            | px           | Used for                                                |
 | ------------------------------------------ | ------------ | ------------------------------------------------------- |

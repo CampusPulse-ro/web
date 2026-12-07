@@ -201,57 +201,67 @@
   "home": {
     "overline": "For UPT students, made by students",
     "tagline": "Your UPT campus, in one app.",
-    "pitch": "CampusPulse puts your timetable, exams, the campus map and Campus Virtual in one place. The Android app is coming; the web app works now.",
+    "pitch": "Your timetable, your deadlines and Campus Virtual in one place, with a reminder before each class. The web app works now; the Android app is coming.",
     "openWebApp": "Open the web app",
     "googlePlayComingSoon": "Google Play · coming soon",
     "notice": "A student project. Not an official UPT app.",
-    "featuresTitle": "Features",
+    "featuresTitle": "What it does",
     "preview": {
-      "overline": "Experience CampusPulse",
-      "title": "Built for your daily student life at UPT",
-      "subtitle": "See how your classes, room locations, and deadlines look in one unified, distraction-free view.",
-      "todayScheduleTitle": "Today's Schedule",
-      "todayScheduleMeta": "Monday · Week 4 (Even)",
-      "groupBadge": "CTI-EN Year 4 · Gr. 1.1",
-      "statusNowWithTime": "Now · 10:00 – 12:00",
-      "statusNextWithTime": "Next · 12:00 – 14:00",
-      "msaTitle": "Mobile Systems and Applications",
-      "msaType": "Laboratory",
-      "msaRoom": "Room B528A · Electro",
-      "msaTeacher": "Conf. dr. ing. Sebastian Boghiu",
-      "dsaTitle": "Distributed Systems Architecture",
-      "dsaType": "Course",
-      "dsaRoom": "Room A101 · Electro",
-      "insightsTitle": "Campus Insights & Deadlines",
-      "deadlineTitle": "Campus Virtual Assignment",
-      "deadlineItem": "MSA Project Milestone 1",
-      "deadlineTime": "Due in 3 days",
-      "studySpaceTitle": "UPT Central Library",
-      "studySpaceItem": "Floor 2 · Silent Study Area",
-      "studySpaceCrowd": "Available seats (45% full)",
-      "exploreAppCta": "Open interactive web app",
-      "msaShort": "MSA",
-      "dsaShort": "DSA"
+      "overline": "A look at the app",
+      "title": "Built around your day at UPT",
+      "subtitle": "Where your next class is, what's due, and Campus Virtual, in one view.",
+      "groupBadge": "CTI-EN, year 4, group 2.1",
+      "exploreAppCta": "Open the web app",
+      "todayTitle": "Today",
+      "todayMeta": "Tuesday · week 11 of 14",
+      "nowLabel": "In class now · until 16:00",
+      "nowRoom": "B528A",
+      "nowPlace": "Electro B, floor 5",
+      "directions": "Directions",
+      "nowShort": "MSA",
+      "nowSubject": "Mobile Systems and Applications",
+      "nowKind": "Lab, 14:00–16:00",
+      "nextLabel": "Next · 16:00–18:00",
+      "nextShort": "SSV",
+      "nextSubject": "Software Verification and Validation",
+      "nextRoom": "B515 · Electro B",
+      "nextKind": "Course",
+      "dueTitle": "Due soon",
+      "due1Title": "Lab 6: mutation testing report",
+      "due1Meta": "Campus Virtual · assignment",
+      "due1When": "in 2 days",
+      "due2Title": "Print the poster",
+      "due2Meta": "Added by you",
+      "due2When": "Thu, 11:00"
     },
     "features": {
       "timetable": {
         "title": "Your timetable",
-        "description": "Your group's week, with odd and even weeks, holidays and your optional labs already applied."
+        "description": "Your group's week, with odd and even weeks, holidays and your chosen labs already applied."
       },
-      "exams": {
-        "title": "Exams",
-        "description": "Dates and rooms for your exams, as soon as the faculty publishes them."
+      "rooms": {
+        "title": "Where each class is",
+        "description": "The building and floor of each class's room, and directions to it."
       },
-      "map": {
-        "title": "Campus map",
-        "description": "Find B528A or 303CP without asking around."
+      "deadlines": {
+        "title": "Deadlines",
+        "description": "Your Campus Virtual assignments next to the deadlines you add yourself, what's due first on top."
       },
-      "campusVirtual": {
-        "title": "Campus Virtual",
-        "description": "Your courses and deadlines from Campus Virtual, read-only."
+      "courses": {
+        "title": "Courses and Campus Virtual",
+        "description": "Your courses, their files and your grades, without opening Campus Virtual."
+      },
+      "reminders": {
+        "title": "Class reminders",
+        "description": "A notification on your phone before each class, with its room."
+      },
+      "messages": {
+        "title": "Messages with teachers",
+        "description": "Write to your teachers and read their replies in the app."
       }
     },
-    "openApp": "Open CampusPulse"
+    "openApp": "Open CampusPulse",
+    "coming": "Coming"
   },
   "linkUpt": {
     "dismiss": "Hide this",
@@ -259,20 +269,210 @@
     "title": "Link your UPT account",
     "message": "Your Campus Virtual deadlines and courses come through it, as they arrive in the web app."
   },
+  "time": {
+    "today": "today",
+    "tomorrow": "tomorrow",
+    "minutes": "{{count}} min",
+    "hours": "{{count}} h",
+    "hoursMinutes": "{{hours}} h {{minutes}} min"
+  },
+  "classKind": {
+    "course": "Course",
+    "lab": "Lab",
+    "seminar": "Seminar",
+    "project": "Project",
+    "facultative": "Facultative"
+  },
   "today": {
     "allDeadlines": "All deadlines",
     "nothingDue": "Nothing due. Add a deadline to keep track of it.",
-    "subtitle": "Today",
-    "dueSoon": "Due soon"
+    "dueSoon": "Due soon",
+    "todayWeek": "Today, week {{week}} of {{weeks}}",
+    "week": "Week {{week}} of {{weeks}}",
+    "previousDay": "Previous day",
+    "nextDay": "Next day",
+    "backToToday": "Back to today",
+    "classesToday": "Today's classes",
+    "classes": "Classes",
+    "earlier": "Earlier today ({{count}})",
+    "earlierAllDone": "Earlier today ({{count}}), all done",
+    "free": "{{duration}} free",
+    "offNoClasses": "{{name}}: no classes.",
+    "weekendNoClasses": "Weekend: no classes.",
+    "offNext": "{{why}} Next: {{when}} {{time}}, {{short}} in {{room}}.",
+    "pickDay": "Pick a day to see it on the left",
+    "updated": "From the official timetable. Updated at {{time}}.",
+    "refresh": "Refresh",
+    "keys": "← → change the day, T back to today",
+    "loading": "Loading your timetable…",
+    "card": {
+      "startingNow": "Starting now",
+      "nextClass": "Next class",
+      "firstToday": "First class today",
+      "startsAt": "Starts at {{time}}",
+      "until": "Until {{time}}",
+      "inClass": "In class now",
+      "free": "Free time",
+      "done": "Done for today",
+      "weekend": "Weekend",
+      "noClassesToday": "No classes today",
+      "holidayLine": "No classes: public holiday",
+      "breakLine": "Classes start again on {{day}}",
+      "isFree": "{{day}} is free",
+      "then": "Then",
+      "next": "Next:",
+      "straightAfter": "Straight after:",
+      "lastThenNext": "Last class today. Next:",
+      "onlyToday": "Your only class today",
+      "lastToday": "Your last class today",
+      "nextLine": "{{lead}} {{when}}<b>{{time}}</b> {{short}} in <b>{{room}}</b>",
+      "nothingAhead": "No more classes in the next few weeks.",
+      "shortInRoom": "{{short}} in {{room}}",
+      "subjectUntil": "{{subject}}, {{kind}} until {{time}}",
+      "kindTime": "{{kind}}, {{time}}",
+      "kindTimeTeacher": "{{kind}}, {{time}}, with {{teacher}}",
+      "holidayIs": "{{day}} is {{name}}, no classes",
+      "progress": "How far into the class",
+      "leftSpoken": "{{left}} left",
+      "announceAt": "{{short}} in {{room}} at {{time}}",
+      "announceUntil": "{{short}} in {{room}} until {{time}}",
+      "announceNext": "next class {{when}} at {{time}}",
+      "details": "Details: {{subject}}, {{time}}, {{room}}",
+      "units": {
+        "min": "min",
+        "minLeft": "min left",
+        "minFree": "min free",
+        "minHours": "h {{minutes}}",
+        "minLeftHours": "h {{minutes}} left",
+        "minFreeHours": "h {{minutes}} free",
+        "minHoursOnly": "h",
+        "minLeftHoursOnly": "h left",
+        "minFreeHoursOnly": "h free"
+      },
+      "allOver_one": "Your one class is over",
+      "allOver_few": "All {{count}} classes are over",
+      "allOver_other": "All {{count}} classes are over"
+    },
+    "otherDay_one": "One class, at {{time}} in {{room}}.",
+    "otherDay_few": "{{count}} classes, the first at {{time}} in {{room}}.",
+    "otherDay_other": "{{count}} classes, the first at {{time}} in {{room}}."
   },
   "timetable": {
-    "comingTitle": "Your timetable is on its way",
-    "comingBody": "Next, you’ll choose your programme, year and group here. Then your classes show up, with their rooms and what’s on right now."
+    "now": "Now",
+    "finished": "finished",
+    "until": "until {{time}}",
+    "fromTo": "{{from}} to {{to}}",
+    "inRoom": "room {{room}}",
+    "kindInRoom": "{{kind}} in {{room}}",
+    "noRoom": "No room yet",
+    "cellHeader": "{{time}}, room {{room}}",
+    "dayToday": "{{day}}, today",
+    "break": "Break",
+    "noClasses": "No classes",
+    "offNoClasses": "{{name}}: no classes",
+    "kinds": "Kinds of class",
+    "legendCourse": "Course: raised",
+    "legendActivity": "Lab, seminar or project: flat",
+    "loadFailed": "Couldn't load your timetable.",
+    "retry": "Try again",
+    "noSemesterTitle": "No timetable this semester yet",
+    "noSemesterBody": "This semester's timetable hasn't been loaded yet. Check back later.",
+    "detail": {
+      "title": "Class",
+      "optional": "Optional",
+      "nowLeft": "now, {{left}} left",
+      "endedAt": "ended at {{time}}",
+      "wasOn": "was on {{day}}",
+      "startsIn": "starts in {{left}}",
+      "dayAndWeek": "{{day}}, week {{week}}",
+      "room": "Room",
+      "noTeacher": "No teacher listed",
+      "noTeacherWhy": "The timetable doesn't name one for this class.",
+      "campusVirtual": "The course on Campus Virtual",
+      "campusVirtualWhy": "Opens cv.upt.ro in a new tab",
+      "chosen": "You chose this subject in the timetable setup."
+    }
   },
   "week": {
-    "title": "Week",
-    "comingTitle": "Your week at a glance",
-    "comingBody": "Once you’ve chosen your group, your whole week shows here, as a calendar or as a list."
+    "title": "Week {{week}}",
+    "thisWeek": "This week",
+    "rangeThisWeek": "{{range}}, this week",
+    "previous": "Previous week",
+    "next": "Next week",
+    "view": "View",
+    "calendar": "Week",
+    "agenda": "Agenda",
+    "backToThisWeek": "This week",
+    "keys": "← → weeks, T this week",
+    "subjects": "Subjects and kinds",
+    "inNumbers": "This week",
+    "facts": {
+      "classes": "Classes",
+      "hours": "Hours",
+      "courses": "Courses",
+      "labs": "Labs and seminars"
+    },
+    "dueThisWeek": "Due this week",
+    "nothingDue": "Nothing of yours is due this week.",
+    "notes": "For your year",
+    "swipe": "Swipe sideways to change the week."
+  },
+  "setup": {
+    "title": "Timetable setup",
+    "stepOf": "Step {{step}} of {{steps}}",
+    "previousStep": "Previous step",
+    "programme": {
+      "heading": "Your programme",
+      "about": "Pick the programme you study. You can change everything here later."
+    },
+    "group": {
+      "heading": "Your year and group",
+      "year": "Year",
+      "yearN": "Year {{year}}",
+      "group": "Group",
+      "groupAbout": "1.2 means group 1, subgroup 2: labs follow the subgroup.",
+      "pickYear": "Pick your year first."
+    },
+    "subjects": {
+      "heading": "Your subjects",
+      "about": "Turn on the optional subjects you take, and pick a time where there's a choice. You can skip this step.",
+      "everyonePicks": "Everyone picks a time",
+      "optional": "Optional subjects",
+      "pickTime": "Pick a time",
+      "notChosen": "Not chosen",
+      "noTimeNeeded": "Its time is fixed",
+      "timeNeeded": "Pick a time for it",
+      "chooseTime": "Choose",
+      "changeTime": "Change",
+      "timeTitle": "Pick a time",
+      "weeks": "weeks {{weeks}}",
+      "none": "Nothing to choose",
+      "noneAbout": "Your group has no optional subjects or times to pick. You're all set.",
+      "missingTime": "Pick a time for: {{subjects}}.",
+      "noLongerOffered": "No longer offered, so they come out of your timetable when you save: {{subjects}}.",
+      "fixed_one": "One subject everyone in your group takes is always in your timetable.",
+      "fixed_few": "{{count}} subjects everyone in your group takes are always in your timetable.",
+      "fixed_other": "{{count}} subjects everyone in your group takes are always in your timetable.",
+      "timesOffered_one": "One time offered",
+      "timesOffered_few": "{{count}} times offered",
+      "timesOffered_other": "{{count}} times offered"
+    },
+    "current": "Yours",
+    "continue": "Continue",
+    "skip": "Skip subjects",
+    "done": "Done",
+    "saved": "Your timetable is set up",
+    "saveFailed": "Couldn't save your choices. Try again.",
+    "loadFailed": "Couldn't load this semester's programmes.",
+    "loading": "Loading…",
+    "prompt": {
+      "title": "Choose your group",
+      "body": "Pick your programme, year and group once, and your classes show up here, with their rooms and what's on now.",
+      "action": "Set up your timetable",
+      "pickAgain": "Pick my group again",
+      "fromAnotherSemester": "Your group is from another semester. Pick your group for this one.",
+      "noLongerOffered": "Your group isn't in the current timetable any more. Pick it again."
+    }
   },
   "courses": {
     "title": "Courses",
@@ -383,6 +583,18 @@
       "onBody_one": "A notification {{count}} minute before each of your classes",
       "onBody_few": "A notification {{count}} minutes before each of your classes",
       "onBody_other": "A notification {{count}} minutes before each of your classes"
+    },
+    "timetable": {
+      "title": "Timetable",
+      "group": "{{programme}}, year {{year}}, group {{group}}",
+      "noGroup": "No group yet",
+      "noGroupWhy": "Choose it to see your classes.",
+      "change": "Change",
+      "choose": "Choose",
+      "subjects": "Optional subjects",
+      "subjectsChosen_one": "{{count}} chosen",
+      "subjectsChosen_few": "{{count}} chosen",
+      "subjectsChosen_other": "{{count}} chosen"
     }
   },
   "rooms": {

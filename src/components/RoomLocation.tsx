@@ -1,15 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import type { RoomLocation as Location } from '../api/client'
+import { directionsUrl, useRoomPlace } from '../timetable/place'
 import { Icon } from './Icon'
-
-/**
- * Directions to the building on the web: Google Maps with the coordinates (the API's are the main
- * entrance where OpenStreetMap has one).
- */
-function directionsUrl(location: Location): string {
-  const { latitude, longitude } = location.building
-  return `https://www.google.com/maps/dir/?api=1&destination=${latitude},${longitude}`
-}
 
 export interface RoomLocationProps {
   /** The room's place from the API (`location` on a room, `roomLocation` on a class); null when
@@ -22,42 +14,22 @@ export interface RoomLocationProps {
 /**
  * Where a room is: its building and floor (a "likely" building or floor says "probably"), the
  * address, Directions in Google Maps (a new tab), and the OpenStreetMap credit, since the
- * addresses and coordinates come from OSM (ODbL). Built for the timetable's classes (#33):
- * compact under a class in a list, full in the class detail. Renders nowhere yet.
+ * addresses and coordinates come from OSM (ODbL). The class detail shows it whole.
  */
 export function RoomLocation({ location, compact = false }: RoomLocationProps) {
   const { t } = useTranslation()
+  const place = useRoomPlace()
   if (!location) {
     return (
       <span className="text-body-m text-on-surface-variant">{t('rooms.location.unknown')}</span>
     )
   }
 
-  const { building, buildingConfidence, floor, floorConfidence } = location
-  const buildingText =
-    buildingConfidence === 'likely'
-      ? t('rooms.location.probablyBuilding', { building: building.shortName })
-      : building.shortName
-  const floorName =
-    floor === null
-      ? null
-      : floor === 0
-        ? t('rooms.location.groundFloor')
-        : floor < 0
-          ? t('rooms.location.basement')
-          : t('rooms.location.floor', { floor })
-  const floorText =
-    floorName && floorConfidence === 'likely'
-      ? t('rooms.location.probably', { place: floorName })
-      : floorName
+  const { building } = location
 
   return (
     <span className="flex flex-col gap-0.5">
-      <span className="text-body-m text-on-surface-variant">
-        {floorText
-          ? t('rooms.location.buildingAndFloor', { building: buildingText, floor: floorText })
-          : buildingText}
-      </span>
+      <span className="text-body-m text-on-surface-variant">{place(location)}</span>
       <span className="flex flex-wrap items-center gap-x-4 gap-y-0.5 text-body-s text-on-surface-variant">
         {!compact && <span>{building.address}</span>}
         <a

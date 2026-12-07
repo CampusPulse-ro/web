@@ -2,7 +2,6 @@ import { AnimatePresence, m, useDragControls, type PanInfo } from 'motion/react'
 import {
   createContext,
   useContext,
-  useEffect,
   useId,
   useLayoutEffect,
   useRef,
@@ -16,6 +15,7 @@ import { useReducedMotion, useWindowClass } from '../design/media'
 import { springs } from '../design/motion'
 import { Icon, type IconName } from './Icon'
 import { IconButton } from './IconButton'
+import { useModalDialog } from './useModalDialog'
 
 /**
  * - `dialog`: an M3 basic dialog, centred, at every width (short confirmations).
@@ -42,6 +42,8 @@ export interface ModalProps {
   variant?: ModalVariant
   /** Blocks closing (Escape, the scrim, dragging) while something is being saved. */
   busy?: boolean
+  /** The title only names the surface for screen readers: the content has its own heading. */
+  titleHidden?: boolean
   children?: ReactNode
 }
 
@@ -67,6 +69,7 @@ function ModalSurface({
   iconTone = 'primary',
   variant = 'sheet',
   busy = false,
+  titleHidden = false,
   children,
 }: ModalProps) {
   const { t } = useTranslation()
@@ -74,46 +77,19 @@ function ModalSurface({
   const reduced = useReducedMotion()
   const surface: Surface =
     variant === 'dialog' ? 'dialog' : compact ? 'bottom' : variant === 'side' ? 'side' : 'dialog'
-  const ref = useRef<HTMLDialogElement>(null)
   const panelRef = useRef<HTMLDivElement>(null)
   const bodyRef = useRef<HTMLDivElement>(null)
   const drag = useDragControls()
   const titleId = useId()
   const descriptionId = useId()
-  // The latest props, for the native events and the cleanup below.
-  const latest = useRef({ onClose, busy })
-  useEffect(() => {
-    latest.current = { onClose, busy }
+  const { close, dialogProps } = useModalDialog({
+    onClose,
+    busy,
+    focusTarget: () =>
+      bodyRef.current?.querySelector<HTMLElement>('[data-autofocus]') ??
+      bodyRef.current?.querySelector<HTMLElement>('input:not([type=hidden]), textarea, select') ??
+      panelRef.current,
   })
-  // Set while this surface closes its own dialog (after the exit animation).
-  const leaving = useRef(false)
-
-  const close = () => {
-    if (!latest.current.busy) latest.current.onClose()
-  }
-
-  useLayoutEffect(() => {
-    const dialog = ref.current
-    if (!dialog) return
-    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null
-    if (!dialog.open) dialog.showModal()
-    const body = bodyRef.current
-    const first =
-      body?.querySelector<HTMLElement>('[data-autofocus]') ??
-      body?.querySelector<HTMLElement>('input:not([type=hidden]), textarea, select') ??
-      panelRef.current
-    first?.focus({ preventScroll: true })
-    return () => {
-      leaving.current = true
-      if (dialog.open) dialog.close()
-      // The browser gives focus back on close, but not when the focused control was removed
-      // first (the content changes as a flow moves on), so this does it then.
-      const active = document.activeElement
-      if (opener?.isConnected && (!active || active === document.body || !active.isConnected)) {
-        opener.focus({ preventScroll: true })
-      }
-    }
-  }, [])
 
   const onDragEnd = (_: unknown, info: PanInfo) => {
     if (info.offset.y > 120 || info.velocity.y > 700) close()
@@ -160,7 +136,7 @@ function ModalSurface({
       id={titleId}
       className={`m-0 ${size === 'headline' ? 'text-headline-s' : 'text-title-l'} text-on-surface ${
         icon && surface === 'dialog' ? 'text-center' : ''
-      }`}
+      } ${titleHidden && surface === 'bottom' ? 'sr-only' : ''}`}
     >
       {title}
     </h2>
@@ -173,19 +149,9 @@ function ModalSurface({
 
   return (
     <dialog
-      ref={ref}
-      className="cp-dialog"
+      {...dialogProps}
       aria-labelledby={titleId}
       aria-describedby={description ? descriptionId : undefined}
-      onCancel={(event) => {
-        event.preventDefault() // the parent closes it, so `open` stays the truth
-        close()
-      }}
-      onClose={() => {
-        // The browser closed it on its own (a second Escape while busy can't be stopped):
-        // tell the parent, so `open` and the dialog agree again.
-        if (!leaving.current) latest.current.onClose()
-      }}
     >
       <m.div
         className="cp-scrim"
@@ -234,7 +200,7 @@ function ModalSurface({
                 </button>
               </div>
               <SheetBody bodyRef={bodyRef} onDragStart={(event) => drag.start(event)}>
-                <div className="flex flex-col gap-2 pb-5">
+                <div className={`flex flex-col gap-2 ${titleHidden && !describe ? '' : 'pb-5'}`}>
                   {heading('headline')}
                   {describe}
                 </div>
