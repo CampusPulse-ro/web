@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { convRef, dmRef, type PanelRef } from '../activities/refs'
+import { dmRef, type PanelRef } from '../activities/refs'
 import { CvNotice } from '../activities/CvNotice'
 import { cvProblemOf } from '../api/useCampusVirtualActivities'
 import {
@@ -22,6 +22,7 @@ import { Skeleton } from '../components/Skeleton'
 import { useSnackbar } from '../components/snackbarContext'
 import { useMinute } from '../i18n/format'
 import { ChatAvatar } from './ChatAvatar'
+import { refOfConversation } from './identity'
 import { otherOf, useContextLine, useConversationName, usePersonLine, useRowTime } from './model'
 
 /** Letters only, no diacritics, lower case: "Ionescu" finds "ionescu". */
@@ -224,7 +225,7 @@ function Rows({
   return (
     <ul className="cp-list">
       {items.map((c) => {
-        const ref = convRef(c.id)
+        const ref = refOfConversation(c)
         const other = otherOf(c)
         const photoId = c.photo?.fileId ?? other?.photo?.fileId
         const lastText = c.lastMessage

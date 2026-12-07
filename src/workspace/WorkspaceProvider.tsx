@@ -4,6 +4,7 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import { cachedPanelInfo } from '../activities/info'
 import { isSending } from '../activities/assign/send'
 import { isRef, parseRef, type PanelRef } from '../activities/refs'
+import { canonicalRef } from '../messages/identity'
 import { useAuth } from '../auth'
 import { Button } from '../components/Button'
 import { Modal, ModalActions } from '../components/Modal'
@@ -219,7 +220,9 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     setLayout(next)
   }
 
-  const open = (ref: PanelRef, from?: HTMLElement | null) => {
+  const open = (asked: PanelRef, from?: HTMLElement | null) => {
+    // One panel per thing: a private conversation opens as its person (#101).
+    const ref = canonicalRef(asked)
     const before = current.current
     const place = L.placeOf(before, ref)
     if (place && place !== 'min' && windowClass !== 'compact') {
@@ -295,6 +298,19 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     windowClass,
     open,
     close,
+    rename: (from, to) => {
+      const next = L.rename(current.current, from, to)
+      if (next === current.current) return
+      for (const map of [focusTimes.current, origins.current, openers.current] as Map<
+        PanelRef,
+        unknown
+      >[]) {
+        if (map.has(from) && !map.has(to)) map.set(to, map.get(from))
+        map.delete(from)
+      }
+      setLayout(next)
+      writeUrl(L.refsOf(next))
+    },
     focus,
     minimise: (ref) => {
       // It shrinks into the shelf, at the page area's bottom right.

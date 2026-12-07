@@ -15,6 +15,7 @@ import { useWindowClass } from '../design/media'
 import { ConversationList } from '../messages/ConversationList'
 import { ConversationView } from '../messages/ConversationView'
 import { PeoplePicker } from '../messages/PeoplePicker'
+import { canonicalRef } from '../messages/identity'
 import { usePageArea, useWorkspace } from '../workspace/context'
 
 /**
@@ -35,7 +36,7 @@ export function MessagesPage() {
   const twoPanes = page.wide && !compact
   const param = new URLSearchParams(location.search).get('c')
   const selected: PanelRef | null =
-    twoPanes && param && isRef(param) && /^(conv|dm):/.test(param) ? param : null
+    twoPanes && param && isRef(param) && /^(conv|dm):/.test(param) ? canonicalRef(param) : null
 
   const select = (ref: PanelRef | null) => {
     const params = new URLSearchParams(window.location.search)

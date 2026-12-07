@@ -18,7 +18,7 @@ import { panelTitleId, useWorkspace } from './context'
 import { columnBoxes, DIVIDER, placePanels } from './geometry'
 import { dockWidth, GUTTER, refsOf, type Box } from './layout'
 import { PanelFrame } from './PanelFrame'
-import { useViewport } from './viewport'
+import { useKeyboardInset, useViewport } from './viewport'
 
 /**
  * The workspace's panels, by window class (`courses-ux/03` §3.2): expanded windows dock, stack,
@@ -329,6 +329,8 @@ function PhoneScreen({ panelRef }: { panelRef: PanelRef }) {
   const [origin] = useState(() => (reduced ? null : ws.takeOrigin(panelRef)))
   const { kind } = usePanelHead(info)
   const cvUrl = info?.kind === 'cv' ? info.cvUrl : null
+  // The screen ends at the on-screen keyboard, so a composer at its foot stays in sight (#101).
+  const keyboard = useKeyboardInset()
   const rect = origin?.rect
   const from = rect
     ? `inset(${rect.top}px ${window.innerWidth - rect.right}px ${window.innerHeight - rect.bottom}px ${rect.left}px round 20px)`
@@ -340,6 +342,7 @@ function PhoneScreen({ panelRef }: { panelRef: PanelRef }) {
       aria-labelledby={panelTitleId(panelRef)}
       data-activity-frame=""
       className="fixed inset-0 z-30 overflow-y-auto overscroll-contain bg-surface"
+      style={keyboard ? { bottom: keyboard } : undefined}
       initial={
         from
           ? { clipPath: from, backgroundColor: 'var(--color-surface-container)' }
