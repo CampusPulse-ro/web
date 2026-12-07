@@ -130,6 +130,7 @@ All in `src/components/`. Props are the variants.
 | `WavyProgress`                                                                               | `value`, colours                                                                                                                                   | M3's wavy progress; the wave travels while something is on                                                                               |
 | `SavedDataNotice`, `LinkUptNudge`, `DueSoon`, `DeadlineRow`, `RoomLocation`, `DeleteAccount` | —                                                                                                                                                  | app pieces built from the kit                                                                                                            |
 | `CampusVirtualNotice`, `CampusVirtualSection` (`src/campusVirtual/`)                         | `CampusVirtualNotice`: the screen's own `linkUpt` and `connect` lines                                                                              | a Campus Virtual screen's banner when it can't be fed (UPT not linked, not connected, expired) · Profile's section                       |
+| `MenuButton`                                                                                 | `label`, `icon`, `entries` (items, headings, separators)                                                                                           | M3 menu behind an icon button (⋮), in the top layer (a manual popover): never clipped by a panel, still usable inside a dialog           |
 
 ### Timetable (`src/timetable/`)
 
@@ -148,11 +149,30 @@ classes in lanes, each subject's colour and shape) and:
 Between Today and Week the whole calendar moves to its new place (`?transition=cells` moves only
 the cells, as D did, while Sebastian compares; `compare.ts`).
 
+### Activities and the workspace (`src/activities/`, `src/workspace/`)
+
+Campus Virtual work opens **where the student is** (UX spec `courses-ux/03`): one view of an activity
+in three frames.
+
+| Component                                      | What                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ActivityView` (`frame`: panel, pane, screen)  | the one view: what it is, when it's due (`DueLine`), where it stands (`AssignmentSummary`; other kinds the "Opens on Campus Virtual" card; an own deadline `OwnDeadlineView`) and D's "When" list, in two columns from 720 px of its own width (container query)                                                                                                                                                                       |
+| `Workspace`, `WorkspaceProvider`, `PanelFrame` | the app-wide workspace in `AppShell`. Expanded: panels dock as columns at the right (480 px, at least 400; the page keeps 480 and the least recently focused gives way to the shelf, with Undo), stack, float, maximise, minimise to the shelf; the header is the drag handle (snap zones with a preview); ⋮ has every arrangement and a keyboard mode. Medium: one at a time as a side sheet. Phone: a pushed screen (Back closes it) |
+| `layout.ts`, `geometry.ts`                     | the arrangement as plain data (`openRef`, `fit`, `dockBeside`, `stackBelow`, …) and where each panel is on screen; the address holds which are open (`?open=cm:87,deadline:…`), sessionStorage how                                                                                                                                                                                                                                     |
+| `usePageArea()`                                | the page area's width beside the dock: pages lay out two panes by it (`wide`), not by the window                                                                                                                                                                                                                                                                                                                                       |
+| `CvDeadlineRow`, `CourseAvatar`, `CvNotice`    | a Campus Virtual deadline in a list (its course as in Week when the timetable has it) · the course mark · why Campus Virtual can't answer (link UPT, connect, reconnect through `CampusVirtualNotice`; not answering; failed)                                                                                                                                                                                                          |
+
+Motion: a row flies into the panel's header while the panel opens downwards from it (the class
+panel's technique), and back when closed with the row on screen; without a row it slides in from
+the right; minimising shrinks it into the shelf. The page takes its new width at once and its
+content fades back. Reduced motion: fades only.
+
 ## Layout
 
 - **Window classes** (`useWindowClass`): compact up to 640 px is the phone (navigation bar, bottom
   sheets, large app bars); medium gets the navigation rail; expanded (from 1024 px) also gets two
-  panes where a screen has a list and a detail. Cards that sit in panes of different widths use
+  panes where a screen has a list and a detail, when the page area is wide enough beside docked
+  panels (`usePageArea().wide`). Cards that sit in panes of different widths use
   container queries (`@container`, `@md:`), not the window width.
 - Page gutters are 16 px; wider pages centre a column (Profile 680 px, Deadlines 720 px) beside the
   96 px rail.

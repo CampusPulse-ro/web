@@ -646,8 +646,6 @@
     "title": "Deadlines",
     "subtitle": "Your own deadlines, in Timișoara time.",
     "add": "Add deadline",
-    "campusVirtualLater": "Your Campus Virtual deadlines will show up here too once Campus Virtual comes to the web.",
-    "linkForCampusVirtual": "<link>Link your UPT account</link> and, once Campus Virtual comes to the web, its deadlines will fill in here by themselves.",
     "loading": "Loading your deadlines…",
     "retry": "Try again",
     "loadFailed": "Couldn't load your deadlines.",
@@ -698,7 +696,195 @@
     "undo": "Undo",
     "saved": "Deadline saved",
     "added": "Added to your deadlines",
-    "deleted": "Deadline deleted"
+    "deleted": "Deadline deleted",
+    "subtitleBoth": "Campus Virtual's and your own",
+    "emptyBodyBoth": "Nothing due on Campus Virtual. Add your own to keep track of them: a lab report, a project milestone, an exam.",
+    "loadingCv": "Loading your Campus Virtual deadlines…",
+    "aboutBoth": "Campus Virtual's deadlines leave this list once you've handed in or done them there; yours stay until you delete them. Times are Timișoara time.",
+    "aboutOwn": "Your own deadlines live on your CampusPulse account. Campus Virtual's join them once it's connected.",
+    "nothingSelected": "Pick a deadline to see it here",
+    "details": "Details"
+  },
+  "activity": {
+    "loading": "Loading…",
+    "missing": "This isn't on your Campus Virtual timeline any more: it may be done, or the teacher removed it.",
+    "notFound": "Couldn't find this.",
+    "leftTimeline": "It has left your Campus Virtual timeline (handed in, or no longer open). This is how it was when you opened it.",
+    "noCourse": "No course",
+    "when": "When",
+    "openOnCv": "Open on Campus Virtual",
+    "newTab": "(opens in a new tab)",
+    "kind": {
+      "assign": "Assignment",
+      "quiz": "Quiz",
+      "forum": "Forum",
+      "choice": "Choice",
+      "choicegroup": "Group choice",
+      "feedback": "Feedback",
+      "questionnaire": "Questionnaire",
+      "attendance": "Attendance",
+      "lesson": "Lesson",
+      "workshop": "Workshop",
+      "data": "Database",
+      "glossary": "Glossary",
+      "wiki": "Wiki",
+      "scorm": "SCORM package",
+      "h5pactivity": "Interactive content",
+      "lti": "External tool",
+      "bigbluebuttonbn": "Online meeting",
+      "other": "Activity",
+      "own": "Your deadline"
+    },
+    "event": {
+      "due": "Due",
+      "close": "Closes",
+      "open": "Opens",
+      "expectcompletionon": "Expected done",
+      "other": "Date"
+    },
+    "future": {
+      "due": "Due {{when}}",
+      "close": "Closes {{when}}",
+      "open": "Opens {{when}}",
+      "expectcompletionon": "To finish {{when}}",
+      "other": "{{when}}"
+    },
+    "past": {
+      "due": "Was due {{date}}",
+      "close": "Closed {{date}}",
+      "open": "Opened {{date}}",
+      "expectcompletionon": "Expected done by {{date}}",
+      "other": "{{date}}"
+    }
+  },
+  "cvOnly": {
+    "reason": "CampusPulse can't show this kind of activity yet. It opens on Campus Virtual.",
+    "reasonOther": "Campus Virtual doesn't let apps show this activity. It opens on Campus Virtual."
+  },
+  "assign": {
+    "anyType": "any type",
+    "onlyTypes": "{{types}} only",
+    "typesOr": "{{list}} or {{last}}",
+    "when": {
+      "opens": "Opens",
+      "cutoff": "Cut-off: nothing can be handed in after it",
+      "cutoffLate": "Cut-off: late work is accepted until then",
+      "cutoffPassed": "Cut-off passed: Campus Virtual takes nothing more",
+      "extension": "Your extension"
+    },
+    "notListed": "Campus Virtual didn't list this assignment for you.",
+    "nothingToSubmit": "Nothing to hand in on Campus Virtual for this one.",
+    "status": {
+      "graded": "Graded",
+      "submittedOn": "Handed in {{date}}",
+      "submitted": "Handed in",
+      "draft": "Draft on Campus Virtual",
+      "reopened": "Reopened",
+      "nothing": "Nothing handed in"
+    },
+    "limits": "{{files}}, up to {{size}} each, {{types}}",
+    "limitsNoSize": "{{files}}, {{types}}",
+    "fileCount_one": "{{count}} file",
+    "fileCount_few": "{{count}} files",
+    "fileCount_other": "{{count}} files",
+    "onlineText": "Online text",
+    "onlineTextLimit_one": "Online text, up to {{count}} word",
+    "onlineTextLimit_few": "Online text, up to {{count}} words",
+    "onlineTextLimit_other": "Online text, up to {{count}} words",
+    "typesUnknown": "CampusPulse can't check the file types for this assignment, so its files are handed in on Campus Virtual.",
+    "yourSubmission": "Your submission",
+    "onCv": "On Campus Virtual",
+    "textWords_one": "Online text, {{count}} word",
+    "textWords_few": "Online text, {{count}} words",
+    "textWords_other": "Online text, {{count}} words",
+    "extension": "You have an extension until {{date}}.",
+    "lateAccepted": "Late work is still accepted until {{date}}. Campus Virtual marks it late.",
+    "reason": {
+      "notOpen": "It isn't open for handing in yet.",
+      "notOpenOn": "Opens {{date}}.",
+      "closed": "The cut-off has passed: Campus Virtual takes nothing more.",
+      "submitted": "Handed in. Your teacher has to reopen it for changes.",
+      "locked": "Your teacher has locked submissions for this assignment.",
+      "nothingToSubmit": "Nothing to hand in on Campus Virtual for this one.",
+      "notAllowed": "Campus Virtual doesn't let you hand in here."
+    },
+    "draftsOn": "Drafts are on: you save a draft, then submit it for grading.",
+    "noDrafts": "There are no drafts here: what you hand in goes straight to your teacher.",
+    "handInSoon": "Handing in from CampusPulse comes in the next update. Until then, hand it in on Campus Virtual."
+  },
+  "cvRow": {
+    "kindCourse": "{{kind}}, {{course}}",
+    "overdue": "Overdue"
+  },
+  "cvState": {
+    "notLinked": {
+      "deadlines": "Your Campus Virtual deadlines come through your UPT account. Link it and they join yours here.",
+      "activity": "This comes from Campus Virtual, which connects through your UPT account. Link it first."
+    },
+    "notConnected": {
+      "deadlines": "Connect Campus Virtual and its deadlines join yours here.",
+      "activity": "Connect Campus Virtual to see this here."
+    },
+    "unavailable": "Campus Virtual isn't answering right now.",
+    "unavailableSaved": "Campus Virtual isn't answering. Showing what was saved at {{time}}.",
+    "failed": {
+      "deadlines": "Couldn't load your Campus Virtual deadlines.",
+      "activity": "Couldn't load this activity."
+    },
+    "retry": "Try again"
+  },
+  "ownDeadline": {
+    "backOn": "Back on your list",
+    "done": "Done",
+    "private": "Only you see it: it's on your CampusPulse account, not on Campus Virtual.",
+    "notDone": "Not done yet",
+    "markDone": "Mark as done",
+    "edit": "Edit"
+  },
+  "panel": {
+    "untitled": "Untitled",
+    "activity": "Campus Virtual activity",
+    "gaveWay": "Minimised {{title}} to make room",
+    "undo": "Undo",
+    "said": {
+      "minimised": "{{title}} minimised",
+      "dockedRight": "{{title}} docked on the right",
+      "dockedBeside": "{{title}} docked beside",
+      "stacked": "{{title}} stacked below",
+      "done": "Done",
+      "width": "Width {{width}}",
+      "size": "{{width}} by {{height}}",
+      "floating": "Floating, {{width}} by {{height}}",
+      "floatingNamed": "{{title}} floating",
+      "moveHelp": "Moving {{title}}. Arrows move it, Shift for bigger steps. D docks it on the right, B beside, S stacks it, F floats it. Enter or Escape ends.",
+      "resizeHelp": "Resizing {{title}}. Arrows change its size, Shift for bigger steps. Enter or Escape ends."
+    },
+    "copyLink": "Copy link",
+    "linkCopied": "Link copied",
+    "linkNotCopied": "Couldn't copy the link",
+    "menuPanel": "Panel",
+    "dockRight": "Dock on the right",
+    "dockBeside": "Dock beside {{title}}",
+    "stackBelow": "Stack below {{title}}",
+    "float": "Float",
+    "moveKeyboard": "Move with keyboard",
+    "resizeKeyboard": "Resize with keyboard",
+    "minimise": "Minimise",
+    "restore": "Restore",
+    "maximise": "Maximise",
+    "more": "More for {{title}}",
+    "moreShort": "More",
+    "closeNamed": "Close {{title}}",
+    "moveHint": "Arrows move it. D, B, S, F: dock, beside, stack, float. Enter: done.",
+    "resizeHint": "Arrows resize it. Enter: done.",
+    "resizeEdge": "Resize the panel",
+    "divider": "Height of the stacked panels",
+    "shelf": "Minimised panels",
+    "moreMinimised_one": "{{count}} more minimised panel",
+    "moreMinimised_few": "{{count}} more minimised panels",
+    "moreMinimised_other": "{{count}} more minimised panels",
+    "restoreNamed": "Restore {{title}}",
+    "openBeside": "Open beside"
   },
   "profile": {
     "server": {

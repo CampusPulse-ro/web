@@ -1,24 +1,54 @@
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
+import { useCourseLooks } from '../activities/courseLook'
+import { CvDeadlineRow } from '../activities/CvDeadlineRow'
+import { rememberActivity } from '../activities/hints'
+import { mergeDue, type DueItem } from '../activities/items'
+import { activityUrl } from '../activities/links'
+import { cvProblemOf, useCvDeadlines } from '../api/useCampusVirtualActivities'
 import { useDeadlines } from '../api/useDeadlines'
+import { useAuth } from '../auth'
 import { useMinute } from '../i18n/format'
+import { useWorkspace } from '../workspace/context'
 import { Button } from './Button'
 import { DeadlineRow } from './DeadlineRow'
 import { List, SectionTitle } from './List'
 import { Skeleton } from './Skeleton'
 
 /**
- * Today's "Due soon": the student's next three deadlines that aren't done (overdue ones first),
- * each opening the Deadlines page, and a way to all of them.
+ * Today's "Due soon": the next three deadlines that aren't done, the student's own and Campus
+ * Virtual's (overdue ones first), each opening in place (a panel, or a screen on the phone), and
+ * a way to all of them.
  */
-export function DueSoon({ onOpen }: { onOpen: () => void }) {
+export function DueSoon() {
   const { t } = useTranslation()
+  const { user } = useAuth()
+  const ws = useWorkspace()
+  const looks = useCourseLooks()
   const deadlines = useDeadlines()
+  const cv = useCvDeadlines(user?.uptLinked ?? false)
   const now = useMinute()
-  const next = (deadlines.data ?? [])
+  const cvUsable = (user?.uptLinked ?? false) && cvProblemOf(cv.error) !== 'notConnected'
+  const next = mergeDue(deadlines.data, cvUsable ? cv.data : undefined)
     .filter((item) => !item.done)
-    .sort((a, b) => Date.parse(a.dueAt) - Date.parse(b.dueAt))
     .slice(0, 3)
+
+  const open = (item: DueItem, from: HTMLElement) => {
+    if (item.source === 'cv') {
+      rememberActivity(item.deadline)
+      if (!item.ref) {
+        const url = activityUrl({
+          module: item.deadline.module,
+          cmid: item.deadline.cmid,
+          link: item.deadline.url,
+          courseId: item.deadline.course?.id,
+        })
+        if (url) window.open(url, '_blank', 'noopener,noreferrer')
+        return
+      }
+    }
+    if (item.ref) ws.open(item.ref, from)
+  }
 
   return (
     <section aria-labelledby="due-soon">
@@ -57,8 +87,21 @@ export function DueSoon({ onOpen }: { onOpen: () => void }) {
       ) : (
         <List>
           {next.map((item) => (
-            <li key={item.id}>
-              <DeadlineRow deadline={item} now={now} onOpen={onOpen} />
+            <li key={item.key}>
+              {item.source === 'cv' ? (
+                <CvDeadlineRow
+                  item={item}
+                  look={looks(item.deadline.course)}
+                  now={now}
+                  onOpen={(from) => open(item, from)}
+                />
+              ) : (
+                <DeadlineRow
+                  deadline={item.deadline}
+                  now={now}
+                  onOpen={(from) => open(item, from)}
+                />
+              )}
             </li>
           ))}
         </List>
