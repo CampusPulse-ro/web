@@ -1,13 +1,24 @@
 import type { ReactNode } from 'react'
 import { Icon, type IconName } from './Icon'
 
-export type BannerTone = 'info' | 'warn' | 'error' | 'success'
+export type BannerTone = 'info' | 'success' | 'error'
 
 const tones: Record<BannerTone, { box: string; icon: string; iconName: IconName }> = {
-  info: { box: 'bg-accent/15', icon: 'text-accent', iconName: 'info' },
-  warn: { box: 'bg-warn/15', icon: 'text-warn', iconName: 'warn' },
-  error: { box: 'bg-danger/15', icon: 'text-danger', iconName: 'error' },
-  success: { box: 'bg-success/15', icon: 'text-success', iconName: 'success' },
+  info: {
+    box: 'bg-surface-container-high text-on-surface',
+    icon: 'text-primary',
+    iconName: 'info',
+  },
+  success: {
+    box: 'bg-success-container text-on-success-container',
+    icon: 'text-on-success-container',
+    iconName: 'checkCircle',
+  },
+  error: {
+    box: 'bg-error-container text-on-error-container',
+    icon: 'text-on-error-container',
+    iconName: 'error',
+  },
 }
 
 export interface BannerProps {
@@ -23,7 +34,7 @@ export interface BannerProps {
   className?: string
 }
 
-/** A message that sits in the page, tinted with its tone (docs/design-system.md, "Tones"). */
+/** A message that sits in the page, on its tone's container colour. */
 export function Banner({
   tone,
   children,
@@ -37,10 +48,12 @@ export function Banner({
   return (
     <div
       role={role}
-      className={`flex items-start gap-3 rounded-md px-4 py-3 text-body-small text-ink sm:items-center ${style.box} ${className ?? ''}`}
+      className={`@container flex items-start gap-3 rounded-lg-inc py-3 pr-2 pl-4 text-body-m ${style.box} ${
+        onDismiss ? '' : 'pr-4'
+      } ${className ?? ''}`}
     >
-      <Icon name={style.iconName} size={18} className={`mt-px shrink-0 sm:mt-0 ${style.icon}`} />
-      <div className="flex min-w-0 flex-1 flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+      <Icon name={style.iconName} size={20} className={`mt-0.5 ${style.icon}`} />
+      <div className="flex min-w-0 flex-1 flex-col gap-2 self-center @md:flex-row @md:items-center @md:justify-between @md:gap-4">
         <div className="min-w-0">{children}</div>
         {action && <div className="shrink-0">{action}</div>}
       </div>
@@ -49,9 +62,9 @@ export function Banner({
           type="button"
           onClick={onDismiss}
           aria-label={dismissLabel}
-          className="-m-1 shrink-0 cursor-pointer rounded-sm p-1 text-ink-muted hover:text-ink focus-visible:outline-2 focus-visible:outline-accent"
+          className="cp-icon-btn cp-state -my-2 text-current"
         >
-          <Icon name="close" size={16} />
+          <Icon name="close" size={20} />
         </button>
       )}
     </div>

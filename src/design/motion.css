@@ -1,0 +1,123 @@
+/*
+ * Motion: the M3 Expressive springs as CSS easings. Each `linear()` curve is its spring in
+ * `motion.ts` sampled over the spring's settling time, which is the matching `--duration-*`. CSS
+ * transitions use these; JS animations (the `motion` library) use the springs themselves. Change
+ * a spring in both places.
+ *
+ * Spatial springs move things (position, size, shape) and may overshoot a little; effects springs
+ * change colour and opacity and never overshoot. `ease-spatial-fast` etc. are Tailwind utilities.
+ */
+@theme static {
+  --ease-spatial-fast: linear(
+    0,
+    0.074,
+    0.241,
+    0.442,
+    0.639,
+    0.806,
+    0.933,
+    1.017,
+    1.068,
+    1.09,
+    1.092,
+    1.081,
+    1.063,
+    1.045,
+    1.027,
+    1.013,
+    1.003,
+    0.996,
+    0.993,
+    0.991,
+    0.992,
+    0.993,
+    0.995,
+    0.996,
+    1
+  );
+  --duration-spatial-fast: 346ms;
+  --ease-spatial-default: linear(
+    0,
+    0.05,
+    0.16,
+    0.296,
+    0.435,
+    0.565,
+    0.681,
+    0.774,
+    0.848,
+    0.904,
+    0.945,
+    0.974,
+    0.993,
+    1.005,
+    1.011,
+    1.014,
+    1.014,
+    1.013,
+    1.012,
+    1.01,
+    1.008,
+    1.006,
+    1.004,
+    1.003,
+    1
+  );
+  --duration-spatial-default: 410ms;
+  --ease-effects-fast: linear(
+    0,
+    0.059,
+    0.178,
+    0.314,
+    0.434,
+    0.55,
+    0.649,
+    0.723,
+    0.788,
+    0.839,
+    0.878,
+    0.906,
+    0.93,
+    0.948,
+    0.96,
+    0.97,
+    0.978,
+    0.984,
+    0.988,
+    0.991,
+    0.993,
+    0.995,
+    0.996,
+    0.997,
+    1
+  );
+  --duration-effects-fast: 141ms;
+  --ease-effects-default: linear(
+    0,
+    0.055,
+    0.168,
+    0.3,
+    0.428,
+    0.542,
+    0.64,
+    0.72,
+    0.784,
+    0.835,
+    0.875,
+    0.905,
+    0.929,
+    0.946,
+    0.959,
+    0.97,
+    0.978,
+    0.983,
+    0.988,
+    0.991,
+    0.993,
+    0.995,
+    0.996,
+    0.997,
+    1
+  );
+  --duration-effects-default: 215ms;
+}

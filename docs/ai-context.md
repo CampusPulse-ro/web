@@ -21,31 +21,31 @@ plain words. Keep each change small enough to read and test in a few minutes.
 
 ## Structure
 
-| Path                 | What                                                                                                                            |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| `src/App.tsx`        | Routes: `/` landing, `/app`, `/timetable`, `/deadlines`, `/account`, `/sign-in`, `/privacy`, `/account-deletion`, `*` not found |
-| `src/auth/`          | Sign-in (email code, Continue with UPT) and the session: `session.ts` keeps our tokens; `src/api/client.ts` sends them          |
-| `src/pages/`         | One component per page, `<Name>Page.tsx`                                                                                        |
-| `src/components/`    | Shared components                                                                                                               |
-| `src/Layout.tsx`     | Header/footer frame around every page                                                                                           |
-| `src/index.css`      | Tailwind import, page-wide styles, and the import of the generated tokens                                                       |
-| `design/tokens.json` | The design tokens, the one source for web and mobile (`docs/design-system.md`)                                                  |
-| `src/design/`        | `tokens.css`: Tailwind `@theme` generated from `tokens.json` (`bun run design:tokens`), never edited                            |
-| `src/i18n/`          | `en.json` / `ro.json` (all user-facing text, same keys), setup, `format.ts` (dates)                                             |
-| `src/api/`           | `schema.d.ts` (generated from the API contract, never edited), `client.ts` (`api`), one hook per call                           |
-| `public/_redirects`  | Cloudflare Pages fallback so client routes work on reload                                                                       |
+| Path                 | What                                                                                                                      |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `src/App.tsx`        | Routes: `/` landing, `/today`, `/week`, `/deadlines`, `/courses`, `/profile`, `/sign-in`, `/privacy`, `/account-deletion` |
+| `src/auth/`          | Sign-in (email code, Continue with UPT) and the session: `session.ts` keeps our tokens; `src/api/client.ts` sends them    |
+| `src/pages/`         | One component per page, `<Name>Page.tsx`                                                                                  |
+| `src/components/`    | Shared components                                                                                                         |
+| `src/Layout.tsx`     | Header/footer frame around the public pages; `src/AppShell.tsx` is the app's frame (navigation rail or bar)               |
+| `src/index.css`      | Tailwind import, page-wide styles, and the import of the generated tokens                                                 |
+| `design/tokens.json` | The design tokens, the one source for web and mobile (`docs/design-system.md`)                                            |
+| `src/design/`        | `tokens.css` (generated from `tokens.json`, never edited), `motion.ts`/`motion.css` (springs), `components.css` (the kit) |
+| `src/i18n/`          | `en.json` / `ro.json` (all user-facing text, same keys), setup, `format.ts` (dates)                                       |
+| `src/api/`           | `schema.d.ts` (generated from the API contract, never edited), `client.ts` (`api`), one hook per call                     |
+| `public/_redirects`  | Cloudflare Pages fallback so client routes work on reload                                                                 |
 
 ## Rules for your answers
 
 1. **Follow the existing patterns.** Before writing a new page or component, look at (or ask for)
    the closest existing one and match it.
-2. **Style with Tailwind classes made from our tokens** (`bg-page`, `bg-raised`, `text-ink`,
-   `text-ink-muted`, `border-line`, `text-accent`, `text-on-accent` on accent fills), the type scale
-   (`text-title`, `text-body`, `text-caption`, …) and the radius scale (`rounded-sm`, `rounded-md`,
-   `rounded-lg`, `rounded-full`). No hex colors and no arbitrary values like
+2. **Style with the components in `src/components/` and Tailwind classes made from our tokens**
+   (`bg-surface`, `bg-surface-container`, `text-on-surface`, `text-on-surface-variant`, `bg-primary`
+   with `text-on-primary`), the type roles (`text-headline-m`, `text-body-l`, `text-label-l`, …) and
+   the shape scale (`rounded-md`, `rounded-xl`, `rounded-full`). No hex colors and no arbitrary values like
    `bg-[#123456]`. A new color is a new token in `design/tokens.json`, then `bun run design:tokens`;
    never inline, and never in the generated `src/design/tokens.css`. Component names and variants come
-   from `docs/design-system.md` (the same in Penpot, web and mobile).
+   from `docs/design-system.md`.
 3. **Pages that load data handle four states:** loading, error with retry, empty, and data.
 4. **Responsive:** it must work at 375px wide and on desktop.
 5. **No user-facing text written directly in a component**, props included (`aria-label`, `alt`,

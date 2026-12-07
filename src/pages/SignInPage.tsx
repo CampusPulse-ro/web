@@ -4,12 +4,12 @@ import { ProtectedRoute } from '../auth'
 /** Only a path inside this site: never `//evil.example` or a full URL. */
 function safeNext(value: string | null): string {
   if (!value || !value.startsWith('/') || value.startsWith('//') || value.startsWith('/\\')) {
-    return '/app'
+    return '/today'
   }
-  return value.startsWith('/sign-in') ? '/app' : value
+  return value.startsWith('/sign-in') ? '/today' : value
 }
 
-/** `/sign-in?next=/somewhere`: the sign-in card, then on to `next` (the dashboard by default). */
+/** `/sign-in?next=/somewhere`: the sign-in card, then on to `next` (Today by default). */
 export function SignInPage() {
   const [params] = useSearchParams()
   return (

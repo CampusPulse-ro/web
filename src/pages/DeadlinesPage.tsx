@@ -1,5 +1,6 @@
+import { AnimatePresence, m } from 'motion/react'
 import { useEffect, useId, useState, type FormEvent } from 'react'
-import { useTranslation } from 'react-i18next'
+import { Trans, useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { ApiError, type Deadline } from '../api/client'
 import {
@@ -12,28 +13,36 @@ import {
 } from '../api/useDeadlines'
 import { useAuth } from '../auth'
 import { useWaitMessage } from '../auth/codeFlow'
+import { AccountButton } from '../components/AccountButton'
 import { Banner } from '../components/Banner'
 import { Button } from '../components/Button'
-import { Dialog } from '../components/Dialog'
+import { DeadlineRow } from '../components/DeadlineRow'
+import { EmptyState } from '../components/EmptyState'
 import { Icon } from '../components/Icon'
-import { Input } from '../components/Input'
+import { List, SectionTitle } from '../components/List'
+import { Modal, ModalActions } from '../components/Modal'
 import { SavedDataNotice } from '../components/SavedDataNotice'
-import { inputClasses, textLinkClasses } from '../components/styles'
+import { Skeleton } from '../components/Skeleton'
+import { useSnackbar } from '../components/snackbarContext'
+import { TextArea, TextField } from '../components/TextField'
+import { TopAppBar } from '../components/TopAppBar'
+import { haptic } from '../design/haptics'
+import { useWindowClass } from '../design/media'
+import { springs } from '../design/motion'
 import {
   campusDate,
   campusInstant,
   campusTime,
   daysBetween,
   isoWeekday,
-  useDateTimeFormat,
   useMinute,
 } from '../i18n/format'
 
 /** The API's limits (api README, "Manual deadlines"). */
 const limits = { title: 200, course: 200, notes: 2000 }
 
-type Bucket = 'overdue' | 'today' | 'thisWeek' | 'later'
-const buckets: readonly Bucket[] = ['overdue', 'today', 'thisWeek', 'later']
+type Bucket = 'overdue' | 'today' | 'tomorrow' | 'thisWeek' | 'later'
+const buckets: readonly Bucket[] = ['overdue', 'today', 'tomorrow', 'thisWeek', 'later']
 
 /** Which group a deadline that isn't done goes in, by the campus calendar. */
 function bucketOf(dueAt: number, now: number): Bucket {
@@ -41,6 +50,7 @@ function bucketOf(dueAt: number, now: number): Bucket {
   const today = campusDate(now)
   const days = daysBetween(today, campusDate(dueAt))
   if (days === 0) return 'today'
+  if (days === 1) return 'tomorrow'
   // The rest of this week, up to Sunday.
   if (days <= 7 - isoWeekday(today)) return 'thisWeek'
   return 'later'
@@ -48,21 +58,33 @@ function bucketOf(dueAt: number, now: number): Bucket {
 
 type Editing = { mode: 'add' } | { mode: 'edit'; deadline: Deadline } | null
 
+/**
+ * The student's own deadlines (`/me/deadlines`), grouped by how soon they're due: tick one off,
+ * open it to change or delete it, add one. Campus Virtual's deadlines join them later (#50).
+ */
 export function DeadlinesPage() {
   const { t } = useTranslation()
   const { user } = useAuth()
+  const { compact } = useWindowClass()
   const deadlines = useDeadlines()
   const now = useMinute()
+  const snack = useSnackbar()
   // Kept here, not in the row: ticking moves the row to another group, which remounts it.
   const waitMessage = useWaitMessage()
-  const [toggleFailed, setToggleFailed] = useState<{ error: unknown } | null>(null)
-  const setDone = useSetDeadlineDone((error) => setToggleFailed({ error }))
+  const setDone = useSetDeadlineDone((error) =>
+    snack(waitMessage(error) ?? t('deadlines.doneFailed')),
+  )
   const toggle = (deadline: Deadline, done: boolean) => {
-    setToggleFailed(null)
     setDone.mutate({ id: deadline.id, done })
+    if (done) {
+      haptic('success')
+      snack(t('deadlines.markedDone', { title: deadline.title }), {
+        label: t('deadlines.undo'),
+        onClick: () => setDone.mutate({ id: deadline.id, done: false }),
+      })
+    }
   }
   const [editing, setEditing] = useState<Editing>(null)
-  const [deleting, setDeleting] = useState<Deadline | null>(null)
   const [showDone, setShowDone] = useState(false)
 
   const list = deadlines.data ?? []
@@ -75,280 +97,192 @@ export function DeadlinesPage() {
     const bucket = bucketOf(Date.parse(item.dueAt), now)
     grouped.set(bucket, [...(grouped.get(bucket) ?? []), item])
   }
+  const add = () => setEditing({ mode: 'add' })
+  const openDeadline = (deadline: Deadline) => setEditing({ mode: 'edit', deadline })
 
   return (
-    <section className="mx-auto flex max-w-3xl flex-col gap-8">
-      <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div className="flex flex-col gap-2">
-          <h1 className="m-0 text-title text-ink">{t('deadlines.title')}</h1>
-          <p className="m-0 text-body text-ink-muted">{t('deadlines.subtitle')}</p>
-        </div>
-        <Button onClick={() => setEditing({ mode: 'add' })} className="shrink-0">
-          <Icon name="plus" size={18} />
-          {t('deadlines.add')}
-        </Button>
-      </header>
-
-      <SavedDataNotice query={deadlines} />
-
-      <p className="m-0 flex items-start gap-2 text-body-small text-ink-muted">
-        <Icon name="info" size={16} className="mt-0.5 shrink-0 text-ink-muted" />
-        <span>
-          {user?.uptLinked ? (
-            t('deadlines.campusVirtualLater')
+    <div className={compact ? '' : 'mx-auto max-w-180 px-6'}>
+      <title>{t('pageTitle', { page: t('nav.deadlines') })}</title>
+      <TopAppBar
+        large={compact}
+        title={t('deadlines.title')}
+        subtitle={t('deadlines.subtitle')}
+        actions={
+          compact ? (
+            <AccountButton />
           ) : (
-            <>
-              {t('deadlines.linkForCampusVirtual')}{' '}
-              <Link to="/account" className={textLinkClasses}>
-                {t('deadlines.linkUpt')}
-              </Link>
-            </>
-          )}
-        </span>
-      </p>
-
-      {toggleFailed !== null && (
-        <Banner
-          tone="error"
-          role="alert"
-          dismissLabel={t('signIn.dismiss')}
-          onDismiss={() => setToggleFailed(null)}
-        >
-          {waitMessage(toggleFailed.error) ?? t('deadlines.doneFailed')}
-        </Banner>
-      )}
-
-      {deadlines.isPending ? (
-        <p role="status" className="m-0 text-body text-ink-muted">
-          {/* Paused: offline, and nothing saved yet to show instead. */}
-          {deadlines.fetchStatus === 'paused' ? t('saved.nothingYet') : t('deadlines.loading')}
-        </p>
-      ) : deadlines.isError && !deadlines.data ? (
-        <Banner
-          tone="error"
-          role="alert"
-          action={
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={() => void deadlines.refetch()}
-              loading={deadlines.isFetching}
-            >
-              {t('deadlines.retry')}
+            <Button variant="tonal" icon="add" className="mr-1" onClick={add}>
+              {t('deadlines.addShort')}
             </Button>
-          }
-        >
-          {t('deadlines.loadFailed')}
-        </Banner>
-      ) : list.length === 0 ? (
-        <div className="flex flex-col items-start gap-3 py-6">
-          <h2 className="m-0 text-subtitle text-ink">{t('deadlines.emptyTitle')}</h2>
-          <p className="m-0 text-body-small text-ink-muted">{t('deadlines.emptyBody')}</p>
-        </div>
-      ) : (
-        <div className="flex flex-col gap-8">
-          {open.length === 0 && (
-            <p className="m-0 text-body text-ink-muted">{t('deadlines.allDone')}</p>
-          )}
-          {buckets.map((bucket) => {
-            const items = grouped.get(bucket)
-            if (!items) return null
-            return (
-              <DeadlineGroup
-                key={bucket}
-                title={t(`deadlines.groups.${bucket}`)}
-                items={items}
-                now={now}
-                overdue={bucket === 'overdue'}
-                onToggle={toggle}
-                onEdit={(deadline) => setEditing({ mode: 'edit', deadline })}
-                onDelete={setDeleting}
-              />
-            )
-          })}
+          )
+        }
+      />
 
-          {done.length > 0 && (
-            <div className="flex flex-col gap-2">
-              <button
-                type="button"
-                aria-expanded={showDone}
-                aria-controls="deadlines-done"
-                onClick={() => setShowDone((value) => !value)}
-                className="-ml-2 flex w-fit cursor-pointer items-center gap-1.5 rounded-sm px-2 py-1 text-subtitle text-ink-soft hover:text-ink focus-visible:outline-2 focus-visible:outline-accent"
-              >
-                <Icon
-                  name="chevron-down"
-                  size={18}
-                  className={`transition ${showDone ? '' : '-rotate-90'}`}
-                />
-                {t('deadlines.groups.done')}
-                <span className="text-body-small text-ink-muted">{done.length}</span>
-              </button>
-              {showDone && (
-                <div id="deadlines-done">
-                  <DeadlineList
-                    items={done}
-                    now={now}
-                    onToggle={toggle}
-                    onEdit={(deadline) => setEditing({ mode: 'edit', deadline })}
-                    onDelete={setDeleting}
-                  />
-                </div>
-              )}
+      <div className={`flex flex-col px-4 ${compact ? 'pb-24' : 'pb-8'}`}>
+        <SavedDataNotice query={deadlines} className="mb-2" />
+
+        {deadlines.isPending ? (
+          deadlines.fetchStatus === 'paused' ? (
+            // Offline, and nothing saved yet to show instead.
+            <p role="status" className="m-0 py-6 text-body-l text-on-surface-variant">
+              {t('saved.nothingYet')}
+            </p>
+          ) : (
+            <div
+              role="status"
+              aria-label={t('deadlines.loading')}
+              className="flex flex-col gap-0.5 pt-2"
+            >
+              <Skeleton className="mb-2 h-5 w-32" />
+              <Skeleton className="h-18 rounded-t-lg-inc rounded-b-xs" />
+              <Skeleton className="h-18 rounded-xs" />
+              <Skeleton className="h-18 rounded-t-xs rounded-b-lg-inc" />
             </div>
-          )}
-        </div>
+          )
+        ) : deadlines.isError && !deadlines.data ? (
+          <Banner
+            tone="error"
+            role="alert"
+            className="mt-2"
+            action={
+              <Button
+                variant="text"
+                size="sm"
+                icon="refresh"
+                onClick={() => void deadlines.refetch()}
+                loading={deadlines.isFetching}
+              >
+                {t('deadlines.retry')}
+              </Button>
+            }
+          >
+            {t('deadlines.loadFailed')}
+          </Banner>
+        ) : list.length === 0 ? (
+          <EmptyState
+            icon="checklist"
+            title={t('deadlines.emptyTitle')}
+            action={
+              <Button icon="add" onClick={add}>
+                {t('deadlines.add')}
+              </Button>
+            }
+          >
+            {t('deadlines.emptyBody')}
+          </EmptyState>
+        ) : (
+          <>
+            {open.length === 0 && (
+              <EmptyState icon="celebration" shape="sunny" title={t('deadlines.allDone')} />
+            )}
+            {buckets.map((bucket) => {
+              const items = grouped.get(bucket)
+              if (!items) return null
+              return (
+                <section key={bucket} aria-labelledby={`due-${bucket}`}>
+                  <SectionTitle
+                    id={`due-${bucket}`}
+                    count={items.length}
+                    danger={bucket === 'overdue'}
+                    icon={bucket === 'overdue' ? 'warning' : undefined}
+                  >
+                    {t(`deadlines.groups.${bucket}`)}
+                  </SectionTitle>
+                  <List>
+                    {items.map((item) => (
+                      <li key={item.id}>
+                        <DeadlineRow
+                          deadline={item}
+                          now={now}
+                          onToggle={(value) => toggle(item, value)}
+                          onOpen={() => openDeadline(item)}
+                        />
+                      </li>
+                    ))}
+                  </List>
+                </section>
+              )
+            })}
+
+            {done.length > 0 && (
+              <section className="mt-6">
+                <ul className="cp-list">
+                  <li>
+                    <button
+                      type="button"
+                      className="cp-item cp-item--past cp-state"
+                      aria-expanded={showDone}
+                      onClick={() => setShowDone((value) => !value)}
+                    >
+                      <span className="cp-item-lead">
+                        <Icon name="doneAll" />
+                      </span>
+                      <span className="cp-item-body text-body-l text-on-surface-variant">
+                        {t('deadlines.groups.doneCount', { count: done.length })}
+                      </span>
+                      <m.span
+                        animate={{ rotate: showDone ? 180 : 0 }}
+                        transition={springs.spatialFast}
+                        className="grid text-on-surface-variant"
+                      >
+                        <Icon name="keyboardArrowDown" />
+                      </m.span>
+                    </button>
+                  </li>
+                  <AnimatePresence initial={false}>
+                    {showDone &&
+                      done.map((item) => (
+                        <m.li
+                          key={item.id}
+                          className="overflow-hidden"
+                          initial={{ opacity: 0, height: 0 }}
+                          animate={{ opacity: 1, height: 'auto' }}
+                          exit={{ opacity: 0, height: 0 }}
+                          transition={{
+                            height: springs.spatialDefault,
+                            opacity: springs.effectsDefault,
+                          }}
+                        >
+                          <DeadlineRow
+                            deadline={item}
+                            now={now}
+                            onToggle={(value) => toggle(item, value)}
+                            onOpen={() => openDeadline(item)}
+                          />
+                        </m.li>
+                      ))}
+                  </AnimatePresence>
+                </ul>
+              </section>
+            )}
+          </>
+        )}
+
+        <p className="m-0 mt-8 flex items-start gap-2 px-1 text-body-s text-on-surface-variant">
+          <Icon name="info" size={16} className="mt-px" />
+          <span>
+            {user?.uptLinked ? (
+              t('deadlines.campusVirtualLater')
+            ) : (
+              <Trans
+                t={t}
+                i18nKey="deadlines.linkForCampusVirtual"
+                components={{ link: <Link to="/profile" className="cp-link" /> }}
+              />
+            )}
+          </span>
+        </p>
+      </div>
+
+      {compact && (
+        <button type="button" className="cp-fab cp-state" onClick={add}>
+          <Icon name="add" />
+          {t('deadlines.addShort')}
+        </button>
       )}
 
-      <DeadlineForm editing={editing} onClose={() => setEditing(null)} />
-      <DeleteDeadline deadline={deleting} onClose={() => setDeleting(null)} />
-    </section>
-  )
-}
-
-interface GroupProps {
-  title: string
-  items: Deadline[]
-  now: number
-  overdue?: boolean
-  onToggle: (deadline: Deadline, done: boolean) => void
-  onEdit: (deadline: Deadline) => void
-  onDelete: (deadline: Deadline) => void
-}
-
-function DeadlineGroup({ title, items, now, overdue, onToggle, onEdit, onDelete }: GroupProps) {
-  const headingId = useId()
-  return (
-    <section aria-labelledby={headingId} className="flex flex-col gap-2">
-      <h2
-        id={headingId}
-        className={`m-0 flex items-baseline gap-2 text-subtitle ${overdue ? 'text-warn' : 'text-ink'}`}
-      >
-        {title}
-        <span className="text-body-small text-ink-muted">{items.length}</span>
-      </h2>
-      <DeadlineList
-        items={items}
-        now={now}
-        onToggle={onToggle}
-        onEdit={onEdit}
-        onDelete={onDelete}
-      />
-    </section>
-  )
-}
-
-function DeadlineList({
-  items,
-  now,
-  onToggle,
-  onEdit,
-  onDelete,
-}: Omit<GroupProps, 'title' | 'overdue'>) {
-  return (
-    <ul className="m-0 flex list-none flex-col divide-y divide-line border-y border-line p-0">
-      {items.map((item) => (
-        <DeadlineRow
-          key={item.id}
-          deadline={item}
-          now={now}
-          onToggle={(done) => onToggle(item, done)}
-          onEdit={() => onEdit(item)}
-          onDelete={() => onDelete(item)}
-        />
-      ))}
-    </ul>
-  )
-}
-
-interface RowProps {
-  deadline: Deadline
-  now: number
-  onToggle: (done: boolean) => void
-  onEdit: () => void
-  onDelete: () => void
-}
-
-function DeadlineRow({ deadline, now, onToggle, onEdit, onDelete }: RowProps) {
-  const { t } = useTranslation()
-  const format = useDateTimeFormat()
-  const dueAt = Date.parse(deadline.dueAt)
-  const late = !deadline.done && dueAt < now
-  const titleId = useId()
-
-  const days = daysBetween(campusDate(now), campusDate(dueAt))
-  const time = format.time(dueAt)
-  const due =
-    days === 0
-      ? t('deadlines.dueToday', { time })
-      : days === 1
-        ? t('deadlines.dueTomorrow', { time })
-        : days === -1
-          ? t('deadlines.dueYesterday', { time })
-          : t('deadlines.dueOn', {
-              day: format.custom(dueAt, {
-                weekday: 'short',
-                day: 'numeric',
-                month: 'short',
-                ...(campusDate(dueAt).slice(0, 4) === campusDate(now).slice(0, 4)
-                  ? {}
-                  : { year: 'numeric' }),
-              }),
-              time,
-            })
-
-  return (
-    <li className="flex items-start gap-3 py-3.5">
-      <input
-        type="checkbox"
-        checked={deadline.done}
-        onChange={(event) => onToggle(event.target.checked)}
-        aria-labelledby={titleId}
-        aria-describedby={`${titleId}-due`}
-        className="mt-1 size-5 shrink-0 cursor-pointer accent-accent"
-      />
-      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <div className="flex flex-col gap-0.5 sm:flex-row sm:items-baseline sm:justify-between sm:gap-4">
-          <span
-            id={titleId}
-            className={`text-body break-words ${deadline.done ? 'text-ink-muted line-through' : 'text-ink'}`}
-          >
-            {deadline.title}
-          </span>
-          <span
-            id={`${titleId}-due`}
-            className={`shrink-0 text-body-small tabular-nums ${late ? 'text-warn' : 'text-ink-muted'}`}
-          >
-            {due}
-          </span>
-        </div>
-        {deadline.course && (
-          <span className="text-body-small text-ink-soft">{deadline.course}</span>
-        )}
-        {deadline.notes && (
-          <p className="m-0 text-body-small whitespace-pre-line text-ink-muted">{deadline.notes}</p>
-        )}
-      </div>
-      <div className="flex shrink-0 gap-1">
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={onEdit}
-          aria-label={t('deadlines.editNamed', { title: deadline.title })}
-        >
-          {t('deadlines.edit')}
-        </Button>
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={onDelete}
-          aria-label={t('deadlines.deleteNamed', { title: deadline.title })}
-          className="px-2"
-        >
-          <Icon name="trash" size={16} />
-        </Button>
-      </div>
-    </li>
+      <DeadlineSheet editing={editing} onClose={() => setEditing(null)} />
+    </div>
   )
 }
 
@@ -374,22 +308,29 @@ function initialForm(editing: Editing): FormState {
   return { title: '', course: '', date: campusDate(Date.now()), time: '23:59', notes: '' }
 }
 
-/** Add or edit a deadline in a dialog. Date and time are campus time. */
-function DeadlineForm({ editing, onClose }: { editing: Editing; onClose: () => void }) {
+/**
+ * Add or change a deadline: a side sheet on wide windows, a bottom sheet on the phone. Date and
+ * time are campus time. An open deadline can also be deleted from here (after a confirmation).
+ */
+function DeadlineSheet({ editing, onClose }: { editing: Editing; onClose: () => void }) {
   const { t } = useTranslation()
   const waitMessage = useWaitMessage()
+  const snack = useSnackbar()
   const create = useCreateDeadline()
   const update = useUpdateDeadline()
   const [form, setForm] = useState<FormState>(() => initialForm(editing))
   const [errors, setErrors] = useState<{ title?: string; due?: string }>({})
   const [shownFor, setShownFor] = useState<Editing>(editing)
-  const notesId = useId()
+  const [deleting, setDeleting] = useState<Deadline | null>(null)
+  const dueId = useId()
 
   // A new add or edit starts from its own values (state reset while rendering, React's pattern).
   if (shownFor !== editing) {
     setShownFor(editing)
-    setForm(initialForm(editing))
-    setErrors({})
+    if (editing) {
+      setForm(initialForm(editing))
+      setErrors({})
+    }
   }
   // …and without the last one's error.
   const { reset: resetCreate } = create
@@ -403,6 +344,8 @@ function DeadlineForm({ editing, onClose }: { editing: Editing; onClose: () => v
   const failure = create.error ?? update.error
   const set = (field: keyof FormState) => (value: string) =>
     setForm((current) => ({ ...current, [field]: value }))
+  // While it closes, the sheet keeps showing what it showed.
+  const mode = (editing ?? shownFor)?.mode ?? 'add'
 
   const submit = (event: FormEvent) => {
     event.preventDefault()
@@ -420,141 +363,193 @@ function DeadlineForm({ editing, onClose }: { editing: Editing; onClose: () => v
       dueAt: dueAt.toISOString(),
       notes: form.notes.trim(),
     }
-    const done = { onSuccess: onClose }
-    if (editing?.mode === 'edit') update.mutate({ id: editing.deadline.id, input }, done)
-    else create.mutate(input, done)
+    const saved = (message: string) => () => {
+      haptic('success')
+      snack(message)
+      onClose()
+    }
+    if (editing?.mode === 'edit')
+      update.mutate({ id: editing.deadline.id, input }, { onSuccess: saved(t('deadlines.saved')) })
+    else create.mutate(input, { onSuccess: saved(t('deadlines.added')) })
   }
 
   return (
-    <Dialog
-      open={editing !== null}
-      onClose={onClose}
-      busy={saving}
-      title={
-        editing?.mode === 'edit' ? t('deadlines.form.editTitle') : t('deadlines.form.addTitle')
-      }
-    >
-      <form onSubmit={submit} noValidate className="flex flex-col gap-4">
-        <Input
-          label={t('deadlines.form.title')}
-          value={form.title}
-          onChange={(event) => set('title')(event.target.value)}
-          maxLength={limits.title}
-          required
-          error={errors.title}
-          data-autofocus
-        />
-        <Input
-          label={t('deadlines.form.course')}
-          hint={t('deadlines.form.optional')}
-          value={form.course}
-          onChange={(event) => set('course')(event.target.value)}
-          maxLength={limits.course}
-        />
-        <fieldset className="m-0 flex flex-col gap-1.5 border-0 p-0">
-          <legend className="mb-1.5 p-0 text-label text-ink">{t('deadlines.form.due')}</legend>
-          <div className="grid grid-cols-2 gap-3">
-            <Input
-              label={
-                <span className="text-caption text-ink-muted">{t('deadlines.form.date')}</span>
-              }
-              type="date"
-              value={form.date}
-              onChange={(event) => set('date')(event.target.value)}
-              required
-              aria-invalid={errors.due ? true : undefined}
-            />
-            <Input
-              label={
-                <span className="text-caption text-ink-muted">{t('deadlines.form.time')}</span>
-              }
-              type="time"
-              value={form.time}
-              onChange={(event) => set('time')(event.target.value)}
-              required
-              aria-invalid={errors.due ? true : undefined}
-            />
-          </div>
-          {errors.due ? (
-            <p role="alert" className="m-0 text-body-small text-danger">
-              {errors.due}
-            </p>
-          ) : (
-            <p className="m-0 text-caption text-ink-muted">{t('deadlines.form.campusTime')}</p>
-          )}
-        </fieldset>
-        <div className="flex flex-col gap-1.5">
-          <label htmlFor={notesId} className="text-label text-ink">
-            {t('deadlines.form.notes')}
-          </label>
-          <textarea
-            id={notesId}
+    <>
+      <Modal
+        open={editing !== null}
+        onClose={onClose}
+        busy={saving}
+        variant="side"
+        title={mode === 'edit' ? t('deadlines.form.editTitle') : t('deadlines.form.addTitle')}
+      >
+        <form onSubmit={submit} noValidate className="flex flex-col gap-4">
+          <TextField
+            label={t('deadlines.form.title')}
+            value={form.title}
+            onChange={(event) => set('title')(event.target.value)}
+            maxLength={limits.title}
+            placeholder={t('deadlines.form.titlePlaceholder')}
+            required
+            autoComplete="off"
+            error={errors.title}
+            data-autofocus
+          />
+          <TextField
+            label={t('deadlines.form.course')}
+            hint={t('deadlines.form.optional')}
+            value={form.course}
+            onChange={(event) => set('course')(event.target.value)}
+            maxLength={limits.course}
+            autoComplete="off"
+          />
+          <fieldset className="m-0 flex flex-col gap-1.5 border-0 p-0" aria-describedby={dueId}>
+            <legend className="mb-1.5 p-0 text-label-l text-on-surface">
+              {t('deadlines.form.due')}
+            </legend>
+            <div className="grid grid-cols-2 gap-3">
+              <TextField
+                label={
+                  <span className="text-body-s text-on-surface-variant">
+                    {t('deadlines.form.date')}
+                  </span>
+                }
+                type="date"
+                value={form.date}
+                onChange={(event) => set('date')(event.target.value)}
+                required
+                inputClassName="tabular-nums"
+                aria-invalid={errors.due ? true : undefined}
+              />
+              <TextField
+                label={
+                  <span className="text-body-s text-on-surface-variant">
+                    {t('deadlines.form.time')}
+                  </span>
+                }
+                type="time"
+                value={form.time}
+                onChange={(event) => set('time')(event.target.value)}
+                required
+                inputClassName="tabular-nums"
+                aria-invalid={errors.due ? true : undefined}
+              />
+            </div>
+            {errors.due ? (
+              <p id={dueId} role="alert" className="m-0 text-body-s text-error">
+                {errors.due}
+              </p>
+            ) : (
+              <p id={dueId} className="m-0 text-body-s text-on-surface-variant">
+                {t('deadlines.form.campusTime')}
+              </p>
+            )}
+          </fieldset>
+          <TextArea
+            label={t('deadlines.form.notes')}
+            hint={t('deadlines.form.optional')}
             value={form.notes}
             onChange={(event) => set('notes')(event.target.value)}
             maxLength={limits.notes}
             rows={3}
-            aria-describedby={`${notesId}-hint`}
-            className={`py-2.5 ${inputClasses()}`}
           />
-          <p id={`${notesId}-hint`} className="m-0 text-caption text-ink-muted">
-            {t('deadlines.form.optional')}
-          </p>
-        </div>
+          <p className="m-0 text-body-s text-on-surface-variant">{t('deadlines.form.private')}</p>
 
-        {failure && (
-          <Banner tone="error" role="alert">
-            {failure instanceof ApiError && failure.type === 'deadline-limit'
-              ? t('deadlines.form.limit')
-              : (waitMessage(failure) ?? t('deadlines.saveFailed'))}
-          </Banner>
-        )}
+          {failure && (
+            <Banner tone="error" role="alert">
+              {failure instanceof ApiError && failure.type === 'deadline-limit'
+                ? t('deadlines.form.limit')
+                : (waitMessage(failure) ?? t('deadlines.saveFailed'))}
+            </Banner>
+          )}
 
-        <div className="flex flex-col-reverse gap-3 pt-1 sm:flex-row sm:justify-end">
-          <Button variant="secondary" onClick={onClose} disabled={saving}>
-            {t('deadlines.form.cancel')}
-          </Button>
-          <Button type="submit" loading={saving}>
-            {editing?.mode === 'edit' ? t('deadlines.form.save') : t('deadlines.form.addSubmit')}
-          </Button>
-        </div>
-      </form>
-    </Dialog>
+          <ModalActions>
+            {editing?.mode === 'edit' && (
+              <Button
+                variant="text-danger"
+                icon="delete"
+                className="sm:mr-auto"
+                disabled={saving}
+                onClick={() => setDeleting(editing.deadline)}
+              >
+                {t('deadlines.delete.confirm')}
+              </Button>
+            )}
+            <Button variant="text" onClick={onClose} disabled={saving}>
+              {t('deadlines.form.cancel')}
+            </Button>
+            <Button type="submit" loading={saving}>
+              {mode === 'edit' ? t('deadlines.form.save') : t('deadlines.form.addSubmit')}
+            </Button>
+          </ModalActions>
+        </form>
+      </Modal>
+      <DeleteDeadline
+        deadline={deleting}
+        onCancel={() => setDeleting(null)}
+        onDeleted={() => {
+          setDeleting(null)
+          onClose()
+        }}
+      />
+    </>
   )
 }
 
 /** Asks before deleting, naming the deadline. */
-function DeleteDeadline({ deadline, onClose }: { deadline: Deadline | null; onClose: () => void }) {
+function DeleteDeadline({
+  deadline,
+  onCancel,
+  onDeleted,
+}: {
+  deadline: Deadline | null
+  onCancel: () => void
+  onDeleted: () => void
+}) {
   const { t } = useTranslation()
   const waitMessage = useWaitMessage()
+  const snack = useSnackbar()
   const remove = useDeleteDeadline()
   const { reset } = remove
   useEffect(() => reset(), [deadline, reset])
+  const [shown, setShown] = useState(deadline)
+  if (deadline && deadline !== shown) setShown(deadline)
 
   return (
-    <Dialog
+    <Modal
       open={deadline !== null}
-      onClose={onClose}
+      onClose={onCancel}
       busy={remove.isPending}
+      variant="dialog"
+      icon="delete"
+      iconTone="error"
       title={t('deadlines.delete.title')}
-      description={deadline ? t('deadlines.delete.body', { title: deadline.title }) : undefined}
+      description={shown ? t('deadlines.delete.body', { title: shown.title }) : undefined}
     >
       {remove.isError && (
         <Banner tone="error" role="alert">
           {waitMessage(remove.error) ?? t('deadlines.delete.failed')}
         </Banner>
       )}
-      <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
-        <Button variant="secondary" onClick={onClose} disabled={remove.isPending} data-autofocus>
+      <ModalActions>
+        <Button variant="text" onClick={onCancel} disabled={remove.isPending} data-autofocus>
           {t('deadlines.form.cancel')}
         </Button>
         <Button
           variant="danger"
           loading={remove.isPending}
-          onClick={() => deadline && remove.mutate(deadline.id, { onSuccess: onClose })}
+          onClick={() =>
+            deadline &&
+            remove.mutate(deadline.id, {
+              onSuccess: () => {
+                snack(t('deadlines.deleted'))
+                onDeleted()
+              },
+            })
+          }
         >
           {t('deadlines.delete.confirm')}
         </Button>
-      </div>
-    </Dialog>
+      </ModalActions>
+    </Modal>
   )
 }

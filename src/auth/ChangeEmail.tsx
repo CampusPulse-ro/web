@@ -4,8 +4,8 @@ import { ApiError, type Me, type ProblemType } from '../api/client'
 import { refreshMe, useStartChangeEmail, useVerifyChangeEmail } from '../api/useAccount'
 import { Banner } from '../components/Banner'
 import { Button } from '../components/Button'
-import { Dialog } from '../components/Dialog'
-import { Input } from '../components/Input'
+import { Modal, ModalActions } from '../components/Modal'
+import { TextField } from '../components/TextField'
 import { currentLanguage, isLanguage } from '../i18n'
 import { CodeStep } from './CodeStep'
 import { looksLikeEmail, sentCodeOf, useCodeRefusal, type Refusal, type SentCode } from './codeFlow'
@@ -162,7 +162,8 @@ export function ChangeEmail({
           : t('account.email.changeBodyBoth', { email: user.email ?? '' })
 
   return (
-    <Dialog
+    <Modal
+      variant="sheet"
       open={open}
       onClose={close}
       busy={start.isPending || verify.isPending}
@@ -201,8 +202,9 @@ export function ChangeEmail({
               <div className="flex flex-col items-start gap-3">
                 <span>{t('account.email.linkUptFirst')}</span>
                 <Button
-                  variant="secondary"
+                  variant="tonal"
                   size="sm"
+                  icon="school"
                   disabled={start.isPending}
                   onClick={() => {
                     close()
@@ -219,7 +221,7 @@ export function ChangeEmail({
               {refusal.message}
             </Banner>
           )}
-          <Input
+          <TextField
             ref={emailRef}
             label={t('account.email.newLabel')}
             type="email"
@@ -234,16 +236,16 @@ export function ChangeEmail({
             }}
             error={refusal?.field === 'email' ? refusal.message : undefined}
           />
-          <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
-            <Button variant="secondary" onClick={close} disabled={start.isPending}>
+          <ModalActions>
+            <Button variant="text" onClick={close} disabled={start.isPending}>
               {t('account.upt.cancel')}
             </Button>
             <Button type="submit" loading={start.isPending}>
               {t('signIn.email.send')}
             </Button>
-          </div>
+          </ModalActions>
         </form>
       )}
-    </Dialog>
+    </Modal>
   )
 }

@@ -1,17 +1,24 @@
 import type { ButtonHTMLAttributes, Ref } from 'react'
+import { Icon, type IconName } from './Icon'
+import { LoadingIndicator } from './Shape'
 import { buttonClasses, type ButtonSize, type ButtonVariant } from './styles'
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: ButtonVariant
   size?: ButtonSize
-  /** Shows a spinner and blocks clicks; the label stays, so the button keeps its size. */
+  /** A leading icon. */
+  icon?: IconName
+  /** The loading indicator replaces the icon and clicks are blocked; the label stays, so the
+   * button keeps its size. */
   loading?: boolean
   ref?: Ref<HTMLButtonElement>
 }
 
+/** An M3 Expressive button: pill-shaped, its corners square off while pressed. */
 export function Button({
-  variant = 'primary',
+  variant = 'filled',
   size = 'md',
+  icon,
   loading = false,
   disabled,
   className,
@@ -19,6 +26,7 @@ export function Button({
   type = 'button',
   ...rest
 }: ButtonProps) {
+  const iconSize = size === 'lg' ? 20 : 18
   return (
     <button
       type={type}
@@ -27,11 +35,10 @@ export function Button({
       className={`${buttonClasses(variant, size)} ${className ?? ''}`}
       {...rest}
     >
-      {loading && (
-        <span
-          aria-hidden="true"
-          className="size-4 animate-spin rounded-full border-2 border-current border-t-transparent"
-        />
+      {loading ? (
+        <LoadingIndicator contained={false} size={iconSize} />
+      ) : (
+        icon && <Icon name={icon} size={iconSize} />
       )}
       {children}
     </button>

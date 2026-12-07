@@ -1,0 +1,84 @@
+import { useEffect, useRef } from 'react'
+import { useTranslation } from 'react-i18next'
+import { Link, Outlet, useLocation } from 'react-router-dom'
+import { ProtectedRoute, useAuth } from './auth'
+import { Avatar } from './components/Avatar'
+import { Logo } from './components/Logo'
+import { NavBar, NavRail } from './components/Navigation'
+import { useIsCurrent } from './components/destinations'
+import { useWindowClass } from './design/media'
+
+/**
+ * The app's frame (prototype D): signed in only (otherwise the sign-in screen, at the same
+ * address). Wider windows: the navigation rail, the logo on top and Profile at its foot. The
+ * phone: the navigation bar at the bottom (Today, Week, Deadlines, Courses); Profile opens from
+ * the avatar in each page's top app bar and hides the bar. Each page brings its own top app bar.
+ */
+export function AppShell() {
+  return (
+    <ProtectedRoute>
+      <Shell />
+    </ProtectedRoute>
+  )
+}
+
+function Shell() {
+  const { t } = useTranslation()
+  const { user } = useAuth()
+  const { compact } = useWindowClass()
+  const { pathname } = useLocation()
+  const isCurrent = useIsCurrent()
+  const profile = isCurrent('/profile')
+  const main = useRef<HTMLElement>(null)
+
+  // A new page starts at its top, with focus on it, so a screen reader reads the new page (not
+  // on the first page shown).
+  const shown = useRef(pathname)
+  useEffect(() => {
+    if (shown.current === pathname) return
+    shown.current = pathname
+    window.scrollTo(0, 0)
+    main.current?.focus({ preventScroll: true })
+  }, [pathname])
+
+  return (
+    <>
+      <a
+        href="#main"
+        className="sr-only z-50 rounded-full bg-primary px-4 py-2 text-label-l text-on-primary focus:not-sr-only focus:fixed focus:top-4 focus:left-4"
+      >
+        {t('nav.skip')}
+      </a>
+      {!compact && (
+        <NavRail
+          top={
+            <Link
+              to="/today"
+              aria-label={t('nav.home')}
+              className="grid place-items-center rounded-full"
+            >
+              <Logo size={48} />
+            </Link>
+          }
+          bottom={
+            <Link to="/profile" className="cp-nav-item" aria-current={profile ? 'page' : undefined}>
+              <span className="cp-nav-ind">
+                <Avatar user={user} size={28} />
+              </span>
+              <span className="cp-nav-label text-label-m">{t('nav.profile')}</span>
+            </Link>
+          }
+        />
+      )}
+      <main
+        id="main"
+        ref={main}
+        tabIndex={-1}
+        className={`outline-none ${compact ? (profile ? 'pb-8' : 'pb-24') : 'pl-24'}`}
+      >
+        <Outlet />
+      </main>
+      {compact && !profile && <NavBar />}
+    </>
+  )
+}
