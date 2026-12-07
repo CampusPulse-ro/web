@@ -1,0 +1,205 @@
+import { useId, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import type { CvAssignment, CvSubmission } from '../../api/useCampusVirtualActivities'
+import { Button } from '../../components/Button'
+import { Modal, ModalActions } from '../../components/Modal'
+import { Steps } from '../../components/Steps'
+import { useBytes } from '../../i18n/bytes'
+import { useRelativeDue } from '../../i18n/due'
+import { useDateTimeFormat } from '../../i18n/format'
+import { dateTimeOptions } from '../dates'
+import { countWords } from './checks'
+
+export type HandInMode = 'handIn' | 'draft' | 'submit'
+
+/**
+ * The confirmation that names what changes (spec 05 §5.6): which files go, which go away, the text,
+ * that it is late, until when it can be changed. What can't be undone takes a second step in the
+ * same dialog: submitting for grading (after the statement, when there is one), or handing in
+ * after the due date with no cut-off. Focus starts on Cancel.
+ */
+export function HandInDialog({
+  open,
+  mode,
+  rules,
+  submission,
+  files,
+  text,
+  dueAt,
+  now,
+  onCancel,
+  onConfirm,
+}: {
+  open: boolean
+  mode: HandInMode
+  rules: CvAssignment
+  submission: CvSubmission
+  files: File[]
+  text: string | null
+  /** The effective due date (an extension's when there is one). */
+  dueAt: number | null
+  now: number
+  onCancel: () => void
+  onConfirm: (acceptStatement: boolean) => void
+}) {
+  const { t } = useTranslation()
+  const bytes = useBytes()
+  const relative = useRelativeDue()
+  const format = useDateTimeFormat()
+  const statementId = useId()
+  const [step, setStep] = useState<1 | 2>(1)
+  const [accepted, setAccepted] = useState(false)
+  const [shownFor, setShownFor] = useState(open)
+  if (shownFor !== open) {
+    setShownFor(open)
+    if (open) {
+      setStep(1)
+      setAccepted(false)
+    }
+  }
+
+  const late = mode !== 'submit' && dueAt !== null && dueAt < now
+  const lastChance = mode === 'handIn' && rules.cutoffAt === null && late
+  const twoSteps = mode === 'submit' || lastChance
+  const until = rules.cutoffAt ?? (submission.extensionDueAt || rules.dueAt)
+  const replacing = files.length > 0 && submission.files.length > 0
+  const removed = replacing
+    ? submission.files.filter((had) => !files.some((file) => file.name === had.name))
+    : []
+  const needsStatement = mode === 'submit' && !!rules.statement
+  const words = text !== null && text.trim() ? countWords(text) : null
+
+  const title =
+    step === 2
+      ? mode === 'submit'
+        ? t('assign.confirm.submitTitle')
+        : t('assign.confirm.finalTitle')
+      : mode === 'draft'
+        ? t('assign.confirm.draftTitle')
+        : mode === 'submit'
+          ? t('assign.confirm.statementTitle')
+          : replacing
+            ? t('assign.confirm.replaceTitle')
+            : t('assign.confirm.title')
+
+  const fileList = (
+    <ul className="m-0 flex list-none flex-col gap-1 p-0">
+      {files.map((file) => (
+        <li key={file.name} className="flex gap-2 text-body-m">
+          <span className="min-w-0 flex-1 truncate">{file.name}</span>
+          <span className="text-on-surface-variant tabular-nums">
+            {replacing ? t('assign.confirm.new', { size: bytes(file.size) }) : bytes(file.size)}
+          </span>
+        </li>
+      ))}
+      {removed.map((file) => (
+        <li key={`gone-${file.name}`} className="flex gap-2 text-body-m text-error">
+          <span className="min-w-0 flex-1 truncate line-through">{file.name}</span>
+          <span>{t('assign.confirm.removed')}</span>
+        </li>
+      ))}
+    </ul>
+  )
+
+  return (
+    <Modal
+      open={open}
+      onClose={onCancel}
+      variant="dialog"
+      icon={mode === 'draft' ? 'draft' : 'upload'}
+      title={title}
+    >
+      <Steps step={String(step)} direction={step === 2 ? 1 : -1}>
+        {step === 1 ? (
+          <div className="flex flex-col gap-3">
+            {late && (
+              <p className="m-0 text-body-m text-error">
+                {t('assign.confirm.late', { late: relative(dueAt ?? now, now) })}
+              </p>
+            )}
+            {mode === 'submit' ? (
+              <>
+                {rules.statement && (
+                  <p className="m-0 rounded-md bg-surface-container-high p-3 text-body-m whitespace-pre-line">
+                    {rules.statement}
+                  </p>
+                )}
+                {needsStatement && (
+                  <label className="flex items-start gap-3 text-body-m">
+                    <input
+                      type="checkbox"
+                      className="cp-checkbox mt-0.5"
+                      checked={accepted}
+                      onChange={(event) => setAccepted(event.target.checked)}
+                      aria-describedby={statementId}
+                    />
+                    <span id={statementId}>{t('assign.confirm.acceptStatement')}</span>
+                  </label>
+                )}
+                <p className="m-0 text-body-m text-on-surface-variant">
+                  {submission.files.length > 0
+                    ? t('assign.confirm.submitBody', { count: submission.files.length })
+                    : t('assign.confirm.submitBodyText')}
+                </p>
+              </>
+            ) : (
+              <>
+                <p className="m-0 text-body-m text-on-surface-variant">
+                  {mode === 'draft'
+                    ? t('assign.confirm.draftBody')
+                    : files.length > 0
+                      ? t('assign.confirm.body', { count: files.length })
+                      : t('assign.confirm.textBody')}
+                </p>
+                {files.length > 0 && fileList}
+                {words !== null && (
+                  <p className="m-0 text-body-m">{t('assign.confirm.text', { count: words })}</p>
+                )}
+                {mode === 'handIn' && !lastChance && until && (
+                  <p className="m-0 text-body-m text-on-surface-variant">
+                    {t('assign.confirm.until', {
+                      date: format.custom(Date.parse(until), dateTimeOptions),
+                    })}
+                  </p>
+                )}
+              </>
+            )}
+            <ModalActions>
+              <Button variant="text" onClick={onCancel} data-autofocus>
+                {t('assign.confirm.cancel')}
+              </Button>
+              {twoSteps ? (
+                <Button disabled={needsStatement && !accepted} onClick={() => setStep(2)}>
+                  {t('assign.confirm.continue')}
+                </Button>
+              ) : (
+                <Button
+                  icon={mode === 'draft' ? 'draft' : 'upload'}
+                  onClick={() => onConfirm(false)}
+                >
+                  {mode === 'draft'
+                    ? t('assign.saveDraft')
+                    : replacing
+                      ? t('assign.confirm.replace')
+                      : t('assign.confirm.handIn')}
+                </Button>
+              )}
+            </ModalActions>
+          </div>
+        ) : (
+          <div className="flex flex-col gap-3">
+            <p className="m-0 text-body-m">{t('assign.confirm.final')}</p>
+            <ModalActions>
+              <Button variant="text" onClick={() => setStep(1)} data-autofocus>
+                {t('assign.confirm.back')}
+              </Button>
+              <Button icon="upload" onClick={() => onConfirm(accepted)}>
+                {mode === 'submit' ? t('assign.submitForGrading') : t('assign.confirm.handIn')}
+              </Button>
+            </ModalActions>
+          </div>
+        )}
+      </Steps>
+    </Modal>
+  )
+}

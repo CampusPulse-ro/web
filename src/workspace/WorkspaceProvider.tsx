@@ -2,8 +2,11 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { useTranslation } from 'react-i18next'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { cachedPanelInfo } from '../activities/info'
-import { isRef, type PanelRef } from '../activities/refs'
+import { isSending } from '../activities/assign/send'
+import { isRef, parseRef, type PanelRef } from '../activities/refs'
 import { useAuth } from '../auth'
+import { Button } from '../components/Button'
+import { Modal, ModalActions } from '../components/Modal'
 import { useSnackbar } from '../components/snackbarContext'
 import { useWindowClass } from '../design/media'
 import {
@@ -242,7 +245,18 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       })
   }
 
+  /** Something is on its way to Campus Virtual from this panel: closing asks first. */
+  const [asking, setAsking] = useState<PanelRef | null>(null)
   const close = (ref: PanelRef) => {
+    const parsed = parseRef(ref)
+    if (parsed?.kind === 'cm' && isSending(parsed.cmid)) {
+      setAsking(ref)
+      return
+    }
+    closeNow(ref)
+  }
+
+  const closeNow = (ref: PanelRef) => {
     // Measured now, while the row is where the student sees it: the panel flies back there.
     const row = originRow(ref)
     exits.current.set(ref, row ? { to: 'row', box: row } : null)
@@ -357,6 +371,40 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
         <div className="sr-only" role="status" aria-live="polite">
           {announcement}
         </div>
+        <Modal
+          open={asking !== null}
+          onClose={() => setAsking(null)}
+          variant="dialog"
+          icon="upload"
+          title={t('panel.sendingTitle')}
+          description={t('panel.sendingBody')}
+        >
+          <ModalActions>
+            <Button variant="text" onClick={() => setAsking(null)}>
+              {t('panel.keepOpen')}
+            </Button>
+            <Button
+              variant="text"
+              onClick={() => {
+                const ref = asking
+                setAsking(null)
+                if (ref) closeNow(ref)
+              }}
+            >
+              {t('panel.closeAnyway')}
+            </Button>
+            <Button
+              data-autofocus
+              onClick={() => {
+                const ref = asking
+                setAsking(null)
+                if (ref) api.minimise(ref)
+              }}
+            >
+              {t('panel.minimise')}
+            </Button>
+          </ModalActions>
+        </Modal>
       </PageAreaContext.Provider>
     </WorkspaceContext.Provider>
   )

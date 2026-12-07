@@ -3,12 +3,9 @@ import { Link } from 'react-router-dom'
 import { useCourseLooks } from '../activities/courseLook'
 import { CvDeadlineRow } from '../activities/CvDeadlineRow'
 import { rememberActivity } from '../activities/hints'
-import { mergeDue, type DueItem } from '../activities/items'
+import { type DueItem } from '../activities/items'
+import { useDueItems } from '../activities/useDueItems'
 import { activityUrl } from '../activities/links'
-import { cvProblemOf, useCvDeadlines } from '../api/useCampusVirtualActivities'
-import { useDeadlines } from '../api/useDeadlines'
-import { useAuth } from '../auth'
-import { useMinute } from '../i18n/format'
 import { useWorkspace } from '../workspace/context'
 import { Button } from './Button'
 import { DeadlineRow } from './DeadlineRow'
@@ -22,15 +19,11 @@ import { Skeleton } from './Skeleton'
  */
 export function DueSoon() {
   const { t } = useTranslation()
-  const { user } = useAuth()
   const ws = useWorkspace()
   const looks = useCourseLooks()
-  const deadlines = useDeadlines()
-  const cv = useCvDeadlines(user?.uptLinked ?? false)
-  const now = useMinute()
-  const cvUsable = (user?.uptLinked ?? false) && cvProblemOf(cv.error) !== 'notConnected'
-  const next = mergeDue(deadlines.data, cvUsable ? cv.data : undefined)
-    .filter((item) => !item.done)
+  const { items, own: deadlines, now } = useDueItems()
+  const next = items
+    .filter((item) => !item.done && !(item.source === 'cv' && item.closed))
     .slice(0, 3)
 
   const open = (item: DueItem, from: HTMLElement) => {

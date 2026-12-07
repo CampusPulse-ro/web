@@ -1,5 +1,5 @@
 import type { Deadline } from '../api/client'
-import type { CvDeadline } from '../api/useCampusVirtualActivities'
+import type { CvAssignment, CvDeadline } from '../api/useCampusVirtualActivities'
 import { campusDate, daysBetween, isoWeekday } from '../i18n/format'
 import { cmRef, deadlineRef, type PanelRef } from './refs'
 
@@ -15,8 +15,12 @@ export type DueItem =
       key: string
       ref: PanelRef | null
       title: string
+      /** The extension's date when the student has one, else the timeline's. */
       dueAt: number
       done: false
+      /** An assignment past its cut-off: nothing can be done there any more. */
+      closed: boolean
+      extended: boolean
       deadline: CvDeadline
     }
   | {
@@ -29,8 +33,25 @@ export type DueItem =
       deadline: Deadline
     }
 
-/** Both lists as rows, soonest first. Either may be missing (not loaded, not connected). */
-export function mergeDue(own: Deadline[] | undefined, cv: CvDeadline[] | undefined): DueItem[] {
+/**
+ * Both lists as rows, soonest first. Either may be missing (not loaded, not connected). An
+ * assignment's rules (`assignments`, by course module id) say when its cut-off is; `extensions`
+ * (by course module id) the student's extension where one was read.
+ */
+export function mergeDue(
+  own: Deadline[] | undefined,
+  cv: CvDeadline[] | undefined,
+  {
+    assignments,
+    extensions,
+    now,
+  }: {
+    assignments?: Map<number, CvAssignment>
+    extensions?: Map<number, number>
+    now?: number
+  } = {},
+): DueItem[] {
+  const at = now ?? Date.now()
   const items: DueItem[] = [
     ...(own ?? []).map((deadline): DueItem => ({
       source: 'own',
@@ -41,15 +62,26 @@ export function mergeDue(own: Deadline[] | undefined, cv: CvDeadline[] | undefin
       done: deadline.done,
       deadline,
     })),
-    ...(cv ?? []).map((deadline): DueItem => ({
-      source: 'cv',
-      key: `cv:${deadline.id}`,
-      ref: deadline.cmid !== null ? cmRef(deadline.cmid) : null,
-      title: deadline.activityName || deadline.name,
-      dueAt: Date.parse(deadline.dueAt),
-      done: false,
-      deadline,
-    })),
+    ...(cv ?? []).map((deadline): DueItem => {
+      const timeline = Date.parse(deadline.dueAt)
+      const cmid = deadline.cmid
+      const extension = cmid !== null ? extensions?.get(cmid) : undefined
+      const extended = extension !== undefined && extension > timeline
+      const rules =
+        deadline.module === 'assign' && cmid !== null ? assignments?.get(cmid) : undefined
+      const cutoff = rules?.cutoffAt ? Date.parse(rules.cutoffAt) : null
+      return {
+        source: 'cv',
+        key: `cv:${deadline.id}`,
+        ref: cmid !== null ? cmRef(cmid) : null,
+        title: deadline.activityName || deadline.name,
+        dueAt: extended ? extension : timeline,
+        done: false,
+        closed: cutoff !== null && cutoff < at && !(extended && extension > at),
+        extended,
+        deadline,
+      }
+    }),
   ]
   return items.sort((a, b) => a.dueAt - b.dueAt || a.key.localeCompare(b.key))
 }

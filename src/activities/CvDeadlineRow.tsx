@@ -28,7 +28,7 @@ export function CvDeadlineRow({
   const relative = useRelativeDue()
   const label = useDueLabel()
   const kind = kindOf(item.deadline.module)
-  const late = item.dueAt < now
+  const late = item.dueAt < now && !item.closed
   const course = look?.short ?? item.deadline.course?.shortName
   return (
     <button
@@ -53,9 +53,13 @@ export function CvDeadlineRow({
         </span>
       </span>
       <span className="cp-item-trail">
-        <span className={`text-label-l font-bold tabular-nums ${late ? 'text-error' : ''}`}>
+        <span
+          className={`text-label-l font-bold tabular-nums ${
+            late ? 'text-error' : item.closed ? 'text-on-surface-variant' : ''
+          }`}
+        >
           <VisuallyHidden>{late ? `${t('cvRow.overdue')}: ` : ''}</VisuallyHidden>
-          {relative(item.dueAt, now)}
+          {item.closed ? t('cvRow.closed') : relative(item.dueAt, now)}
         </span>
         <span className="text-body-s text-on-surface-variant tabular-nums">
           {label(item.dueAt, now)}

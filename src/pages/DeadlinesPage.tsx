@@ -1,5 +1,5 @@
 import { AnimatePresence, m } from 'motion/react'
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { ActivityView } from '../activities/ActivityView'
@@ -8,12 +8,13 @@ import { CvDeadlineRow } from '../activities/CvDeadlineRow'
 import { CvNotice } from '../activities/CvNotice'
 import { rememberActivity } from '../activities/hints'
 import { cachedPanelInfo } from '../activities/info'
-import { bucketOf, buckets, mergeDue, type Bucket, type DueItem } from '../activities/items'
+import { bucketOf, buckets, type Bucket, type DueItem } from '../activities/items'
+import { useDueItems } from '../activities/useDueItems'
 import { activityUrl } from '../activities/links'
 import { isRef, type PanelRef } from '../activities/refs'
 import type { Deadline } from '../api/client'
-import { cvProblemOf, useCvDeadlines } from '../api/useCampusVirtualActivities'
-import { useDeadlines, useSetDeadlineDone } from '../api/useDeadlines'
+import { cvProblemOf } from '../api/useCampusVirtualActivities'
+import { useSetDeadlineDone } from '../api/useDeadlines'
 import { useAuth } from '../auth'
 import { useWaitMessage } from '../auth/codeFlow'
 import { AccountButton } from '../components/AccountButton'
@@ -53,19 +54,15 @@ export function DeadlinesPage() {
   const page = usePageArea()
   const ws = useWorkspace()
   const navigate = useNavigate()
-  const { user } = useAuth()
-  const own = useDeadlines()
-  const cv = useCvDeadlines(user?.uptLinked ?? false)
+  const { items, own, cv } = useDueItems()
   const twoPanes = page.wide && !compact
-
-  // Nothing saved from Campus Virtual shows once it isn't connected (disconnected or never).
-  const cvUsable = (user?.uptLinked ?? false) && cvProblemOf(cv.error) !== 'notConnected'
-  const items = mergeDue(own.data, cvUsable ? cv.data : undefined)
   const wanted = selectedParam && isRef(selectedParam) ? selectedParam : null
   // The detail pane shows the chosen one, else the most pressing (D: the first not done).
-  const selected = twoPanes
-    ? (items.find((item) => item.ref === wanted) ?? items.find((item) => !item.done && item.ref))
-    : undefined
+  const fallback = items.find(
+    (item) => !item.done && !(item.source === 'cv' && item.closed) && item.ref,
+  )
+  // A chosen one stays even when it leaves the list (just handed in: its receipt shows).
+  const selectedRef: PanelRef | null = twoPanes ? (wanted ?? fallback?.ref ?? null) : null
 
   const select = (ref: PanelRef | null) => {
     // The address as it is now: the workspace may have just written its own part (`open`).
@@ -100,7 +97,7 @@ export function DeadlinesPage() {
       items={items}
       own={own}
       cv={cv}
-      selected={selected?.ref ?? null}
+      selected={selectedRef}
       onOpen={open}
       twoPanes={twoPanes}
     />
@@ -108,15 +105,13 @@ export function DeadlinesPage() {
   if (!twoPanes) return list
   return (
     <TwoPanes side={list}>
-      {selected?.ref ? (
+      {selectedRef ? (
         <DetailPane
-          key={selected.ref}
-          panelRef={selected.ref}
+          key={selectedRef}
+          panelRef={selectedRef}
           onOpenBeside={() => {
-            const ref = selected.ref
-            if (!ref) return
             select(null)
-            ws.open(ref)
+            ws.open(selectedRef)
           }}
           onGone={() => select(null)}
         />
@@ -138,8 +133,8 @@ function DeadlinesList({
   twoPanes,
 }: {
   items: DueItem[]
-  own: ReturnType<typeof useDeadlines>
-  cv: ReturnType<typeof useCvDeadlines>
+  own: ReturnType<typeof useDueItems>['own']
+  cv: ReturnType<typeof useDueItems>['cv']
   selected: PanelRef | null
   onOpen: (item: DueItem, from: HTMLElement) => void
   twoPanes: boolean
@@ -166,14 +161,15 @@ function DeadlinesList({
     }
   }
   const [editing, setEditing] = useState<Editing>(null)
-  const [showDone, setShowDone] = useState(false)
   const add = () => setEditing({ mode: 'add' })
 
   const linked = user?.uptLinked ?? false
   const cvProblem = linked ? cvProblemOf(cv.error) : 'notLinked'
   const cvShown = linked && cv.data !== undefined && cvProblem !== 'notConnected'
-  const open = items.filter((item) => !item.done)
+  const isClosed = (item: DueItem) => item.source === 'cv' && item.closed
+  const open = items.filter((item) => !item.done && !isClosed(item))
   const done = items.filter((item) => item.done).sort((a, b) => b.dueAt - a.dueAt)
+  const closed = items.filter(isClosed).sort((a, b) => b.dueAt - a.dueAt)
   const grouped = new Map<Bucket, DueItem[]>()
   for (const item of open) {
     const bucket = bucketOf(item.dueAt, now)
@@ -300,52 +296,18 @@ function DeadlinesList({
               )
             })}
 
-            {done.length > 0 && (
-              <section className="mt-6">
-                <ul className="cp-list">
-                  <li>
-                    <button
-                      type="button"
-                      className="cp-item cp-item--past cp-state"
-                      aria-expanded={showDone}
-                      onClick={() => setShowDone((value) => !value)}
-                    >
-                      <span className="cp-item-lead">
-                        <Icon name="doneAll" />
-                      </span>
-                      <span className="cp-item-body text-body-l text-on-surface-variant">
-                        {t('deadlines.groups.doneCount', { count: done.length })}
-                      </span>
-                      <m.span
-                        animate={{ rotate: showDone ? 180 : 0 }}
-                        transition={springs.spatialFast}
-                        className="grid text-on-surface-variant"
-                      >
-                        <Icon name="keyboardArrowDown" />
-                      </m.span>
-                    </button>
-                  </li>
-                  <AnimatePresence initial={false}>
-                    {showDone &&
-                      done.map((item) => (
-                        <m.li
-                          key={item.key}
-                          className="overflow-hidden"
-                          initial={{ opacity: 0, height: 0 }}
-                          animate={{ opacity: 1, height: 'auto' }}
-                          exit={{ opacity: 0, height: 0 }}
-                          transition={{
-                            height: springs.spatialDefault,
-                            opacity: springs.effectsDefault,
-                          }}
-                        >
-                          {row(item)}
-                        </m.li>
-                      ))}
-                  </AnimatePresence>
-                </ul>
-              </section>
-            )}
+            <Collapsed
+              icon="doneAll"
+              label={t('deadlines.groups.doneCount', { count: done.length })}
+              items={done}
+              row={row}
+            />
+            <Collapsed
+              icon="block"
+              label={t('deadlines.groups.closedCount', { count: closed.length })}
+              items={closed}
+              row={row}
+            />
           </>
         )}
 
@@ -364,6 +326,66 @@ function DeadlinesList({
 
       <DeadlineSheet editing={editing} onClose={() => setEditing(null)} />
     </div>
+  )
+}
+
+/**
+ * A group that stays folded until opened (Done, and Closed: assignments past their cut-off),
+ * its count in its header; rows come in on height and opacity.
+ */
+function Collapsed({
+  icon,
+  label,
+  items,
+  row,
+}: {
+  icon: 'doneAll' | 'block'
+  label: string
+  items: DueItem[]
+  row: (item: DueItem) => ReactNode
+}) {
+  const [open, setOpen] = useState(false)
+  if (items.length === 0) return null
+  return (
+    <section className="mt-6">
+      <ul className="cp-list">
+        <li>
+          <button
+            type="button"
+            className="cp-item cp-item--past cp-state"
+            aria-expanded={open}
+            onClick={() => setOpen((value) => !value)}
+          >
+            <span className="cp-item-lead">
+              <Icon name={icon} />
+            </span>
+            <span className="cp-item-body text-body-l text-on-surface-variant">{label}</span>
+            <m.span
+              animate={{ rotate: open ? 180 : 0 }}
+              transition={springs.spatialFast}
+              className="grid text-on-surface-variant"
+            >
+              <Icon name="keyboardArrowDown" />
+            </m.span>
+          </button>
+        </li>
+        <AnimatePresence initial={false}>
+          {open &&
+            items.map((item) => (
+              <m.li
+                key={item.key}
+                className="overflow-hidden"
+                initial={{ opacity: 0, height: 0 }}
+                animate={{ opacity: 1, height: 'auto' }}
+                exit={{ opacity: 0, height: 0 }}
+                transition={{ height: springs.spatialDefault, opacity: springs.effectsDefault }}
+              >
+                {row(item)}
+              </m.li>
+            ))}
+        </AnimatePresence>
+      </ul>
+    </section>
   )
 }
 
@@ -396,7 +418,7 @@ function DetailPane({
   const info = cachedPanelInfo(panelRef)
   const cvUrl = info?.kind === 'cv' ? info.cvUrl : null
   return (
-    <div className="flex min-h-full flex-col">
+    <div data-activity-frame="" className="flex min-h-full flex-col">
       <div className="cp-appbar">
         <span className="w-2" />
         <h2 className="m-0 min-w-0 flex-1 truncate px-2 text-title-m text-on-surface-variant">

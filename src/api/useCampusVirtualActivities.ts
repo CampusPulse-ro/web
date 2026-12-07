@@ -1,4 +1,5 @@
-import { useQuery } from '@tanstack/react-query'
+import { useQueries, useQuery } from '@tanstack/react-query'
+import { apiBase } from '../config'
 import { api, ApiError, unwrap } from './client'
 import type { components } from './schema'
 
@@ -9,6 +10,11 @@ export type CvAssignment = components['schemas']['CampusVirtualAssignment']
 /** An assignment, the student's submission and what they may do now. */
 export type CvAssignmentDetail = components['schemas']['CampusVirtualAssignmentDetail']
 export type CvSubmission = components['schemas']['CampusVirtualSubmission']
+/** A course in the student's Campus Virtual list, with the code parsed from its short name. */
+export type CvCourseSummary = components['schemas']['CampusVirtualCourseSummary']
+/** Any activity's common facts: its intro (sanitised HTML), dates and files. */
+export type CvActivity = components['schemas']['CampusVirtualActivity']
+export type CvFileRef = components['schemas']['CampusVirtualFileRef']
 
 /**
  * Every Campus Virtual query lives under this root, beside the connection's own status (#83):
@@ -16,6 +22,9 @@ export type CvSubmission = components['schemas']['CampusVirtualSubmission']
  */
 const root = 'campusVirtual'
 export const cvDeadlinesKey = [root, 'deadlines'] as const
+/** An assignment's detail (rules, submission, actions), as the hand-in answers it too. */
+export const cvAssignmentKey = (courseId: number | null, assignmentId: number | null) =>
+  [root, 'assignment', courseId, assignmentId] as const
 
 const day = 86_400_000
 /** Overdue work still open goes back this far; Moodle's own timeline looks back 14 days. */
@@ -62,7 +71,7 @@ export function useCvAssignment(courseId: number | null, cmid: number, enabled =
   })
   const rules = list.data?.find((item) => item.cmid === cmid) ?? null
   const detail = useQuery({
-    queryKey: [root, 'assignment', courseId, rules?.id ?? null],
+    queryKey: cvAssignmentKey(courseId, rules?.id ?? null),
     enabled: enabled && courseId !== null && rules !== null,
     queryFn: async ({ signal }) =>
       unwrap(
@@ -110,4 +119,88 @@ export function cvProblemOf(error: unknown): CvProblem | null {
     if (error.status === 502 || error.status === 503 || error.status === 504) return 'unavailable'
   }
   return 'failed'
+}
+
+/**
+ * `GET /me/campus-virtual/courses`: the student's courses, grouped by study year; flattened here
+ * to the courses with their parsed codes (`S1-L-AC-CTIEN4-DSA` → `DSA`), which is how a course
+ * finds its timetable subject.
+ */
+export function useCvCourses(enabled: boolean) {
+  return useQuery({
+    queryKey: [root, 'courses'],
+    enabled,
+    // Courses change a few times a semester.
+    staleTime: 10 * 60_000,
+    queryFn: async ({ signal }) => {
+      const list = unwrap(await api.GET('/me/campus-virtual/courses', { signal }))
+      return list.groups.flatMap((group) => group.courses)
+    },
+  })
+}
+
+/** `GET /me/campus-virtual/activities/{cmid}`: an activity's intro and files. */
+export function useCvActivity(cmid: number, enabled = true) {
+  return useQuery({
+    queryKey: [root, 'activity', cmid],
+    enabled,
+    queryFn: async ({ signal }) =>
+      unwrap(
+        await api.GET('/me/campus-virtual/activities/{cmid}', {
+          params: { path: { cmid } },
+          signal,
+        }),
+      ),
+  })
+}
+
+/** `GET /me/campus-virtual/assignments`: every assignment the student can see, with its rules. */
+export function useCvAssignmentList(enabled: boolean) {
+  return useQuery({
+    queryKey: [root, 'assignments', null],
+    enabled,
+    queryFn: async ({ signal }) =>
+      unwrap(await api.GET('/me/campus-virtual/assignments', { signal })),
+  })
+}
+
+/** Several assignments' details at once (the overdue ones on Deadlines: is there an extension?). */
+export function useCvAssignmentDetails(which: { courseId: number; id: number }[]) {
+  return useQueries({
+    queries: which.map(({ courseId, id }) => ({
+      queryKey: cvAssignmentKey(courseId, id),
+      queryFn: async ({ signal }: { signal: AbortSignal }) =>
+        unwrap(
+          await api.GET('/me/campus-virtual/courses/{courseId}/assignments/{assignmentId}', {
+            params: { path: { courseId, assignmentId: id } },
+            signal,
+          }),
+        ),
+    })),
+  })
+}
+
+/**
+ * Opens one of the student's Campus Virtual files in a new tab, through a link that works without
+ * our token for a few minutes (`POST /me/campus-virtual/files/{fileId}/link`). The tab opens at
+ * once, on the click (a tab opened after waiting is blocked as a pop-up), and goes to the file
+ * when the link comes; it closes again if there is none.
+ */
+export async function openCvFile(fileId: string, download = false): Promise<boolean> {
+  const tab = window.open('about:blank', '_blank')
+  if (tab) tab.opener = null
+  try {
+    const link = unwrap(
+      await api.POST('/me/campus-virtual/files/{fileId}/link', { params: { path: { fileId } } }),
+    )
+    const base = apiBase || window.location.origin
+    const url = new URL(link.url, base.endsWith('/') ? base : `${base}/`)
+    if (download) url.searchParams.set('download', 'true')
+    if (tab) tab.location.href = url.toString()
+    else window.open(url.toString(), '_blank', 'noopener')
+    return true
+  } catch {
+    tab?.close()
+    return false
+  }
 }

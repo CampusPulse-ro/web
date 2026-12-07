@@ -305,3 +305,13 @@ export function subjectLooks(names: string[]): Map<string, SubjectLook> {
     ]),
   )
 }
+
+/**
+ * A look for something outside the timetable (a Campus Virtual course of another year, a faculty
+ * page), the same every time for the same key: a colour and shape picked by a hash of it.
+ */
+export function stableLook(key: string): SubjectLook {
+  let hash = 2166136261
+  for (const char of key) hash = Math.imul(hash ^ (char.codePointAt(0) ?? 0), 16777619) >>> 0
+  return { tone: TONES[hash % TONES.length], shape: SHAPES[(hash >>> 3) % SHAPES.length] }
+}

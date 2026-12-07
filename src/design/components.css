@@ -965,6 +965,57 @@
     background: var(--color-outline-variant);
   }
 
+  /* ── Campus Virtual's HTML (activities/assign/Intro.tsx): sanitised by the API, our type ── */
+  .cp-html > :first-child {
+    margin-top: 0;
+  }
+  .cp-html > :last-child {
+    margin-bottom: 0;
+  }
+  .cp-html p,
+  .cp-html ul,
+  .cp-html ol {
+    margin: 0 0 8px;
+  }
+  .cp-html ul,
+  .cp-html ol {
+    padding-left: 24px;
+  }
+  .cp-html h1,
+  .cp-html h2,
+  .cp-html h3,
+  .cp-html h4 {
+    margin: 12px 0 4px;
+    font-size: var(--text-title-m);
+    line-height: var(--text-title-m--line-height);
+    font-weight: 500;
+  }
+  .cp-html a {
+    color: var(--color-primary);
+    text-decoration: underline;
+  }
+  .cp-html img {
+    max-width: 100%;
+    height: auto;
+    border-radius: var(--radius-md);
+  }
+  .cp-html table {
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
+    border-collapse: collapse;
+  }
+  .cp-html td,
+  .cp-html th {
+    padding: 4px 8px;
+    border: 1px solid var(--color-outline-variant);
+  }
+  .cp-html pre,
+  .cp-html code {
+    font-family: ui-monospace, 'Roboto Mono', monospace;
+    font-size: 0.9em;
+  }
+
   /* ── Workspace panels (workspace/PanelFrame.tsx) ──────────────────────────────────────── */
   .cp-panel--raised {
     box-shadow: var(--shadow-elevation-3);

@@ -1,16 +1,21 @@
+import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Icon } from '../components/Icon'
 import { SavedDataNotice } from '../components/SavedDataNotice'
 import { Skeleton } from '../components/Skeleton'
 import { useRelativeDue } from '../i18n/due'
 import { useDateTimeFormat, useMinute } from '../i18n/format'
-import { AssignmentSummary } from './AssignmentSummary'
+import { AssignmentDates } from './AssignmentDates'
+import { Intro } from './assign/Intro'
+import { SubmissionCard } from './assign/SubmissionCard'
 import { CourseAvatar } from './CourseAvatar'
 import { useCourseLooks } from './courseLook'
 import { CvLink } from './CvLink'
 import { CvNotice } from './CvNotice'
 import { dateTimeOptions } from './dates'
+import { rememberActivity } from './hints'
 import { usePanelInfo, type PanelInfo } from './info'
+import { useCvAssignment } from '../api/useCampusVirtualActivities'
 import { eventWordOf, KIND_ICON, type EventWord } from './kinds'
 import { OwnDeadlineView } from './OwnDeadlineView'
 import type { PanelRef } from './refs'
@@ -44,6 +49,11 @@ export function ActivityView({
 }) {
   const { t } = useTranslation()
   const { info, pending, problem, missing, query } = usePanelInfo(panelRef)
+  // Kept for this tab, so the view stays when the activity leaves the timeline (handed in).
+  const shownDeadline = info?.kind === 'cv' && !info.gone ? info.deadline : null
+  useEffect(() => {
+    if (shownDeadline) rememberActivity(shownDeadline)
+  }, [shownDeadline])
 
   if (pending)
     return (
@@ -107,7 +117,10 @@ export function ActivityView({
           <div className="flex min-w-0 flex-col gap-4">
             {frame === 'panel' && <DueLine info={info} />}
             {info.activity === 'assign' ? (
-              <AssignmentSummary info={info} />
+              <>
+                <Intro cmid={info.cmid} />
+                <SubmissionCard info={info} frame={frame} />
+              </>
             ) : (
               <CvOnlyCard info={info} />
             )}
@@ -155,20 +168,33 @@ export function ActivityHeading({
   )
 }
 
-/** "Due in 7 days" in primary; once passed, the date it was due in error. */
+/**
+ * "Due in 7 days" in primary; once passed, the date it was due in error. An assignment with an
+ * extension counts to the extension (the original due date stays in the When list).
+ */
 export function DueLine({ info }: { info: Extract<PanelInfo, { kind: 'cv' }> }) {
   const { t } = useTranslation()
   const now = useMinute()
   const relative = useRelativeDue()
   const format = useDateTimeFormat()
-  const dueAt = Date.parse(info.deadline.dueAt)
+  const { detail } = useCvAssignment(info.course?.id ?? null, info.cmid, info.activity === 'assign')
+  const timeline = Date.parse(info.deadline.dueAt)
+  const extension = detail?.submission.extensionDueAt
+    ? Date.parse(detail.submission.extensionDueAt)
+    : null
+  const extended = extension !== null && extension > timeline
+  const dueAt = extended ? extension : timeline
   const word = eventWordOf(info.deadline.eventType)
   const past = dueAt < now
   return (
     <p className={`m-0 text-title-m tabular-nums ${past ? 'text-error' : 'text-primary'}`}>
-      {past
-        ? t(`activity.past.${word}`, { date: format.custom(dueAt, dateTimeOptions) })
-        : t(`activity.future.${word}`, { when: relative(dueAt, now) })}
+      {extended
+        ? past
+          ? t('activity.extendedPast', { date: format.custom(dueAt, dateTimeOptions) })
+          : t('activity.extendedFuture', { when: relative(dueAt, now) })
+        : past
+          ? t(`activity.past.${word}`, { date: format.custom(dueAt, dateTimeOptions) })
+          : t(`activity.future.${word}`, { when: relative(dueAt, now) })}
     </p>
   )
 }
@@ -198,11 +224,6 @@ function WhenList({ info }: { info: Extract<PanelInfo, { kind: 'cv' }> }) {
       )}
     </section>
   )
-}
-
-/** An assignment's cut-off and extension, from its rules (the timeline carries only the due date). */
-function AssignmentDates({ info }: { info: Extract<PanelInfo, { kind: 'cv' }> }) {
-  return <AssignmentSummary info={info} part="dates" />
 }
 
 /**

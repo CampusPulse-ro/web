@@ -185,3 +185,75 @@ export function unwrap<T>(result: { data?: T; error?: unknown; response: Respons
   }
   return result.data as T
 }
+
+/** How far an upload has got, in bytes. */
+export interface UploadProgress {
+  loaded: number
+  total: number
+}
+
+/**
+ * A multipart request that reports its upload's progress (fetch can't: XMLHttpRequest, with the
+ * same bearer and the same one retry with a refreshed token on 401 as `api`). `signal` stops it;
+ * `onSent` runs once every byte is out (the server is working on it). Resolves the 2xx body,
+ * else throws an `ApiError`, or a `TypeError` (network) / `AbortError` (stopped).
+ */
+export async function sendForm<T>(
+  method: 'PUT' | 'POST',
+  path: string,
+  form: FormData,
+  {
+    onProgress,
+    onSent,
+    signal,
+  }: {
+    onProgress?: (progress: UploadProgress) => void
+    onSent?: () => void
+    signal?: AbortSignal
+  } = {},
+): Promise<T> {
+  const url = `${apiBase}${path}`
+  const attempt = (token: string | null) =>
+    new Promise<{ status: number; text: string; retryAfter: string | null }>((resolve, reject) => {
+      const xhr = new XMLHttpRequest()
+      xhr.open(method, url)
+      if (token) xhr.setRequestHeader('Authorization', `Bearer ${token}`)
+      xhr.setRequestHeader('Accept', 'application/json, application/problem+json')
+      xhr.upload.onprogress = (event) =>
+        onProgress?.({ loaded: event.loaded, total: event.lengthComputable ? event.total : 0 })
+      xhr.upload.onload = () => onSent?.()
+      xhr.onload = () =>
+        resolve({
+          status: xhr.status,
+          text: xhr.responseText,
+          retryAfter: xhr.getResponseHeader('Retry-After'),
+        })
+      xhr.onerror = () => reject(new TypeError('The upload could not reach the API'))
+      xhr.onabort = () => reject(new DOMException('The upload was stopped', 'AbortError'))
+      if (signal?.aborted) {
+        reject(new DOMException('The upload was stopped', 'AbortError'))
+        return
+      }
+      signal?.addEventListener('abort', () => xhr.abort(), { once: true })
+      xhr.send(form)
+    })
+
+  const token = (await session?.accessToken()) ?? null
+  let answer = await attempt(token)
+  if (answer.status === 401 && token && session) {
+    const fresh = await session.replaceRejected(token)
+    if (fresh) {
+      answer = await attempt(fresh)
+      if (answer.status === 401) session.sessionRefused()
+    }
+  }
+  let body: unknown = answer.text
+  try {
+    body = answer.text ? JSON.parse(answer.text) : null
+  } catch {
+    // not JSON: keep the text
+  }
+  if (answer.status >= 200 && answer.status < 300) return body as T
+  const retryAfter = answer.retryAfter ? Number(answer.retryAfter) : null
+  throw new ApiError(answer.status, body, Number.isFinite(retryAfter) ? retryAfter : null)
+}

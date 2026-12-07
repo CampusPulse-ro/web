@@ -1,0 +1,727 @@
+import { AnimatePresence, m } from 'motion/react'
+import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
+import { cvProblemOf, useCvAssignment } from '../../api/useCampusVirtualActivities'
+import { Banner } from '../../components/Banner'
+import { Button } from '../../components/Button'
+import { Icon } from '../../components/Icon'
+import { Skeleton } from '../../components/Skeleton'
+import { TextArea } from '../../components/TextField'
+import { VisuallyHidden } from '../../components/VisuallyHidden'
+import { useMedia } from '../../design/media'
+import { springs } from '../../design/motion'
+import { useBytes } from '../../i18n/bytes'
+import { useDateTimeFormat, useMinute } from '../../i18n/format'
+import type { Frame } from '../ActivityView'
+import { CvLink } from '../CvLink'
+import { CvNotice } from '../CvNotice'
+import { dateTimeOptions } from '../dates'
+import type { PanelInfo } from '../info'
+import { countWords, fileProblems, setProblems, type SetProblem } from './checks'
+import { convert } from './convert'
+import { FILE_ICON, kindOfFile } from './files'
+import { HandInDialog, type HandInMode } from './HandInDialog'
+import { orderMatters, setOffers, type Offer } from './offers'
+import { Receipt } from './Receipt'
+import { useCopyReceipt } from './receiptText'
+import {
+  dismissSending,
+  handIn,
+  savedHashes,
+  stopSending,
+  submitForGrading,
+  useSending,
+  type Failure,
+} from './send'
+import { SendSteps } from './SendSteps'
+import { StagedList } from './StagedList'
+import { useTypesText } from './text'
+import { staging, useStage } from './staging'
+
+type CvInfo = Extract<PanelInfo, { kind: 'cv' }>
+
+/** "Pasted image 14-32.png": a pasted file without a name of its own. */
+function pastedName(file: File): string {
+  const time = new Date().toTimeString().slice(0, 5).replace(':', '-')
+  const ext = file.type.split('/')[1]?.replace('jpeg', 'jpg') ?? 'bin'
+  return `Pasted image ${time}.${ext}`
+}
+
+/**
+ * The submission card of an assignment (spec 05): where it stands, the limits up front, our own
+ * staging area (Add files, drop anywhere on the panel, paste; each file checked at once, with the
+ * offer that would fix it), the online text and the statement, "saving is submitting" before the
+ * button, then the confirmation that names what changes, the sending steps and the receipt from
+ * Campus Virtual's re-read. Nothing goes to Campus Virtual before the student confirms.
+ */
+export function SubmissionCard({ info, frame }: { info: CvInfo; frame: Frame }) {
+  const { t } = useTranslation()
+  const format = useDateTimeFormat()
+  const bytes = useBytes()
+  const typesText = useTypesText()
+  const now = useMinute()
+  // Touch screens (and the phone's screen frame) get Add files and Take a photo, no drop zone.
+  const coarse = useMedia('(pointer: coarse)')
+  const touch = coarse || frame === 'screen'
+  const cmid = info.cmid
+  const assignment = useCvAssignment(info.course?.id ?? null, cmid)
+  const stage = useStage(cmid)
+  const sending = useSending(cmid)
+  const [confirm, setConfirm] = useState<HandInMode | null>(null)
+  const [said, setSaid] = useState('')
+  const root = useRef<HTMLElement>(null)
+  const files = useRef<HTMLInputElement>(null)
+  const camera = useRef<HTMLInputElement>(null)
+  const [dropRect, setDropRect] = useState<DOMRect | null>(null)
+  const describedBy = useId()
+  const copyReceipt = useCopyReceipt()
+  const [last, setLast] = useState<(() => void) | null>(null)
+  const announce = useCallback((text: string) => {
+    setSaid('')
+    window.requestAnimationFrame(() => setSaid(text))
+  }, [])
+
+  const { rules, detail } = assignment
+  const busy =
+    sending.phase === 'uploading' || sending.phase === 'handing' || sending.phase === 'checking'
+  const canStage = !!detail?.actions.edit && !!rules?.files && !rules.files.unknownTypes && !busy
+
+  // Drop anywhere on the panel (or the pane), and paste while focus is in it.
+  useEffect(() => {
+    const frameElement =
+      root.current?.closest<HTMLElement>('[data-panel], [data-activity-frame]') ?? root.current
+    if (!frameElement || !canStage) return
+    const hasFiles = (event: DragEvent) => event.dataTransfer?.types.includes('Files') ?? false
+    const onEnter = (event: DragEvent) => {
+      if (!hasFiles(event)) return
+      event.preventDefault()
+      setDropRect(frameElement.getBoundingClientRect())
+    }
+    const onOver = (event: DragEvent) => {
+      if (hasFiles(event)) event.preventDefault()
+    }
+    const onLeave = (event: DragEvent) => {
+      if (!frameElement.contains(event.relatedTarget as Node | null)) setDropRect(null)
+    }
+    const onDrop = (event: DragEvent) => {
+      if (!hasFiles(event)) return
+      event.preventDefault()
+      setDropRect(null)
+      const dropped = [...(event.dataTransfer?.files ?? [])]
+      staging.add(cmid, dropped)
+      if (dropped.length) announce(t('assign.added', { count: dropped.length }))
+    }
+    const onPaste = (event: ClipboardEvent) => {
+      const pasted = [...(event.clipboardData?.files ?? [])]
+      if (pasted.length === 0) return
+      event.preventDefault()
+      staging.add(
+        cmid,
+        pasted.map((file) =>
+          file.name && file.name !== 'image.png'
+            ? file
+            : new File([file], pastedName(file), { type: file.type, lastModified: Date.now() }),
+        ),
+      )
+      announce(t('assign.added', { count: pasted.length }))
+    }
+    frameElement.addEventListener('dragenter', onEnter)
+    frameElement.addEventListener('dragover', onOver)
+    frameElement.addEventListener('dragleave', onLeave)
+    frameElement.addEventListener('drop', onDrop)
+    frameElement.addEventListener('paste', onPaste)
+    return () => {
+      frameElement.removeEventListener('dragenter', onEnter)
+      frameElement.removeEventListener('dragover', onOver)
+      frameElement.removeEventListener('dragleave', onLeave)
+      frameElement.removeEventListener('drop', onDrop)
+      frameElement.removeEventListener('paste', onPaste)
+    }
+  }, [announce, canStage, cmid, t])
+
+  if (assignment.isPending)
+    return (
+      <div role="status" aria-label={t('activity.loading')}>
+        <Skeleton className="h-40 rounded-xl" />
+      </div>
+    )
+  if (!rules || !detail) {
+    const problem = cvProblemOf(assignment.error)
+    if (problem)
+      return (
+        <CvNotice
+          problem={problem}
+          context="activity"
+          onRetry={() => void assignment.refetch()}
+          retrying={assignment.isFetching}
+        />
+      )
+    return (
+      <p className="m-0 text-body-m text-on-surface-variant">
+        {assignment.missing ? t('assign.notListed') : t('activity.notFound')}
+      </p>
+    )
+  }
+
+  const { submission, actions } = detail
+  if (actions.reason === 'nothingToSubmit')
+    return <p className="m-0 text-body-m text-on-surface-variant">{t('assign.nothingToSubmit')}</p>
+
+  const date = (value: string) => format.custom(Date.parse(value), dateTimeOptions)
+  const extension = submission.extensionDueAt ? Date.parse(submission.extensionDueAt) : null
+  const due = rules.dueAt ? Date.parse(rules.dueAt) : null
+  const effectiveDue = extension !== null && (due === null || extension > due) ? extension : due
+  const until = rules.cutoffAt ?? submission.extensionDueAt ?? rules.dueAt
+  const offline = assignment.error !== null
+  const text = stage.text
+  const textChanged = text !== null && text !== submission.text
+  const staged = stage.files
+  const needsStatement = !rules.drafts && !!rules.statement
+  const problems = setProblems({
+    rules,
+    submission,
+    files: staged.map((item) => ({ name: item.file.name })),
+    text: textChanged ? text : null,
+    statementAccepted: stage.statement,
+    needsStatement,
+  })
+  const names = staged.map((item) => ({ name: item.file.name }))
+  const badFile = staged.find(
+    (item) => fileProblems({ name: item.file.name, size: item.file.size }, names, rules).length > 0,
+  )
+  const offers = canStage ? setOffers(staged, rules) : []
+  const converting = stage.converting.length > 0
+
+  const status = submission.graded
+    ? t('assign.status.graded')
+    : submission.status === 'submitted'
+      ? t('assign.status.submitted')
+      : submission.status === 'draft'
+        ? t('assign.status.draft')
+        : submission.status === 'reopened'
+          ? t('assign.status.reopened')
+          : t('assign.status.nothing')
+
+  const limits = [
+    rules.files &&
+      (rules.files.maxBytes > 0
+        ? t('assign.limits', {
+            files: t('assign.fileCount', { count: rules.files.maxFiles }),
+            size: bytes(rules.files.maxBytes),
+            types: typesText(rules.files.types),
+          })
+        : t('assign.limitsNoSize', {
+            files: t('assign.fileCount', { count: rules.files.maxFiles }),
+            types: typesText(rules.files.types),
+          })),
+    rules.onlineText &&
+      (rules.onlineText.wordLimit
+        ? t('assign.onlineTextLimit', { count: rules.onlineText.wordLimit })
+        : t('assign.onlineText')),
+  ].filter(Boolean)
+
+  const setProblemText = (problem: SetProblem): string => {
+    switch (problem.kind) {
+      case 'typesUnknown':
+        return t('assign.typesUnknown')
+      case 'tooMany':
+        return t('assign.tooMany', {
+          count: problem.count,
+          max: problem.max,
+          extra: problem.count - problem.max,
+        })
+      case 'nothing':
+        return rules.files ? t('assign.addFirst') : t('assign.writeFirst')
+      case 'tooManyWords':
+        return t('assign.tooManyWords', {
+          words: problem.words,
+          limit: problem.limit,
+          extra: problem.words - problem.limit,
+        })
+      case 'embedded':
+        return t('assign.embedded')
+      case 'statement':
+        return t('assign.statementFirst')
+    }
+  }
+  const blocked: string | null = offline
+    ? t('assign.needsConnection')
+    : converting
+      ? t('assign.waitConversion')
+      : badFile
+        ? t('assign.fixFirst', { name: badFile.file.name })
+        : problems[0]
+          ? setProblemText(problems[0])
+          : null
+
+  const runOffer = async (offer: Offer) => {
+    if (offer.kind === 'server') return
+    const items = stage.files.filter((item) => offer.ids.includes(item.id))
+    staging.converting(cmid, offer.ids)
+    try {
+      const result = await convert(
+        offer.kind,
+        items.map((item) => item.file),
+        t('assign.zipName', { name: info.title }),
+      )
+      staging.replace(cmid, offer.ids, result)
+      announce(t('assign.converted', { name: result.name }))
+    } catch {
+      staging.failed(cmid, offer.ids, 'unreadable')
+    }
+  }
+
+  const send = (mode: HandInMode, acceptStatement: boolean) => {
+    setConfirm(null)
+    const courseId = rules.courseId
+    const run =
+      mode === 'submit'
+        ? () => void submitForGrading({ cmid, courseId, assignmentId: rules.id, acceptStatement })
+        : () =>
+            void handIn({
+              cmid,
+              courseId,
+              assignmentId: rules.id,
+              files: rules.files && staged.length > 0 ? staged.map((item) => item.file) : null,
+              text: textChanged ? text : null,
+              acceptStatement: needsStatement && stage.statement,
+              draft: mode === 'draft',
+              onDone: () => staging.clear(cmid),
+            })
+    setLast(() => run)
+    run()
+  }
+
+  const failureText = (failure: Failure): ReactNode => {
+    switch (failure.kind) {
+      case 'refused':
+        return t('assign.refused', {
+          message: failure.reasons.join(' ') || t('assign.refusedNoReason'),
+        })
+      case 'notAllowed':
+        return failure.reason ? t(`assign.reason.${failure.reason}`) : t('assign.notAllowedNow')
+      case 'invalid':
+        return t('assign.invalid')
+      case 'stopped':
+      case 'upload':
+        return t('assign.notHandedIn')
+      case 'notHandedIn':
+        return t('assign.notArrived')
+      case 'unavailable':
+        return t('assign.unavailable')
+      default:
+        return t('assign.failed')
+    }
+  }
+
+  const showReceipt = sending.phase === 'done'
+  const savedSent = savedHashes(cmid, submission.modifiedAt)
+  const hasSomething = submission.files.length > 0 || submission.text.trim() !== ''
+  const textWords = submission.text.trim() ? countWords(submission.text) : 0
+  const editing = actions.edit && !busy && !showReceipt
+
+  const actionsBar = (
+    <div className="flex flex-col gap-2">
+      {!rules.drafts && (actions.edit || staged.length > 0) && (
+        <p className="m-0 text-body-m">
+          {until ? t('assign.noDraftsUntil', { date: date(until) }) : t('assign.noDrafts')}
+        </p>
+      )}
+      {blocked && (staged.length > 0 || textChanged) && (
+        <p id={describedBy} className="m-0 text-body-s text-on-surface-variant">
+          {blocked}
+        </p>
+      )}
+      <div className="flex flex-wrap items-center justify-end gap-2">
+        {rules.drafts ? (
+          <>
+            <Button
+              variant={
+                actions.submitForGrading && staged.length === 0 && !textChanged ? 'tonal' : 'filled'
+              }
+              icon="draft"
+              disabled={!!blocked}
+              aria-describedby={blocked ? describedBy : undefined}
+              onClick={() => setConfirm('draft')}
+            >
+              {t('assign.saveDraft')}
+            </Button>
+            {actions.submitForGrading && staged.length === 0 && !textChanged && (
+              <Button icon="upload" disabled={offline} onClick={() => setConfirm('submit')}>
+                {t('assign.submitButton')}
+              </Button>
+            )}
+          </>
+        ) : (
+          <Button
+            icon="upload"
+            disabled={!!blocked}
+            aria-describedby={blocked ? describedBy : undefined}
+            onClick={() => setConfirm('handIn')}
+          >
+            {staged.length > 0
+              ? t('assign.handIn', { count: staged.length })
+              : t('assign.handInText')}
+          </Button>
+        )}
+      </div>
+    </div>
+  )
+
+  return (
+    <section
+      ref={root}
+      aria-labelledby={`submission-${cmid}`}
+      className="flex flex-col gap-3 rounded-xl bg-surface-container p-4"
+    >
+      <VisuallyHidden live>{said}</VisuallyHidden>
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+        <h3 id={`submission-${cmid}`} className="m-0 text-title-m">
+          {t('assign.yourSubmission')}
+        </h3>
+        {!showReceipt && <span className="text-label-l text-on-surface-variant">{status}</span>}
+      </div>
+
+      {showReceipt ? (
+        <Receipt
+          receipt={sending.receipt}
+          assignment={info.title}
+          course={info.course?.fullName ?? ''}
+          until={actions.edit && until ? date(until) : null}
+          onChange={actions.edit ? () => dismissSending(cmid) : null}
+        />
+      ) : (
+        hasSomething && (
+          <div className="flex flex-col gap-1">
+            <p className="m-0 text-body-s text-on-surface-variant">
+              {submission.modifiedAt
+                ? t('assign.onCvSince', { date: date(submission.modifiedAt) })
+                : t('assign.onCv')}
+            </p>
+            <ul className="m-0 flex list-none flex-col gap-1 p-0" aria-label={t('assign.onCv')}>
+              {submission.files.map((file) => (
+                <li
+                  key={file.name}
+                  className={`flex items-center gap-3 rounded-md bg-surface-container-high px-3 py-2 ${
+                    staged.length > 0 ? 'opacity-60' : ''
+                  }`}
+                >
+                  <Icon
+                    name={FILE_ICON[kindOfFile(file.name)]}
+                    size={20}
+                    className="text-on-surface-variant"
+                  />
+                  <span className="min-w-0 flex-1 truncate text-body-m">{file.name}</span>
+                  <span className="text-body-s text-on-surface-variant tabular-nums">
+                    {bytes(file.bytes)}
+                  </span>
+                </li>
+              ))}
+              {textWords > 0 && (
+                <li className="flex items-center gap-3 rounded-md bg-surface-container-high px-3 py-2">
+                  <Icon name="edit" size={20} className="text-on-surface-variant" />
+                  <span className="min-w-0 flex-1 text-body-m">
+                    {t('assign.textWords', { count: textWords })}
+                  </span>
+                </li>
+              )}
+            </ul>
+            <div className="flex flex-wrap items-center gap-x-2">
+              {savedSent && (
+                <p className="m-0 min-w-0 flex-1 text-body-s text-on-surface-variant">
+                  {t('assign.sentFromHere')}
+                </p>
+              )}
+              <Button
+                variant="text"
+                size="sm"
+                icon="contentCopy"
+                className="-ml-2"
+                onClick={() =>
+                  copyReceipt(
+                    {
+                      kind: submission.status === 'draft' ? 'draft' : 'handedIn',
+                      at: submission.modifiedAt ? Date.parse(submission.modifiedAt) : Date.now(),
+                      files: submission.files.map(({ name, bytes: size }) => ({
+                        name,
+                        bytes: size,
+                      })),
+                      sent: savedSent ?? [],
+                      matches: true,
+                      words: textWords || null,
+                    },
+                    info.title,
+                    info.course?.fullName ?? '',
+                  )
+                }
+              >
+                {t('assign.copyReceipt')}
+              </Button>
+            </div>
+          </div>
+        )
+      )}
+
+      {limits.length > 0 && !showReceipt && (
+        <p className="m-0 text-body-m text-on-surface-variant">{limits.join('. ')}</p>
+      )}
+
+      {submission.extensionDueAt && (
+        <p className="m-0 text-body-m text-primary">
+          {t('assign.extension', { date: date(submission.extensionDueAt) })}
+        </p>
+      )}
+      {actions.edit && effectiveDue !== null && effectiveDue < now && rules.cutoffAt && (
+        <p className="m-0 text-body-m text-error">
+          {t('assign.lateAccepted', { date: date(rules.cutoffAt) })}
+        </p>
+      )}
+      {!actions.edit && actions.reason && !showReceipt && (
+        <p className="m-0 text-body-m">
+          {actions.reason === 'notOpen' && rules.opensAt
+            ? t('assign.reason.notOpenOn', { date: date(rules.opensAt) })
+            : t(`assign.reason.${actions.reason}`)}
+        </p>
+      )}
+
+      {actions.edit && rules.files?.unknownTypes && !showReceipt && (
+        <div className="flex flex-col items-start gap-2">
+          <p className="m-0 text-body-m">{t('assign.typesUnknown')}</p>
+          {info.cvUrl && <CvLink href={info.cvUrl} variant="tonal" />}
+        </div>
+      )}
+
+      {editing && canStage && (
+        <div className="flex flex-col gap-2">
+          {submission.files.length > 0 && staged.length === 0 && (
+            <p className="m-0 text-body-s text-on-surface-variant">{t('assign.replaceNote')}</p>
+          )}
+          {!touch ? (
+            <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 rounded-lg border-2 border-dashed border-outline-variant px-4 py-4 text-body-m text-on-surface-variant">
+              <span>{t('assign.drop')}</span>
+              <Button variant="tonal" icon="add" onClick={() => files.current?.click()}>
+                {t('assign.addFiles')}
+              </Button>
+            </div>
+          ) : (
+            <div className="flex flex-wrap gap-2">
+              <Button variant="tonal" icon="add" onClick={() => files.current?.click()}>
+                {t('assign.addFiles')}
+              </Button>
+              <Button variant="tonal" icon="photoCamera" onClick={() => camera.current?.click()}>
+                {t('assign.takePhoto')}
+              </Button>
+            </div>
+          )}
+          <input
+            ref={files}
+            type="file"
+            multiple
+            className="hidden"
+            aria-label={t('assign.addFilesTypes', { types: typesText(rules.files?.types ?? []) })}
+            onChange={(event) => {
+              const picked = [...(event.target.files ?? [])]
+              staging.add(cmid, picked)
+              if (picked.length) announce(t('assign.added', { count: picked.length }))
+              event.target.value = ''
+            }}
+          />
+          <input
+            ref={camera}
+            type="file"
+            accept="image/*"
+            capture="environment"
+            className="hidden"
+            aria-label={t('assign.takePhoto')}
+            onChange={(event) => {
+              staging.add(cmid, [...(event.target.files ?? [])])
+              event.target.value = ''
+            }}
+          />
+          {offers.length > 0 && (
+            <div className="flex flex-col gap-2 rounded-lg bg-secondary-container px-3 py-2 text-on-secondary-container">
+              {offers.map((offer) => (
+                <div
+                  key={`${offer.kind}-${offer.ids.join()}`}
+                  className="flex flex-wrap items-center gap-2"
+                >
+                  <span className="min-w-0 flex-1 text-body-m">
+                    {offer.kind === 'zip'
+                      ? t('assign.offerZip', {
+                          count: staged.length,
+                          max: rules.files?.maxFiles ?? 1,
+                        })
+                      : offer.kind === 'pdfsToPdf'
+                        ? t('assign.offerPdfs', {
+                            count: offer.ids.length,
+                            max: rules.files?.maxFiles ?? 1,
+                          })
+                        : t('assign.offerImages', { count: offer.ids.length })}
+                  </span>
+                  <Button
+                    variant="filled"
+                    size="sm"
+                    icon={offer.kind === 'zip' ? 'folderZip' : 'pictureAsPdf'}
+                    disabled={converting}
+                    onClick={() => void runOffer(offer)}
+                  >
+                    {offer.kind === 'zip'
+                      ? t('assign.zip')
+                      : offer.kind === 'pdfsToPdf'
+                        ? t('assign.combinePdfs', { count: offer.ids.length })
+                        : t('assign.combineImages', { count: offer.ids.length })}
+                  </Button>
+                </div>
+              ))}
+            </div>
+          )}
+          {staged.length > 0 && (
+            <>
+              <p className="m-0 text-label-l">
+                {t('assign.readyCount', {
+                  ready: staged.filter(
+                    (item) =>
+                      fileProblems({ name: item.file.name, size: item.file.size }, names, rules)
+                        .length === 0,
+                  ).length,
+                  count: staged.length,
+                })}
+              </p>
+              <StagedList
+                cmid={cmid}
+                stage={stage}
+                rules={rules}
+                reorder={orderMatters(offers)}
+                onOffer={(offer) => void runOffer(offer)}
+                announce={announce}
+                disabled={busy}
+              />
+            </>
+          )}
+        </div>
+      )}
+
+      {editing && rules.onlineText && (
+        <div className="flex flex-col gap-1">
+          <TextArea
+            label={t('assign.textLabel')}
+            value={text ?? submission.text}
+            onChange={(event) => staging.text(cmid, event.target.value)}
+            rows={6}
+            disabled={submission.textHasEmbeddedFiles}
+            hint={submission.textHasEmbeddedFiles ? t('assign.embedded') : undefined}
+          />
+          <p
+            className={`m-0 text-right text-body-s tabular-nums ${
+              rules.onlineText.wordLimit !== null &&
+              countWords(text ?? submission.text) > rules.onlineText.wordLimit
+                ? 'text-error'
+                : 'text-on-surface-variant'
+            }`}
+            aria-live="polite"
+          >
+            {rules.onlineText.wordLimit !== null
+              ? t('assign.wordsOf', {
+                  count: countWords(text ?? submission.text),
+                  limit: rules.onlineText.wordLimit,
+                })
+              : t('assign.words', { count: countWords(text ?? submission.text) })}
+          </p>
+        </div>
+      )}
+
+      {editing && needsStatement && (
+        <label className="flex items-start gap-3 rounded-md bg-surface-container-high p-3 text-body-m">
+          <input
+            type="checkbox"
+            className="cp-checkbox mt-0.5"
+            checked={stage.statement}
+            onChange={(event) => staging.statement(cmid, event.target.checked)}
+          />
+          <span className="whitespace-pre-line">{rules.statement}</span>
+        </label>
+      )}
+
+      {busy ? (
+        <SendSteps sending={sending} onStop={() => stopSending(cmid)} />
+      ) : (
+        !showReceipt &&
+        (actions.edit || actions.submitForGrading) &&
+        (frame === 'screen' && staged.length > 0 ? (
+          <div className="sticky bottom-0 z-10 -mx-4 -mb-4 rounded-b-xl bg-surface-container-high px-4 py-3">
+            {actionsBar}
+          </div>
+        ) : (
+          actionsBar
+        ))
+      )}
+
+      {sending.phase === 'failed' &&
+        (sending.failure.kind === 'reconnect' || sending.failure.kind === 'notConnected' ? (
+          <CvNotice problem={sending.failure.kind} context="activity" />
+        ) : (
+          <Banner
+            tone="error"
+            role="alert"
+            action={
+              <div className="flex flex-wrap gap-1">
+                {last && sending.failure.kind !== 'notAllowed' && (
+                  <Button variant="text" size="sm" icon="refresh" onClick={() => last()}>
+                    {t('assign.tryAgain')}
+                  </Button>
+                )}
+                <Button variant="text" size="sm" onClick={() => dismissSending(cmid)}>
+                  {t('common.dismiss')}
+                </Button>
+              </div>
+            }
+          >
+            {failureText(sending.failure)}
+            {sending.failure.kind === 'invalid' && sending.failure.problems.length > 0 && (
+              <span className="block text-body-s">
+                {sending.failure.problems.map((problem) => problem.name ?? problem.kind).join(', ')}
+              </span>
+            )}
+          </Banner>
+        ))}
+
+      <AnimatePresence>
+        {dropRect && (
+          <m.div
+            key="drop"
+            aria-hidden="true"
+            className="pointer-events-none fixed z-50 grid place-items-center rounded-xl border-2 border-dashed border-primary bg-surface-container-low/90 p-6 backdrop-blur-sm"
+            style={{
+              left: dropRect.left,
+              top: dropRect.top,
+              width: dropRect.width,
+              height: dropRect.height,
+            }}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={springs.effectsFast}
+          >
+            <span className="flex max-w-full items-center gap-3 rounded-xl bg-primary-container px-5 py-4 text-title-m text-on-primary-container">
+              <Icon name="upload" />
+              <span className="min-w-0">{t('assign.dropOverlay', { name: info.title })}</span>
+            </span>
+          </m.div>
+        )}
+      </AnimatePresence>
+
+      <HandInDialog
+        open={confirm !== null}
+        mode={confirm ?? 'handIn'}
+        rules={rules}
+        submission={submission}
+        files={staged.map((item) => item.file)}
+        text={textChanged ? text : null}
+        dueAt={effectiveDue}
+        now={now}
+        onCancel={() => setConfirm(null)}
+        onConfirm={(accepted) => confirm && send(confirm, accepted)}
+      />
+    </section>
+  )
+}
