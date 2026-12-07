@@ -12,16 +12,18 @@ export function CoursesPage() {
   const { t } = useTranslation()
   const { compact } = useWindowClass()
   return (
-    <div className={compact ? '' : 'px-6'}>
+    <div className={compact ? '' : 'flex min-h-dvh flex-col px-6'}>
       <title>{t('pageTitle', { page: t('nav.courses') })}</title>
       <TopAppBar
         large={compact}
         title={t('courses.title')}
         actions={compact ? <AccountButton /> : undefined}
       />
-      <EmptyState icon="menuBook" shape="cookie9" title={t('courses.comingTitle')}>
-        {t('courses.comingBody')}
-      </EmptyState>
+      <div className={compact ? '' : 'flex flex-1 items-center justify-center pb-16'}>
+        <EmptyState icon="menuBook" shape="cookie9" title={t('courses.comingTitle')}>
+          {t('courses.comingBody')}
+        </EmptyState>
+      </div>
     </div>
   )
 }

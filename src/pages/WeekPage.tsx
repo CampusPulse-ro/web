@@ -9,16 +9,18 @@ export function WeekPage() {
   const { t } = useTranslation()
   const { compact } = useWindowClass()
   return (
-    <div className={compact ? '' : 'px-6'}>
+    <div className={compact ? '' : 'flex min-h-dvh flex-col px-6'}>
       <title>{t('pageTitle', { page: t('nav.week') })}</title>
       <TopAppBar
         large={compact}
         title={t('week.title')}
         actions={compact ? <AccountButton /> : undefined}
       />
-      <EmptyState icon="calendarViewWeek" shape="softBurst" title={t('week.comingTitle')}>
-        {t('week.comingBody')}
-      </EmptyState>
+      <div className={compact ? '' : 'flex flex-1 items-center justify-center pb-16'}>
+        <EmptyState icon="calendarViewWeek" shape="softBurst" title={t('week.comingTitle')}>
+          {t('week.comingBody')}
+        </EmptyState>
+      </div>
     </div>
   )
 }
