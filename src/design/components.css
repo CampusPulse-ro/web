@@ -1,0 +1,760 @@
+/*
+ * The UI kit's own CSS: what Tailwind utilities can't say well (state layers, pseudo-elements,
+ * pressed shapes, the switch and segmented thumb). Prototype D's Material 3 Expressive look, built
+ * only from the tokens (`--color-*`, `--radius-*`, `--shadow-*`, `--ease-*`, `--duration-*`).
+ * Components in src/components/ use these classes; pages use the components (docs/design-system.md).
+ */
+@layer components {
+  /* ── State layer: hover, focus and press as a tint of the content colour ───────────────── */
+  .cp-state {
+    position: relative;
+    isolation: isolate;
+    cursor: pointer;
+  }
+  .cp-state::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: currentColor;
+    opacity: 0;
+    pointer-events: none;
+    z-index: -1;
+    transition: opacity var(--duration-effects-fast) var(--ease-effects-fast);
+  }
+  @media (hover: hover) {
+    .cp-state:hover::before {
+      opacity: 0.08;
+    }
+  }
+  .cp-state:focus-visible::before {
+    opacity: 0.1;
+  }
+  .cp-state:active::before {
+    opacity: 0.12;
+    transition-duration: 0ms;
+  }
+  .cp-state:disabled,
+  .cp-state[aria-disabled='true'] {
+    cursor: default;
+  }
+  .cp-state:disabled::before,
+  .cp-state[aria-disabled='true']::before {
+    opacity: 0;
+  }
+
+  /* ── Buttons. Expressive: pressing squares the corners (a fast spatial spring) ───────────── */
+  .cp-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 40px;
+    padding: 0 24px;
+    border-radius: var(--radius-full);
+    font-size: 14px;
+    line-height: 20px;
+    letter-spacing: 0.1px;
+    font-weight: 500;
+    text-align: center;
+    text-decoration: none;
+    transition: border-radius var(--duration-spatial-fast) var(--ease-spatial-fast);
+  }
+  .cp-btn:active:not(:disabled) {
+    border-radius: var(--radius-sm);
+  }
+  .cp-btn > svg {
+    flex: none;
+  }
+  /* the 48 px touch target around a 40 px button */
+  .cp-btn::after,
+  .cp-icon-btn::after {
+    content: '';
+    position: absolute;
+    inset: -4px;
+  }
+  .cp-btn--lg {
+    min-height: 56px;
+    padding: 0 28px;
+    font-size: 16px;
+    line-height: 24px;
+  }
+  .cp-btn--sm {
+    min-height: 32px;
+    padding: 0 16px;
+  }
+  .cp-btn--filled {
+    background: var(--color-primary);
+    color: var(--color-on-primary);
+  }
+  .cp-btn--tonal {
+    background: var(--color-secondary-container);
+    color: var(--color-on-secondary-container);
+  }
+  .cp-btn--outlined {
+    box-shadow: inset 0 0 0 1px var(--color-outline-variant);
+    color: var(--color-on-surface-variant);
+  }
+  .cp-btn--text {
+    padding: 0 12px;
+    color: var(--color-primary);
+  }
+  .cp-btn--danger {
+    background: var(--color-error-container);
+    color: var(--color-on-error-container);
+  }
+  .cp-btn--text-danger {
+    padding: 0 12px;
+    color: var(--color-error);
+  }
+  /* M3 disabled: a 12% on-surface container, 38% on-surface content */
+  .cp-btn:disabled:not([aria-busy='true']) {
+    color: color-mix(in srgb, var(--color-on-surface) 38%, transparent);
+  }
+  .cp-btn--filled:disabled:not([aria-busy='true']),
+  .cp-btn--tonal:disabled:not([aria-busy='true']),
+  .cp-btn--danger:disabled:not([aria-busy='true']) {
+    background: color-mix(in srgb, var(--color-on-surface) 12%, transparent);
+  }
+  .cp-btn[aria-busy='true'] {
+    cursor: progress;
+  }
+
+  .cp-icon-btn {
+    display: inline-grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    flex: none;
+    border-radius: var(--radius-full);
+    color: var(--color-on-surface-variant);
+    transition: border-radius var(--duration-spatial-fast) var(--ease-spatial-fast);
+  }
+  .cp-icon-btn:active:not(:disabled) {
+    border-radius: var(--radius-md);
+  }
+  .cp-icon-btn--tonal {
+    background: var(--color-surface-container-highest);
+    color: var(--color-on-surface);
+  }
+  .cp-icon-btn--lg {
+    width: 48px;
+    height: 48px;
+  }
+  .cp-icon-btn:disabled {
+    opacity: 0.38;
+  }
+
+  /* ── Text links inside a sentence ──────────────────────────────────────────────────────── */
+  .cp-link {
+    color: var(--color-primary);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    cursor: pointer;
+  }
+  @media (hover: hover) {
+    .cp-link:hover {
+      color: var(--color-on-surface);
+    }
+  }
+
+  /* ── Chips ─────────────────────────────────────────────────────────────────────────────── */
+  .cp-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 32px;
+    padding: 0 12px;
+    flex: none;
+    border-radius: var(--radius-sm);
+    background: var(--color-surface-container-high);
+    color: var(--color-on-surface);
+    font-size: 14px;
+    line-height: 20px;
+    font-weight: 500;
+    letter-spacing: 0.1px;
+    white-space: nowrap;
+  }
+  .cp-chip--small {
+    height: 24px;
+    padding: 0 8px;
+    gap: 4px;
+    border-radius: var(--radius-xs);
+    font-size: 12px;
+    line-height: 16px;
+  }
+  .cp-chip--dashed {
+    background: transparent;
+    box-shadow: inset 0 0 0 1px var(--color-outline);
+    color: var(--color-on-surface-variant);
+  }
+
+  /* ── Segmented control: a track and a sliding thumb ──────────────────────────────────────── */
+  .cp-seg {
+    display: flex;
+    padding: 4px;
+    border-radius: var(--radius-full);
+    background: var(--color-surface-container-high);
+  }
+  .cp-seg > button {
+    position: relative;
+    flex: 1 1 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 0;
+    min-height: 40px;
+    padding: 0 14px;
+    border-radius: var(--radius-full);
+    color: var(--color-on-surface-variant);
+    font-size: 14px;
+    line-height: 20px;
+    letter-spacing: 0.1px;
+    font-weight: 500;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: color var(--duration-effects-default) var(--ease-effects-default);
+  }
+  @media (hover: hover) {
+    .cp-seg > button:hover {
+      color: var(--color-on-surface);
+    }
+  }
+  .cp-seg > button[aria-checked='true'] {
+    color: var(--color-on-surface);
+  }
+  .cp-seg > button:disabled {
+    opacity: 0.38;
+    cursor: default;
+  }
+  .cp-seg-thumb {
+    position: absolute;
+    inset: 0;
+    border-radius: var(--radius-full);
+    background: var(--color-secondary-container);
+    box-shadow: var(--shadow-elevation-1);
+  }
+  .cp-seg--sm > button {
+    min-height: 36px;
+    padding: 0 8px;
+  }
+
+  /* ── Lists: grouped ("segmented") lists, no borders; 2 px gaps, big outer corners ───────── */
+  .cp-list {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .cp-item {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    width: 100%;
+    min-height: 56px;
+    padding: 10px 16px;
+    text-align: left;
+    color: inherit;
+    text-decoration: none;
+    background: var(--color-surface-container);
+    border-radius: var(--radius-xs);
+  }
+  .cp-list > :first-child > .cp-item,
+  .cp-list > .cp-item:first-child {
+    border-top-left-radius: var(--radius-lg-inc);
+    border-top-right-radius: var(--radius-lg-inc);
+  }
+  .cp-list > :last-child > .cp-item,
+  .cp-list > .cp-item:last-child {
+    border-bottom-left-radius: var(--radius-lg-inc);
+    border-bottom-right-radius: var(--radius-lg-inc);
+  }
+  .cp-item--three {
+    min-height: 72px;
+  }
+  .cp-item--past {
+    background: var(--color-surface-container-low);
+  }
+  .cp-item--selected {
+    background: var(--color-secondary-container);
+    color: var(--color-on-secondary-container);
+  }
+  .cp-item-body {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .cp-item-lead {
+    flex: none;
+    display: grid;
+    place-items: center;
+    color: var(--color-on-surface-variant);
+  }
+  .cp-item-trail {
+    flex: none;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    text-align: right;
+  }
+
+  .cp-section-title {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    margin: 0;
+    padding: 24px 4px 8px;
+    color: var(--color-primary);
+    font-size: 14px;
+    line-height: 20px;
+    letter-spacing: 0.1px;
+    font-weight: 600;
+  }
+  .cp-section-title:first-child {
+    padding-top: 8px;
+  }
+
+  /* ── Cards ─────────────────────────────────────────────────────────────────────────────── */
+  .cp-card {
+    padding: 16px;
+    border-radius: 24px;
+    background: var(--color-surface-container);
+  }
+
+  /* ── Top app bar: a large title that scrolls away under a sticky small bar ───────────────── */
+  .cp-appbar {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    height: 64px;
+    padding: 0 4px;
+    background: var(--color-surface);
+    transition: background-color var(--duration-effects-default) var(--ease-effects-default);
+  }
+  .cp-appbar[data-collapsed='true'] {
+    background: var(--color-surface-container);
+  }
+  .cp-appbar-title {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: 0 12px;
+    opacity: 0;
+    transform: translateY(6px);
+    transition:
+      opacity var(--duration-effects-fast) var(--ease-effects-fast),
+      transform var(--duration-spatial-fast) var(--ease-spatial-fast);
+  }
+  .cp-appbar[data-collapsed='true'] .cp-appbar-title {
+    opacity: 1;
+    transform: none;
+  }
+  .cp-appbar-large {
+    padding: 4px 16px 16px;
+  }
+
+  /* ── Navigation bar (phone) and rail (wider) ───────────────────────────────────────────── */
+  .cp-navbar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 20;
+    display: flex;
+    background: var(--color-surface-container);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .cp-nav-item {
+    flex: 1 1 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    height: 80px;
+    color: var(--color-on-surface-variant);
+    text-decoration: none;
+  }
+  .cp-nav-ind {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 64px;
+    height: 32px;
+    border-radius: var(--radius-full);
+    isolation: isolate;
+  }
+  .cp-nav-ind::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    background: var(--color-secondary-container);
+    transform: scaleX(0.3);
+    opacity: 0;
+    transition:
+      transform var(--duration-spatial-fast) var(--ease-spatial-fast),
+      opacity var(--duration-effects-fast) var(--ease-effects-fast);
+  }
+  .cp-nav-item[aria-current='page'] {
+    color: var(--color-on-surface);
+  }
+  .cp-nav-item[aria-current='page'] .cp-nav-ind {
+    color: var(--color-on-secondary-container);
+  }
+  .cp-nav-item[aria-current='page'] .cp-nav-ind::after {
+    transform: none;
+    opacity: 1;
+  }
+  .cp-nav-item[aria-current='page'] .cp-nav-label {
+    font-weight: 700;
+  }
+  .cp-nav-ind::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: currentColor;
+    opacity: 0;
+    transition: opacity var(--duration-effects-fast) var(--ease-effects-fast);
+  }
+  @media (hover: hover) {
+    .cp-nav-item:hover .cp-nav-ind::before {
+      opacity: 0.08;
+    }
+  }
+  .cp-nav-item:active .cp-nav-ind::before {
+    opacity: 0.12;
+  }
+  .cp-nav-item:focus-visible {
+    outline: none;
+  }
+  .cp-nav-item:focus-visible .cp-nav-ind {
+    outline: 3px solid var(--color-secondary);
+    outline-offset: 2px;
+  }
+
+  .cp-rail {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 20;
+    width: 96px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding: 20px 0 24px;
+    background: var(--color-surface);
+  }
+  .cp-rail .cp-nav-item {
+    flex: none;
+    width: 80px;
+    height: 72px;
+  }
+  .cp-rail .cp-nav-ind {
+    width: 56px;
+  }
+
+  /* ── Extended FAB (phone) ──────────────────────────────────────────────────────────────── */
+  .cp-fab {
+    position: fixed;
+    right: 16px;
+    bottom: calc(96px + env(safe-area-inset-bottom));
+    z-index: 15;
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    height: 56px;
+    padding: 0 20px 0 16px;
+    border-radius: var(--radius-lg);
+    background: var(--color-primary-container);
+    color: var(--color-on-primary-container);
+    font-size: 16px;
+    line-height: 24px;
+    font-weight: 500;
+    box-shadow: var(--shadow-elevation-3);
+    transition: border-radius var(--duration-spatial-fast) var(--ease-spatial-fast);
+  }
+  .cp-fab:active {
+    border-radius: var(--radius-md);
+  }
+
+  /* ── Panes: wide windows split into a plain pane and a contained card pane ───────────────── */
+  .cp-pane--scroll {
+    height: 100dvh;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+    scrollbar-gutter: stable;
+    scrollbar-color: var(--color-outline-variant) transparent;
+  }
+  .cp-pane--card {
+    height: calc(100dvh - 32px);
+    margin: 16px 0;
+    border-radius: var(--radius-xl);
+    background: var(--color-surface-container-low);
+  }
+  .cp-pane--card .cp-appbar {
+    background: var(--color-surface-container-low);
+  }
+  .cp-pane--card .cp-appbar[data-collapsed='true'] {
+    background: var(--color-surface-container);
+  }
+  .cp-pane--card .cp-item {
+    background: var(--color-surface-container-high);
+  }
+  .cp-pane--card .cp-item--past {
+    background: var(--color-surface-container);
+  }
+
+  /* ── Modals on the native <dialog>: focus trap, Escape and an inert page for free ────────── */
+  .cp-dialog {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    overflow: hidden;
+    overscroll-behavior: contain;
+    color: inherit;
+  }
+  .cp-dialog::backdrop {
+    background: transparent;
+  }
+  .cp-scrim {
+    position: absolute;
+    inset: 0;
+    background: var(--color-scrim);
+  }
+  /* The bottom sheet's surface runs 48 px past the screen's edge, so the spring's overshoot
+     never shows a gap under it. */
+  .cp-sheet {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -48px;
+    /* visible: at most the screen less 48 px at the top */
+    max-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    padding-bottom: calc(48px + env(safe-area-inset-bottom));
+    background: var(--color-surface-container-low);
+    border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+  }
+  .cp-sheet-handle {
+    display: grid;
+    flex: none;
+    place-items: center;
+    height: 36px;
+    cursor: grab;
+    touch-action: none;
+  }
+  .cp-sheet-handle > button {
+    display: grid;
+    place-items: center;
+    width: 96px;
+    height: 36px;
+  }
+  .cp-sheet-handle > button > span {
+    width: 32px;
+    height: 4px;
+    border-radius: 2px;
+    background: var(--color-on-surface-variant);
+  }
+  .cp-sheet-body {
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 0 16px 24px;
+  }
+  .cp-side-sheet {
+    position: absolute;
+    top: 16px;
+    right: 16px;
+    bottom: 16px;
+    width: min(440px, calc(100vw - 32px));
+    display: flex;
+    flex-direction: column;
+    background: var(--color-surface-container-low);
+    border-radius: var(--radius-xl);
+    overflow: hidden;
+  }
+  .cp-basic-dialog {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: min(400px, calc(100vw - 48px));
+    max-height: calc(100dvh - 48px);
+    display: flex;
+    flex-direction: column;
+    background: var(--color-surface-container-high);
+    border-radius: var(--radius-xl);
+  }
+  .cp-basic-dialog--wide {
+    width: min(480px, calc(100vw - 48px));
+  }
+
+  /* ── Text field: M3's filled field, as a rounded tonal box ─────────────────────────────── */
+  .cp-field {
+    width: 100%;
+    min-height: 52px;
+    padding: 14px 16px;
+    border: 0;
+    border-radius: var(--radius-lg);
+    background: var(--color-surface-container-high);
+    color: var(--color-on-surface);
+    font: inherit;
+    font-size: 16px;
+    line-height: 24px;
+    letter-spacing: 0.5px;
+    outline: none;
+    box-shadow: inset 0 0 0 1px transparent;
+    transition: box-shadow var(--duration-effects-fast) var(--ease-effects-fast);
+  }
+  .cp-field::placeholder {
+    color: var(--color-on-surface-variant);
+    opacity: 1;
+  }
+  .cp-field:focus,
+  .cp-field:focus-visible {
+    outline: none;
+    box-shadow: inset 0 0 0 2px var(--color-primary);
+  }
+  .cp-field[aria-invalid='true'] {
+    box-shadow: inset 0 0 0 2px var(--color-error);
+  }
+  .cp-field:read-only:not(:focus) {
+    color: var(--color-on-surface-variant);
+  }
+  .cp-field:disabled {
+    color: color-mix(in srgb, var(--color-on-surface) 38%, transparent);
+    background: color-mix(in srgb, var(--color-on-surface) 4%, transparent);
+  }
+  /* the date and time pickers' icons follow the text colour */
+  .cp-field::-webkit-calendar-picker-indicator {
+    filter: invert(0.8);
+    cursor: pointer;
+  }
+
+  /* ── Switch (M3, with the check icon in the thumb) ─────────────────────────────────────── */
+  .cp-switch {
+    position: relative;
+    flex: none;
+    width: 52px;
+    height: 32px;
+    border-radius: var(--radius-full);
+    background: var(--color-surface-container-highest);
+    box-shadow: inset 0 0 0 2px var(--color-outline);
+    transition: background-color var(--duration-effects-default) var(--ease-effects-default);
+  }
+  .cp-switch-thumb {
+    position: absolute;
+    top: 50%;
+    left: 16px;
+    width: 16px;
+    height: 16px;
+    margin: -8px 0 0 -8px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    background: var(--color-outline);
+    color: transparent;
+    transition:
+      left var(--duration-spatial-fast) var(--ease-spatial-fast),
+      width var(--duration-spatial-fast) var(--ease-spatial-fast),
+      height var(--duration-spatial-fast) var(--ease-spatial-fast),
+      margin var(--duration-spatial-fast) var(--ease-spatial-fast),
+      background-color var(--duration-effects-default) var(--ease-effects-default);
+  }
+  [aria-checked='true'] > .cp-switch {
+    background: var(--color-primary);
+    box-shadow: none;
+  }
+  [aria-checked='true'] > .cp-switch .cp-switch-thumb {
+    left: 36px;
+    width: 24px;
+    height: 24px;
+    margin: -12px 0 0 -12px;
+    background: var(--color-on-primary);
+    color: var(--color-on-primary-container);
+  }
+  button:active:not(:disabled) > .cp-switch .cp-switch-thumb {
+    width: 28px;
+    height: 28px;
+    margin: -14px 0 0 -14px;
+  }
+  button:disabled > .cp-switch {
+    opacity: 0.38;
+  }
+
+  /* ── Skeleton (first loads have no spinner): a static block with a slow pulse ────────────── */
+  .cp-skel {
+    background: var(--color-surface-container-high);
+    border-radius: var(--radius-md);
+    animation: cp-pulse 1.2s ease-in-out infinite alternate;
+  }
+  @keyframes cp-pulse {
+    from {
+      opacity: 1;
+    }
+    to {
+      opacity: 0.55;
+    }
+  }
+
+  /* ── A small pulsing dot that means "live" ─────────────────────────────────────────────── */
+  .cp-live-dot {
+    width: 8px;
+    height: 8px;
+    flex: none;
+    border-radius: 50%;
+    background: var(--color-live);
+    animation: cp-live-pulse 2s ease-out infinite;
+  }
+  @keyframes cp-live-pulse {
+    from {
+      box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-live) 55%, transparent);
+    }
+    to {
+      box-shadow: 0 0 0 9px transparent;
+    }
+  }
+
+  /* ── Wavy progress: the wave travels while something is on ─────────────────────────────── */
+  .cp-wave {
+    animation: cp-wave 1.6s linear infinite;
+  }
+  @keyframes cp-wave {
+    from {
+      transform: translateX(0);
+    }
+    to {
+      transform: translateX(var(--cp-wave-length));
+    }
+  }
+
+  /* ── Snackbar ──────────────────────────────────────────────────────────────────────────── */
+  .cp-snackbar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 48px;
+    padding: 4px 8px 4px 16px;
+    border-radius: var(--radius-xs);
+    background: var(--color-inverse-surface);
+    color: var(--color-inverse-on-surface);
+  }
+}

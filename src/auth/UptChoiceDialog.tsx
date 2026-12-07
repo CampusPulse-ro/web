@@ -4,7 +4,7 @@ import type { TokenResponse } from '../api/client'
 import { Breakable } from '../components/Breakable'
 import { Banner } from '../components/Banner'
 import { Button } from '../components/Button'
-import { Dialog } from '../components/Dialog'
+import { Modal } from '../components/Modal'
 import { currentLanguage, isLanguage } from '../i18n'
 import { CodeStep } from './CodeStep'
 import { useCodeRefusal, type SentCode } from './codeFlow'
@@ -89,8 +89,9 @@ export function UptChoiceDialog() {
   }
 
   return (
-    <Dialog
+    <Modal
       open={uptChoice !== null}
+      variant="sheet"
       onClose={closeUptChoice}
       busy={busy !== null}
       title={t('signIn.reconnect.title')}
@@ -100,7 +101,9 @@ export function UptChoiceDialog() {
             t={t}
             i18nKey="signIn.reconnect.body"
             values={{ email: emailHint }}
-            components={{ email: <Breakable as="strong" className="font-semibold text-ink" /> }}
+            components={{
+              email: <Breakable as="strong" className="font-semibold text-on-surface" />,
+            }}
           />
         ) : undefined
       }
@@ -120,7 +123,7 @@ export function UptChoiceDialog() {
           onBusyChange={onCodeBusy}
         />
       ) : (
-        <div className="flex flex-col gap-5">
+        <div className="flex flex-col gap-4">
           {step.nothingLeft && (
             <Banner tone="info" role="status">
               {t('signIn.reconnect.nothingToReconnect')}
@@ -134,6 +137,8 @@ export function UptChoiceDialog() {
           {step.nothingLeft ? (
             <Button
               data-autofocus
+              icon="school"
+              className="w-full"
               loading={busy === 'continue'}
               disabled={busy !== null && busy !== 'continue'}
               onClick={() => {
@@ -147,20 +152,24 @@ export function UptChoiceDialog() {
             <div className="flex flex-col gap-1.5">
               <Button
                 data-autofocus
+                icon="link"
+                className="w-full"
                 loading={busy === 'reconnect'}
                 disabled={busy !== null && busy !== 'reconnect'}
                 onClick={() => run('reconnect', () => sendCode(false))}
               >
                 {t('signIn.reconnect.reconnect', { email: emailHint })}
               </Button>
-              <p className="m-0 text-center text-caption text-ink-muted">
+              <p className="m-0 text-center text-body-s text-on-surface-variant">
                 {t('signIn.reconnect.reconnectWhy', { email: emailHint })}
               </p>
             </div>
           )}
           <div className="flex flex-col gap-1.5">
             <Button
-              variant="secondary"
+              variant="tonal"
+              icon="personAdd"
+              className="w-full"
               loading={busy === 'new'}
               disabled={busy !== null && busy !== 'new'}
               onClick={() => {
@@ -170,15 +179,15 @@ export function UptChoiceDialog() {
             >
               {t('signIn.reconnect.createNew')}
             </Button>
-            <p className="m-0 text-center text-caption text-ink-muted">
+            <p className="m-0 text-center text-body-s text-on-surface-variant">
               {t('signIn.reconnect.createNewWhy')}
             </p>
           </div>
-          <Button variant="ghost" onClick={closeUptChoice} disabled={busy !== null}>
+          <Button variant="text" onClick={closeUptChoice} disabled={busy !== null}>
             {t('signIn.reconnect.cancel')}
           </Button>
         </div>
       )}
-    </Dialog>
+    </Modal>
   )
 }

@@ -20,7 +20,7 @@ export function ProblemMessage({ problem }: { problem: AuthProblem }) {
           : t(`signIn.problems.${problem.code}`)}
       </span>
       {problem.detail && (
-        <span className="mt-1 block text-caption break-words text-ink-muted">{problem.detail}</span>
+        <span className="mt-1 block text-body-s break-words opacity-80">{problem.detail}</span>
       )}
     </>
   )

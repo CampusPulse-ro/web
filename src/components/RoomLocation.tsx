@@ -1,7 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import type { RoomLocation as Location } from '../api/client'
 import { Icon } from './Icon'
-import { textLinkClasses } from './styles'
 
 /**
  * Directions to the building on the web: Google Maps with the coordinates (the API's are the main
@@ -29,7 +28,9 @@ export interface RoomLocationProps {
 export function RoomLocation({ location, compact = false }: RoomLocationProps) {
   const { t } = useTranslation()
   if (!location) {
-    return <span className="text-body-small text-ink-muted">{t('rooms.location.unknown')}</span>
+    return (
+      <span className="text-body-m text-on-surface-variant">{t('rooms.location.unknown')}</span>
+    )
   }
 
   const { building, buildingConfidence, floor, floorConfidence } = location
@@ -52,29 +53,29 @@ export function RoomLocation({ location, compact = false }: RoomLocationProps) {
 
   return (
     <span className="flex flex-col gap-0.5">
-      <span className="text-body-small text-ink-soft">
+      <span className="text-body-m text-on-surface-variant">
         {floorText
           ? t('rooms.location.buildingAndFloor', { building: buildingText, floor: floorText })
           : buildingText}
       </span>
-      <span className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-caption text-ink-muted">
+      <span className="flex flex-wrap items-center gap-x-4 gap-y-0.5 text-body-s text-on-surface-variant">
         {!compact && <span>{building.address}</span>}
         <a
           href={directionsUrl(location)}
           target="_blank"
           rel="noopener noreferrer"
           aria-label={t('rooms.location.directionsTo', { building: building.shortName })}
-          className={`inline-flex items-center gap-1 text-label ${textLinkClasses}`}
+          className="inline-flex items-center gap-1 text-label-l text-primary no-underline hover:underline"
         >
+          <Icon name="directions" size={16} />
           {t('rooms.location.directions')}
-          <Icon name="external" size={14} />
         </a>
         <a
           href="https://www.openstreetmap.org/copyright"
           target="_blank"
           rel="noopener noreferrer"
           aria-label={t('rooms.location.creditLabel')}
-          className="text-caption text-ink-muted underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-accent"
+          className="text-body-s text-on-surface-variant no-underline hover:underline"
         >
           {t('rooms.location.credit')}
         </a>

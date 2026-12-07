@@ -1,0 +1,486 @@
+import { useEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { useLocation, useNavigate } from 'react-router-dom'
+import { ApiError, type Me } from '../api/client'
+import { useMe, useUnlinkUpt } from '../api/useAccount'
+import { useApiStatus } from '../api/useApiStatus'
+import {
+  isReminderLead,
+  reminderLeads,
+  useReminders,
+  useSetReminders,
+  type ReminderLead,
+} from '../api/useReminders'
+import { useAuth } from '../auth'
+import { AddEmail } from '../auth/AddEmail'
+import { ChangeEmail } from '../auth/ChangeEmail'
+import { useWaitMessage } from '../auth/codeFlow'
+import { PersonalEmailPrompt } from '../auth/PersonalEmailPrompt'
+import { ProblemMessage } from '../auth/ProblemMessage'
+import { updateUser } from '../auth/session'
+import { Avatar } from '../components/Avatar'
+import { Banner } from '../components/Banner'
+import { Breakable } from '../components/Breakable'
+import { Button } from '../components/Button'
+import { ContainerTransform } from '../components/ContainerTransform'
+import { DeleteAccountDialog } from '../components/DeleteAccount'
+import { Icon } from '../components/Icon'
+import { IconButton } from '../components/IconButton'
+import { LanguageSwitch } from '../components/LanguageSwitch'
+import { List, ListItem, SectionTitle } from '../components/List'
+import { Modal, ModalActions } from '../components/Modal'
+import { SavedDataNotice } from '../components/SavedDataNotice'
+import { Segmented } from '../components/Segmented'
+import { Skeleton } from '../components/Skeleton'
+import { useSnackbar } from '../components/snackbarContext'
+import { SwitchRow } from '../components/Switch'
+import { TopAppBar } from '../components/TopAppBar'
+import { useWindowClass } from '../design/media'
+import { useDateTimeFormat } from '../i18n/format'
+
+/**
+ * Profile, as Android's settings (prototype D): the account, how the student signs in (email,
+ * UPT), class reminders, the language, about, sign out at the foot and deleting the account in its
+ * own danger section. On the phone it is a screen of its own (it grows out of the avatar, with a
+ * way back); on wider windows a centred column.
+ */
+export function ProfilePage() {
+  const { compact } = useWindowClass()
+  const page = <Profile compact={compact} />
+  return compact ? <ContainerTransform>{page}</ContainerTransform> : page
+}
+
+function Profile({ compact }: { compact: boolean }) {
+  const { t } = useTranslation()
+  const { user, signOut, linkUpt } = useAuth()
+  const navigate = useNavigate()
+  const location = useLocation()
+  // Re-read on every visit: UPT may have been linked or unlinked on another device.
+  const me = useMe()
+  const [deleting, setDeleting] = useState(false)
+  if (!user) return null
+
+  // Back to where the student came from, or Today when Profile was opened directly.
+  const back = () => (location.key === 'default' ? navigate('/today') : navigate(-1))
+
+  return (
+    <div className={compact ? '' : 'px-6'}>
+      <title>{t('pageTitle', { page: t('nav.profile') })}</title>
+      <div className="mx-auto max-w-170">
+        <TopAppBar
+          large={compact}
+          title={t('profile.title')}
+          leading={
+            compact ? (
+              <IconButton
+                icon="arrowBack"
+                label={t('common.back')}
+                className="ml-1"
+                onClick={back}
+              />
+            ) : undefined
+          }
+        />
+        <div className="px-4 pb-10">
+          <List>
+            <ListItem
+              leading={<Avatar user={user} size={48} />}
+              headline={
+                <span className="text-title-m">
+                  <Breakable>{user.displayName}</Breakable>
+                </span>
+              }
+              supporting={user.email ? <Breakable>{user.email}</Breakable> : t('profile.noEmail')}
+            />
+          </List>
+          <SavedDataNotice query={me} className="mt-3" />
+
+          <SignInMethods user={user} startLinkingUpt={() => void linkUpt()} />
+          <Reminders />
+
+          <SectionTitle id="profile-language">{t('profile.language')}</SectionTitle>
+          <List>
+            <li className="cp-item py-4">
+              <LanguageSwitch className="w-full" />
+            </li>
+          </List>
+
+          <About />
+
+          <Button
+            variant="tonal"
+            size="lg"
+            icon="logout"
+            className="mt-8 w-full"
+            onClick={() => void signOut()}
+          >
+            {t('auth.signOut')}
+          </Button>
+
+          <section aria-labelledby="profile-delete" className="mt-6">
+            <SectionTitle id="profile-delete" danger>
+              {t('deleteAccount.title')}
+            </SectionTitle>
+            <List>
+              <ListItem
+                icon="delete"
+                danger
+                headline={t('deleteAccount.row')}
+                supporting={t('deleteAccount.body')}
+                onClick={() => setDeleting(true)}
+              />
+            </List>
+          </section>
+        </div>
+      </div>
+      <DeleteAccountDialog user={user} open={deleting} onClose={() => setDeleting(false)} />
+    </div>
+  )
+}
+
+/** How the student signs in: the email (add or change it) and UPT (link or unlink it). */
+function SignInMethods({ user, startLinkingUpt }: { user: Me; startLinkingUpt: () => void }) {
+  const { t } = useTranslation()
+  const format = useDateTimeFormat()
+  const { uptBusy, uptWaiting, uptOutcome, clearUptOutcome } = useAuth()
+  const unlink = useUnlinkUpt()
+  const [confirming, setConfirming] = useState(false)
+  const [changing, setChanging] = useState(false)
+  const [emailSaved, setEmailSaved] = useState<'added' | 'changed' | null>(null)
+  // The "Add an email" button goes away with the dialog it opened: focus the confirmation instead
+  // (and after a change, so the new address is read out).
+  const savedRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (emailSaved) savedRef.current?.focus()
+  }, [emailSaved])
+  const waitMessage = useWaitMessage()
+  const upt = user.identities.find((item) => item.provider === 'upt-microsoft')
+  const linkOutcome = uptOutcome?.intent === 'link' ? uptOutcome : null
+  // Without an email, UPT is the only way back in: the API refuses to unlink it.
+  const canUnlink = user.email !== null
+
+  const unlinkRefusal =
+    unlink.error instanceof ApiError && unlink.error.type === 'last-sign-in-method'
+      ? t('account.upt.lastMethod')
+      : unlink.isError
+        ? (waitMessage(unlink.error) ?? t('account.upt.unlinkFailed'))
+        : null
+
+  const linkUpt = () => {
+    unlink.reset()
+    startLinkingUpt()
+  }
+
+  return (
+    <section aria-labelledby="profile-methods">
+      <SectionTitle id="profile-methods">{t('account.methodsTitle')}</SectionTitle>
+
+      <div className="mb-3 flex flex-col gap-3 empty:hidden">
+        <PersonalEmailPrompt
+          user={user}
+          closedClassName="-mt-3"
+          headingLevel="h3"
+          onLinkUpt={linkUpt}
+        />
+        {linkOutcome && (
+          <Banner
+            tone={linkOutcome.problem ? 'error' : 'success'}
+            role={linkOutcome.problem ? 'alert' : 'status'}
+            dismissLabel={t('common.dismiss')}
+            onDismiss={clearUptOutcome}
+          >
+            {linkOutcome.problem ? (
+              <ProblemMessage problem={linkOutcome.problem} />
+            ) : (
+              t('account.upt.linked')
+            )}
+          </Banner>
+        )}
+        {unlinkRefusal && (
+          <Banner tone="error" role="alert">
+            {unlinkRefusal}
+          </Banner>
+        )}
+        {emailSaved && user.email && (
+          <div ref={savedRef} tabIndex={-1} className="outline-none">
+            <Banner
+              tone="success"
+              role="status"
+              dismissLabel={t('common.dismiss')}
+              onDismiss={() => setEmailSaved(null)}
+            >
+              {emailSaved === 'added'
+                ? t('account.email.added', { email: user.email })
+                : t('account.email.changed', { email: user.email })}
+            </Banner>
+          </div>
+        )}
+        {unlink.isSuccess && !upt && (
+          <Banner tone="success" role="status">
+            {t('account.upt.unlinked')}
+          </Banner>
+        )}
+      </div>
+
+      <List>
+        <ListItem
+          icon="mail"
+          headline={t('account.email.label')}
+          supporting={
+            user.email ? (
+              <Breakable>{user.email}</Breakable>
+            ) : (
+              <>
+                <span className="block">{t('account.email.none')}</span>
+                <span className="block">{t('account.email.why')}</span>
+              </>
+            )
+          }
+          trailing={
+            user.email ? (
+              <Button
+                variant="text"
+                size="sm"
+                onClick={() => {
+                  setEmailSaved(null)
+                  setChanging(true)
+                }}
+              >
+                {t('account.email.change')}
+              </Button>
+            ) : (
+              <AddEmail
+                onAdded={(updated) => {
+                  updateUser(updated)
+                  setEmailSaved('added')
+                }}
+              />
+            )
+          }
+        />
+        <ListItem
+          icon="school"
+          headline={t('account.upt.label')}
+          supporting={
+            upt ? (
+              <>
+                <span className="block">
+                  <Breakable>{upt.email ?? t('account.upt.linkedNoEmail')}</Breakable>
+                </span>
+                <span className="block text-body-s">
+                  {t('account.upt.linkedOn', { date: format.date(Date.parse(upt.linkedAt)) })}
+                </span>
+              </>
+            ) : (
+              <>
+                <span className="block">{t('account.upt.notLinked')}</span>
+                <span className="block" aria-live="polite">
+                  {uptWaiting === 'link' ? t('account.upt.waiting') : t('account.upt.why')}
+                </span>
+              </>
+            )
+          }
+          trailing={
+            upt ? (
+              <Button
+                variant="text"
+                size="sm"
+                disabled={!canUnlink}
+                onClick={() => {
+                  unlink.reset()
+                  setConfirming(true)
+                }}
+              >
+                {t('account.upt.unlink')}
+              </Button>
+            ) : (
+              <Button size="sm" icon="link" loading={uptBusy} onClick={linkUpt}>
+                {t('account.upt.link')}
+              </Button>
+            )
+          }
+        />
+      </List>
+      {upt && !canUnlink && (
+        <p className="m-0 px-1 pt-2 text-body-s text-on-surface-variant">
+          {t('account.upt.lastMethod')}
+        </p>
+      )}
+
+      <ChangeEmail
+        user={user}
+        open={changing}
+        onClose={() => setChanging(false)}
+        onChanged={(updated) => {
+          updateUser(updated)
+          setEmailSaved('changed')
+        }}
+        onLinkUpt={linkUpt}
+      />
+
+      <Modal
+        open={confirming}
+        onClose={() => setConfirming(false)}
+        busy={unlink.isPending}
+        variant="dialog"
+        icon="linkOff"
+        title={t('account.upt.unlinkTitle')}
+        description={t('account.upt.unlinkBody', { email: user.email ?? '' })}
+      >
+        <ModalActions>
+          <Button
+            variant="text"
+            onClick={() => setConfirming(false)}
+            disabled={unlink.isPending}
+            data-autofocus
+          >
+            {t('account.upt.cancel')}
+          </Button>
+          <Button
+            variant="danger"
+            loading={unlink.isPending}
+            onClick={() => {
+              clearUptOutcome()
+              unlink.mutate(undefined, { onSettled: () => setConfirming(false) })
+            }}
+          >
+            {t('account.upt.unlinkConfirm')}
+          </Button>
+        </ModalActions>
+      </Modal>
+    </section>
+  )
+}
+
+/**
+ * Class reminders (`/me/reminders`): on or off, and how long before each class. The API sends
+ * them as push notifications to the phones where the app is signed in; the web only sets them.
+ */
+function Reminders() {
+  const { t } = useTranslation()
+  const snack = useSnackbar()
+  const waitMessage = useWaitMessage()
+  const reminders = useReminders()
+  const save = useSetReminders((error) =>
+    snack(waitMessage(error) ?? t('profile.reminders.saveFailed')),
+  )
+  const minutes = reminders.data?.minutesBefore ?? null
+  // The lead to come back to when they're turned on again (10 minutes until one is chosen).
+  const [lead, setLead] = useState<ReminderLead>(10)
+  if (isReminderLead(minutes) && minutes !== lead) setLead(minutes)
+  const on = minutes !== null
+
+  return (
+    <section aria-labelledby="profile-reminders">
+      <SectionTitle id="profile-reminders">{t('profile.reminders.title')}</SectionTitle>
+      {reminders.isPending ? (
+        reminders.fetchStatus === 'paused' ? (
+          <p className="m-0 px-1 text-body-m text-on-surface-variant">{t('saved.nothingYet')}</p>
+        ) : (
+          <div role="status" aria-label={t('profile.reminders.loading')}>
+            <Skeleton className="h-18 rounded-lg-inc" />
+          </div>
+        )
+      ) : reminders.isError && !reminders.data ? (
+        <Banner
+          tone="error"
+          role="alert"
+          action={
+            <Button
+              variant="text"
+              size="sm"
+              icon="refresh"
+              loading={reminders.isFetching}
+              onClick={() => void reminders.refetch()}
+            >
+              {t('profile.reminders.retry')}
+            </Button>
+          }
+        >
+          {t('profile.reminders.loadFailed')}
+        </Banner>
+      ) : (
+        <List>
+          <li>
+            <SwitchRow
+              checked={on}
+              onChange={(value) => save.mutate(value ? lead : null)}
+              icon={on ? 'notificationsActive' : 'notificationsOff'}
+              label={t('profile.reminders.classReminders')}
+              supporting={
+                on
+                  ? t('profile.reminders.onBody', { count: minutes ?? lead })
+                  : t('profile.reminders.offBody')
+              }
+            />
+          </li>
+          {on && (
+            <li className="cp-item flex-col items-stretch gap-3 py-4">
+              <span className="text-body-l">{t('profile.reminders.howLong')}</span>
+              <Segmented
+                label={t('profile.reminders.howLong')}
+                small
+                value={String(minutes ?? lead)}
+                onChange={(value) => {
+                  const next = Number(value)
+                  if (isReminderLead(next)) save.mutate(next)
+                }}
+                options={reminderLeads.map((value) => ({
+                  value: String(value),
+                  label:
+                    value === 60
+                      ? t('profile.reminders.hour')
+                      : t('profile.reminders.minutes', { count: value }),
+                }))}
+              />
+            </li>
+          )}
+        </List>
+      )}
+      <p className="m-0 px-1 pt-3 text-body-s text-on-surface-variant">
+        {t('profile.reminders.phonesOnly')}
+      </p>
+    </section>
+  )
+}
+
+/** Where the data comes from, the server's state, the privacy policy. */
+function About() {
+  const { t } = useTranslation()
+  const status = useApiStatus()
+  const checking = status.isPending || (status.isError && status.isFetching)
+  const statusText = checking
+    ? t('profile.server.checking')
+    : status.isError
+      ? t('profile.server.unreachable')
+      : status.data === 'online'
+        ? t('profile.server.online')
+        : t('profile.server.degraded')
+
+  return (
+    <section aria-labelledby="profile-about">
+      <SectionTitle id="profile-about">{t('profile.about')}</SectionTitle>
+      <List>
+        <ListItem icon="info" headline={t('profile.source')} supporting={t('profile.sourceBody')} />
+        <ListItem
+          icon={status.isError && !checking ? 'cloudOff' : 'cloudDone'}
+          headline={t('profile.server.label')}
+          supporting={<span role="status">{statusText}</span>}
+          trailing={
+            status.isError && !checking ? (
+              <Button variant="text" size="sm" icon="refresh" onClick={() => void status.refetch()}>
+                {t('profile.server.retry')}
+              </Button>
+            ) : undefined
+          }
+        />
+        <ListItem
+          icon="lock"
+          headline={t('layout.privacy')}
+          to="/privacy"
+          trailing={<Icon name="chevronRight" className="text-on-surface-variant" />}
+        />
+      </List>
+    </section>
+  )
+}

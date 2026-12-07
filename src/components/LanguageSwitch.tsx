@@ -1,33 +1,39 @@
 import { useTranslation } from 'react-i18next'
-import { languages, setLanguage } from '../i18n'
+import { isLanguage, languages, setLanguage } from '../i18n'
+import { Segmented } from './Segmented'
 
-export function LanguageSwitch() {
+/**
+ * English or Română, remembered on this device. `short` shows the codes (EN, RO), for a header on
+ * the phone; the full names stay what is read out.
+ */
+export function LanguageSwitch({
+  short = false,
+  className,
+}: {
+  short?: boolean
+  className?: string
+}) {
   const { t, i18n } = useTranslation()
+  const current = isLanguage(i18n.resolvedLanguage) ? i18n.resolvedLanguage : languages[0]
   return (
-    <div role="group" aria-label={t('language.label')} className="flex gap-1 text-sm">
-      {languages.map((language) => {
-        const active = i18n.resolvedLanguage === language
-        return (
-          <button
-            key={language}
-            type="button"
-            lang={language}
-            aria-pressed={active}
-            onClick={() => setLanguage(language)}
-            className={`min-h-11 min-w-11 cursor-pointer rounded-md border px-2 sm:px-3 ${
-              active
-                ? 'border-accent bg-accent/15 text-ink'
-                : 'border-line bg-transparent text-ink-muted hover:text-ink'
-            }`}
-          >
-            {/* At phone width the header has room for the code only; the full name stays the label. */}
-            <span aria-hidden="true" className="sm:hidden">
-              {language.toUpperCase()}
-            </span>
-            <span className="max-sm:sr-only">{t(`language.${language}`)}</span>
-          </button>
-        )
-      })}
-    </div>
+    <Segmented
+      label={t('language.label')}
+      value={current}
+      onChange={setLanguage}
+      small={short}
+      className={className}
+      options={languages.map((language) => ({
+        value: language,
+        lang: language,
+        label: short ? (
+          <>
+            <span aria-hidden="true">{language.toUpperCase()}</span>
+            <span className="sr-only">{t(`language.${language}`)}</span>
+          </>
+        ) : (
+          t(`language.${language}`)
+        ),
+      }))}
+    />
   )
 }

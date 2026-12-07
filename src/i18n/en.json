@@ -2,6 +2,12 @@
   "app": {
     "name": "CampusPulse"
   },
+  "common": {
+    "dismiss": "Dismiss",
+    "back": "Back",
+    "close": "Close"
+  },
+  "pageTitle": "{{page}} · CampusPulse",
   "language": {
     "label": "Language",
     "en": "English",
@@ -10,15 +16,20 @@
   "layout": {
     "notOfficial": "CampusPulse is a student project. It is not an official UPT app.",
     "privacy": "Privacy policy",
-    "deleteAccount": "Delete your account"
+    "deleteAccount": "Delete your account",
+    "links": "Site links"
   },
   "nav": {
-    "dashboard": "Dashboard",
-    "timetable": "Timetable",
     "deadlines": "Deadlines",
     "main": "Main",
-    "account": "Account",
-    "accountMenu": "Account menu"
+    "today": "Today",
+    "week": "Week",
+    "courses": "Courses",
+    "profile": "Profile",
+    "home": "CampusPulse, Today",
+    "homeSite": "CampusPulse home page",
+    "profileAndSettings": "Profile and settings",
+    "skip": "Skip to content"
   },
   "auth": {
     "signIn": "Sign in",
@@ -29,14 +40,11 @@
     "retry": "Try again"
   },
   "signIn": {
-    "title": "Sign in to CampusPulse",
+    "title": "Sign in",
     "subtitle": "New here? Signing in creates your account.",
     "continueWithUpt": "Continue with UPT",
     "uptWhy": "Your deadlines and Campus Virtual come with it.",
     "uptWaiting": "Finish signing in in the Microsoft window. Closed it? Select Continue with UPT again.",
-    "useEmail": "Or use your email",
-    "emailTitle": "Sign in with your email",
-    "dismiss": "Dismiss",
     "reasons": {
       "sessionExpired": "Your session has expired. Sign in again.",
       "accountGone": "Your account was deleted, so you've been signed out.",
@@ -93,7 +101,11 @@
         "currentCodeRequired": "We need a code from your current address too. Start again to get one.",
         "accountUsesAnotherEmail": "Your account now signs in with {{email}}.",
         "accountUsesAnotherEmailOrUpt": "Your account now signs in with {{email}} (or Continue with UPT)."
-      }
+      },
+      "title": "Your email",
+      "body": "We’ll send you a 6-digit code. No password needed.",
+      "placeholder": "you@example.com",
+      "codeTitle": "Check your email"
     },
     "reconnect": {
       "title": "This UPT account was unlinked",
@@ -107,10 +119,13 @@
       "back": "Back",
       "alreadyLinked": "That account has linked a different UPT account since. Create a new account instead, or sign in with its email.",
       "nothingToReconnect": "There's nothing to reconnect any more: that account may have been deleted, or this UPT account is linked again. Continue with UPT to sign in, or create a new account."
-    }
+    },
+    "continueWithEmail": "Continue with email",
+    "emailWhy": "With email you get your timetable and your own deadlines; you can link UPT any time.",
+    "back": "Back to the ways to sign in",
+    "tagline": "Where to be next, what’s due, and Campus Virtual, in one app."
   },
   "account": {
-    "title": "Account",
     "methodsTitle": "How you sign in",
     "email": {
       "label": "Email",
@@ -170,7 +185,8 @@
     "typeToConfirm": "Type <value>{{value}}</value> to confirm",
     "failed": "Couldn't delete your account. Try again.",
     "cancel": "Cancel",
-    "confirm": "Delete account"
+    "confirm": "Delete account",
+    "row": "Delete my CampusPulse account"
   },
   "draftNotice": "Draft: this page is a placeholder and is not the final text.",
   "saved": {
@@ -179,6 +195,9 @@
     "retry": "Try again",
     "nothingYet": "You're offline, and nothing was saved here yet. It loads when you're back online."
   },
+  "problems": {
+    "rateLimitedUntil": "Too many requests. Try again after {{time}}."
+  },
   "home": {
     "overline": "For UPT students, made by students",
     "tagline": "Your UPT campus, in one app.",
@@ -186,7 +205,6 @@
     "openWebApp": "Open the web app",
     "googlePlayComingSoon": "Google Play · coming soon",
     "notice": "A student project. Not an official UPT app.",
-    "comingSoon": "Coming soon.",
     "featuresTitle": "Features",
     "preview": {
       "overline": "Experience CampusPulse",
@@ -197,8 +215,6 @@
       "groupBadge": "CTI-EN Year 4 · Gr. 1.1",
       "statusNowWithTime": "Now · 10:00 – 12:00",
       "statusNextWithTime": "Next · 12:00 – 14:00",
-      "statusNow": "Now",
-      "statusNext": "Next",
       "msaTitle": "Mobile Systems and Applications",
       "msaType": "Laboratory",
       "msaRoom": "Room B528A · Electro",
@@ -213,7 +229,9 @@
       "studySpaceTitle": "UPT Central Library",
       "studySpaceItem": "Floor 2 · Silent Study Area",
       "studySpaceCrowd": "Available seats (45% full)",
-      "exploreAppCta": "Open interactive web app"
+      "exploreAppCta": "Open interactive web app",
+      "msaShort": "MSA",
+      "dsaShort": "DSA"
     },
     "features": {
       "timetable": {
@@ -232,109 +250,57 @@
         "title": "Campus Virtual",
         "description": "Your courses and deadlines from Campus Virtual, read-only."
       }
-    }
+    },
+    "openApp": "Open CampusPulse"
   },
-  "appPage": {
-    "title": "Your student dashboard",
-    "greetingWithName": "Welcome back, <name>{{name}}</name>",
-    "subtitle": "Your classes, deadlines and campus information, all in one place.",
-    "linkUpt": {
-      "message": "Link your UPT account to get your deadlines automatically.",
-      "action": "Link UPT",
-      "dismiss": "Hide this"
-    },
-    "body": "The web version of CampusPulse will live here. Nothing to see yet.",
-    "sampleClasses": {
-      "msa": "Mobile Systems and Applications",
-      "dsa": "Distributed Systems Architecture"
-    },
-    "api": {
-      "label": "API:",
-      "checking": "checking…",
-      "online": "online",
-      "degraded": "online, but its database isn't answering",
-      "unreachable": "can't be reached right now",
-      "retry": "Try again"
-    },
-    "nav": {
-      "timetable": "Timetable",
-      "timetableDesc": "View your classes",
-      "exams": "Exams",
-      "examsDesc": "Track your deadlines",
-      "map": "Campus map",
-      "mapDesc": "Find campus locations",
-      "campusVirtual": "Campus Virtual",
-      "campusVirtualDesc": "University resources"
-    },
-    "schedule": {
-      "title": "Today's schedule",
-      "demoNotice": "Sample classes — these are not connected to your real timetable yet.",
-      "viewAll": "Open timetable",
-      "roomPrefix": "Room",
-      "sampleBadge": "Sample"
-    },
-    "comingUp": {
-      "title": "Coming up",
-      "exams": "Exams",
-      "examSchedule": "Your exam schedule",
-      "examNotice": "Exam dates will appear here when available.",
-      "deadlines": "Your deadlines",
-      "noDeadlines": "Nothing due. Add a deadline to keep track of it.",
-      "allDeadlines": "All deadlines"
-    },
-    "studySpaces": {
-      "title": "Study spaces",
-      "description": "Discover libraries and places to study. Live seat availability is not connected yet."
-    },
-    "campusVirtual": {
-      "title": "Campus Virtual",
-      "description": "Keep your university learning resources close at hand. A real Campus Virtual connection still needs to be configured."
-    }
+  "linkUpt": {
+    "dismiss": "Hide this",
+    "action": "Link UPT account",
+    "title": "Link your UPT account",
+    "message": "Your Campus Virtual deadlines and courses come through it, as they arrive in the web app."
   },
-  "timetablePage": {
-    "overline": "CampusPulse",
-    "title": "My Timetable",
-    "subtitle": "See your classes and plan your university week.",
-    "backToDashboard": "Back to dashboard",
-    "chooseDay": "Choose a day",
-    "days": {
-      "monday": "Monday",
-      "tuesday": "Tuesday",
-      "wednesday": "Wednesday",
-      "thursday": "Thursday",
-      "friday": "Friday"
-    },
-    "scheduleTitle": "{{day}} schedule",
-    "classesCount_one": "{{count}} class",
-    "classesCount_few": "{{count}} classes",
-    "classesCount_other": "{{count}} classes",
-    "roomPrefix": "Room",
-    "timeTo": "to",
-    "types": {
-      "lecture": "Lecture",
-      "course": "Course",
-      "laboratory": "Laboratory",
-      "seminar": "Seminar"
-    },
-    "courses": {
-      "msa": "Mobile Systems and Applications",
-      "dsa": "Distributed Systems Architecture",
-      "dbs": "Database Systems",
-      "cn": "Computer Networks",
-      "se": "Software Engineering",
-      "ai": "Artificial Intelligence"
-    },
-    "noClassesTitle": "No classes scheduled",
-    "noClassesSubtitle": "Enjoy your free day!",
-    "demoNotice": "Demo timetable: sample classes only. Official class times and rooms are not connected yet."
+  "today": {
+    "allDeadlines": "All deadlines",
+    "nothingDue": "Nothing due. Add a deadline to keep track of it.",
+    "subtitle": "Today",
+    "dueSoon": "Due soon"
+  },
+  "timetable": {
+    "comingTitle": "Your timetable is on its way",
+    "comingBody": "Next, you’ll choose your programme, year and group here. Then your classes show up, with their rooms and what’s on right now."
+  },
+  "week": {
+    "title": "Week",
+    "comingTitle": "Your week at a glance",
+    "comingBody": "Once you’ve chosen your group, your whole week shows here, as a calendar or as a list."
+  },
+  "courses": {
+    "title": "Courses",
+    "comingTitle": "Your Campus Virtual courses",
+    "comingBody": "Your courses, their files and your grades will come from Campus Virtual, once CampusPulse can read it for you. That’s what we’re building now."
+  },
+  "due": {
+    "today": "Today, {{time}}",
+    "tomorrow": "Tomorrow, {{time}}",
+    "yesterday": "Yesterday, {{time}}",
+    "on": "{{day}}, {{time}}",
+    "inMinutes": "in {{count}} min",
+    "inHours": "in {{count}} h",
+    "minutesLate": "{{count}} min late",
+    "hoursLate": "{{count}} h late",
+    "inDays_one": "in {{count}} day",
+    "inDays_few": "in {{count}} days",
+    "inDays_other": "in {{count}} days",
+    "daysLate_one": "{{count}} day late",
+    "daysLate_few": "{{count}} days late",
+    "daysLate_other": "{{count}} days late"
   },
   "deadlines": {
     "title": "Deadlines",
     "subtitle": "Your own deadlines, in Timișoara time.",
     "add": "Add deadline",
     "campusVirtualLater": "Your Campus Virtual deadlines will show up here too once Campus Virtual comes to the web.",
-    "linkForCampusVirtual": "Link your UPT account and, once Campus Virtual comes to the web, your deadlines will fill in by themselves.",
-    "linkUpt": "Link UPT",
+    "linkForCampusVirtual": "<link>Link your UPT account</link> and, once Campus Virtual comes to the web, its deadlines will fill in here by themselves.",
     "loading": "Loading your deadlines…",
     "retry": "Try again",
     "loadFailed": "Couldn't load your deadlines.",
@@ -343,20 +309,16 @@
     "allDone": "Everything's done.",
     "groups": {
       "overdue": "Overdue",
-      "today": "Today",
+      "today": "Due today",
       "thisWeek": "This week",
       "later": "Later",
-      "done": "Done"
+      "tomorrow": "Due tomorrow",
+      "doneCount_one": "Done ({{count}})",
+      "doneCount_few": "Done ({{count}})",
+      "doneCount_other": "Done ({{count}})"
     },
-    "dueToday": "Today, {{time}}",
-    "dueTomorrow": "Tomorrow, {{time}}",
-    "dueYesterday": "Yesterday, {{time}}",
-    "dueOn": "{{day}}, {{time}}",
     "saveFailed": "Couldn't save. Try again.",
     "doneFailed": "Couldn't save that change, so it was put back. Try again.",
-    "edit": "Edit",
-    "editNamed": "Edit {{title}}",
-    "deleteNamed": "Delete {{title}}",
     "form": {
       "addTitle": "Add a deadline",
       "editTitle": "Edit deadline",
@@ -373,13 +335,54 @@
       "limit": "You have 500 deadlines, the most an account can keep. Delete some done ones first.",
       "cancel": "Cancel",
       "save": "Save",
-      "addSubmit": "Add deadline"
+      "addSubmit": "Add deadline",
+      "titlePlaceholder": "Lab 3 report, print the poster…",
+      "private": "Only you see it: it stays on your CampusPulse account."
     },
     "delete": {
       "title": "Delete this deadline?",
       "body": "“{{title}}” will be deleted.",
       "failed": "Couldn't delete it. Try again.",
       "confirm": "Delete"
+    },
+    "addShort": "Add",
+    "openNamed": "Open {{title}}",
+    "markedDone": "“{{title}}” is done",
+    "undo": "Undo",
+    "saved": "Deadline saved",
+    "added": "Added to your deadlines",
+    "deleted": "Deadline deleted"
+  },
+  "profile": {
+    "server": {
+      "checking": "Checking…",
+      "online": "Online",
+      "degraded": "Online, but its database isn't answering",
+      "unreachable": "Can't be reached right now",
+      "retry": "Try again",
+      "label": "CampusPulse server"
+    },
+    "title": "Profile",
+    "noEmail": "No email yet",
+    "language": "Language",
+    "about": "About",
+    "source": "Where the timetable comes from",
+    "sourceBody": "The official UPT timetable. CampusPulse is a student project, not a UPT app.",
+    "reminders": {
+      "title": "Class reminders",
+      "classReminders": "Remind me before each class",
+      "offBody": "No reminders before classes",
+      "howLong": "How long before",
+      "hour": "1 h",
+      "minutes": "{{count}} min",
+      "phonesOnly": "They arrive as notifications on the phones where you use the CampusPulse app. The web app doesn’t show them.",
+      "loading": "Loading your reminder setting…",
+      "loadFailed": "Couldn’t load your reminder setting.",
+      "retry": "Try again",
+      "saveFailed": "Couldn’t save your reminder setting, so it was put back. Try again.",
+      "onBody_one": "A notification {{count}} minute before each of your classes",
+      "onBody_few": "A notification {{count}} minutes before each of your classes",
+      "onBody_other": "A notification {{count}} minutes before each of your classes"
     }
   },
   "rooms": {
@@ -425,8 +428,5 @@
   "notFound": {
     "title": "Page not found",
     "body": "There is nothing at this address. <home>Go to the home page</home>."
-  },
-  "problems": {
-    "rateLimitedUntil": "Too many requests. Try again after {{time}}."
   }
 }

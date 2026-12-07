@@ -5,6 +5,7 @@ import { Banner } from '../components/Banner'
 import { Button } from '../components/Button'
 import { Icon } from '../components/Icon'
 import { Reveal } from '../components/Reveal'
+import { ShapeBadge } from '../components/Shape'
 import { ChangeEmail } from './ChangeEmail'
 import { usePersonalEmailPrompt } from './personalEmailState'
 import { updateUser } from './session'
@@ -61,23 +62,23 @@ export function PersonalEmailPrompt({
         ) : (
           <section
             aria-labelledby={titleId}
-            className="flex flex-col gap-4 rounded-lg border border-line bg-raised p-5 sm:flex-row sm:items-start sm:p-6"
+            className="flex flex-col gap-4 rounded-xl bg-surface-container-high p-5 sm:flex-row sm:items-start"
           >
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-line bg-sunken text-accent">
-              <Icon name="mail" size={20} />
-            </div>
+            <ShapeBadge shape="cookie6" size={48} fill="var(--color-primary-container)">
+              <Icon name="mail" className="text-on-primary-container" />
+            </ShapeBadge>
             <div className="flex min-w-0 flex-1 flex-col gap-1">
-              <Heading id={titleId} className="m-0 text-subtitle font-semibold text-ink">
+              <Heading id={titleId} className="m-0 text-title-m text-on-surface">
                 {t('personalEmail.title')}
               </Heading>
-              <p className="m-0 max-w-prose text-body-small text-ink-muted">
+              <p className="m-0 max-w-prose text-body-m text-on-surface-variant">
                 {t('personalEmail.body')}
               </p>
               <div className="mt-3 flex flex-wrap items-center gap-2">
-                <Button size="sm" onClick={() => setChanging(true)}>
+                <Button size="sm" icon="add" onClick={() => setChanging(true)}>
                   {t('personalEmail.add')}
                 </Button>
-                <Button size="sm" variant="ghost" onClick={prompt.dismiss}>
+                <Button size="sm" variant="text" onClick={prompt.dismiss}>
                   {t('personalEmail.dismiss')}
                 </Button>
               </div>

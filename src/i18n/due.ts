@@ -1,0 +1,40 @@
+import { useTranslation } from 'react-i18next'
+import { campusDate, daysBetween, useDateTimeFormat } from './format'
+
+/** "in 3 h", "in 2 days", "15 h overdue": how long until (or since) it was due. */
+export function useRelativeDue() {
+  const { t } = useTranslation()
+  return (dueAt: number, now: number) => {
+    const minutes = Math.round((dueAt - now) / 60_000)
+    const abs = Math.abs(minutes)
+    const late = minutes < 0
+    if (abs < 60) return t(late ? 'due.minutesLate' : 'due.inMinutes', { count: Math.max(abs, 1) })
+    if (abs < 48 * 60)
+      return t(late ? 'due.hoursLate' : 'due.inHours', { count: Math.round(abs / 60) })
+    return t(late ? 'due.daysLate' : 'due.inDays', { count: Math.round(abs / 1440) })
+  }
+}
+
+/** "Today, 18:00", "Thu, 11:00" within a week, else "Tue 1 Dec, 23:59" (with the year if not this one). */
+export function useDueLabel() {
+  const { t } = useTranslation()
+  const format = useDateTimeFormat()
+  return (dueAt: number, now: number) => {
+    const days = daysBetween(campusDate(now), campusDate(dueAt))
+    const time = format.time(dueAt)
+    if (days === 0) return t('due.today', { time })
+    if (days === 1) return t('due.tomorrow', { time })
+    if (days === -1) return t('due.yesterday', { time })
+    const sameYear = campusDate(dueAt).slice(0, 4) === campusDate(now).slice(0, 4)
+    const day =
+      Math.abs(days) < 7
+        ? format.custom(dueAt, { weekday: 'short' })
+        : format.custom(dueAt, {
+            weekday: 'short',
+            day: 'numeric',
+            month: 'short',
+            ...(sameYear ? {} : { year: 'numeric' }),
+          })
+    return t('due.on', { day, time })
+  }
+}

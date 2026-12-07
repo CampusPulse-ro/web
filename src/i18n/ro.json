@@ -2,6 +2,12 @@
   "app": {
     "name": "CampusPulse"
   },
+  "common": {
+    "dismiss": "Închide",
+    "back": "Înapoi",
+    "close": "Închide"
+  },
+  "pageTitle": "{{page}} · CampusPulse",
   "language": {
     "label": "Limba",
     "en": "English",
@@ -10,15 +16,20 @@
   "layout": {
     "notOfficial": "CampusPulse este un proiect studențesc. Nu este o aplicație oficială UPT.",
     "privacy": "Politica de confidențialitate",
-    "deleteAccount": "Șterge-ți contul"
+    "deleteAccount": "Șterge-ți contul",
+    "links": "Linkurile site-ului"
   },
   "nav": {
-    "dashboard": "Panou",
-    "timetable": "Orar",
     "deadlines": "Termene",
     "main": "Principal",
-    "account": "Cont",
-    "accountMenu": "Meniul contului"
+    "today": "Azi",
+    "week": "Săptămâna",
+    "courses": "Cursuri",
+    "profile": "Profil",
+    "home": "CampusPulse, Azi",
+    "homeSite": "Pagina principală CampusPulse",
+    "profileAndSettings": "Profil și setări",
+    "skip": "Sari la conținut"
   },
   "auth": {
     "signIn": "Autentificare",
@@ -29,14 +40,11 @@
     "retry": "Încearcă din nou"
   },
   "signIn": {
-    "title": "Conectează-te la CampusPulse",
+    "title": "Autentificare",
     "subtitle": "Ești nou? Contul se creează când te conectezi.",
     "continueWithUpt": "Continuă cu UPT",
     "uptWhy": "Odată cu el vin termenele și Campus Virtual.",
     "uptWaiting": "Termină conectarea în fereastra Microsoft. Ai închis-o? Apasă din nou Continuă cu UPT.",
-    "useEmail": "Sau folosește adresa de email",
-    "emailTitle": "Conectează-te cu emailul",
-    "dismiss": "Închide",
     "reasons": {
       "sessionExpired": "Sesiunea a expirat. Conectează-te din nou.",
       "accountGone": "Contul tău a fost șters, așa că ai fost deconectat.",
@@ -93,7 +101,11 @@
         "currentCodeRequired": "Avem nevoie și de un cod de la adresa ta actuală. Începe din nou ca să-l primești.",
         "accountUsesAnotherEmail": "Contul tău se conectează acum cu {{email}}.",
         "accountUsesAnotherEmailOrUpt": "Contul tău se conectează acum cu {{email}} (sau cu Continuă cu UPT)."
-      }
+      },
+      "title": "Emailul tău",
+      "body": "Îți trimitem un cod de 6 cifre. Fără parolă.",
+      "placeholder": "tu@exemplu.ro",
+      "codeTitle": "Verifică-ți emailul"
     },
     "reconnect": {
       "title": "Asocierea acestui cont UPT a fost eliminată",
@@ -107,10 +119,13 @@
       "back": "Înapoi",
       "alreadyLinked": "Între timp, acel cont a fost asociat cu alt cont UPT. Creează un cont nou sau conectează-te cu emailul lui.",
       "nothingToReconnect": "Nu mai e nimic de asociat din nou: acel cont poate a fost șters sau acest cont UPT e deja asociat. Continuă cu UPT ca să te conectezi sau creează un cont nou."
-    }
+    },
+    "continueWithEmail": "Continuă cu emailul",
+    "emailWhy": "Cu emailul ai orarul și termenele tale; poți asocia contul UPT oricând.",
+    "back": "Înapoi la modurile de autentificare",
+    "tagline": "Unde trebuie să fii, ce ai de predat și Campus Virtual, într-o singură aplicație."
   },
   "account": {
-    "title": "Cont",
     "methodsTitle": "Cum te conectezi",
     "email": {
       "label": "Email",
@@ -170,7 +185,8 @@
     "typeToConfirm": "Scrie <value>{{value}}</value> ca să confirmi",
     "failed": "Contul nu a putut fi șters. Încearcă din nou.",
     "cancel": "Anulează",
-    "confirm": "Șterge contul"
+    "confirm": "Șterge contul",
+    "row": "Șterge contul meu CampusPulse"
   },
   "draftNotice": "Ciornă: această pagină este provizorie și nu conține textul final.",
   "saved": {
@@ -179,6 +195,9 @@
     "retry": "Încearcă din nou",
     "nothingYet": "Ești offline și nu s-a salvat încă nimic aici. Se încarcă atunci când revii online."
   },
+  "problems": {
+    "rateLimitedUntil": "Prea multe cereri. Încearcă din nou după {{time}}."
+  },
   "home": {
     "overline": "Pentru studenții UPT, făcut de studenți",
     "tagline": "Campusul tău UPT, într-o singură aplicație.",
@@ -186,7 +205,6 @@
     "openWebApp": "Deschide aplicația web",
     "googlePlayComingSoon": "Google Play · în curând",
     "notice": "Un proiect studențesc. Nu este o aplicație oficială UPT.",
-    "comingSoon": "În curând.",
     "featuresTitle": "Funcționalități",
     "preview": {
       "overline": "Experimentează CampusPulse",
@@ -197,8 +215,6 @@
       "groupBadge": "CTI-EN Anul 4 · Gr. 1.1",
       "statusNowWithTime": "Acum · 10:00 – 12:00",
       "statusNextWithTime": "Următor · 12:00 – 14:00",
-      "statusNow": "Acum",
-      "statusNext": "Următor",
       "msaTitle": "Sisteme și Aplicații Mobile",
       "msaType": "Laborator",
       "msaRoom": "Sala B528A · Electro",
@@ -213,7 +229,9 @@
       "studySpaceTitle": "Biblioteca Centrală UPT",
       "studySpaceItem": "Etaj 2 · Zonă de studiu individual",
       "studySpaceCrowd": "Locuri disponibile (45% ocupat)",
-      "exploreAppCta": "Deschide aplicația web interactivă"
+      "exploreAppCta": "Deschide aplicația web interactivă",
+      "msaShort": "SAM",
+      "dsaShort": "ASD"
     },
     "features": {
       "timetable": {
@@ -232,109 +250,57 @@
         "title": "Campus Virtual",
         "description": "Cursurile și termenele tale din Campus Virtual, doar pentru citire."
       }
-    }
+    },
+    "openApp": "Deschide CampusPulse"
   },
-  "appPage": {
-    "title": "Panoul tău de student",
-    "greetingWithName": "Bine ai revenit, <name>{{name}}</name>",
-    "subtitle": "Cursurile, termenele și informațiile din campus, toate într-un singur loc.",
-    "linkUpt": {
-      "message": "Asociază-ți contul UPT ca să-ți primești termenele automat.",
-      "action": "Asociază UPT",
-      "dismiss": "Ascunde"
-    },
-    "body": "Aici va fi versiunea web a CampusPulse. Deocamdată nu este nimic de văzut.",
-    "sampleClasses": {
-      "msa": "Sisteme și Aplicații Mobile",
-      "dsa": "Arhitectura Sistemelor Distribuite"
-    },
-    "api": {
-      "label": "API:",
-      "checking": "se verifică…",
-      "online": "funcționează",
-      "degraded": "funcționează, dar baza de date nu răspunde",
-      "unreachable": "nu poate fi accesat acum",
-      "retry": "Încearcă din nou"
-    },
-    "nav": {
-      "timetable": "Orar",
-      "timetableDesc": "Vezi cursurile tale",
-      "exams": "Examene",
-      "examsDesc": "Urmărește termenele",
-      "map": "Harta campusului",
-      "mapDesc": "Găsește săli și clădiri",
-      "campusVirtual": "Campus Virtual",
-      "campusVirtualDesc": "Resurse universitare"
-    },
-    "schedule": {
-      "title": "Orarul de azi",
-      "demoNotice": "Cursuri demonstrative — acestea nu sunt încă legate de orarul tău real.",
-      "viewAll": "Deschide orarul",
-      "roomPrefix": "Sala",
-      "sampleBadge": "Exemplu"
-    },
-    "comingUp": {
-      "title": "Urmează",
-      "exams": "Examene",
-      "examSchedule": "Programarea examenelor",
-      "examNotice": "Datele examenelor vor apărea aici când vor fi publicate.",
-      "deadlines": "Termenele tale",
-      "noDeadlines": "Nimic de predat. Adaugă un termen ca să-l urmărești.",
-      "allDeadlines": "Toate termenele"
-    },
-    "studySpaces": {
-      "title": "Spații de studiu",
-      "description": "Descoperă biblioteci și locuri pentru studiu. Gradul de ocupare nu este încă disponibil în timp real."
-    },
-    "campusVirtual": {
-      "title": "Campus Virtual",
-      "description": "Păstrează aproape materialele de curs universitare. Conexiunea directă la Campus Virtual urmează să fie configurată."
-    }
+  "linkUpt": {
+    "dismiss": "Ascunde",
+    "action": "Asociază contul UPT",
+    "title": "Asociază-ți contul UPT",
+    "message": "Prin el vin termenele și cursurile din Campus Virtual, pe măsură ce ajung în aplicația web."
   },
-  "timetablePage": {
-    "overline": "CampusPulse",
-    "title": "Orarul meu",
-    "subtitle": "Vezi cursurile și organizează-ți săptămâna universitară.",
-    "backToDashboard": "Înapoi la panou",
-    "chooseDay": "Alege ziua",
-    "days": {
-      "monday": "Luni",
-      "tuesday": "Marți",
-      "wednesday": "Miercuri",
-      "thursday": "Joi",
-      "friday": "Vineri"
-    },
-    "scheduleTitle": "Programul de {{day}}",
-    "classesCount_one": "{{count}} oră",
-    "classesCount_few": "{{count}} ore",
-    "classesCount_other": "{{count}} de ore",
-    "roomPrefix": "Sala",
-    "timeTo": "până la",
-    "types": {
-      "lecture": "Prelegere",
-      "course": "Curs",
-      "laboratory": "Laborator",
-      "seminar": "Seminar"
-    },
-    "courses": {
-      "msa": "Sisteme și Aplicații Mobile",
-      "dsa": "Arhitectura Sistemelor Distribuite",
-      "dbs": "Sisteme de Baze de Date",
-      "cn": "Rețele de Calculatoare",
-      "se": "Ingineria Programării",
-      "ai": "Inteligență Artificială"
-    },
-    "noClassesTitle": "Niciun curs programat",
-    "noClassesSubtitle": "Bucură-te de ziua liberă!",
-    "demoNotice": "Orar demonstrativ: doar cursuri de probă. Orele și sălile oficiale nu sunt încă sincronizate."
+  "today": {
+    "allDeadlines": "Toate termenele",
+    "nothingDue": "Nimic de predat. Adaugă un termen ca să-l urmărești.",
+    "subtitle": "Azi",
+    "dueSoon": "Termene apropiate"
+  },
+  "timetable": {
+    "comingTitle": "Orarul tău e pe drum",
+    "comingBody": "În curând îți alegi aici specializarea, anul și grupa. Apoi apar orele tale, cu sălile lor și ce se ține chiar acum."
+  },
+  "week": {
+    "title": "Săptămâna",
+    "comingTitle": "Săptămâna ta dintr-o privire",
+    "comingBody": "După ce îți alegi grupa, aici apare toată săptămâna, ca un calendar sau ca o listă."
+  },
+  "courses": {
+    "title": "Cursuri",
+    "comingTitle": "Cursurile tale din Campus Virtual",
+    "comingBody": "Cursurile, materialele și notele tale vor veni din Campus Virtual, imediat ce CampusPulse îl poate citi pentru tine. La asta lucrăm acum."
+  },
+  "due": {
+    "today": "Azi, {{time}}",
+    "tomorrow": "Mâine, {{time}}",
+    "yesterday": "Ieri, {{time}}",
+    "on": "{{day}}, {{time}}",
+    "inMinutes": "în {{count}} min",
+    "inHours": "în {{count}} h",
+    "minutesLate": "acum {{count}} min",
+    "hoursLate": "acum {{count}} h",
+    "inDays_one": "într-o zi",
+    "inDays_few": "în {{count}} zile",
+    "inDays_other": "în {{count}} de zile",
+    "daysLate_one": "acum o zi",
+    "daysLate_few": "acum {{count}} zile",
+    "daysLate_other": "acum {{count}} de zile"
   },
   "deadlines": {
     "title": "Termene",
     "subtitle": "Termenele tale, în ora Timișoarei.",
     "add": "Adaugă un termen",
     "campusVirtualLater": "Termenele din Campus Virtual vor apărea și ele aici când Campus Virtual ajunge pe web.",
-    "linkForCampusVirtual": "Asociază-ți contul UPT și, când Campus Virtual ajunge pe web, termenele se vor completa singure.",
-    "linkUpt": "Asociază UPT",
+    "linkForCampusVirtual": "<link>Asociază-ți contul UPT</link> și, când Campus Virtual ajunge pe web, termenele de acolo se vor completa aici singure.",
     "loading": "Se încarcă termenele…",
     "retry": "Încearcă din nou",
     "loadFailed": "Termenele nu au putut fi încărcate.",
@@ -346,17 +312,13 @@
       "today": "Azi",
       "thisWeek": "Săptămâna aceasta",
       "later": "Mai târziu",
-      "done": "Terminate"
+      "tomorrow": "Mâine",
+      "doneCount_one": "Terminate ({{count}})",
+      "doneCount_few": "Terminate ({{count}})",
+      "doneCount_other": "Terminate ({{count}})"
     },
-    "dueToday": "Azi, {{time}}",
-    "dueTomorrow": "Mâine, {{time}}",
-    "dueYesterday": "Ieri, {{time}}",
-    "dueOn": "{{day}}, {{time}}",
     "saveFailed": "Nu s-a putut salva. Încearcă din nou.",
     "doneFailed": "Modificarea nu s-a putut salva, așa că a fost anulată. Încearcă din nou.",
-    "edit": "Editează",
-    "editNamed": "Editează {{title}}",
-    "deleteNamed": "Șterge {{title}}",
     "form": {
       "addTitle": "Adaugă un termen",
       "editTitle": "Editează termenul",
@@ -373,13 +335,54 @@
       "limit": "Ai 500 de termene, cât poate păstra cel mult un cont. Șterge mai întâi câteva terminate.",
       "cancel": "Anulează",
       "save": "Salvează",
-      "addSubmit": "Adaugă termenul"
+      "addSubmit": "Adaugă termenul",
+      "titlePlaceholder": "Referat laborator 3, printează posterul…",
+      "private": "Doar tu îl vezi: rămâne în contul tău CampusPulse."
     },
     "delete": {
       "title": "Ștergi acest termen?",
       "body": "„{{title}}” va fi șters.",
       "failed": "Nu s-a putut șterge. Încearcă din nou.",
       "confirm": "Șterge"
+    },
+    "addShort": "Adaugă",
+    "openNamed": "Deschide {{title}}",
+    "markedDone": "„{{title}}” e gata",
+    "undo": "Anulează",
+    "saved": "Termen salvat",
+    "added": "Adăugat la termenele tale",
+    "deleted": "Termen șters"
+  },
+  "profile": {
+    "server": {
+      "checking": "Se verifică…",
+      "online": "Funcționează",
+      "degraded": "Funcționează, dar baza de date nu răspunde",
+      "unreachable": "Nu poate fi accesat acum",
+      "retry": "Încearcă din nou",
+      "label": "Serverul CampusPulse"
+    },
+    "title": "Profil",
+    "noEmail": "Încă fără email",
+    "language": "Limba",
+    "about": "Despre",
+    "source": "De unde vine orarul",
+    "sourceBody": "Din orarul oficial UPT. CampusPulse e un proiect studențesc, nu o aplicație UPT.",
+    "reminders": {
+      "title": "Notificări pentru cursuri",
+      "classReminders": "Amintește-mi înainte de fiecare curs",
+      "offBody": "Fără mementouri înainte de cursuri",
+      "howLong": "Cu cât timp înainte",
+      "hour": "1 oră",
+      "minutes": "{{count}} min",
+      "phonesOnly": "Vin ca notificări pe telefoanele pe care folosești aplicația CampusPulse. Aplicația web nu le afișează.",
+      "loading": "Se încarcă setarea notificărilor…",
+      "loadFailed": "Setarea notificărilor nu a putut fi încărcată.",
+      "retry": "Încearcă din nou",
+      "saveFailed": "Setarea notificărilor nu s-a putut salva, așa că a revenit. Încearcă din nou.",
+      "onBody_one": "O notificare cu un minut înainte de fiecare curs",
+      "onBody_few": "O notificare cu {{count}} minute înainte de fiecare curs",
+      "onBody_other": "O notificare cu {{count}} de minute înainte de fiecare curs"
     }
   },
   "rooms": {
@@ -425,8 +428,5 @@
   "notFound": {
     "title": "Pagina nu a fost găsită",
     "body": "Nu există nimic la această adresă. <home>Mergi la pagina principală</home>."
-  },
-  "problems": {
-    "rateLimitedUntil": "Prea multe cereri. Încearcă din nou după {{time}}."
   }
 }

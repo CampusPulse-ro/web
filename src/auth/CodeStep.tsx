@@ -4,7 +4,7 @@ import { ApiError } from '../api/client'
 import { Banner } from '../components/Banner'
 import { Breakable } from '../components/Breakable'
 import { Button } from '../components/Button'
-import { Input } from '../components/Input'
+import { TextField } from '../components/TextField'
 import { useDateTimeFormat } from '../i18n/format'
 import { useCodeRefusal, type SentCode } from './codeFlow'
 import type { WrongCode } from '../api/client'
@@ -228,7 +228,7 @@ export function CodeStep({
     : t('signIn.email.codeHint', { time: format.time(sent.expiresAt) })
 
   const codeInput = (field: Field, label: string, withHint: boolean) => (
-    <Input
+    <TextField
       ref={refs[field]}
       label={label}
       name={field}
@@ -242,7 +242,7 @@ export function CodeStep({
       readOnly={verifying || dead.includes(field)}
       error={problems[field] ?? (expired ? t('signIn.email.errors.expired') : undefined)}
       hint={withHint ? hint : undefined}
-      inputClassName="h-14 text-center text-title tracking-widest tabular-nums"
+      inputClassName="text-center text-headline-s tracking-widest tabular-nums"
     />
   )
 
@@ -262,7 +262,7 @@ export function CodeStep({
       noValidate
       className="flex flex-col gap-4"
     >
-      <p className="m-0 text-body text-ink-soft">
+      <p className="m-0 text-body-l text-on-surface-variant">
         {current ? (
           t('signIn.email.codesSentToBoth')
         ) : (
@@ -270,13 +270,15 @@ export function CodeStep({
             t={t}
             i18nKey="signIn.email.codeSentTo"
             values={{ email: sentTo }}
-            components={{ email: <Breakable as="strong" className="font-semibold text-ink" /> }}
+            components={{
+              email: <Breakable as="strong" className="font-semibold text-on-surface" />,
+            }}
           />
         )}
       </p>
 
       {resent && !problems.banner && !problems.code && !problems.currentCode && (
-        <p role="status" className="m-0 text-body-small text-ink-muted">
+        <p role="status" className="m-0 text-body-m text-on-surface-variant">
           {current ? t('signIn.email.resentBoth') : t('signIn.email.resent')}
         </p>
       )}
@@ -295,15 +297,15 @@ export function CodeStep({
         codeInput('code', t('signIn.email.codeLabel'), true)
       )}
 
-      <Button type="submit" loading={verifying}>
+      <Button type="submit" size="lg" loading={verifying} className="mt-1 w-full">
         {submitLabel}
       </Button>
 
       <div className="flex flex-col items-start gap-1">
         {back && (
           <Button
-            variant="ghost"
-            size="sm"
+            variant="text"
+            icon="arrowBack"
             className="-ml-3"
             disabled={verifying || resending}
             onClick={() => {
@@ -316,8 +318,8 @@ export function CodeStep({
         )}
         <Button
           ref={resendRef}
-          variant="ghost"
-          size="sm"
+          variant="text"
+          icon="refresh"
           className="-ml-3"
           disabled={secondsToResend > 0}
           loading={resending}

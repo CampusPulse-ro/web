@@ -4,8 +4,8 @@ import type { Me } from '../api/client'
 import { useStartAddEmail, useVerifyAddEmail } from '../api/useAccount'
 import { Banner } from '../components/Banner'
 import { Button } from '../components/Button'
-import { Dialog } from '../components/Dialog'
-import { Input } from '../components/Input'
+import { Modal, ModalActions } from '../components/Modal'
+import { TextField } from '../components/TextField'
 import { currentLanguage, isLanguage } from '../i18n'
 import { CodeStep } from './CodeStep'
 import { looksLikeEmail, sentCodeOf, useCodeRefusal, type Refusal, type SentCode } from './codeFlow'
@@ -77,10 +77,11 @@ export function AddEmail({ onAdded }: { onAdded: (me: Me) => void }) {
 
   return (
     <>
-      <Button size="sm" className="w-fit" onClick={() => setOpen(true)}>
+      <Button variant="tonal" size="sm" icon="add" onClick={() => setOpen(true)}>
         {t('account.email.add')}
       </Button>
-      <Dialog
+      <Modal
+        variant="sheet"
         open={open}
         onClose={close}
         busy={start.isPending || verify.isPending}
@@ -111,7 +112,7 @@ export function AddEmail({ onAdded }: { onAdded: (me: Me) => void }) {
                 {refusal.message}
               </Banner>
             )}
-            <Input
+            <TextField
               ref={emailRef}
               label={t('signIn.email.label')}
               type="email"
@@ -126,17 +127,17 @@ export function AddEmail({ onAdded }: { onAdded: (me: Me) => void }) {
               }}
               error={refusal?.field === 'email' ? refusal.message : undefined}
             />
-            <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
-              <Button variant="secondary" onClick={close} disabled={start.isPending}>
+            <ModalActions>
+              <Button variant="text" onClick={close} disabled={start.isPending}>
                 {t('account.upt.cancel')}
               </Button>
               <Button type="submit" loading={start.isPending}>
                 {t('signIn.email.send')}
               </Button>
-            </div>
+            </ModalActions>
           </form>
         )}
-      </Dialog>
+      </Modal>
     </>
   )
 }

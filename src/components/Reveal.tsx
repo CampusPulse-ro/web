@@ -54,7 +54,7 @@ export function Reveal({
     <div
       ref={ref}
       inert={!show}
-      className={`grid transition-[grid-template-rows,opacity,margin-top] duration-250 ease-out motion-reduce:transition-none ${
+      className={`grid transition-[grid-template-rows,opacity,margin-top] duration-250 ease-effects-default motion-reduce:transition-none ${
         expanded ? 'grid-rows-[1fr] opacity-100' : `grid-rows-[0fr] opacity-0 ${closedClassName}`
       }`}
     >

@@ -4,7 +4,6 @@ import { useTranslation } from 'react-i18next'
 import { useAuth } from '../auth'
 import { campusDate, useDateTimeFormat, useMinute } from '../i18n/format'
 import { Icon } from './Icon'
-import { textLinkClasses } from './styles'
 
 /** The parts of a query result this needs (any `useQuery` result has them). */
 export interface SavedQuery {
@@ -24,7 +23,7 @@ function subscribeOnline(listener: () => void) {
  * session behind it) can't be reached. Says when the data was saved, and offers a retry when the
  * device is online.
  */
-export function SavedDataNotice({ query }: { query: SavedQuery }) {
+export function SavedDataNotice({ query, className }: { query: SavedQuery; className?: string }) {
   const { t } = useTranslation()
   const { status } = useAuth()
   const format = useDateTimeFormat()
@@ -47,24 +46,24 @@ export function SavedDataNotice({ query }: { query: SavedQuery }) {
         })
 
   return (
-    <p role="status" className="m-0 flex items-start gap-2 text-body-small text-ink-muted">
-      <Icon name="clock" size={16} className="mt-0.5 shrink-0" />
-      <span>
+    <div
+      role="status"
+      className={`flex items-center gap-3 rounded-lg-inc bg-surface-container-high py-2 pr-2 pl-4 text-body-m text-on-surface-variant ${className ?? ''}`}
+    >
+      <Icon name="history" size={20} />
+      <span className="min-w-0 flex-1 py-1.5">
         {online ? t('saved.unreachable', { when }) : t('saved.offline', { when })}
-        {online && (
-          <>
-            {' '}
-            <button
-              type="button"
-              onClick={() => void query.refetch()}
-              disabled={query.isFetching}
-              className={`cursor-pointer disabled:cursor-default disabled:opacity-60 ${textLinkClasses}`}
-            >
-              {t('saved.retry')}
-            </button>
-          </>
-        )}
       </span>
-    </p>
+      {online && (
+        <button
+          type="button"
+          onClick={() => void query.refetch()}
+          disabled={query.isFetching}
+          className="cp-btn cp-btn--text cp-btn--sm cp-state shrink-0"
+        >
+          {t('saved.retry')}
+        </button>
+      )}
+    </div>
   )
 }

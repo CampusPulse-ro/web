@@ -1,207 +1,182 @@
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
-import { Icon } from '../components/Icon'
+import { Icon, type IconName } from '../components/Icon'
+import { ShapeBadge, SubjectAvatar } from '../components/Shape'
+import { buttonClasses } from '../components/styles'
+import type { ShapeName } from '../design/shapes'
 
-const features = [
-  {
-    icon: 'timetable',
-    titleKey: 'home.features.timetable.title',
-    descriptionKey: 'home.features.timetable.description',
-  },
-  {
-    icon: 'book',
-    titleKey: 'home.features.exams.title',
-    descriptionKey: 'home.features.exams.description',
-  },
-  {
-    icon: 'map',
-    titleKey: 'home.features.map.title',
-    descriptionKey: 'home.features.map.description',
-  },
-  {
-    icon: 'globe',
-    titleKey: 'home.features.campusVirtual.title',
-    descriptionKey: 'home.features.campusVirtual.description',
-  },
-] as const
+const features: {
+  icon: IconName
+  shape: ShapeName
+  key: 'timetable' | 'exams' | 'map' | 'campusVirtual'
+}[] = [
+  { icon: 'calendarViewWeek', shape: 'cookie9', key: 'timetable' },
+  { icon: 'school', shape: 'clover4', key: 'exams' },
+  { icon: 'locationOn', shape: 'gem', key: 'map' },
+  { icon: 'menuBook', shape: 'sunny', key: 'campusVirtual' },
+]
 
+/** The landing page: what CampusPulse is, the way into the web app, and a look at it. */
 export function HomePage() {
   const { t } = useTranslation()
 
   return (
-    <div className="flex flex-col gap-12 sm:gap-16">
-      {/* Hero section */}
-      <section className="flex flex-col items-start gap-4 pt-2 sm:pt-6">
-        <span className="text-caption font-medium text-accent">{t('home.overline')}</span>
-        <h1 className="m-0 text-display font-bold tracking-tight text-ink">{t('home.tagline')}</h1>
-        <p className="m-0 max-w-2xl text-body text-ink-soft">{t('home.pitch')}</p>
+    <div className="flex flex-col gap-16 sm:gap-24">
+      <title>{t('app.name')}</title>
+      {/* Hero */}
+      <section className="flex flex-col items-start gap-5 pt-2 sm:pt-8">
+        <span className="text-label-l text-primary">{t('home.overline')}</span>
+        <h1 className="m-0 max-w-3xl text-display-s sm:text-display-m">{t('home.tagline')}</h1>
+        <p className="m-0 max-w-2xl text-body-l text-on-surface-variant">{t('home.pitch')}</p>
 
-        <div className="mt-2 flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:items-center">
-          <Link
-            to="/app"
-            className="inline-flex h-11 items-center justify-center rounded-md bg-accent px-4 text-label font-semibold text-on-accent no-underline transition-opacity hover:opacity-90 focus:outline-2 focus:outline-offset-2 focus:outline-accent"
-          >
+        <div className="mt-3 flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:items-center">
+          <Link to="/today" className={buttonClasses('filled', 'lg')}>
             {t('home.openWebApp')}
+            <Icon name="chevronRight" size={20} />
           </Link>
-          <span className="inline-flex h-11 items-center justify-center rounded-md border border-dashed border-line-strong px-4 text-label font-semibold text-ink-soft select-none">
+          <span className="cp-chip cp-chip--dashed h-14 justify-center rounded-full px-7 select-none">
             {t('home.googlePlayComingSoon')}
           </span>
         </div>
 
-        <p className="m-0 text-caption font-medium text-ink-muted">{t('home.notice')}</p>
+        <p className="m-0 text-body-s text-on-surface-variant">{t('home.notice')}</p>
       </section>
 
-      {/* Feature cards */}
+      {/* Features */}
       <section
         aria-label={t('home.featuresTitle')}
-        className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4"
+        className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4"
       >
         {features.map((feature) => (
           <article
-            key={feature.icon}
-            className="flex flex-col items-center rounded-lg border border-line bg-raised px-4 py-6 text-center sm:py-8"
+            key={feature.key}
+            className="flex flex-col items-start gap-3 rounded-xl-inc bg-surface-container p-6"
           >
-            <div className="flex h-14 w-14 items-center justify-center rounded-full border border-line bg-raised text-ink-soft">
-              <Icon name={feature.icon} />
-            </div>
-            <h2 className="mt-4 text-heading font-semibold text-ink">{t(feature.titleKey)}</h2>
-            <p className="mt-2 text-body-small text-ink-muted">{t(feature.descriptionKey)}</p>
+            <ShapeBadge shape={feature.shape} size={56} fill="var(--color-primary-container)">
+              <Icon name={feature.icon} className="text-on-primary-container" />
+            </ShapeBadge>
+            <h2 className="m-0 mt-2 text-title-l">{t(`home.features.${feature.key}.title`)}</h2>
+            <p className="m-0 text-body-m text-on-surface-variant">
+              {t(`home.features.${feature.key}.description`)}
+            </p>
           </article>
         ))}
       </section>
 
-      {/* Interactive Campus Preview */}
-      <section className="flex flex-col gap-6 border-t border-line pt-10 sm:pt-12">
+      {/* A look at the app */}
+      <section className="flex flex-col gap-8">
         <div className="flex flex-col gap-2">
-          <span className="text-caption font-semibold text-accent">
-            {t('home.preview.overline')}
-          </span>
-          <h2 className="m-0 text-title font-bold tracking-tight text-ink">
-            {t('home.preview.title')}
-          </h2>
-          <p className="m-0 max-w-2xl text-body text-ink-soft">{t('home.preview.subtitle')}</p>
+          <span className="text-label-l text-primary">{t('home.preview.overline')}</span>
+          <h2 className="m-0 text-headline-m">{t('home.preview.title')}</h2>
+          <p className="m-0 max-w-2xl text-body-l text-on-surface-variant">
+            {t('home.preview.subtitle')}
+          </p>
         </div>
 
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-          {/* Card 1: Today's schedule preview */}
-          <div className="flex flex-col gap-4 rounded-lg border border-line bg-raised p-5 sm:p-6">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-4">
+        <div className="grid gap-4 lg:grid-cols-2">
+          {/* Today's schedule */}
+          <div className="flex flex-col gap-4 rounded-xl-inc bg-surface-container-low p-5 sm:p-6">
+            <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
-                <h3 className="m-0 text-subtitle font-semibold text-ink">
-                  {t('home.preview.todayScheduleTitle')}
-                </h3>
-                <p className="m-0 text-caption text-ink-muted">
+                <h3 className="m-0 text-title-m">{t('home.preview.todayScheduleTitle')}</h3>
+                <p className="m-0 text-body-s text-on-surface-variant">
                   {t('home.preview.todayScheduleMeta')}
                 </p>
               </div>
-              <span className="rounded-full border border-line bg-sunken px-2.5 py-1 text-caption font-medium text-ink-soft">
-                {t('home.preview.groupBadge')}
-              </span>
+              <span className="cp-chip cp-chip--small">{t('home.preview.groupBadge')}</span>
             </div>
 
-            {/* Active class (Now) */}
-            <div className="flex flex-col gap-2 rounded-md border border-accent/40 bg-accent/10 p-4">
+            <div className="flex flex-col gap-3 rounded-xl bg-surface-container-high p-5">
               <div className="flex items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1.5 text-caption font-semibold text-accent">
-                  <span className="h-2 w-2 rounded-full bg-accent" />
+                <span className="flex items-center gap-2 text-label-l font-bold text-live">
+                  <span className="cp-live-dot" />
                   {t('home.preview.statusNowWithTime')}
                 </span>
-                <span className="rounded-full bg-accent/20 px-2 py-0.5 text-caption font-medium text-accent">
+                <span className="cp-chip cp-chip--small bg-live-quiet text-on-live-quiet">
                   {t('home.preview.msaType')}
                 </span>
               </div>
-              <h4 className="m-0 text-subtitle font-semibold text-ink">
-                {t('home.preview.msaTitle')}
-              </h4>
-              <div className="flex flex-wrap items-center gap-4 text-caption text-ink-soft">
-                <span className="inline-flex items-center gap-1">
-                  <Icon name="pin" size={14} className="text-ink-muted" />
+              <div className="flex items-center gap-3">
+                <SubjectAvatar
+                  short={t('home.preview.msaShort')}
+                  tone={6}
+                  shape="cookie6"
+                  size={44}
+                />
+                <h4 className="m-0 text-title-m">{t('home.preview.msaTitle')}</h4>
+              </div>
+              <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-body-m text-on-surface-variant">
+                <span className="inline-flex items-center gap-1.5">
+                  <Icon name="locationOn" size={18} />
                   {t('home.preview.msaRoom')}
                 </span>
-                <span className="inline-flex items-center gap-1">
-                  <Icon name="user" size={14} className="text-ink-muted" />
+                <span className="inline-flex items-center gap-1.5">
+                  <Icon name="person" size={18} />
                   {t('home.preview.msaTeacher')}
                 </span>
               </div>
             </div>
 
-            {/* Upcoming class (Next) */}
-            <div className="flex flex-col gap-2 rounded-md border border-line bg-sunken/60 p-4">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-caption font-semibold text-ink-muted">
+            <div className="flex items-center gap-3 rounded-xl bg-surface-container p-4">
+              <SubjectAvatar
+                short={t('home.preview.dsaShort')}
+                tone={4}
+                shape="pentagon"
+                size={40}
+              />
+              <div className="min-w-0 flex-1">
+                <p className="m-0 text-label-l text-on-surface-variant">
                   {t('home.preview.statusNextWithTime')}
-                </span>
-                <span className="rounded-full bg-line px-2 py-0.5 text-caption font-medium text-ink-muted">
-                  {t('home.preview.dsaType')}
-                </span>
+                </p>
+                <h4 className="m-0 text-body-l">{t('home.preview.dsaTitle')}</h4>
+                <p className="m-0 flex items-center gap-1 text-body-s text-on-surface-variant">
+                  <Icon name="locationOn" size={14} />
+                  {t('home.preview.dsaRoom')}
+                </p>
               </div>
-              <h4 className="m-0 text-subtitle font-medium text-ink">
-                {t('home.preview.dsaTitle')}
-              </h4>
-              <div className="flex items-center gap-1 text-caption text-ink-muted">
-                <Icon name="pin" size={14} />
-                {t('home.preview.dsaRoom')}
-              </div>
+              <span className="cp-chip cp-chip--small">{t('home.preview.dsaType')}</span>
             </div>
           </div>
 
-          {/* Card 2: Insights & Deadlines */}
-          <div className="flex flex-col justify-between gap-5 rounded-lg border border-line bg-raised p-5 sm:p-6">
+          {/* Deadlines and campus */}
+          <div className="flex flex-col justify-between gap-4 rounded-xl-inc bg-surface-container-low p-5 sm:p-6">
             <div className="flex flex-col gap-4">
-              <div className="border-b border-line pb-4">
-                <h3 className="m-0 text-subtitle font-semibold text-ink">
-                  {t('home.preview.insightsTitle')}
-                </h3>
-              </div>
-
-              {/* Assignment deadline */}
-              <div className="flex items-center justify-between gap-3 rounded-md border border-line bg-sunken/50 p-4">
-                <div className="flex items-center gap-3">
-                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-line bg-sunken text-ink-soft">
-                    <Icon name="globe" size={18} />
-                  </div>
-                  <div>
-                    <h4 className="m-0 text-body-small font-medium text-ink">
-                      {t('home.preview.deadlineItem')}
-                    </h4>
-                    <p className="m-0 text-caption text-ink-muted">
+              <h3 className="m-0 text-title-m">{t('home.preview.insightsTitle')}</h3>
+              <ul className="cp-list">
+                <li className="cp-item cp-item--three bg-surface-container-high">
+                  <SubjectAvatar short={t('home.preview.msaShort')} tone={6} shape="cookie6" />
+                  <span className="cp-item-body">
+                    <span className="text-body-l">{t('home.preview.deadlineItem')}</span>
+                    <span className="text-body-m text-on-surface-variant">
                       {t('home.preview.deadlineTitle')}
-                    </p>
-                  </div>
-                </div>
-                <span className="shrink-0 rounded-full bg-warn/15 px-2.5 py-1 text-caption font-semibold text-warn">
-                  {t('home.preview.deadlineTime')}
-                </span>
-              </div>
-
-              {/* Study space status */}
-              <div className="flex items-center justify-between gap-3 rounded-md border border-line bg-sunken/50 p-4">
-                <div className="flex items-center gap-3">
-                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-line bg-sunken text-ink-soft">
-                    <Icon name="book" size={18} />
-                  </div>
-                  <div>
-                    <h4 className="m-0 text-body-small font-medium text-ink">
-                      {t('home.preview.studySpaceItem')}
-                    </h4>
-                    <p className="m-0 text-caption text-ink-muted">
+                    </span>
+                  </span>
+                  <span className="cp-item-trail text-label-l font-bold">
+                    {t('home.preview.deadlineTime')}
+                  </span>
+                </li>
+                <li className="cp-item cp-item--three bg-surface-container-high">
+                  <span className="grid size-10 flex-none place-items-center rounded-full bg-surface-container-highest text-on-surface-variant">
+                    <Icon name="menuBook" size={20} />
+                  </span>
+                  <span className="cp-item-body">
+                    <span className="text-body-l">{t('home.preview.studySpaceItem')}</span>
+                    <span className="text-body-m text-on-surface-variant">
                       {t('home.preview.studySpaceTitle')}
-                    </p>
-                  </div>
-                </div>
-                <span className="shrink-0 rounded-full bg-success/15 px-2.5 py-1 text-caption font-semibold text-success">
-                  {t('home.preview.studySpaceCrowd')}
-                </span>
-              </div>
+                    </span>
+                    <span className="mt-1 text-body-s text-success sm:hidden">
+                      {t('home.preview.studySpaceCrowd')}
+                    </span>
+                  </span>
+                  <span className="cp-chip cp-chip--small bg-success-container text-on-success-container max-sm:hidden">
+                    {t('home.preview.studySpaceCrowd')}
+                  </span>
+                </li>
+              </ul>
             </div>
-
-            {/* CTA Link to Web App */}
-            <Link
-              to="/app"
-              className="inline-flex items-center justify-between rounded-md border border-line bg-sunken px-4 py-3 text-label font-semibold text-ink no-underline transition-colors hover:border-line-strong hover:bg-sunken/80"
-            >
-              <span>{t('home.preview.exploreAppCta')}</span>
-              <Icon name="chevron-right" size={16} className="text-ink-muted" />
+            <Link to="/today" className={`${buttonClasses('tonal', 'lg')} justify-between`}>
+              {t('home.preview.exploreAppCta')}
+              <Icon name="chevronRight" size={20} />
             </Link>
           </div>
         </div>
