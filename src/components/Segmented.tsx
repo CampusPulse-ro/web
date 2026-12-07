@@ -44,9 +44,9 @@ export function Segmented<T extends string>({
     const next = enabled[(index + step + enabled.length) % enabled.length]
     haptic('selection')
     onChange(next.value)
-    requestAnimationFrame(() =>
-      ref.current?.querySelector<HTMLButtonElement>('[aria-checked="true"]')?.focus(),
-    )
+    // Focus follows the choice at once, even when the new value arrives later (a save that
+    // updates it after a round trip).
+    ref.current?.querySelectorAll<HTMLButtonElement>('button')[options.indexOf(next)]?.focus()
   }
   return (
     <div

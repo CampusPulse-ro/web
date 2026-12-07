@@ -61,7 +61,7 @@ export function ListItem(props: ItemContent & ItemAction & { className?: string 
           {leading ?? (icon && <Icon name={icon} />)}
         </span>
       )}
-      <span className="cp-item-body">
+      <span className={`cp-item-body ${wrapTrailing ? 'basis-0' : ''}`}>
         <span className={`text-body-l ${danger ? 'text-error' : ''}`}>{headline}</span>
         {supporting && <span className="text-body-m text-on-surface-variant">{supporting}</span>}
       </span>
