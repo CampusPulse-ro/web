@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next'
 import type { IconName } from '../components/Icon'
 import type { CourseRef } from './courseLook'
 import type { PanelInfo } from './info'
+import { FILE_TYPE_ICON, fileTypeOf } from '../courses/model'
 import { KIND_ICON } from './kinds'
 
 /**
@@ -18,6 +19,10 @@ export function usePanelHead(info: PanelInfo | null): {
   switch (info.kind) {
     case 'own':
       return { kind: t('activity.kind.own'), icon: 'checklist', course: null }
+    case 'file': {
+      const type = fileTypeOf(info.file?.name ?? info.title, info.file?.mimeType)
+      return { kind: t(`course.fileType.${type}`), icon: FILE_TYPE_ICON[type], course: info.course }
+    }
     case 'grades':
       return {
         kind: info.course?.fullName ?? t('grades.title'),

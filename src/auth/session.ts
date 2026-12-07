@@ -17,6 +17,8 @@ import { api, setSessionHooks, type Me, type TokenResponse } from '../api/client
 import { queryClient } from '../api/queryClient'
 import { offerPersonalEmail } from './personalEmailState'
 import { forgetSavedCache, keepCacheFor, savedCacheOwner, stopSavingCache } from '../api/savedCache'
+import { deviceFilesFor, forgetDeviceFiles } from '../files/device'
+import { forgetFileLinks } from '../files/links'
 
 /** Why the student was signed out; the sign-in card says so. */
 export type SignedOutReason = 'sessionExpired' | 'accountGone' | 'accountDeleted'
@@ -115,8 +117,10 @@ function currentUserId(): string | null {
 
 const meKey = ['me'] as const
 
-/** Saves this account's data while it is the one signed in on this device. */
+/** Saves this account's data while it is the one signed in on this device (and keeps only its
+ * copies of Campus Virtual files). */
 function keepCache(userId: string): Promise<void> {
+  void deviceFilesFor(userId)
   return keepCacheFor(userId, () => readStored()?.userId === userId)
 }
 
@@ -183,6 +187,9 @@ function endHere(reason: SignedOutReason | null) {
   // Stop saving first, so clearing the cache can't write an empty copy back.
   forgetSavedCache()
   queryClient.clear()
+  // The copies of Campus Virtual files, and the links that name the account.
+  void forgetDeviceFiles()
+  forgetFileLinks()
   setState({ status: 'signedOut', reason })
 }
 

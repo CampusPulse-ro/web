@@ -18,6 +18,7 @@ import { usePanelInfo, type PanelInfo } from './info'
 import { useCvAssignment } from '../api/useCampusVirtualActivities'
 import { eventWordOf, KIND_ICON, materialKinds, type EventWord } from './kinds'
 import { MaterialView } from './MaterialView'
+import { FileViewer, UnnamedFile } from '../files/FileViewer'
 import { GradesView } from '../courses/Grades'
 import { OwnDeadlineView } from './OwnDeadlineView'
 import type { PanelRef } from './refs'
@@ -58,6 +59,13 @@ export function ActivityView({
   useEffect(() => {
     if (shownDeadline) rememberActivity(shownDeadline)
   }, [shownDeadline])
+
+  if (info?.kind === 'file')
+    return info.file ? (
+      <FileViewer info={info.file} heading={frame !== 'panel'} />
+    ) : (
+      <UnnamedFile fileId={info.fileId} heading={frame !== 'panel'} />
+    )
 
   if (info?.kind === 'grades')
     return (

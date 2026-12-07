@@ -1,27 +1,37 @@
 import { useTranslation } from 'react-i18next'
-import { openCvFile, useCvActivity, type CvFileRef } from '../api/useCampusVirtualActivities'
-import { useCvFileLinks, type CvLink as CvLinkTarget } from '../api/useCvCourses'
+import { useEffect, useMemo, useState } from 'react'
+import { useCvActivity } from '../api/useCampusVirtualActivities'
+import type { CvLink as CvLinkTarget } from '../api/useCvCourses'
+import { Button } from '../components/Button'
 import { IconButton } from '../components/IconButton'
 import { Icon } from '../components/Icon'
 import { Skeleton } from '../components/Skeleton'
-import { useSnackbar } from '../components/snackbarContext'
 import { VisuallyHidden } from '../components/VisuallyHidden'
+import { useDeviceFiles } from '../files/device'
+import { FileViewer } from '../files/FileViewer'
+import { rememberFiles, type FileInfo } from '../files/meta'
+import { useWorkspace } from '../workspace/context'
+import { fileRef } from './refs'
 import { FILE_TYPE_ICON, fileTypeOf, linkPlace } from '../courses/model'
 import { useBytes } from '../i18n/bytes'
 import { HtmlContent } from './assign/Intro'
 import { CvLink } from './CvLink'
 import type { PanelInfo } from './info'
 
+/** Where a material's files belong (their course and activity). */
+type FileContext = Pick<FileInfo, 'courseId' | 'cmid' | 'cvUrl'>
+
 /**
- * The course's material in the activity view (`courses-ux/03`): a page's text, a file or a
- * folder's files (open in a new tab or download, through a short-lived link, until the file
- * viewer comes), a link with where it goes (a YouTube video plays here), a label's text. A
- * restricted one says why.
+ * The course's material in the activity view (`courses-ux/03`): a page's text, a file in the file
+ * viewer, a folder's files, a link with where it goes (a YouTube video plays here), a label's
+ * text. A restricted one says why.
  */
 export function MaterialView({ info }: { info: Extract<PanelInfo, { kind: 'cv' }> }) {
   const { t } = useTranslation()
   const activity = useCvActivity(info.cmid)
   const data = activity.data
+  if (activity.isPending && activity.fetchStatus === 'paused')
+    return <p className="m-0 text-body-l text-on-surface-variant">{t('saved.nothingYet')}</p>
   if (activity.isPending)
     return (
       <div role="status" aria-label={t('activity.loading')} className="flex flex-col gap-2">
@@ -63,7 +73,13 @@ export function MaterialView({ info }: { info: Extract<PanelInfo, { kind: 'cv' }
       ) : data.modName === 'resource' || data.modName === 'folder' ? (
         <>
           {intro}
-          <Files files={data.files} folder={data.modName === 'folder'} />
+          <Files
+            files={data.files}
+            folder={data.modName === 'folder'}
+            courseId={data.courseId}
+            cmid={data.cmid}
+            cvUrl={data.cvUrl}
+          />
         </>
       ) : (
         <>
@@ -116,34 +132,64 @@ function LinkCard({ link, name }: { link: CvLinkTarget; name: string }) {
   )
 }
 
-/** A file's or a folder's files: an image shows here; each opens or downloads in a new tab. */
-function Files({ files, folder }: { files: CvFileRef[]; folder: boolean }) {
+/**
+ * A resource's file in the viewer right here; a folder's files as rows, one opened in the viewer
+ * inside this panel (Open beside puts it in a panel of its own).
+ */
+function Files({
+  files,
+  folder,
+  courseId,
+  cmid,
+  cvUrl,
+}: { files: FileInfo[]; folder: boolean } & FileContext) {
   const { t } = useTranslation()
   const bytes = useBytes()
-  const snack = useSnackbar()
-  const images = files.filter((file) => fileTypeOf(file.name, file.mimeType) === 'image')
-  const links = useCvFileLinks(images.slice(0, 6).map((file) => file.fileId)).data
-  const open = (file: CvFileRef, download = false) =>
-    void openCvFile(file.fileId, download).then((ok) => {
-      if (!ok) snack(t('intro.fileFailed'))
-    })
-  if (files.length === 0)
+  const ws = useWorkspace()
+  const device = useDeviceFiles()
+  const [open, setOpen] = useState<FileInfo | null>(null)
+  const all = useMemo(
+    () => files.map((file) => ({ ...file, courseId, cmid, cvUrl })),
+    [files, courseId, cmid, cvUrl],
+  )
+  useEffect(() => rememberFiles(all), [all])
+
+  if (all.length === 0)
     return <p className="m-0 text-body-m text-on-surface-variant">{t('material.noFiles')}</p>
+  if (!folder && all.length === 1) return <FileViewer info={all[0]} />
+  if (open)
+    return (
+      <div className="flex flex-col gap-2">
+        <div className="-ml-2 flex items-center gap-1">
+          <Button variant="text" icon="arrowBack" onClick={() => setOpen(null)}>
+            {t('material.allFiles', { count: all.length })}
+          </Button>
+          <span className="flex-1" />
+          <IconButton
+            icon="dockToLeft"
+            label={t('material.openBeside', { name: open.name })}
+            onClick={(event) => {
+              ws.open(fileRef(open.fileId), event.currentTarget)
+              setOpen(null)
+            }}
+          />
+        </div>
+        <FileViewer key={open.fileId} info={open} heading />
+      </div>
+    )
   return (
     <ul className="cp-list" aria-label={folder ? t('material.folderFiles') : t('material.file')}>
-      {files.map((file) => {
+      {all.map((file) => {
         const type = fileTypeOf(file.name, file.mimeType)
-        const preview = links?.get(file.fileId)
+        const saved = device[file.fileId]?.saved
         return (
-          <li key={file.fileId} className="flex flex-col bg-surface-container">
-            {preview && (
-              <img
-                src={preview}
-                alt={file.name}
-                className="max-h-80 w-full bg-surface-container-highest object-contain"
-              />
-            )}
-            <div className="cp-item">
+          <li key={file.fileId}>
+            <button
+              type="button"
+              className="cp-item cp-item--three cp-state w-full text-left"
+              data-panel-origin={fileRef(file.fileId)}
+              onClick={() => setOpen(file)}
+            >
               <span className="cp-item-lead">
                 <Icon name={FILE_TYPE_ICON[type]} />
               </span>
@@ -155,19 +201,13 @@ function Files({ files, folder }: { files: CvFileRef[]; folder: boolean }) {
                     .join(', ')}
                 </span>
               </span>
-              <span className="cp-item-trail -mr-2 flex-row gap-0">
-                <IconButton
-                  icon="openInNew"
-                  label={t('material.openNamed', { name: file.name })}
-                  onClick={() => open(file)}
-                />
-                <IconButton
-                  icon="download"
-                  label={t('material.downloadNamed', { name: file.name })}
-                  onClick={() => open(file, true)}
-                />
-              </span>
-            </div>
+              {saved && (
+                <span className="cp-item-trail flex-row items-center gap-1 text-label-m text-on-surface-variant">
+                  <Icon name="cloudDone" size={18} />
+                  {t('file.saved')}
+                </span>
+              )}
+            </button>
           </li>
         )
       })}
