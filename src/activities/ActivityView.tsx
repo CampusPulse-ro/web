@@ -8,8 +8,9 @@ import { useDateTimeFormat, useMinute } from '../i18n/format'
 import { AssignmentDates } from './AssignmentDates'
 import { Intro } from './assign/Intro'
 import { SubmissionCard } from './assign/SubmissionCard'
+import { SubmissionComments } from './assign/Comments'
 import { CourseAvatar } from './CourseAvatar'
-import { useCourseLooks } from './courseLook'
+import { shortCodeOf, useCourseLooks } from './courseLook'
 import { CvLink } from './CvLink'
 import { CvNotice } from './CvNotice'
 import { dateTimeOptions } from './dates'
@@ -18,6 +19,9 @@ import { usePanelInfo, type PanelInfo } from './info'
 import { useCvAssignment } from '../api/useCampusVirtualActivities'
 import { eventWordOf, KIND_ICON, materialKinds, type EventWord } from './kinds'
 import { MaterialView } from './MaterialView'
+import { ChoiceView } from './choice/ChoiceView'
+import { ForumView } from './forum/ForumView'
+import { NewsView } from './forum/NewsView'
 import { FileViewer, UnnamedFile } from '../files/FileViewer'
 import { GradesView } from '../courses/Grades'
 import { OwnDeadlineView } from './OwnDeadlineView'
@@ -72,6 +76,26 @@ export function ActivityView({
       <div className="flex flex-col gap-4">
         {frame !== 'panel' && <GradesHeading info={info} titleId={titleId} />}
         <GradesView courseId={info.courseId} />
+      </div>
+    )
+
+  if (info?.kind === 'news')
+    return (
+      <div className="flex flex-col gap-4">
+        {frame !== 'panel' && (
+          <h2
+            id={titleId}
+            tabIndex={titleId ? -1 : undefined}
+            className="m-0 text-headline-s outline-none"
+          >
+            {info.title}
+          </h2>
+        )}
+        {problem ? (
+          <CvNotice problem={problem} context="activity" />
+        ) : (
+          <NewsView courseId={info.courseId} />
+        )}
       </div>
     )
 
@@ -145,7 +169,16 @@ export function ActivityView({
               <>
                 <Intro cmid={info.cmid} />
                 <SubmissionCard info={info} frame={frame} />
+                <SubmissionComments
+                  courseId={info.course?.id ?? null}
+                  cmid={info.cmid}
+                  course={info.course ? shortCodeOf(info.course) : info.title}
+                />
               </>
+            ) : info.activity === 'forum' ? (
+              <ForumView cmid={info.cmid} courseId={info.course?.id ?? null} />
+            ) : info.activity === 'choice' || info.activity === 'choicegroup' ? (
+              <ChoiceView cmid={info.cmid} />
             ) : material ? (
               <MaterialView info={info} />
             ) : (

@@ -147,13 +147,16 @@ function receiptOf(
   kind: Receipt['kind'],
   detail: CvAssignmentDetail,
   sent: SentFile[],
-  sentFiles: boolean,
+  /** The files Campus Virtual should list now (kept, then new), or null if they weren't sent. */
+  expected: { name: string; bytes: number }[] | null,
 ): Receipt {
   const files = detail.submission.files.map(({ name, bytes }) => ({ name, bytes }))
   const matches =
-    !sentFiles ||
-    (files.length === sent.length &&
-      sent.every((file) => files.some((had) => had.name === file.name && had.bytes === file.bytes)))
+    !expected ||
+    (files.length === expected.length &&
+      expected.every((file) =>
+        files.some((had) => had.name === file.name && had.bytes === file.bytes),
+      ))
   const text = detail.submission.text.trim()
   return {
     kind,
@@ -181,10 +184,11 @@ async function reread(courseId: number, assignmentId: number): Promise<CvAssignm
 }
 
 /**
- * Hands in (or saves a draft): `PUT …/submission` with the files that will be there (all of them:
- * a save replaces the set) and/or the text, uploading with a real percentage. The API checks it
- * against the rules, saves, and answers Campus Virtual's re-read, which becomes the receipt. If
- * the connection goes after every byte was sent, a fresh read decides whether it arrived.
+ * Hands in (or saves a draft): `PUT …/submission` with the handed-in files to keep (by `fileId`)
+ * and the new ones (a save sets exactly those) and/or the text, uploading with a real percentage.
+ * The API checks it against the rules, saves, and answers Campus Virtual's re-read, which becomes
+ * the receipt. If the connection goes after every byte was sent, a fresh read decides whether it
+ * arrived.
  */
 export async function handIn({
   cmid,
@@ -199,8 +203,8 @@ export async function handIn({
   cmid: number
   courseId: number
   assignmentId: number
-  /** The files Campus Virtual should have afterwards, or null to leave its files as they are. */
-  files: File[] | null
+  /** The file set changes: the handed-in files kept, and the new ones. Null leaves the files. */
+  files: { keep: { fileId: string; name: string; bytes: number }[]; add: File[] } | null
   text: string | null
   acceptStatement: boolean
   draft: boolean
@@ -208,11 +212,18 @@ export async function handIn({
 }) {
   const controller = new AbortController()
   controllers.set(cmid, controller)
-  const count = files?.length ?? 0
+  const added = files?.add ?? []
+  const count = added.length
   set(cmid, { phase: 'uploading', loaded: 0, total: 0, count })
+  const expected = files
+    ? [
+        ...files.keep.map(({ name, bytes }) => ({ name, bytes })),
+        ...added.map((file) => ({ name: file.name, bytes: file.size })),
+      ]
+    : null
   const sent: SentFile[] = files
     ? await Promise.all(
-        files.map(async (file) => ({
+        added.map(async (file) => ({
           name: file.name,
           bytes: file.size,
           sha256: await sha256(file),
@@ -224,18 +235,19 @@ export async function handIn({
   if (text !== null) form.append('text', text)
   if (acceptStatement) form.append('acceptStatement', 'true')
   if (files) {
+    form.append('keep', JSON.stringify(files.keep.map((file) => file.fileId)))
     form.append(
       'files',
-      JSON.stringify(files.map((file) => ({ name: file.name, bytes: file.size }))),
+      JSON.stringify(added.map((file) => ({ name: file.name, bytes: file.size }))),
     )
-    for (const file of files) form.append('file', file, file.name)
+    for (const file of added) form.append('file', file, file.name)
   }
 
   let uploaded = false
   const path = `/me/campus-virtual/courses/${courseId}/assignments/${assignmentId}/submission`
   const finish = (detail: CvAssignmentDetail) => {
     settle(courseId, assignmentId, detail)
-    const receipt = receiptOf(draft ? 'draft' : 'handedIn', detail, sent, files !== null)
+    const receipt = receiptOf(draft ? 'draft' : 'handedIn', detail, sent, expected)
     try {
       localStorage.setItem(
         receiptKey(cmid),
@@ -264,8 +276,8 @@ export async function handIn({
       set(cmid, { phase: 'checking' })
       try {
         const detail = await reread(courseId, assignmentId)
-        const receipt = receiptOf(draft ? 'draft' : 'handedIn', detail, sent, files !== null)
-        if (receipt.matches && files !== null) finish(detail)
+        const receipt = receiptOf(draft ? 'draft' : 'handedIn', detail, sent, expected)
+        if (receipt.matches && expected !== null) finish(detail)
         else set(cmid, { phase: 'failed', failure: { kind: 'notHandedIn' } })
       } catch {
         set(cmid, { phase: 'failed', failure: { kind: 'notHandedIn' } })
@@ -301,7 +313,7 @@ export async function submitForGrading({
       ),
     )
     settle(courseId, assignmentId, detail)
-    set(cmid, { phase: 'done', receipt: receiptOf('submitted', detail, [], false) })
+    set(cmid, { phase: 'done', receipt: receiptOf('submitted', detail, [], null) })
   } catch (error) {
     set(cmid, { phase: 'failed', failure: failureOf(error) })
   }

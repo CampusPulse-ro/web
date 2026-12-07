@@ -49,6 +49,7 @@ export type PanelInfo =
   | { kind: 'own'; title: string; deadline: Deadline }
   | { kind: 'grades'; title: string; courseId: number; course: CourseRef | null }
   | { kind: 'file'; title: string; fileId: string; file: FileInfo | null; course: CourseRef | null }
+  | { kind: 'news'; title: string; courseId: number | null; course: CourseRef | null }
 
 export type InfoProblem = CvProblem | 'notLinked'
 
@@ -109,6 +110,17 @@ function gradesInfo(courseId: number, course: CourseRef | null): PanelInfo {
   return { kind: 'grades', title, courseId, course }
 }
 
+/** Announcements: "Announcements", or "DSA announcements" once the course is known. */
+function newsInfo(courseId: number | null, course: CourseRef | null): PanelInfo {
+  const title =
+    courseId === null
+      ? i18n.t('news.title')
+      : course
+        ? i18n.t('news.titleOf', { course: shortCodeOf(course) })
+        : i18n.t('news.title')
+  return { kind: 'news', title, courseId, course }
+}
+
 /** An item of a course page loaded in this tab (its contents), as a deadline-shaped record. */
 function fromContents(cmid: number): { deadline: CvDeadline; item: CvItem } | null {
   for (const [key, contents] of queryClient.getQueriesData<CvContents>({
@@ -167,6 +179,11 @@ export function cachedPanelInfo(ref: PanelRef): PanelInfo | null {
   if (!parsed) return null
   if (parsed.kind === 'grades') return gradesInfo(parsed.courseId, cachedCourse(parsed.courseId))
   if (parsed.kind === 'file') return fileInfo(parsed.fileId)
+  if (parsed.kind === 'news')
+    return newsInfo(
+      parsed.courseId,
+      parsed.courseId === null ? null : cachedCourse(parsed.courseId),
+    )
   if (parsed.kind === 'deadline') {
     const own = queryClient
       .getQueryData<Deadline[]>(['me', 'deadlines'])
@@ -233,7 +250,11 @@ export function usePanelInfo(ref: PanelRef) {
   const listed = usable && !found && !hint ? fromContents(cmid) : null
   const offTimeline = usable && cv.isSuccess && !found && !hint
   const activity = useCvActivity(cmid, offTimeline)
-  const courses = useCvCourses((offTimeline && !listed) || parsed?.kind === 'grades')
+  const courses = useCvCourses(
+    (offTimeline && !listed) ||
+      parsed?.kind === 'grades' ||
+      (parsed?.kind === 'news' && parsed.courseId !== null),
+  )
 
   if (parsed?.kind === 'grades') {
     const course = courses.data?.find((item) => item.id === parsed.courseId)
@@ -243,6 +264,24 @@ export function usePanelInfo(ref: PanelRef) {
         course
           ? { id: course.id, shortName: course.shortName, fullName: course.fullName }
           : cachedCourse(parsed.courseId),
+      ),
+      pending: false,
+      problem: !linked ? ('notLinked' as InfoProblem) : null,
+      missing: false,
+      query: cv,
+    }
+  }
+  if (parsed?.kind === 'news') {
+    const course =
+      parsed.courseId === null ? null : courses.data?.find((item) => item.id === parsed.courseId)
+    return {
+      info: newsInfo(
+        parsed.courseId,
+        course
+          ? { id: course.id, shortName: course.shortName, fullName: course.fullName }
+          : parsed.courseId === null
+            ? null
+            : cachedCourse(parsed.courseId),
       ),
       pending: false,
       problem: !linked ? ('notLinked' as InfoProblem) : null,

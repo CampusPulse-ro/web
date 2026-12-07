@@ -51,6 +51,8 @@ import { useCourseDue, type CvDue } from '../courses/due'
 import { useCourseMeta } from '../courses/format'
 import { GradeList, GradesCard } from '../courses/Grades'
 import { StaffCard, StaffChips } from '../courses/Staff'
+import { AnnouncementsRow } from '../courses/Announcements'
+import { SignupsCard } from '../courses/Signups'
 import { NextClasses, UpNext } from '../courses/UpNext'
 import { usePageArea } from '../workspace/context'
 
@@ -224,6 +226,7 @@ function CourseScreen({ courseId }: { courseId: number }) {
             compact={compact}
             focus={focus}
             detail={detail.data ?? null}
+            lastVisitAt={summary?.lastVisitAt ?? null}
           />
         )}
       </div>
@@ -526,6 +529,7 @@ function Body({
   compact,
   focus,
   detail,
+  lastVisitAt,
 }: {
   courseId: number
   code: string | null
@@ -537,6 +541,8 @@ function Body({
   compact: boolean
   focus: ContentsFocus | null
   detail: Parameters<typeof StaffCard>[0]['course'] | null
+  /** The visit before this one (what "new" is counted from). */
+  lastVisitAt: string | null
 }) {
   const { t } = useTranslation()
   const now = useMinute()
@@ -585,6 +591,7 @@ function Body({
       extraClasses={twoColumns ? 0 : 1}
       due={open[0] ?? null}
       fresh={fresh}
+      lastVisitAt={lastVisitAt ? Date.parse(lastVisitAt) : null}
       now={now}
       campusNow={classes.now}
       onShowNew={() => fresh[0] && setFocusNew({ cmid: fresh[0].cmid })}
@@ -597,10 +604,12 @@ function Body({
       <div className="grid grid-cols-[minmax(0,1fr)_360px] gap-8">
         <div className="flex min-w-0 flex-col gap-4">
           {upNext}
+          <AnnouncementsRow courseId={courseId} enabled />
           {content}
         </div>
         <aside className="flex flex-col gap-6" aria-label={t('course.side')}>
           {!history && <NextClasses classes={coming} campusNow={classes.now} />}
+          {!history && <SignupsCard courseId={courseId} enabled />}
           {detail && !history && <StaffCard course={detail} />}
           {gradesShown && grades && <GradesCard grades={grades} courseId={courseId} />}
         </aside>
@@ -610,6 +619,8 @@ function Body({
   return (
     <div className="flex flex-col gap-4">
       {upNext}
+      {!history && <AnnouncementsRow courseId={courseId} enabled />}
+      {!history && !phoneLike && <SignupsCard courseId={courseId} enabled />}
       {gradesShown && grades && (
         <Segmented
           label={t('course.view.label')}
@@ -626,6 +637,8 @@ function Body({
       ) : (
         content
       )}
+      {/* On the phone the sign-ups come after the content (courses-ux/02 §2.2). */}
+      {!history && phoneLike && <SignupsCard courseId={courseId} enabled />}
     </div>
   )
 }

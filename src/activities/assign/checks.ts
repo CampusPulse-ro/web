@@ -15,6 +15,8 @@ export type SetProblem =
   | { kind: 'typesUnknown' }
   | { kind: 'tooMany'; count: number; max: number }
   | { kind: 'nothing' }
+  /** Every file taken out and no text: Campus Virtual can't keep an empty submission. */
+  | { kind: 'empty' }
   | { kind: 'tooManyWords'; words: number; limit: number }
   | { kind: 'embedded' }
   | { kind: 'statement' }
@@ -50,32 +52,41 @@ export function fileProblems(
 
 /**
  * What stops the whole hand-in, beyond the files' own problems: unknown types (nothing is
- * uploaded), too many files, nothing to send, the word limit, text with images added on Campus
- * Virtual, the statement not accepted.
+ * uploaded), too many files (the kept ones count), nothing to send, nothing left, the word limit,
+ * text with images added on Campus Virtual, the statement not accepted.
  */
 export function setProblems({
   rules,
   submission,
+  added,
   files,
+  filesChanged,
   text,
   statementAccepted,
   needsStatement,
 }: {
   rules: CvAssignment
   submission: CvSubmission
+  /** The new files. */
+  added: { name: string }[]
+  /** Every file Campus Virtual would have after the save: the kept ones, then the new ones. */
   files: { name: string }[]
+  /** Files were added or taken out (the save sends the file set). */
+  filesChanged: boolean
   /** The edited online text, or null when it isn't being changed. */
   text: string | null
   statementAccepted: boolean
   needsStatement: boolean
 }): SetProblem[] {
   const problems: SetProblem[] = []
-  if (rules.files && files.length > 0 && rules.files.unknownTypes)
+  if (rules.files && added.length > 0 && rules.files.unknownTypes)
     problems.push({ kind: 'typesUnknown' })
-  if (rules.files && files.length > rules.files.maxFiles)
+  if (rules.files && filesChanged && files.length > rules.files.maxFiles)
     problems.push({ kind: 'tooMany', count: files.length, max: rules.files.maxFiles })
-  if (files.length === 0 && (text === null || text === submission.text))
+  if (!filesChanged && (text === null || text === submission.text))
     problems.push({ kind: 'nothing' })
+  else if (filesChanged && files.length === 0 && !(text ?? submission.text).trim())
+    problems.push({ kind: 'empty' })
   if (text !== null && rules.onlineText) {
     const words = countWords(text)
     const limit = rules.onlineText.wordLimit

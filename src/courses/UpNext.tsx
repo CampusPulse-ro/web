@@ -6,6 +6,7 @@ import type { CvItem } from '../api/useCvCourses'
 import { Icon } from '../components/Icon'
 import { WavyProgress } from '../components/WavyProgress'
 import { useDueLabel, useRelativeDue } from '../i18n/due'
+import { campusDate, daysBetween } from '../i18n/format'
 import { hhmm } from '../timetable/dates'
 import { useTimetableText } from '../timetable/hooks'
 import { KIND_ICON as CLASS_ICON, classKind, phaseOf, type Cls, type Now } from '../timetable/model'
@@ -26,6 +27,7 @@ export function UpNext({
   extraClasses = 0,
   due,
   fresh,
+  lastVisitAt = null,
   now,
   campusNow,
   onShowNew,
@@ -35,6 +37,8 @@ export function UpNext({
   extraClasses?: number
   due: CvDue | null
   fresh: CvItem[]
+  /** The visit before this one: "3 new since Tuesday". */
+  lastVisitAt?: number | null
   now: number
   campusNow: Now
   onShowNew: () => void
@@ -45,6 +49,7 @@ export function UpNext({
   const dueLabel = useDueLabel()
   const relative = useRelativeDue()
   const text = useTimetableText()
+  const sinceDay = useSinceDay()
   const next = classes[0] ?? null
   const shownClasses = next ? classes.slice(0, 1 + extraClasses) : []
   if (!next && !due && fresh.length === 0) return null
@@ -126,7 +131,9 @@ export function UpNext({
           />
           <p className="m-0 min-w-0 flex-1">
             <button type="button" className="cp-link font-medium" onClick={onShowNew}>
-              {t('upNext.new', { count: fresh.length })}
+              {lastVisitAt
+                ? t('upNext.newSince', { count: fresh.length, day: sinceDay(lastVisitAt, now) })
+                : t('upNext.new', { count: fresh.length })}
             </button>{' '}
             {fresh.slice(0, NEW_NAMES).map((item, index) => (
               <span key={item.cmid}>
@@ -152,6 +159,21 @@ export function UpNext({
       )}
     </section>
   )
+}
+
+/** The last visit's day, for "new since …": "today", "yesterday", "Tuesday" within the week,
+ * else "Tue 1 Dec". */
+function useSinceDay() {
+  const { t } = useTranslation()
+  const text = useTimetableText()
+  return (at: number, now: number) => {
+    const day = campusDate(at)
+    const days = daysBetween(day, campusDate(now))
+    if (days <= 0) return t('upNext.sinceToday')
+    if (days === 1) return t('upNext.sinceYesterday')
+    if (days < 7) return text.weekday(day)
+    return text.shortDate(day)
+  }
 }
 
 /** The side column's Next classes card: the course's next three classes. */
