@@ -618,13 +618,253 @@
   },
   "courses": {
     "title": "Cursuri",
-    "comingTitle": "Cursurile tale din Campus Virtual",
-    "comingBody": "Cursurile, materialele și notele tale vor veni din Campus Virtual. La asta lucrăm acum: apar aici imediat ce e gata.",
-    "comingBodyConnected": "Campus Virtual e conectat. Cursurile, materialele și notele tale apar aici imediat ce pagina e gata: la asta lucrăm acum.",
-    "campusVirtual": {
-      "linkUpt": "Cursurile vin din Campus Virtual, care se conectează prin contul tău UPT. Asociază-l mai întâi.",
-      "connect": "Conectează Campus Virtual ca să-ți vezi cursurile aici."
+    "subtitle": "Anul {{year}}, semestrul {{semester}}, {{academicYear}}",
+    "subtitleNoYear": "Semestrul {{semester}}, {{academicYear}}",
+    "loading": "Se încarcă cursurile tale",
+    "empty": {
+      "title": "Încă niciun curs",
+      "body": "Încă nu ești înscris la niciun curs pe Campus Virtual. De obicei, UPT face înscrierile în prima săptămână a semestrului."
+    },
+    "group": {
+      "year": "Anul {{year}}",
+      "otherYears": "Alți ani",
+      "thisSemester": "Semestrul acesta",
+      "semesterStarts": "Semestrul {{semester}}, începe pe {{date}}",
+      "semester": "Semestrul {{semester}}",
+      "earlier": "Mai devreme în acest an",
+      "otherYear_one": "Un curs din alt an la care ești înscris",
+      "otherYear_few": "Cursuri din alt an la care ești înscris",
+      "otherYear_other": "Cursuri din alt an la care ești înscris",
+      "faculty": "Facultate și administrație",
+      "past": "Anii trecuți"
+    },
+    "showAll_one": "Arată toate ({{count}})",
+    "showAll_few": "Arată toate ({{count}})",
+    "showAll_other": "Arată toate ({{count}})",
+    "past": {
+      "empty": "Campus Virtual șterge în fiecare toamnă cursurile din anul trecut. De acum, CampusPulse le păstrează structura și notele tale, ca să rămână aici.",
+      "count_one": "{{count}} curs, păstrat de CampusPulse",
+      "count_few": "{{count}} cursuri, păstrate de CampusPulse",
+      "count_other": "{{count}} de cursuri, păstrate de CampusPulse",
+      "kept": "Păstrat pe {{date}}"
+    },
+    "card": {
+      "new_one": "{{count}} nou",
+      "new_few": "{{count}} noi",
+      "new_other": "{{count}} noi",
+      "due_one": "{{count}} de predat",
+      "due_few": "{{count}} de predat",
+      "due_other": "{{count}} de predat",
+      "elective": "Opțional",
+      "nextClass": "următoarea oră {{line}}",
+      "notInTimetable": "Nu e în orarul tău",
+      "noStaff": "Profesorii nu sunt trecuți",
+      "staffMore_one": "{{names}} și încă {{count}}",
+      "staffMore_few": "{{names}} și încă {{count}}",
+      "staffMore_other": "{{names}} și încă {{count}}"
+    },
+    "row": {
+      "startsOn": "Începe pe {{date}}",
+      "lastYearMaterial": "Ce găsești acum poate fi de anul trecut",
+      "facultyPage": "Pagina facultății"
+    },
+    "classLine": "{{day}} {{time}}, {{kind}} în {{room}}",
+    "classLineNoRoom": "{{day}} {{time}}, {{kind}}",
+    "classNow": "Acum, {{kind}} în {{room}}, până la {{end}}",
+    "classNowNoRoom": "Acum, {{kind}}, până la {{end}}",
+    "dueLine": "{{name}}, {{when}}",
+    "dueLate": "{{name}}, {{late}}",
+    "search": {
+      "label": "Caută în cursuri, fișiere și activități",
+      "placeholder": "Caută în cursuri, fișiere și activități",
+      "clear": "Șterge căutarea",
+      "results": "Rezultatele căutării",
+      "none": "Nimic numit „{{q}}” în cursurile tale. Căutarea se uită la numele cursurilor, secțiunilor, activităților și fișierelor.",
+      "failed": "Căutarea nu merge acum.",
+      "count_one": "{{count}} rezultat",
+      "count_few": "{{count}} rezultate",
+      "count_other": "{{count}} de rezultate",
+      "seeAll_one": "Vezi toate cele {{count}} rezultate",
+      "seeAll_few": "Vezi toate cele {{count}} rezultate",
+      "seeAll_other": "Vezi toate cele {{count}} de rezultate",
+      "kind": {
+        "course": "Curs",
+        "section": "Secțiune",
+        "activity": "Activitate",
+        "file": "Fișier",
+        "label": "Text"
+      }
     }
+  },
+  "course": {
+    "meta": {
+      "year": "anul {{year}}",
+      "semester": "semestrul {{semester}}",
+      "wholeYear": "ambele semestre",
+      "elective": "opțional"
+    },
+    "openOnCv": "Deschide pe Campus Virtual",
+    "back": "Înapoi",
+    "more": "Mai multe pentru acest curs",
+    "notFound": "Nu e niciun curs la această adresă.",
+    "loading": "Se încarcă cursul",
+    "side": "Ore, cadre didactice și note",
+    "resetGrouping": "Resetează gruparea",
+    "groupingReset": "Gruparea e din nou după numele secțiunilor",
+    "history": {
+      "forget": "Șterge ce a păstrat CampusPulse",
+      "forgotten": "Am șters ce a păstrat CampusPulse pentru acest curs",
+      "forgetFailed": "Nu s-a putut șterge. Încearcă din nou.",
+      "forgetTitle": "Ștergi ce a păstrat CampusPulse?",
+      "forgetBody": "Secțiunile și notele tale dispar definitiv din CampusPulse. Campus Virtual nu le mai are, deci nu se mai pot recupera.",
+      "keep": "Păstrează",
+      "forgetConfirm": "Șterge"
+    },
+    "noAccess": {
+      "title": "Nu ai acces la acest curs",
+      "none": "Campus Virtual nu-ți mai dă acces la acest curs, iar CampusPulse nu are nimic păstrat pentru el.",
+      "kept": "Campus Virtual nu-ți mai dă acces la acest curs. Asta a păstrat CampusPulse pe {{date}}: secțiunile și notele tale.",
+      "keptNoDate": "Campus Virtual nu-ți mai dă acces la acest curs. Asta a păstrat CampusPulse: secțiunile și notele tale."
+    },
+    "notStarted": "Începe pe {{date}}. Ce e aici acum poate fi de anul trecut, iar profesorul îl poate înlocui.",
+    "view": {
+      "label": "Arată",
+      "content": "Conținut",
+      "grades": "Note"
+    },
+    "emptyTitle": "Încă nimic aici",
+    "empty": "Profesorul încă n-a adăugat nimic la acest curs pe Campus Virtual.",
+    "upNext": "Urmează",
+    "nextClasses": "Următoarele ore",
+    "classIn": "{{kind}} în {{room}}",
+    "new": "Nou",
+    "thisWeek": "Săptămâna asta",
+    "parts": {
+      "all": "Tot",
+      "info": "Informații despre curs",
+      "course": "Curs",
+      "lab": "Laborator",
+      "seminar": "Seminar",
+      "project": "Proiect",
+      "exam": "Examen",
+      "other": "Altele",
+      "label": "Partea cursului",
+      "items_one": "{{count}} element",
+      "items_few": "{{count}} elemente",
+      "items_other": "{{count}} de elemente"
+    },
+    "mode": {
+      "parts": "Grupat după numele secțiunilor de pe Campus Virtual.",
+      "weeks": "Pe săptămâni, cum le-a pus profesorul."
+    },
+    "wrongPlace": "Ceva e în locul greșit?",
+    "wrongPlaceBody": "CampusPulse grupează secțiunile după nume. Din meniul unei secțiuni poți spune ce este: schimbarea o vezi doar tu.",
+    "weeks": {
+      "filter": "Arată",
+      "everything": "Tot",
+      "nothingFor": "{{section}}, nimic pentru {{kind}}"
+    },
+    "section": {
+      "isA": "Secțiunea asta este…",
+      "movedByYou": "Mutată de tine",
+      "menu": "Mai multe pentru {{section}}",
+      "movedTo": "Mutată la {{part}}",
+      "undo": "Anulează",
+      "retagFailed": "Nu s-a putut salva. Încearcă din nou.",
+      "itemsOf": {
+        "info": "{{section}}, informații despre curs",
+        "course": "{{section}}, partea de curs",
+        "lab": "{{section}}, partea de laborator",
+        "seminar": "{{section}}, partea de seminar",
+        "project": "{{section}}, partea de proiect",
+        "exam": "{{section}}, partea de examen",
+        "other": "{{section}}, altele"
+      }
+    },
+    "item": {
+      "folder_one": "Dosar, {{count}} fișier",
+      "folder_few": "Dosar, {{count}} fișiere",
+      "folder_other": "Dosar, {{count}} de fișiere",
+      "opensOnCv": "{{kind}}, se deschide pe Campus Virtual",
+      "kindDue": "{{kind}}, {{when}}",
+      "inSection": "În {{section}} pe Campus Virtual",
+      "done": "Gata",
+      "restricted": "Încă nu e disponibil",
+      "subsection_one": "{{count}} element",
+      "subsection_few": "{{count}} elemente",
+      "subsection_other": "{{count}} de elemente",
+      "notOnDevice": "Nu e pe acest dispozitiv"
+    },
+    "fileType": {
+      "pdf": "PDF",
+      "slides": "Prezentare",
+      "sheet": "Foaie de calcul",
+      "doc": "Document",
+      "image": "Imagine",
+      "video": "Video",
+      "audio": "Audio",
+      "code": "Cod",
+      "text": "Text",
+      "archive": "Arhivă",
+      "web": "Pagină web",
+      "file": "Fișier"
+    },
+    "staff": {
+      "label": "Cadre didactice",
+      "title": "Cadre didactice",
+      "lecture": "Curs",
+      "lab": "Laboratorul tău",
+      "seminar": "Seminar",
+      "project": "Proiect",
+      "staff": "Cadru didactic",
+      "more_one": "încă {{count}}",
+      "more_few": "încă {{count}}",
+      "more_other": "încă {{count}}"
+    }
+  },
+  "upNext": {
+    "classNow": "{{kind}} acum, până la {{end}}, {{room}}",
+    "classNowNoRoom": "{{kind}} acum, până la {{end}}",
+    "due": "{{name}}, {{when}}",
+    "late": "{{name}}, {{when}}",
+    "new_one": "{{count}} nou de la ultima vizită:",
+    "new_few": "{{count}} noi de la ultima vizită:",
+    "new_other": "{{count}} de noi de la ultima vizită:",
+    "andMore_one": "și încă {{count}}",
+    "andMore_few": "și încă {{count}}",
+    "andMore_other": "și încă {{count}}"
+  },
+  "person": {
+    "title": "Persoană",
+    "online": "Online",
+    "roleIn": "{{role}}, {{course}}",
+    "messageOnCv": "Trimite un mesaj pe Campus Virtual",
+    "messagesLater": "Deschide mesajele Campus Virtual într-o filă nouă. Mesajele în CampusPulse vin mai târziu.",
+    "contactsOnly": "{{name}} primește mesaje doar de la contacte. Poți trimite o cerere de contact din profilul de pe Campus Virtual.",
+    "cannotMessage": "Nu-i poți trimite mesaj lui {{name}} pe Campus Virtual.",
+    "profileOnCv": "Profilul pe Campus Virtual",
+    "alsoTeaches": "Te mai învață și la"
+  },
+  "grades": {
+    "title": "Note",
+    "titleOf": "Note {{course}}",
+    "noneYet": "Încă nimic notat",
+    "seeAll": "Vezi toate notele",
+    "total": "Totalul cursului pe Campus Virtual",
+    "totalNote": "S-ar putea să nu includă tot. Nota finală e în evidența UPT.",
+    "dash": "–",
+    "notYet": "Încă nu e notat",
+    "feedback": "Feedback",
+    "loading": "Se încarcă notele",
+    "notShown": "Acest curs nu arată note."
+  },
+  "material": {
+    "failed": "Nu s-a putut încărca de pe Campus Virtual.",
+    "noFiles": "Niciun fișier aici.",
+    "folderFiles": "Fișierele din dosar",
+    "file": "Fișier",
+    "openNamed": "Deschide {{name}} într-o filă nouă",
+    "downloadNamed": "Descarcă {{name}}"
   },
   "due": {
     "today": "Azi, {{time}}",
@@ -735,6 +975,12 @@
       "h5pactivity": "Conținut interactiv",
       "lti": "Instrument extern",
       "bigbluebuttonbn": "Întâlnire online",
+      "resource": "Fișier",
+      "folder": "Dosar",
+      "page": "Pagină",
+      "url": "Link",
+      "book": "Carte",
+      "label": "Text",
       "other": "Activitate",
       "own": "Termenul tău"
     },
@@ -985,17 +1231,23 @@
   "cvState": {
     "notLinked": {
       "deadlines": "Termenele din Campus Virtual vin prin contul tău UPT. Asociază-l și apar aici lângă ale tale.",
-      "activity": "Asta vine din Campus Virtual, care se conectează prin contul tău UPT. Asociază-l mai întâi."
+      "activity": "Asta vine din Campus Virtual, care se conectează prin contul tău UPT. Asociază-l mai întâi.",
+      "courses": "Secțiunile, fișierele și notele fiecărui curs vin din Campus Virtual, care se conectează prin contul tău UPT. Asociază-l mai întâi.",
+      "course": "Cursul vine din Campus Virtual, care se conectează prin contul tău UPT. Asociază-l mai întâi."
     },
     "notConnected": {
       "deadlines": "Conectează Campus Virtual și termenele de acolo apar aici lângă ale tale.",
-      "activity": "Conectează Campus Virtual ca să vezi asta aici."
+      "activity": "Conectează Campus Virtual ca să vezi asta aici.",
+      "courses": "Conectează Campus Virtual ca să-ți vezi cursurile aici.",
+      "course": "Conectează Campus Virtual ca să vezi acest curs aici."
     },
     "unavailable": "Campus Virtual nu răspunde acum.",
     "unavailableSaved": "Campus Virtual nu răspunde. Îți arătăm ce s-a salvat la {{time}}.",
     "failed": {
       "deadlines": "Termenele din Campus Virtual nu au putut fi încărcate.",
-      "activity": "Activitatea nu a putut fi încărcată."
+      "activity": "Activitatea nu a putut fi încărcată.",
+      "courses": "Cursurile tale nu au putut fi încărcate.",
+      "course": "Cursul nu a putut fi încărcat."
     },
     "retry": "Încearcă din nou"
   },

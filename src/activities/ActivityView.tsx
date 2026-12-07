@@ -16,7 +16,9 @@ import { dateTimeOptions } from './dates'
 import { rememberActivity } from './hints'
 import { usePanelInfo, type PanelInfo } from './info'
 import { useCvAssignment } from '../api/useCampusVirtualActivities'
-import { eventWordOf, KIND_ICON, type EventWord } from './kinds'
+import { eventWordOf, KIND_ICON, materialKinds, type EventWord } from './kinds'
+import { MaterialView } from './MaterialView'
+import { GradesView } from '../courses/Grades'
 import { OwnDeadlineView } from './OwnDeadlineView'
 import type { PanelRef } from './refs'
 import { WhenRow } from './WhenRow'
@@ -49,11 +51,21 @@ export function ActivityView({
 }) {
   const { t } = useTranslation()
   const { info, pending, problem, missing, query } = usePanelInfo(panelRef)
-  // Kept for this tab, so the view stays when the activity leaves the timeline (handed in).
-  const shownDeadline = info?.kind === 'cv' && !info.gone ? info.deadline : null
+  // Kept for this tab, so the view stays when the activity leaves the timeline (handed in). Only
+  // the timeline's own entries (an activity opened from a course page has none).
+  const shownDeadline =
+    info?.kind === 'cv' && !info.gone && info.deadline.id > 0 ? info.deadline : null
   useEffect(() => {
     if (shownDeadline) rememberActivity(shownDeadline)
   }, [shownDeadline])
+
+  if (info?.kind === 'grades')
+    return (
+      <div className="flex flex-col gap-4">
+        {frame !== 'panel' && <GradesHeading info={info} titleId={titleId} />}
+        <GradesView courseId={info.courseId} />
+      </div>
+    )
 
   if (pending)
     return (
@@ -92,6 +104,7 @@ export function ActivityView({
       />
     )
 
+  const material = materialKinds.has(info.activity)
   return (
     <div className="flex flex-col gap-4">
       {frame !== 'panel' && <ActivityHeading info={info} titleId={titleId} />}
@@ -106,26 +119,32 @@ export function ActivityView({
       ) : (
         <SavedDataNotice query={query} />
       )}
-      {info.gone && (
+      {info.gone && !material && (
         <p className="m-0 flex items-start gap-2 text-body-m text-on-surface-variant">
           <Icon name="info" size={18} className="mt-0.5" />
           {t('activity.leftTimeline')}
         </p>
       )}
       <div className="@container">
-        <div className="grid gap-6 @min-[720px]:grid-cols-[minmax(0,1fr)_280px] @min-[720px]:gap-10">
+        <div
+          className={`grid gap-6 ${
+            info.dated ? '@min-[720px]:grid-cols-[minmax(0,1fr)_280px] @min-[720px]:gap-10' : ''
+          }`}
+        >
           <div className="flex min-w-0 flex-col gap-4">
-            {frame === 'panel' && <DueLine info={info} />}
+            {frame === 'panel' && info.dated && <DueLine info={info} />}
             {info.activity === 'assign' ? (
               <>
                 <Intro cmid={info.cmid} />
                 <SubmissionCard info={info} frame={frame} />
               </>
+            ) : material ? (
+              <MaterialView info={info} />
             ) : (
               <CvOnlyCard info={info} />
             )}
           </div>
-          <WhenList info={info} />
+          {info.dated && <WhenList info={info} />}
         </div>
       </div>
     </div>
@@ -163,7 +182,36 @@ export function ActivityHeading({
       >
         {info.title}
       </h2>
-      <DueLine info={info} />
+      {info.dated && <DueLine info={info} />}
+    </div>
+  )
+}
+
+/** The grades view's own heading in the pane and screen frames: the course and "Grades". */
+function GradesHeading({
+  info,
+  titleId,
+}: {
+  info: Extract<PanelInfo, { kind: 'grades' }>
+  titleId?: string
+}) {
+  const { t } = useTranslation()
+  const looks = useCourseLooks()
+  return (
+    <div className="flex items-center gap-3">
+      <CourseAvatar look={looks(info.course)} size={52} />
+      <div className="min-w-0">
+        <p className="m-0 truncate text-body-m text-on-surface-variant">
+          {info.course?.fullName ?? t('activity.noCourse')}
+        </p>
+        <h2
+          id={titleId}
+          tabIndex={titleId ? -1 : undefined}
+          className="m-0 text-headline-s outline-none"
+        >
+          {t('grades.title')}
+        </h2>
+      </div>
     </div>
   )
 }

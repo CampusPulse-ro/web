@@ -15,6 +15,7 @@ import { SnackbarProvider } from './components/Snackbar'
 import { Layout } from './Layout'
 import { AccountDeletionPage } from './pages/AccountDeletionPage'
 import { CampusVirtualCallbackPage } from './pages/CampusVirtualCallbackPage'
+import { CoursePage } from './pages/CoursePage'
 import { CoursesPage } from './pages/CoursesPage'
 import { DeadlinesPage } from './pages/DeadlinesPage'
 import { HomePage } from './pages/HomePage'
@@ -68,6 +69,7 @@ export async function renderApp() {
                         <Route path="week" element={<WeekPage />} />
                         <Route path="deadlines" element={<DeadlinesPage />} />
                         <Route path="courses" element={<CoursesPage />} />
+                        <Route path="courses/:courseId" element={<CoursePage />} />
                         <Route path="profile" element={<ProfilePage />} />
                         <Route path="setup" element={<SetupPage />} />
                       </Route>

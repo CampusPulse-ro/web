@@ -7,9 +7,13 @@ export type MenuEntry =
       icon?: IconName
       onSelect: () => void
       disabled?: boolean
+      /** One of a set of choices (a radio item): the current one is checked. */
+      checked?: boolean
     }
   | { heading: string }
   | { separator: true }
+
+const ITEMS = '[role^="menuitem"]:not([disabled])'
 
 const isItem = (entry: MenuEntry): entry is Extract<MenuEntry, { onSelect: () => void }> =>
   'onSelect' in entry
@@ -62,7 +66,7 @@ export function MenuButton({
             : below
         setPosition({ top, left })
       }
-      element.querySelector<HTMLElement>('[role="menuitem"]:not([disabled])')?.focus()
+      element.querySelector<HTMLElement>(ITEMS)?.focus()
     } else if (element.matches(':popover-open')) element.hidePopover()
   }, [open])
 
@@ -89,9 +93,7 @@ export function MenuButton({
   }, [open])
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    const items = [
-      ...(menu.current?.querySelectorAll<HTMLElement>('[role="menuitem"]:not([disabled])') ?? []),
-    ]
+    const items = [...(menu.current?.querySelectorAll<HTMLElement>(ITEMS) ?? [])]
     const at = items.indexOf(document.activeElement as HTMLElement)
     const go = (index: number) => items[(index + items.length) % items.length]?.focus()
     if (event.key === 'Escape') {
@@ -156,7 +158,8 @@ export function MenuButton({
               <button
                 key={entry.label}
                 type="button"
-                role="menuitem"
+                role={entry.checked === undefined ? 'menuitem' : 'menuitemradio'}
+                aria-checked={entry.checked}
                 disabled={entry.disabled}
                 className="cp-menu-item cp-state"
                 onClick={() => {
@@ -166,6 +169,7 @@ export function MenuButton({
               >
                 {entry.icon ? <Icon name={entry.icon} size={20} /> : <span className="w-5" />}
                 <span className="min-w-0 flex-1 truncate">{entry.label}</span>
+                {entry.checked && <Icon name="check" size={20} className="text-primary" />}
               </button>
             ) : null,
           )}

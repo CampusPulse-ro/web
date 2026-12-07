@@ -24,6 +24,8 @@ export interface CourseLook {
   name: string
   tone: number | null
   shape: ShapeName
+  /** It is a subject the student takes (their timetable has it). */
+  subject?: boolean
 }
 
 const noClasses: Cls[] = []
@@ -87,7 +89,7 @@ export function useCourseLooks() {
       const code = codes.get(course.id) ?? shortCodeOf(course)
       const subject = byCourse.get(course.id) ?? byCode.get(normal(code))
       const look = subject ? looks.get(subject) : undefined
-      if (subject && look) return { short: subject, name: course.fullName, ...look }
+      if (subject && look) return { short: subject, name: course.fullName, ...look, subject: true }
       return { short: code, name: course.fullName, ...stableLook(normal(code) || course.shortName) }
     },
     [byCourse, byCode, codes, looks],

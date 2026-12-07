@@ -21,7 +21,7 @@ export function CvNotice({
   className,
 }: {
   problem: InfoProblem
-  context: 'deadlines' | 'activity'
+  context: 'deadlines' | 'activity' | 'courses' | 'course'
   /** When the copy on screen was saved, if one is shown. */
   savedAt?: number | null
   onRetry?: () => void

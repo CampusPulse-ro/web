@@ -16,9 +16,20 @@ const proxy = /^\/me\/campus-virtual\/files\/([0-9a-f-]{36})/i
  * Campus Virtual's HTML, as the API sanitised it (no scripts, handlers, frames or forms), in our
  * type. Its images and file links point at the API's file proxy, which needs our token: images get
  * a short-lived link, and a file link opens through one in a new tab. Other links open in a new
- * tab. Long text shows six lines, then More.
+ * tab. Long text shows six lines (or `lines`), then More.
  */
-export function HtmlContent({ html }: { html: string }) {
+const CLAMP = { 2: 'line-clamp-2', 4: 'line-clamp-4', 6: 'line-clamp-6' } as const
+
+export function HtmlContent({
+  html,
+  lines = 6,
+  className,
+}: {
+  html: string
+  /** Lines shown before More; null shows it all. */
+  lines?: keyof typeof CLAMP | null
+  className?: string
+}) {
   const { t } = useTranslation()
   const snack = useSnackbar()
   const box = useRef<HTMLDivElement>(null)
@@ -65,7 +76,9 @@ export function HtmlContent({ html }: { html: string }) {
     <div className="flex flex-col items-start gap-1">
       <div
         ref={box}
-        className={`cp-html min-w-0 self-stretch text-body-l ${open ? '' : 'line-clamp-6'}`}
+        className={`cp-html min-w-0 self-stretch ${className ?? 'text-body-l'} ${
+          open || lines === null ? '' : CLAMP[lines]
+        }`}
         // Sanitised by the API (HtmlSanitizer: no scripts, event handlers, frames or forms).
         dangerouslySetInnerHTML={{ __html: html }}
         onClick={(event) => {

@@ -22,9 +22,26 @@ export const activityKinds = [
   'h5pactivity',
   'lti',
   'bigbluebuttonbn',
+  'resource',
+  'folder',
+  'page',
+  'url',
+  'book',
+  'label',
 ] as const
 
 export type ActivityKind = (typeof activityKinds)[number] | 'other'
+
+/** The course's material, which the app shows itself (a file, a folder, a page, a link, a book):
+ * nothing is due there. */
+export const materialKinds = new Set<ActivityKind>([
+  'resource',
+  'folder',
+  'page',
+  'url',
+  'book',
+  'label',
+])
 
 export function kindOf(module: string): ActivityKind {
   return (activityKinds as readonly string[]).includes(module) ? (module as ActivityKind) : 'other'
@@ -48,6 +65,12 @@ export const KIND_ICON: Record<ActivityKind, IconName> = {
   h5pactivity: 'extension',
   lti: 'extension',
   bigbluebuttonbn: 'coPresent',
+  resource: 'description',
+  folder: 'folder',
+  page: 'article',
+  url: 'link',
+  book: 'autoStories',
+  label: 'article',
   other: 'event',
 }
 
