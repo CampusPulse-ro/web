@@ -22,6 +22,9 @@ import { MaterialView } from './MaterialView'
 import { ChoiceView } from './choice/ChoiceView'
 import { ForumView } from './forum/ForumView'
 import { NewsView } from './forum/NewsView'
+import { DiscussionView } from './forum/DiscussionView'
+import { ConversationView } from '../messages/ConversationView'
+import { NotificationsView } from '../notifications/NotificationsView'
 import { FileViewer, UnnamedFile } from '../files/FileViewer'
 import { GradesView } from '../courses/Grades'
 import { OwnDeadlineView } from './OwnDeadlineView'
@@ -78,6 +81,21 @@ export function ActivityView({
         <GradesView courseId={info.courseId} />
       </div>
     )
+
+  if (info?.kind === 'conv' || info?.kind === 'dm')
+    return (
+      <ConversationView
+        conversationId={info.kind === 'conv' ? info.id : undefined}
+        userId={info.kind === 'dm' ? info.userId : undefined}
+        frame={frame}
+        titleId={titleId}
+        onGone={onGone}
+      />
+    )
+
+  if (info?.kind === 'notifications') return <NotificationsView />
+
+  if (info?.kind === 'discussion') return <DiscussionView id={info.id} courseId={info.courseId} />
 
   if (info?.kind === 'news')
     return (

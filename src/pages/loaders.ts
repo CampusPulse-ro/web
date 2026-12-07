@@ -10,6 +10,7 @@ export const pageLoaders = {
   week: () => import('./WeekPage'),
   deadlines: () => import('./DeadlinesPage'),
   courses: () => import('./CoursesPage'),
+  messages: () => import('./MessagesPage'),
   course: () => import('./CoursePage'),
   profile: () => import('./ProfilePage'),
   setup: () => import('./SetupPage'),

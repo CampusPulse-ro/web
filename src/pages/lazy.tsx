@@ -7,6 +7,7 @@ export const DeadlinesPage = lazy(() =>
   pages.deadlines().then((m) => ({ default: m.DeadlinesPage })),
 )
 export const CoursesPage = lazy(() => pages.courses().then((m) => ({ default: m.CoursesPage })))
+export const MessagesPage = lazy(() => pages.messages().then((m) => ({ default: m.MessagesPage })))
 export const CoursePage = lazy(() => pages.course().then((m) => ({ default: m.CoursePage })))
 export const ProfilePage = lazy(() => pages.profile().then((m) => ({ default: m.ProfilePage })))
 export const SetupPage = lazy(() => pages.setup().then((m) => ({ default: m.SetupPage })))

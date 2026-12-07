@@ -20,6 +20,7 @@ import {
   CoursePage,
   CoursesPage,
   DeadlinesPage,
+  MessagesPage,
   NotFoundPage,
   PrivacyPage,
   ProfilePage,
@@ -73,6 +74,7 @@ export async function renderApp() {
                         <Route path="deadlines" element={<DeadlinesPage />} />
                         <Route path="courses" element={<CoursesPage />} />
                         <Route path="courses/:courseId" element={<CoursePage />} />
+                        <Route path="messages" element={<MessagesPage />} />
                         <Route path="profile" element={<ProfilePage />} />
                         <Route path="setup" element={<SetupPage />} />
                       </Route>

@@ -20,6 +20,20 @@ import {
   type CvItem,
 } from '../api/useCvCourses'
 import { useDeadlines } from '../api/useDeadlines'
+import {
+  conversationKey,
+  personKey,
+  useConversation,
+  usePerson,
+  type ChatConversation,
+  type ChatConversationDetail,
+  type ChatConversationKind,
+  type ChatConversationPage,
+  type ChatPerson,
+  type ChatPersonDetail,
+} from '../api/useCvChat'
+import { cvDiscussionKey, useCvDiscussion, type CvDiscussion } from '../api/useCvForums'
+import type { InfiniteData } from '@tanstack/react-query'
 import { useAuth } from '../auth'
 import i18n from '../i18n'
 import { fileInfoOf, type FileInfo } from '../files/meta'
@@ -50,6 +64,10 @@ export type PanelInfo =
   | { kind: 'grades'; title: string; courseId: number; course: CourseRef | null }
   | { kind: 'file'; title: string; fileId: string; file: FileInfo | null; course: CourseRef | null }
   | { kind: 'news'; title: string; courseId: number | null; course: CourseRef | null }
+  | { kind: 'conv'; title: string; id: string; conversationKind: ChatConversationKind | null }
+  | { kind: 'dm'; title: string; userId: string }
+  | { kind: 'discussion'; title: string; id: number; courseId: number | null }
+  | { kind: 'notifications'; title: string }
 
 export type InfoProblem = CvProblem | 'notLinked'
 
@@ -108,6 +126,50 @@ function gradesInfo(courseId: number, course: CourseRef | null): PanelInfo {
     ? i18n.t('grades.titleOf', { course: shortCodeOf(course) })
     : i18n.t('grades.title')
   return { kind: 'grades', title, courseId, course }
+}
+
+/** A conversation, named as the cache knows it (its own page, else a list's row). */
+function convInfo(id: string, conversation: ChatConversation | null): PanelInfo {
+  const known =
+    conversation ??
+    queryClient.getQueryData<InfiniteData<ChatConversationDetail>>(conversationKey(id))?.pages[0]
+      ?.conversation ??
+    queryClient
+      .getQueriesData<InfiniteData<ChatConversationPage>>({
+        queryKey: ['campusVirtual', 'conversations'],
+      })
+      .flatMap(([, data]) => data?.pages ?? [])
+      .flatMap((page) => page.conversations)
+      .find((c) => c.id === id) ??
+    null
+  const title = known
+    ? known.kind === 'self'
+      ? i18n.t('msg.notesToSelf')
+      : known.title || i18n.t('msg.untitled')
+    : i18n.t('msg.conversation')
+  return { kind: 'conv', title, id, conversationKind: known?.kind ?? null }
+}
+
+/** The conversation with a person who may have none yet. */
+function dmInfo(userId: string, person: ChatPersonDetail | null): PanelInfo {
+  const name =
+    person?.person.fullName ??
+    queryClient.getQueryData<ChatPersonDetail>(personKey(userId))?.person.fullName ??
+    queryClient
+      .getQueriesData<ChatPerson[]>({ queryKey: ['campusVirtual', 'people'] })
+      .flatMap(([, data]) => data ?? [])
+      .find((p) => p.id === userId)?.fullName
+  return { kind: 'dm', title: name ?? i18n.t('msg.conversation'), userId }
+}
+
+function discussionInfo(id: number, discussion: CvDiscussion | null): PanelInfo {
+  const known = discussion ?? queryClient.getQueryData<CvDiscussion>(cvDiscussionKey(id)) ?? null
+  return {
+    kind: 'discussion',
+    title: known?.name ?? i18n.t('forum.discussion'),
+    id,
+    courseId: known?.courseId ?? null,
+  }
 }
 
 /** Announcements: "Announcements", or "DSA announcements" once the course is known. */
@@ -184,6 +246,11 @@ export function cachedPanelInfo(ref: PanelRef): PanelInfo | null {
       parsed.courseId,
       parsed.courseId === null ? null : cachedCourse(parsed.courseId),
     )
+  if (parsed.kind === 'conv') return convInfo(parsed.id, null)
+  if (parsed.kind === 'dm') return dmInfo(parsed.userId, null)
+  if (parsed.kind === 'discussion') return discussionInfo(parsed.id, null)
+  if (parsed.kind === 'notifications')
+    return { kind: 'notifications', title: i18n.t('notif.title') }
   if (parsed.kind === 'deadline') {
     const own = queryClient
       .getQueryData<Deadline[]>(['me', 'deadlines'])
@@ -250,6 +317,12 @@ export function usePanelInfo(ref: PanelRef) {
   const listed = usable && !found && !hint ? fromContents(cmid) : null
   const offTimeline = usable && cv.isSuccess && !found && !hint
   const activity = useCvActivity(cmid, offTimeline)
+  const conversation = useConversation(parsed?.kind === 'conv' ? parsed.id : null)
+  const person = usePerson(parsed?.kind === 'dm' ? parsed.userId : null)
+  const discussion = useCvDiscussion(
+    parsed?.kind === 'discussion' ? parsed.id : 0,
+    parsed?.kind === 'discussion',
+  )
   const courses = useCvCourses(
     (offTimeline && !listed) ||
       parsed?.kind === 'grades' ||
@@ -271,6 +344,26 @@ export function usePanelInfo(ref: PanelRef) {
       query: cv,
     }
   }
+  if (
+    parsed?.kind === 'conv' ||
+    parsed?.kind === 'dm' ||
+    parsed?.kind === 'discussion' ||
+    parsed?.kind === 'notifications'
+  )
+    return {
+      info:
+        parsed.kind === 'conv'
+          ? convInfo(parsed.id, conversation.data?.pages[0]?.conversation ?? null)
+          : parsed.kind === 'dm'
+            ? dmInfo(parsed.userId, person.data ?? null)
+            : parsed.kind === 'discussion'
+              ? discussionInfo(parsed.id, discussion.data ?? null)
+              : ({ kind: 'notifications', title: i18n.t('notif.title') } as PanelInfo),
+      pending: false,
+      problem: !linked ? ('notLinked' as InfoProblem) : null,
+      missing: false,
+      query: cv,
+    }
   if (parsed?.kind === 'news') {
     const course =
       parsed.courseId === null ? null : courses.data?.find((item) => item.id === parsed.courseId)

@@ -36,6 +36,13 @@ export function PrivacyPage() {
           ))}
         </List>
       </section>
+
+      <section aria-labelledby="privacy-staff-emails">
+        <SectionTitle id="privacy-staff-emails">{t('privacy.staffEmails.title')}</SectionTitle>
+        <p className="m-0 px-1 text-body-l text-on-surface-variant">
+          {t('privacy.staffEmails.body')}
+        </p>
+      </section>
     </section>
   )
 }

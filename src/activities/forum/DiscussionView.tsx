@@ -76,8 +76,9 @@ export function DiscussionView({
   courseId,
 }: {
   id: number
-  onBack: () => void
-  backLabel: string
+  /** Back to the list it was opened from; without one (its own panel) there is no Back. */
+  onBack?: () => void
+  backLabel?: string
   courseId: number | null
 }) {
   const { t } = useTranslation()
@@ -105,9 +106,11 @@ export function DiscussionView({
     )
   return (
     <div className="flex flex-col gap-3">
-      <Button variant="text" icon="arrowBack" className="-ml-3 self-start" onClick={onBack}>
-        {backLabel}
-      </Button>
+      {onBack && (
+        <Button variant="text" icon="arrowBack" className="-ml-3 self-start" onClick={onBack}>
+          {backLabel}
+        </Button>
+      )}
       {!data ? (
         <p className="m-0 text-body-l text-on-surface-variant">{t('forum.discussionGone')}</p>
       ) : (
@@ -116,7 +119,7 @@ export function DiscussionView({
           firstNew={firstNew}
           divider={divider}
           courseId={courseId}
-          onGone={onBack}
+          onGone={onBack ?? (() => undefined)}
         />
       )}
     </div>

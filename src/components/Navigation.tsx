@@ -2,22 +2,29 @@ import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { Icon } from './Icon'
-import { destinations, useIsCurrent } from './destinations'
+import { Badge } from './Badge'
+import { destinations, useIsCurrent, useNavBadges } from './destinations'
 
 function NavItems() {
   const { t } = useTranslation()
   const isCurrent = useIsCurrent()
+  const badges = useNavBadges()
   return destinations.map((destination) => {
     const current = isCurrent(destination.path)
+    const badge = badges[destination.path] ?? 0
     return (
       <Link
         key={destination.path}
         to={destination.path}
         className="cp-nav-item"
         aria-current={current ? 'page' : undefined}
+        aria-label={
+          badge ? t('nav.withUnread', { page: t(destination.label), count: badge }) : undefined
+        }
       >
         <span className="cp-nav-ind">
           <Icon name={current ? destination.iconSelected : destination.icon} />
+          {badge > 0 && <Badge count={badge} />}
         </span>
         <span className="cp-nav-label text-label-m">{t(destination.label)}</span>
       </Link>
