@@ -1,7 +1,6 @@
 import { AnimatePresence, m } from 'motion/react'
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useWindowClass } from '../design/media'
 import { springs } from '../design/motion'
 import { Icon } from './Icon'
 import { SnackbarContext, type Show, type SnackbarAction } from './snackbarContext'
@@ -9,7 +8,6 @@ import { SnackbarContext, type Show, type SnackbarAction } from './snackbarConte
 /** Holds the one snackbar on screen (a new one replaces it). Wraps the app (App.tsx). */
 export function SnackbarProvider({ children }: { children: ReactNode }) {
   const { t } = useTranslation()
-  const { compact } = useWindowClass()
   const [snack, setSnack] = useState<{
     text: string
     action?: SnackbarAction
@@ -27,9 +25,7 @@ export function SnackbarProvider({ children }: { children: ReactNode }) {
     <SnackbarContext.Provider value={show}>
       {children}
       <div
-        className={`cp-snackbar-host pointer-events-none fixed inset-x-0 z-40 flex justify-center px-4 ${
-          compact ? 'bottom-24' : 'bottom-6'
-        }`}
+        className="cp-snackbar-host pointer-events-none fixed inset-x-0 z-40 flex justify-center px-4"
         role="status"
         aria-live="polite"
       >

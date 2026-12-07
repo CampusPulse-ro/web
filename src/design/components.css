@@ -781,9 +781,17 @@
     }
   }
 
-  /* ── Snackbar: above the FAB when a page has one (M3) ───────────────────────────────────── */
-  body:has(.cp-fab) .cp-snackbar-host {
-    bottom: calc(168px + env(safe-area-inset-bottom));
+  /* ── Snackbar: above the navigation bar on the phone, and above the FAB when there is one ── */
+  .cp-snackbar-host {
+    bottom: 24px;
+  }
+  @media (max-width: 640px) {
+    .cp-snackbar-host {
+      bottom: calc(96px + env(safe-area-inset-bottom));
+    }
+    body:has(.cp-fab) .cp-snackbar-host {
+      bottom: calc(168px + env(safe-area-inset-bottom));
+    }
   }
 
   /* ── Snackbar ──────────────────────────────────────────────────────────────────────────── */
