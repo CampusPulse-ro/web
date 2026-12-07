@@ -54,13 +54,12 @@ CI (`.github/workflows/ci.yml`) runs lint, the format check and build on every P
 
 ## Routes
 
-| Path                       | What                                                                                        |
-| -------------------------- | ------------------------------------------------------------------------------------------- |
-| `/`                        | landing page (placeholder)                                                                  |
-| `/today`                   | the web app: Today, Week, Deadlines, Courses, Profile                                       |
-| `/privacy`                 | privacy policy (draft; Google Play needs this URL)                                          |
-| `/account-deletion`        | how to delete your account (draft; Google Play needs this URL)                              |
-| `/campus-virtual/callback` | where the browser hands back Campus Virtual's answer to a connect (`web+campuspulse` links) |
+| Path                | What                                                           |
+| ------------------- | -------------------------------------------------------------- |
+| `/`                 | landing page (placeholder)                                     |
+| `/today`            | the web app: Today, Week, Deadlines, Courses, Profile          |
+| `/privacy`          | privacy policy (draft; Google Play needs this URL)             |
+| `/account-deletion` | how to delete your account (draft; Google Play needs this URL) |
 
 ## Deploying
 
