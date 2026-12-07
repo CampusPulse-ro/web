@@ -80,7 +80,8 @@ export function CoursesPage() {
         })
     : undefined
 
-  const search = <CourseSearch enabled={usable} inline={compact} onActive={onActive} />
+  // Nothing to search without Campus Virtual: the banner says why.
+  const search = usable ? <CourseSearch enabled inline={compact} onActive={onActive} /> : null
   const rows = compact || page.width < CARDS_MIN
 
   return (
@@ -90,10 +91,16 @@ export function CoursesPage() {
         large={compact}
         title={t('courses.title')}
         subtitle={subtitle}
-        actions={compact ? <AccountButton /> : <div className="w-[min(440px,40vw)]">{search}</div>}
+        actions={
+          compact ? (
+            <AccountButton />
+          ) : (
+            search && <div className="w-[min(440px,40vw)]">{search}</div>
+          )
+        }
       />
       <div className={`flex flex-col px-4 ${compact ? 'pb-24' : 'px-2 pb-10'}`}>
-        {compact && <div className="mb-4">{search}</div>}
+        {compact && search && <div className="mb-4">{search}</div>}
         {problem && (
           <CvNotice
             problem={problem}
