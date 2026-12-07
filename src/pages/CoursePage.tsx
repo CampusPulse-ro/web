@@ -27,6 +27,11 @@ import { Banner } from '../components/Banner'
 import { Button } from '../components/Button'
 import { ContainerTransform } from '../components/ContainerTransform'
 import { rememberLeaving } from '../components/origin'
+import { RemoveCourseDialog, SaveCourseDialog, SaveProgress } from '../files/CourseFiles'
+import { removeCourseFiles, useDeviceFiles } from '../files/device'
+import type { FileInfo } from '../files/meta'
+import { startSaving } from '../files/saveJobs'
+import { useBytes } from '../i18n/bytes'
 import { EmptyState } from '../components/EmptyState'
 import { IconButton } from '../components/IconButton'
 import { MenuButton, type MenuEntry } from '../components/Menu'
@@ -161,6 +166,7 @@ function CourseScreen({ courseId }: { courseId: number }) {
     else navigate('/courses')
   }
 
+  const courseFiles = useMemo(() => filesOf(contents.data, courseId), [contents.data, courseId])
   const twoColumns = !compact && page.width >= TWO_COLUMNS
   const phoneLike = compact || page.width < ONE_COLUMN
 
@@ -175,9 +181,11 @@ function CourseScreen({ courseId }: { courseId: number }) {
         history={history}
         retagged={shownContents ? allRetags(shownContents) : false}
         cvUrl={detail.data?.cvUrl ?? summary?.cvUrl ?? null}
+        files={history ? [] : courseFiles}
       />
       <div className={`flex flex-col gap-4 px-4 ${compact ? 'pb-10' : 'px-2 pb-10'}`}>
         {detail.data && !history && <StaffChips course={detail.data} />}
+        <SaveProgress courseId={courseId} />
         {problem && (
           <CvNotice
             problem={problem}
@@ -223,6 +231,18 @@ function CourseScreen({ courseId }: { courseId: number }) {
   )
 }
 
+/** Every file of a course's resources and folders, once each. */
+function filesOf(contents: CvContents | undefined, courseId: number): FileInfo[] {
+  if (!contents) return []
+  const seen = new Map<string, FileInfo>()
+  for (const section of contents.sections)
+    for (const item of leavesOf(section.items))
+      if (item.modName === 'resource' || item.modName === 'folder')
+        for (const file of item.files)
+          seen.set(file.fileId, { ...file, courseId, cmid: item.cmid, cvUrl: item.cvUrl })
+  return [...seen.values()]
+}
+
 /** Whether the student has re-tagged any section here (the menu then offers Reset grouping). */
 function allRetags(contents: CvContents): boolean {
   return contents.sections.some(
@@ -239,6 +259,7 @@ function Header({
   history,
   retagged,
   cvUrl,
+  files,
 }: {
   courseId: number
   head: { id: number; fullName: string; shortName: string; code: CvCourseCode } | null
@@ -247,6 +268,8 @@ function Header({
   history: boolean
   retagged: boolean
   cvUrl: string | null
+  /** The course's files (resources and folders), for saving them all. */
+  files: FileInfo[]
 }) {
   const { t } = useTranslation()
   const snack = useSnackbar()
@@ -255,6 +278,12 @@ function Header({
   const navigate = useNavigate()
   const reset = useSetSectionParts(courseId)
   const [forgetting, setForgetting] = useState(false)
+  const [savingAll, setSavingAll] = useState(false)
+  const [removingAll, setRemovingAll] = useState(false)
+  const device = useDeviceFiles()
+  const saved = Object.values(device).filter((entry) => entry.saved && entry.courseId === courseId)
+  const savedSize = saved.reduce((sum, entry) => sum + entry.size, 0)
+  const bytes = useBytes()
   const look = head ? looks(head) : null
   const metaLine = head ? meta(head.code, head.shortName) : undefined
 
@@ -288,6 +317,24 @@ function Header({
                 onSuccess: () => snack(t('course.groupingReset')),
                 onError: () => snack(t('course.section.retagFailed')),
               }),
+          },
+        ]
+      : []),
+    ...(files.length > 0
+      ? [
+          {
+            label: t('course.files.save'),
+            icon: 'cloudDownload' as const,
+            onSelect: () => setSavingAll(true),
+          },
+        ]
+      : []),
+    ...(saved.length > 0
+      ? [
+          {
+            label: t('course.files.remove', { size: bytes(savedSize) }),
+            icon: 'delete' as const,
+            onSelect: () => setRemovingAll(true),
           },
         ]
       : []),
@@ -333,6 +380,26 @@ function Header({
             <MenuButton label={t('course.more')} entries={entries} />
           </>
         }
+      />
+      <SaveCourseDialog
+        open={savingAll}
+        count={files.length}
+        size={files.reduce((sum, file) => sum + (file.size ?? 0), 0)}
+        onClose={() => setSavingAll(false)}
+        onSave={() => {
+          setSavingAll(false)
+          startSaving(courseId, files)
+        }}
+      />
+      <RemoveCourseDialog
+        open={removingAll}
+        count={saved.length}
+        name={head?.fullName ?? ''}
+        onClose={() => setRemovingAll(false)}
+        onRemove={() => {
+          setRemovingAll(false)
+          void removeCourseFiles(courseId).then(() => snack(t('storage.removed')))
+        }}
       />
       <ForgetKept
         open={forgetting}

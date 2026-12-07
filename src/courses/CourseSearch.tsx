@@ -12,11 +12,10 @@ import { useNavigate } from 'react-router-dom'
 import { FILE_ICON, kindOfFile } from '../activities/assign/files'
 import { useCourseLooks } from '../activities/courseLook'
 import { KIND_ICON, kindOf } from '../activities/kinds'
-import { cmRef } from '../activities/refs'
-import { openCvFile } from '../api/useCampusVirtualActivities'
+import { cmRef, fileRef } from '../activities/refs'
+import { rememberFiles } from '../files/meta'
 import { useCvSearch, type CvSearchResult } from '../api/useCvCourses'
 import { Icon, type IconName } from '../components/Icon'
-import { useSnackbar } from '../components/snackbarContext'
 import { VisuallyHidden } from '../components/VisuallyHidden'
 import { springs } from '../design/motion'
 import { useWorkspace } from '../workspace/context'
@@ -67,7 +66,6 @@ export function CourseSearch({
   const { t } = useTranslation()
   const navigate = useNavigate()
   const ws = useWorkspace()
-  const snack = useSnackbar()
   const looks = useCourseLooks()
   const listId = useId()
   const input = useRef<HTMLInputElement>(null)
@@ -134,9 +132,18 @@ export function CourseSearch({
       return
     }
     if (result.kind === 'file' && result.fileId) {
-      void openCvFile(result.fileId).then((ok) => {
-        if (!ok) snack(t('intro.fileFailed'))
-      })
+      rememberFiles([
+        {
+          fileId: result.fileId,
+          name: result.name,
+          mimeType: null,
+          size: null,
+          modifiedAt: null,
+          courseId: result.courseId,
+          cmid: result.cmid,
+        },
+      ])
+      ws.open(fileRef(result.fileId), from)
       return
     }
     navigate(coursePath(result.courseId) + placeParams(result))

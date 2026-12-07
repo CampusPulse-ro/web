@@ -20,6 +20,7 @@ import { PersonalEmailPrompt } from '../auth/PersonalEmailPrompt'
 import { ProblemMessage } from '../auth/ProblemMessage'
 import { updateUser } from '../auth/session'
 import { CampusVirtualSection } from '../campusVirtual/CampusVirtualSection'
+import { StorageSection } from '../files/StorageSection'
 import { Avatar } from '../components/Avatar'
 import { Banner } from '../components/Banner'
 import { Breakable } from '../components/Breakable'
@@ -102,6 +103,7 @@ function Profile({ compact }: { compact: boolean }) {
           <TimetableSettings />
           <Reminders />
           <CampusVirtualSection user={user} />
+          <StorageSection />
 
           <SectionTitle id="profile-language">{t('profile.language')}</SectionTitle>
           <List>

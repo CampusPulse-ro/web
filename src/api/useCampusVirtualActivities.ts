@@ -1,5 +1,4 @@
 import { useQueries, useQuery } from '@tanstack/react-query'
-import { apiBase } from '../config'
 import { api, ApiError, unwrap } from './client'
 import type { components } from './schema'
 import { cvCourseListKey, fetchCvCourseList, type CvCourseList } from './useCvCourses'
@@ -178,29 +177,4 @@ export function useCvAssignmentDetails(which: { courseId: number; id: number }[]
         ),
     })),
   })
-}
-
-/**
- * Opens one of the student's Campus Virtual files in a new tab, through a link that works without
- * our token for a few minutes (`POST /me/campus-virtual/files/{fileId}/link`). The tab opens at
- * once, on the click (a tab opened after waiting is blocked as a pop-up), and goes to the file
- * when the link comes; it closes again if there is none.
- */
-export async function openCvFile(fileId: string, download = false): Promise<boolean> {
-  const tab = window.open('about:blank', '_blank')
-  if (tab) tab.opener = null
-  try {
-    const link = unwrap(
-      await api.POST('/me/campus-virtual/files/{fileId}/link', { params: { path: { fileId } } }),
-    )
-    const base = apiBase || window.location.origin
-    const url = new URL(link.url, base.endsWith('/') ? base : `${base}/`)
-    if (download) url.searchParams.set('download', 'true')
-    if (tab) tab.location.href = url.toString()
-    else window.open(url.toString(), '_blank', 'noopener')
-    return true
-  } catch {
-    tab?.close()
-    return false
-  }
 }

@@ -1,11 +1,13 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { api, unwrap } from '../../api/client'
-import { openCvFile, useCvActivity, type CvFileRef } from '../../api/useCampusVirtualActivities'
+import { useCvActivity, type CvFileRef } from '../../api/useCampusVirtualActivities'
+import { fileInfoOf, rememberFiles } from '../../files/meta'
+import { useWorkspace } from '../../workspace/context'
+import { fileRef } from '../refs'
 import { apiBase } from '../../config'
 import { Button } from '../../components/Button'
 import { Icon } from '../../components/Icon'
-import { useSnackbar } from '../../components/snackbarContext'
 import { useBytes } from '../../i18n/bytes'
 import { FILE_ICON, kindOfFile } from './files'
 
@@ -15,8 +17,7 @@ const proxy = /^\/me\/campus-virtual\/files\/([0-9a-f-]{36})/i
 /**
  * Campus Virtual's HTML, as the API sanitised it (no scripts, handlers, frames or forms), in our
  * type. Its images and file links point at the API's file proxy, which needs our token: images get
- * a short-lived link, and a file link opens through one in a new tab. Other links open in a new
- * tab. Long text shows six lines (or `lines`), then More.
+ * a short-lived link, and a file link opens in the file viewer. Other links open in a new tab. Long text shows six lines (or `lines`), then More.
  */
 const CLAMP = { 2: 'line-clamp-2', 4: 'line-clamp-4', 6: 'line-clamp-6' } as const
 
@@ -31,7 +32,7 @@ export function HtmlContent({
   className?: string
 }) {
   const { t } = useTranslation()
-  const snack = useSnackbar()
+  const ws = useWorkspace()
   const box = useRef<HTMLDivElement>(null)
   const [open, setOpen] = useState(false)
   const [long, setLong] = useState(false)
@@ -86,12 +87,21 @@ export function HtmlContent({
           const href = link?.getAttribute('href') ?? ''
           if (!link) return
           event.preventDefault()
-          const id = proxy.exec(href)?.[1]
-          if (id)
-            void openCvFile(id).then((ok) => {
-              if (!ok) snack(t('intro.fileFailed'))
-            })
-          else if (/^(https?:|mailto:)/i.test(href))
+          const id = proxy.exec(href)?.[1]?.toLowerCase()
+          if (id) {
+            // Named by its link's text when this tab hasn't seen it listed.
+            if (!fileInfoOf(id))
+              rememberFiles([
+                {
+                  fileId: id,
+                  name: link.textContent?.trim() || t('file.untitled'),
+                  mimeType: null,
+                  size: null,
+                  modifiedAt: null,
+                },
+              ])
+            ws.open(fileRef(id), link)
+          } else if (/^(https?:|mailto:)/i.test(href))
             window.open(href, '_blank', 'noopener,noreferrer')
         }}
       />
@@ -109,21 +119,20 @@ export function HtmlContent({
   )
 }
 
-/** An instruction file: opens in a new tab through a short-lived link. */
+/** An instruction file: opens in the file viewer, a panel of its own. */
 function FileRow({ file }: { file: CvFileRef }) {
-  const { t } = useTranslation()
   const bytes = useBytes()
-  const snack = useSnackbar()
+  const ws = useWorkspace()
   return (
     <li>
       <button
         type="button"
         className="cp-state flex w-full items-center gap-3 rounded-md bg-surface-container-high px-3 py-2.5 text-left"
-        onClick={() =>
-          void openCvFile(file.fileId).then((ok) => {
-            if (!ok) snack(t('intro.fileFailed'))
-          })
-        }
+        data-panel-origin={fileRef(file.fileId)}
+        onClick={(event) => {
+          rememberFiles([file])
+          ws.open(fileRef(file.fileId), event.currentTarget)
+        }}
       >
         <Icon
           name={FILE_ICON[kindOfFile(file.name)]}
@@ -136,7 +145,7 @@ function FileRow({ file }: { file: CvFileRef }) {
             {bytes(file.size)}
           </span>
         )}
-        <Icon name="openInNew" size={18} className="text-on-surface-variant" />
+        <Icon name="chevronRight" size={18} className="text-on-surface-variant" />
       </button>
     </li>
   )

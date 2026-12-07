@@ -22,6 +22,7 @@ import {
 import { useDeadlines } from '../api/useDeadlines'
 import { useAuth } from '../auth'
 import i18n from '../i18n'
+import { fileInfoOf, type FileInfo } from '../files/meta'
 import { shortCodeOf, type CourseRef } from './courseLook'
 import { activityHint } from './hints'
 import { kindOf, materialKinds, type ActivityKind } from './kinds'
@@ -47,6 +48,7 @@ export type PanelInfo =
     }
   | { kind: 'own'; title: string; deadline: Deadline }
   | { kind: 'grades'; title: string; courseId: number; course: CourseRef | null }
+  | { kind: 'file'; title: string; fileId: string; file: FileInfo | null; course: CourseRef | null }
 
 export type InfoProblem = CvProblem | 'notLinked'
 
@@ -85,6 +87,18 @@ function cachedCourse(courseId: number): CourseRef | null {
     ?.groups.flatMap((group) => group.courses)
     .find((item) => item.id === courseId)
   return course ? { id: course.id, shortName: course.shortName, fullName: course.fullName } : null
+}
+
+/** A file, as this tab last saw it named (a row, an activity, a search result). */
+function fileInfo(fileId: string): PanelInfo {
+  const file = fileInfoOf(fileId)
+  return {
+    kind: 'file',
+    title: file?.name ?? i18n.t('file.untitled'),
+    fileId,
+    file,
+    course: file?.courseId ? cachedCourse(file.courseId) : null,
+  }
 }
 
 /** A course's grades: "DSA grades" once the course is known. */
@@ -152,6 +166,7 @@ export function cachedPanelInfo(ref: PanelRef): PanelInfo | null {
   const parsed = parseRef(ref)
   if (!parsed) return null
   if (parsed.kind === 'grades') return gradesInfo(parsed.courseId, cachedCourse(parsed.courseId))
+  if (parsed.kind === 'file') return fileInfo(parsed.fileId)
   if (parsed.kind === 'deadline') {
     const own = queryClient
       .getQueryData<Deadline[]>(['me', 'deadlines'])
@@ -235,6 +250,14 @@ export function usePanelInfo(ref: PanelRef) {
       query: cv,
     }
   }
+  if (parsed?.kind === 'file')
+    return {
+      info: fileInfo(parsed.fileId),
+      pending: false,
+      problem: !linked ? ('notLinked' as InfoProblem) : null,
+      missing: false,
+      query: cv,
+    }
   if (parsed?.kind === 'deadline') {
     const deadline = own.data?.find((item) => item.id === parsed.id) ?? null
     return {

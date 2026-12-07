@@ -1084,4 +1084,115 @@
     background: var(--color-inverse-surface);
     color: var(--color-inverse-on-surface);
   }
+
+  /* ── File viewer: code, sheets, PDF pages, Word quick view ──────────────────────────────── */
+  .cp-code {
+    font-family: ui-monospace, 'Roboto Mono', 'SFMono-Regular', Menlo, Consolas, monospace;
+    font-size: 13px;
+    line-height: 20px;
+    tab-size: 4;
+    color: var(--color-on-surface);
+  }
+  .cp-code pre {
+    font: inherit;
+  }
+  /* highlight.js classes, from our tokens (no third-party theme) */
+  .cp-code .hljs-keyword,
+  .cp-code .hljs-selector-tag,
+  .cp-code .hljs-built_in,
+  .cp-code .hljs-meta .hljs-keyword {
+    color: var(--color-primary);
+  }
+  .cp-code .hljs-string,
+  .cp-code .hljs-regexp,
+  .cp-code .hljs-template-string,
+  .cp-code .hljs-attr {
+    color: var(--color-tertiary);
+  }
+  .cp-code .hljs-number,
+  .cp-code .hljs-literal,
+  .cp-code .hljs-symbol {
+    color: var(--color-subject-4);
+  }
+  .cp-code .hljs-comment,
+  .cp-code .hljs-quote {
+    color: var(--color-on-surface-variant);
+    font-style: italic;
+  }
+  .cp-code .hljs-title,
+  .cp-code .hljs-section,
+  .cp-code .hljs-name,
+  .cp-code .hljs-selector-class,
+  .cp-code .hljs-selector-id {
+    color: var(--color-secondary);
+  }
+  .cp-code .hljs-type,
+  .cp-code .hljs-class .hljs-title,
+  .cp-code .hljs-meta {
+    color: var(--color-subject-2);
+  }
+  .cp-code .hljs-variable,
+  .cp-code .hljs-params {
+    color: var(--color-on-surface);
+  }
+
+  .cp-table {
+    border-collapse: separate;
+    border-spacing: 0;
+    font-size: 13px;
+    line-height: 18px;
+    font-variant-numeric: tabular-nums;
+  }
+  .cp-table th,
+  .cp-table td {
+    padding: 4px 8px;
+    border-right: 1px solid var(--color-outline-variant);
+    border-bottom: 1px solid var(--color-outline-variant);
+    white-space: pre;
+    max-width: 24rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    text-align: left;
+  }
+  .cp-table thead th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: var(--color-surface-container-high);
+    color: var(--color-on-surface-variant);
+    font-weight: 500;
+    text-align: center;
+  }
+  .cp-table tbody th {
+    position: sticky;
+    left: 0;
+    background: var(--color-surface-container-high);
+    color: var(--color-on-surface-variant);
+    font-weight: 500;
+    text-align: right;
+  }
+  .cp-table thead th:first-child {
+    left: 0;
+    z-index: 2;
+  }
+
+  /* pdf.js pages on the dark canvas: a little air, no browser-default border */
+  /* (!important: pdf.js's and docx-preview's own styles aren't in a layer, so they win otherwise) */
+  .cp-pdf .pdfViewer {
+    padding: 12px 0 72px !important;
+  }
+  .cp-pdf .pdfViewer .page {
+    border: 0 !important;
+    margin: 0 auto 12px !important;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.5) !important;
+  }
+
+  /* docx-preview's pages on the dark canvas */
+  .cp-docx .docx-wrapper {
+    background: transparent !important;
+    padding: 16px 0 48px !important;
+  }
+  .cp-docx .docx-wrapper > section.docx {
+    margin-bottom: 16px !important;
+  }
 }

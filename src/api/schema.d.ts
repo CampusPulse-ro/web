@@ -1522,7 +1522,7 @@ export interface components {
              * @description What is wrong.
              * @enum {string}
              */
-            kind: "empty" | "tooManyWords" | "typesUnknown" | "tooMany" | "tooBig" | "wrongType" | "statement" | "embeddedFiles" | "sizeMismatch" | "subject" | "noAttachments" | "group" | "option" | "tooLong";
+            kind: "empty" | "tooManyWords" | "typesUnknown" | "tooMany" | "tooBig" | "wrongType" | "statement" | "embeddedFiles" | "sizeMismatch" | "subject" | "noAttachments" | "group" | "option" | "unknownFile" | "duplicate" | "tooLong";
             /** @description The file it is about. */
             name?: string;
             /**
@@ -1792,6 +1792,8 @@ export interface components {
             /** Format: int64 */
             bytes: number;
             mimeType: null | string;
+            /** Format: uuid */
+            fileId?: null | string;
         };
         /** @description The 422 of Campus Virtual's writes: campus-virtual-write-refused, Moodle's reasons as plain text (often one). */
         CampusVirtualWriteRefusedProblem: components["schemas"]["ProblemDetails"] & {
@@ -2109,7 +2111,9 @@ export interface components {
             text?: string;
             /** @description true when the student accepted the assignment's statement: needed to save an assignment without drafts that has one (such a save submits). */
             acceptStatement?: boolean;
-            /** @description JSON, [{ "name": "report.pdf", "bytes": 12345 }]: the files that replace ALL submitted files ([] removes them). Absent: the files stay. */
+            /** @description JSON, ["<fileId>", …]: submitted files to keep (their fileId in the submission's files), copied into the new set before the new files. */
+            keep?: string;
+            /** @description JSON, [{ "name": "report.pdf", "bytes": 12345 }]: the new files. With keep or files, the submitted files become exactly the kept and the new ones; with neither, they stay. A save may not leave the submission empty (no file, no text): 400 empty. */
             files?: string;
             /** @description One part per entry of files, after the fields, each exactly that entry's bytes (its filename isn't used: the entry's name is). */
             file?: string[];

@@ -7,6 +7,7 @@ import { Icon, type IconName } from '../components/Icon'
 import { VisuallyHidden } from '../components/VisuallyHidden'
 import { useBytes } from '../i18n/bytes'
 import { useDueLabel, useRelativeDue } from '../i18n/due'
+import { useDeviceFile } from '../files/device'
 import { useWorkspace } from '../workspace/context'
 import { FILE_TYPE_ICON, fileTypeOf, linkPlace } from './model'
 import type { CvDue } from './due'
@@ -87,12 +88,19 @@ export function ItemRow({
   if (item.movedFrom)
     supporting = `${supporting}. ${t('course.item.inSection', { section: item.movedFrom })}`
 
+  const device = useDeviceFile(file?.fileId ?? '')
+  const saved = item.modName === 'resource' && device?.saved === true
   const late = due !== null && due.dueAt < now
   const leaves = item.modName === 'url' && item.link && item.link.service !== 'youtube'
   const trailing = due ? (
     <span className={`text-label-l font-bold tabular-nums ${late ? 'text-error' : 'text-primary'}`}>
       <VisuallyHidden>{late ? `${t('cvRow.overdue')}: ` : ''}</VisuallyHidden>
       {relative(due.dueAt, now)}
+    </span>
+  ) : saved ? (
+    <span className="flex items-center gap-1 text-label-m text-on-surface-variant">
+      <Icon name="cloudDone" size={18} />
+      {t('file.saved')}
     </span>
   ) : item.done ? (
     <span className="flex items-center gap-1 text-label-m text-on-surface-variant">

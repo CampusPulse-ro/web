@@ -1,4 +1,5 @@
 import { activityViewLoader } from '../activities/activityViewLoader'
+import { hasPdfCopies } from '../files/device'
 
 /**
  * Pages loaded on demand, each in a chunk of its own: everything but the first screens (the
@@ -28,5 +29,8 @@ export function warmPages() {
       : setTimeout(run, 2000)
   idle(() => {
     for (const load of Object.values(pageLoaders)) void load().catch(() => undefined)
+    // PDFs on the device open offline too: their viewer comes ahead (about 1 MB, only then).
+    if (hasPdfCopies())
+      void import('../files/viewers/pdfjs').then((m) => m.loadPdfJs()).catch(() => undefined)
   })
 }
