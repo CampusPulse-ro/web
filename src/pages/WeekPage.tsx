@@ -7,6 +7,7 @@ import { AccountButton } from '../components/AccountButton'
 import { Banner } from '../components/Banner'
 import { Button } from '../components/Button'
 import { DeadlineRow } from '../components/DeadlineRow'
+import { EmptyState } from '../components/EmptyState'
 import { Icon } from '../components/Icon'
 import { IconButton } from '../components/IconButton'
 import { List, SectionTitle } from '../components/List'
@@ -121,6 +122,16 @@ export function WeekPage() {
       )
   } else if (timetable.isError && !timetable.data) {
     content = <LoadFailed onRetry={() => void timetable.refetch()} busy={timetable.isFetching} />
+  } else if (off?.kind === 'break' && classes.length === 0) {
+    content = (
+      <EmptyState
+        icon="weekend"
+        shape="clover4"
+        title={off.name ? text.calendarName(off.name) : t('timetable.break')}
+      >
+        {off.resumesOn ? t('today.card.breakLine', { day: text.longDate(off.resumesOn) }) : null}
+      </EmptyState>
+    )
   } else {
     content = (
       <div className="overflow-x-clip">

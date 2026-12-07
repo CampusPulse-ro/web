@@ -260,7 +260,7 @@ function CellPanel({
             animate={{ opacity: leaving ? 1 : 0 }}
             transition={leaving ? { duration: 0.2, delay: 0.14 } : { duration: 0.14 }}
           >
-            <CellText c={c} compact={false} height={cell.height} />
+            <CellText c={c} compact={false} height={cell.height} variant={variant} />
           </m.span>
           <m.span
             className="absolute top-0 left-0 flex flex-col"

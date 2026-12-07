@@ -415,7 +415,9 @@
     "dueThisWeek": "De predat săptămâna aceasta",
     "nothingDue": "Nu ai nimic de predat săptămâna aceasta.",
     "notes": "Pentru anul tău",
-    "swipe": "Glisează lateral ca să schimbi săptămâna."
+    "swipe": "Glisează lateral ca să schimbi săptămâna.",
+    "noGroupTitle": "Săptămâna ta dintr-o privire",
+    "noGroupBody": "După ce îți alegi grupa, aici apare toată săptămâna: alege o zi ca s-o vezi în stânga."
   },
   "setup": {
     "title": "Configurarea orarului",

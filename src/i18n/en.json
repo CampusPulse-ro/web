@@ -415,7 +415,9 @@
     "dueThisWeek": "Due this week",
     "nothingDue": "Nothing of yours is due this week.",
     "notes": "For your year",
-    "swipe": "Swipe sideways to change the week."
+    "swipe": "Swipe sideways to change the week.",
+    "noGroupTitle": "Your week at a glance",
+    "noGroupBody": "Once you've chosen your group, your whole week shows here: pick a day to see it on the left."
   },
   "setup": {
     "title": "Timetable setup",

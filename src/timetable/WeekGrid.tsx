@@ -291,11 +291,17 @@ function Cell({
         <m.span
           layout={morph}
           className={`absolute inset-0 z-1 flex flex-col ${
-            compact ? 'py-1 pr-1.5 pl-1.5' : 'py-1.5 pr-2 pl-2.5'
+            compact ? (lane.lanes > 1 ? 'p-1' : 'py-1 pr-1.5 pl-1.5') : 'py-1.5 pr-2 pl-2.5'
           }`}
           transition={springs.spatialDefault}
         >
-          <CellText c={c} compact={compact} height={height} />
+          <CellText
+            c={c}
+            compact={compact}
+            height={height}
+            narrow={compact && lane.lanes > 1}
+            variant={variant}
+          />
         </m.span>
       </m.span>
     </button>
@@ -399,7 +405,7 @@ export function WeekAgenda({
                 {text.longDate(d)}
                 {isToday && (
                   <span className="cp-chip cp-chip--small bg-secondary-container text-on-secondary-container">
-                    {t('time.today')}
+                    {t('nav.today')}
                   </span>
                 )}
               </span>

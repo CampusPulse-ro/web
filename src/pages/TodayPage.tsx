@@ -8,6 +8,7 @@ import { AccountButton } from '../components/AccountButton'
 import { Banner } from '../components/Banner'
 import { Button } from '../components/Button'
 import { DueSoon } from '../components/DueSoon'
+import { EmptyState } from '../components/EmptyState'
 import { Icon } from '../components/Icon'
 import { IconButton } from '../components/IconButton'
 import { LinkUptNudge } from '../components/LinkUptNudge'
@@ -579,6 +580,13 @@ function WeekPane({
           <p className="m-0 text-body-s text-on-surface-variant">{t('today.pickDay')}</p>
         )}
       </div>
+      {!hasGroup && (
+        <div className="pt-12">
+          <EmptyState icon="calendarViewWeek" shape="softBurst" title={t('week.noGroupTitle')}>
+            {t('week.noGroupBody')}
+          </EmptyState>
+        </div>
+      )}
       {hasGroup && (
         <>
           <WeekGrid

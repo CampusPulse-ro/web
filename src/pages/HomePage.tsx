@@ -80,9 +80,12 @@ export function HomePage() {
           </p>
         </div>
 
-        <div className="grid gap-4 lg:grid-cols-2" aria-hidden="true">
-          {/* Today */}
-          <div className="flex flex-col gap-4 rounded-xl-inc bg-surface-container-low p-5 sm:p-6">
+        <div className="grid gap-4 lg:grid-cols-2">
+          {/* Today: a picture of the app, not content to read out */}
+          <div
+            aria-hidden="true"
+            className="flex flex-col gap-4 rounded-xl-inc bg-surface-container-low p-5 sm:p-6"
+          >
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
                 <h3 className="m-0 text-title-m">{t('home.preview.todayTitle')}</h3>
@@ -142,7 +145,7 @@ export function HomePage() {
 
           {/* Due soon */}
           <div className="flex flex-col justify-between gap-4 rounded-xl-inc bg-surface-container-low p-5 sm:p-6">
-            <div className="flex flex-col gap-4">
+            <div aria-hidden="true" className="flex flex-col gap-4">
               <h3 className="m-0 text-title-m">{t('home.preview.dueTitle')}</h3>
               <ul className="cp-list">
                 <li className="cp-item cp-item--three bg-surface-container-high">
@@ -173,11 +176,7 @@ export function HomePage() {
                 </li>
               </ul>
             </div>
-            <Link
-              to="/today"
-              aria-hidden="false"
-              className={`${buttonClasses('tonal', 'lg')} justify-between`}
-            >
+            <Link to="/today" className={`${buttonClasses('tonal', 'lg')} justify-between`}>
               {t('home.preview.exploreAppCta')}
               <Icon name="chevronRight" size={20} />
             </Link>

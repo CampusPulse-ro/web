@@ -68,7 +68,7 @@ export function ListItem(props: ItemContent & ItemAction & { className?: string 
       {trailing && (
         <span
           className={`cp-item-trail ${
-            wrapTrailing ? '@max-md:basis-full @max-md:items-start @max-md:pl-10' : ''
+            wrapTrailing ? '@max-md:basis-full @max-md:items-start @max-md:pl-7' : ''
           }`}
         >
           {trailing}
