@@ -1,0 +1,159 @@
+import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { Icon, type IconName } from './Icon'
+
+export type MenuEntry =
+  | {
+      label: string
+      icon?: IconName
+      onSelect: () => void
+      disabled?: boolean
+    }
+  | { heading: string }
+  | { separator: true }
+
+const isItem = (entry: MenuEntry): entry is Extract<MenuEntry, { onSelect: () => void }> =>
+  'onSelect' in entry
+
+/**
+ * An M3 menu behind an icon button (⋮). It opens in the top layer (a manual popover), so a panel's
+ * edge or a dialog never clips it, and stays inside a dialog's DOM, so a modal page doesn't make
+ * it inert. Arrow keys, Home and End move between items; Escape and Tab close it, and focus goes
+ * back to the button. Escape stops there: it doesn't also close the panel the menu is in.
+ */
+export function MenuButton({
+  label,
+  icon = 'moreVert',
+  entries,
+  className,
+}: {
+  label: string
+  icon?: IconName
+  entries: MenuEntry[]
+  className?: string
+}) {
+  const [open, setOpen] = useState(false)
+  const button = useRef<HTMLButtonElement>(null)
+  const menu = useRef<HTMLDivElement>(null)
+  const [position, setPosition] = useState<{ top: number; left: number } | null>(null)
+  const id = useId()
+
+  const close = (refocus = true) => {
+    setOpen(false)
+    if (refocus) button.current?.focus()
+  }
+
+  useLayoutEffect(() => {
+    const element = menu.current
+    if (!element) return
+    if (open) {
+      if (!element.matches(':popover-open')) element.showPopover()
+      // Below the button, its right edge on the button's, kept inside the window.
+      const anchor = button.current?.getBoundingClientRect()
+      const box = element.getBoundingClientRect()
+      if (anchor) {
+        const left = Math.max(
+          8,
+          Math.min(anchor.right - box.width, window.innerWidth - box.width - 8),
+        )
+        const below = anchor.bottom + 4
+        const top =
+          below + box.height > window.innerHeight - 8
+            ? Math.max(8, anchor.top - box.height - 4)
+            : below
+        setPosition({ top, left })
+      }
+      element.querySelector<HTMLElement>('[role="menuitem"]:not([disabled])')?.focus()
+    } else if (element.matches(':popover-open')) element.hidePopover()
+  }, [open])
+
+  // A press outside closes it.
+  useEffect(() => {
+    if (!open) return
+    const onDown = (event: PointerEvent) => {
+      const target = event.target as Node
+      if (!menu.current?.contains(target) && !button.current?.contains(target)) setOpen(false)
+    }
+    window.addEventListener('pointerdown', onDown, true)
+    return () => window.removeEventListener('pointerdown', onDown, true)
+  }, [open])
+
+  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    const items = [
+      ...(menu.current?.querySelectorAll<HTMLElement>('[role="menuitem"]:not([disabled])') ?? []),
+    ]
+    const at = items.indexOf(document.activeElement as HTMLElement)
+    const go = (index: number) => items[(index + items.length) % items.length]?.focus()
+    if (event.key === 'Escape') {
+      event.preventDefault()
+      event.stopPropagation()
+      close()
+    } else if (event.key === 'Tab') {
+      close(false)
+    } else if (event.key === 'ArrowDown') {
+      event.preventDefault()
+      go(at + 1)
+    } else if (event.key === 'ArrowUp') {
+      event.preventDefault()
+      go(at - 1)
+    } else if (event.key === 'Home') {
+      event.preventDefault()
+      go(0)
+    } else if (event.key === 'End') {
+      event.preventDefault()
+      go(items.length - 1)
+    }
+  }
+
+  return (
+    <>
+      <button
+        ref={button}
+        type="button"
+        aria-label={label}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        aria-controls={open ? id : undefined}
+        className={`cp-icon-btn cp-state ${className ?? ''}`}
+        onClick={() => setOpen((value) => !value)}
+      >
+        <Icon name={icon} />
+      </button>
+      <div
+        ref={menu}
+        id={id}
+        popover="manual"
+        role="menu"
+        aria-label={label}
+        className="cp-menu"
+        style={position ? { top: position.top, left: position.left } : { visibility: 'hidden' }}
+        onKeyDown={onKeyDown}
+      >
+        {open &&
+          entries.map((entry, index) =>
+            'separator' in entry ? (
+              <div key={`s${index}`} role="separator" className="cp-menu-separator" />
+            ) : 'heading' in entry ? (
+              <div key={`h${index}`} role="presentation" className="cp-menu-heading">
+                {entry.heading}
+              </div>
+            ) : isItem(entry) ? (
+              <button
+                key={entry.label}
+                type="button"
+                role="menuitem"
+                disabled={entry.disabled}
+                className="cp-menu-item cp-state"
+                onClick={() => {
+                  close()
+                  entry.onSelect()
+                }}
+              >
+                {entry.icon ? <Icon name={entry.icon} size={20} /> : <span className="w-5" />}
+                <span className="min-w-0 flex-1 truncate">{entry.label}</span>
+              </button>
+            ) : null,
+          )}
+      </div>
+    </>
+  )
+}

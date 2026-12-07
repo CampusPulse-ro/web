@@ -908,9 +908,110 @@
     }
   }
 
+  /* ── Menu: a manual popover in the top layer (components/Menu.tsx) ────────────────────── */
+  .cp-menu {
+    position: fixed;
+    inset: auto;
+    margin: 0;
+    border: 0;
+    padding: 8px 0;
+    min-width: 220px;
+    max-width: 320px;
+    max-height: calc(100dvh - 16px);
+    overflow-y: auto;
+    border-radius: var(--radius-lg);
+    background: var(--color-surface-container);
+    color: var(--color-on-surface);
+    box-shadow: var(--shadow-elevation-2);
+  }
+  .cp-menu-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    min-height: 48px;
+    padding: 0 16px 0 12px;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    font-size: var(--text-label-l);
+    line-height: var(--text-label-l--line-height);
+    font-weight: var(--text-label-l--font-weight);
+  }
+  .cp-menu-item > svg {
+    color: var(--color-on-surface-variant);
+  }
+  .cp-menu-item:disabled {
+    opacity: 0.38;
+    cursor: default;
+  }
+  .cp-menu-item:focus-visible {
+    outline: none;
+  }
+  .cp-menu-item:focus-visible::before {
+    opacity: 0.1;
+  }
+  .cp-menu-heading {
+    padding: 12px 16px 4px;
+    font-size: var(--text-label-m);
+    line-height: var(--text-label-m--line-height);
+    color: var(--color-on-surface-variant);
+  }
+  .cp-menu-separator {
+    height: 1px;
+    margin: 8px 0;
+    background: var(--color-outline-variant);
+  }
+
+  /* ── Workspace panels (workspace/PanelFrame.tsx) ──────────────────────────────────────── */
+  .cp-panel--raised {
+    box-shadow: var(--shadow-elevation-3);
+  }
+  .cp-panel--keyboard {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+  }
+  /* A docked column's left edge and the line between stacked panels: a 2 px line shows on hover
+     and focus, where the drag would resize. */
+  .cp-resize-edge::before,
+  .cp-stack-divider::before {
+    content: '';
+    position: absolute;
+    border-radius: var(--radius-full);
+    background: var(--color-outline);
+    opacity: 0;
+    transition: opacity var(--duration-effects-fast) var(--ease-effects-fast);
+  }
+  .cp-resize-edge::before {
+    top: 0;
+    bottom: 0;
+    left: 5px;
+    width: 2px;
+  }
+  .cp-stack-divider::before {
+    left: 0;
+    right: 0;
+    top: 5px;
+    height: 2px;
+  }
+  .cp-resize-edge:hover::before,
+  .cp-stack-divider:hover::before,
+  .cp-stack-divider:focus-visible::before {
+    opacity: 1;
+  }
+
   /* ── Snackbar: above the navigation bar on the phone, and above the FAB when there is one ── */
   .cp-snackbar-host {
     bottom: 24px;
+    /* Centred in the page area: beside the rail, and left of docked panels (workspace). */
+    left: var(--cp-rail, 0px);
+    right: var(--cp-dock, 0px);
+  }
+  /* Above the workspace's shelf of minimised panels. */
+  body:has([data-shelf]) .cp-snackbar-host {
+    bottom: 80px;
   }
   @media (max-width: 640px) {
     .cp-snackbar-host {

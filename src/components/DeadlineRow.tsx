@@ -14,11 +14,15 @@ export function DeadlineRow({
   now,
   onToggle,
   onOpen,
+  selected = false,
 }: {
   deadline: Deadline
   now: number
   onToggle?: (done: boolean) => void
-  onOpen: () => void
+  /** With the row's element, which the panel or screen it opens grows out of. */
+  onOpen: (from: HTMLElement) => void
+  /** Shown in the detail pane beside the list. */
+  selected?: boolean
 }) {
   const { t } = useTranslation()
   const relative = useRelativeDue()
@@ -29,13 +33,18 @@ export function DeadlineRow({
   const supporting = [deadline.course, deadline.notes?.split('\n')[0]].filter(Boolean).join(' · ')
 
   return (
-    <div className={`cp-item cp-item--three relative ${deadline.done ? 'cp-item--past' : ''}`}>
+    <div
+      className={`cp-item cp-item--three relative ${deadline.done ? 'cp-item--past' : ''} ${
+        selected ? 'cp-item--selected' : ''
+      }`}
+    >
       <button
         type="button"
         className="cp-state absolute inset-0"
         style={{ borderRadius: 'inherit' }}
         aria-label={t('deadlines.openNamed', { title: deadline.title })}
-        onClick={onOpen}
+        aria-current={selected ? 'true' : undefined}
+        onClick={(event) => onOpen(event.currentTarget.parentElement ?? event.currentTarget)}
       />
       {onToggle ? (
         <label className="cp-state relative -my-2 -ml-2 grid size-10 flex-none place-items-center rounded-full text-on-surface-variant">

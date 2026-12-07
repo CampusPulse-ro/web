@@ -7,9 +7,54 @@
     <meta name="color-scheme" content="dark" />
     <meta name="theme-color" content="#0d0e12" />
     <title>CampusPulse</title>
+    <style>
+      /* Shown until the app's first render replaces it (a cold start loads the app and restores
+         the saved session first): the logo's shape turning slowly, after a short delay so a fast
+         start never flashes it. Plain CSS: nothing else has loaded yet. */
+      body {
+        margin: 0;
+        background: #0d0e12;
+      }
+      .cp-boot {
+        position: fixed;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        animation: cp-boot-in 300ms ease-out 400ms both;
+      }
+      .cp-boot svg {
+        width: 56px;
+        height: 56px;
+        animation: cp-boot-turn 6s linear infinite;
+      }
+      @keyframes cp-boot-in {
+        from {
+          opacity: 0;
+        }
+      }
+      @keyframes cp-boot-turn {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .cp-boot svg {
+          animation: none;
+        }
+      }
+    </style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div class="cp-boot" role="status" aria-label="CampusPulse">
+        <svg viewBox="0 0 100 100" aria-hidden="true">
+          <path
+            fill="#afc6ff"
+            d="M50.00 0.00L53.25 0.38L56.39 1.48L59.34 3.06L62.20 4.46L65.39 4.68L68.73 4.78L71.99 5.41L75.00 6.70L77.62 8.66L79.79 11.17L81.56 14.01L83.34 16.66L85.99 18.44L88.83 20.21L91.34 22.38L93.30 25.00L94.59 28.01L95.22 31.27L95.32 34.61L95.54 37.80L96.94 40.66L98.52 43.61L99.62 46.75L100.00 50.00L99.62 53.25L98.52 56.39L96.94 59.34L95.54 62.20L95.32 65.39L95.22 68.73L94.59 71.99L93.30 75.00L91.34 77.62L88.83 79.79L85.99 81.56L83.34 83.34L81.56 85.99L79.79 88.83L77.62 91.34L75.00 93.30L71.99 94.59L68.73 95.22L65.39 95.32L62.20 95.54L59.34 96.94L56.39 98.52L53.25 99.62L50.00 100.00L46.75 99.62L43.61 98.52L40.66 96.94L37.80 95.54L34.61 95.32L31.27 95.22L28.01 94.59L25.00 93.30L22.38 91.34L20.21 88.83L18.44 85.99L16.66 83.34L14.01 81.56L11.17 79.79L8.66 77.62L6.70 75.00L5.41 71.99L4.78 68.73L4.68 65.39L4.46 62.20L3.06 59.34L1.48 56.39L0.38 53.25L0.00 50.00L0.38 46.75L1.48 43.61L3.06 40.66L4.46 37.80L4.68 34.61L4.78 31.27L5.41 28.01L6.70 25.00L8.66 22.38L11.17 20.21L14.01 18.44L16.66 16.66L18.44 14.01L20.21 11.17L22.38 8.66L25.00 6.70L28.01 5.41L31.27 4.78L34.61 4.68L37.80 4.46L40.66 3.06L43.61 1.48L46.75 0.38Z"
+          />
+        </svg>
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

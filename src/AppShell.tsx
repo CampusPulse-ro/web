@@ -7,18 +7,26 @@ import { Avatar } from './components/Avatar'
 import { Logo } from './components/Logo'
 import { NavBar, NavRail } from './components/Navigation'
 import { useIsCurrent } from './components/destinations'
-import { useWindowClass } from './design/media'
+import { useReducedMotion, useWindowClass } from './design/media'
+import { useWorkspace } from './workspace/context'
+import { dockWidth } from './workspace/layout'
+import { Workspace } from './workspace/Workspace'
+import { WorkspaceProvider } from './workspace/WorkspaceProvider'
 
 /**
  * The app's frame (prototype D): signed in only (otherwise the sign-in screen, at the same
  * address). Wider windows: the navigation rail, the logo on top and Profile at its foot. The
  * phone: the navigation bar at the bottom (Today, Week, Deadlines, Courses); Profile opens from
  * the avatar in each page's top app bar and, like timetable setup, hides the bar. Each page brings its own top app bar.
+ * The workspace (`workspace/`) lives here, above the pages: Campus Virtual activities open in
+ * panels beside the page, which stay open from page to page; docked ones narrow the page area.
  */
 export function AppShell() {
   return (
     <ProtectedRoute>
-      <Shell />
+      <WorkspaceProvider>
+        <Shell />
+      </WorkspaceProvider>
     </ProtectedRoute>
   )
 }
@@ -33,6 +41,21 @@ function Shell() {
   // Screens of their own on the phone (a way back, no navigation bar).
   const detail = profile || isCurrent('/setup')
   const main = useRef<HTMLElement>(null)
+  const ws = useWorkspace()
+  const reduced = useReducedMotion()
+  // Docked panels take the page area's right side: the page takes its new width at once and its
+  // content fades back in (animating the width would lay it out again every frame).
+  const dock = ws.windowClass === 'expanded' ? dockWidth(ws.layout) : 0
+  const lastDock = useRef(dock)
+  useEffect(() => {
+    if (lastDock.current === dock) return
+    lastDock.current = dock
+    if (!reduced)
+      main.current?.animate([{ opacity: 0.4 }, { opacity: 1 }], {
+        duration: 200,
+        easing: 'ease-out',
+      })
+  }, [dock, reduced])
 
   // A new page starts at its top, with focus on it, so a screen reader reads the new page (not
   // on the first page shown).
@@ -78,10 +101,12 @@ function Shell() {
         ref={main}
         tabIndex={-1}
         className={`outline-none ${compact ? (detail ? 'pb-8' : 'pb-24') : 'pl-24'}`}
+        style={dock ? { marginRight: dock } : undefined}
       >
         <Outlet />
       </main>
       {compact && !detail && <NavBar />}
+      <Workspace />
       <CampusVirtualOffer />
     </>
   )

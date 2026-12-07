@@ -646,8 +646,6 @@
     "title": "Termene",
     "subtitle": "Termenele tale, în ora Timișoarei.",
     "add": "Adaugă un termen",
-    "campusVirtualLater": "Termenele din Campus Virtual vor apărea și ele aici când Campus Virtual ajunge pe web.",
-    "linkForCampusVirtual": "<link>Asociază-ți contul UPT</link> și, când Campus Virtual ajunge pe web, termenele de acolo se vor completa aici singure.",
     "loading": "Se încarcă termenele…",
     "retry": "Încearcă din nou",
     "loadFailed": "Termenele nu au putut fi încărcate.",
@@ -698,7 +696,194 @@
     "undo": "Anulează",
     "saved": "Termen salvat",
     "added": "Adăugat la termenele tale",
-    "deleted": "Termen șters"
+    "deleted": "Termen șters",
+    "subtitleBoth": "Din Campus Virtual și ale tale",
+    "emptyBodyBoth": "Nimic de predat în Campus Virtual. Adaugă-le pe ale tale ca să le urmărești: un referat de laborator, o etapă de proiect, un examen.",
+    "loadingCv": "Se încarcă termenele din Campus Virtual…",
+    "aboutBoth": "Termenele din Campus Virtual dispar de aici după ce predai sau termini activitatea acolo; ale tale rămân până le ștergi. Orele sunt ale Timișoarei.",
+    "aboutOwn": "Termenele tale stau în contul tău CampusPulse. Cele din Campus Virtual li se alătură după ce îl conectezi.",
+    "nothingSelected": "Alege un termen ca să-l vezi aici",
+    "details": "Detalii"
+  },
+  "activity": {
+    "loading": "Se încarcă…",
+    "missing": "Nu mai e în cronologia ta din Campus Virtual: poate e gata sau profesorul a scos-o.",
+    "notFound": "Nu am găsit-o.",
+    "leftTimeline": "A ieșit din cronologia ta din Campus Virtual (predată sau închisă). Așa arăta când ai deschis-o.",
+    "noCourse": "Fără materie",
+    "when": "Când",
+    "openOnCv": "Deschide în Campus Virtual",
+    "newTab": "(se deschide într-o filă nouă)",
+    "kind": {
+      "assign": "Temă",
+      "quiz": "Test",
+      "forum": "Forum",
+      "choice": "Alegere",
+      "choicegroup": "Alegere de grupă",
+      "feedback": "Feedback",
+      "questionnaire": "Chestionar",
+      "attendance": "Prezență",
+      "lesson": "Lecție",
+      "workshop": "Atelier",
+      "data": "Bază de date",
+      "glossary": "Glosar",
+      "wiki": "Wiki",
+      "scorm": "Pachet SCORM",
+      "h5pactivity": "Conținut interactiv",
+      "lti": "Instrument extern",
+      "bigbluebuttonbn": "Întâlnire online",
+      "other": "Activitate",
+      "own": "Termenul tău"
+    },
+    "event": {
+      "due": "Termen",
+      "close": "Se închide",
+      "open": "Se deschide",
+      "expectcompletionon": "De terminat",
+      "other": "Data"
+    },
+    "future": {
+      "due": "Termen {{when}}",
+      "close": "Se închide {{when}}",
+      "open": "Se deschide {{when}}",
+      "expectcompletionon": "De terminat {{when}}",
+      "other": "{{when}}"
+    },
+    "past": {
+      "due": "Termenul a fost {{date}}",
+      "close": "S-a închis {{date}}",
+      "open": "S-a deschis {{date}}",
+      "expectcompletionon": "Trebuia terminată până la {{date}}",
+      "other": "{{date}}"
+    }
+  },
+  "cvOnly": {
+    "reason": "CampusPulse nu poate arăta încă acest fel de activitate. Se deschide în Campus Virtual.",
+    "reasonOther": "Campus Virtual nu lasă aplicațiile să arate această activitate. Se deschide în Campus Virtual."
+  },
+  "assign": {
+    "anyType": "orice tip",
+    "onlyTypes": "doar {{types}}",
+    "typesOr": "{{list}} sau {{last}}",
+    "when": {
+      "opens": "Se deschide",
+      "cutoff": "Termen final: după el nu se mai poate preda nimic",
+      "cutoffLate": "Termen final: până atunci se mai primesc teme întârziate",
+      "cutoffPassed": "Termenul final a trecut: Campus Virtual nu mai primește nimic",
+      "extension": "Prelungirea ta"
+    },
+    "notListed": "Campus Virtual nu ți-a arătat această temă.",
+    "nothingToSubmit": "Pentru aceasta nu se predă nimic în Campus Virtual.",
+    "status": {
+      "graded": "Notată",
+      "submittedOn": "Predată {{date}}",
+      "submitted": "Predată",
+      "draft": "Ciornă în Campus Virtual",
+      "reopened": "Redeschisă",
+      "nothing": "Nimic predat"
+    },
+    "limits": "{{files}}, maximum {{size}} fiecare, {{types}}",
+    "limitsNoSize": "{{files}}, {{types}}",
+    "fileCount_one": "{{count}} fișier",
+    "fileCount_few": "{{count}} fișiere",
+    "fileCount_other": "{{count}} de fișiere",
+    "onlineText": "Text online",
+    "onlineTextLimit_one": "Text online, maximum {{count}} cuvânt",
+    "onlineTextLimit_few": "Text online, maximum {{count}} cuvinte",
+    "onlineTextLimit_other": "Text online, maximum {{count}} de cuvinte",
+    "typesUnknown": "CampusPulse nu poate verifica tipurile de fișiere ale acestei teme, așa că fișierele ei se predau în Campus Virtual.",
+    "yourSubmission": "Ce ai predat",
+    "onCv": "În Campus Virtual",
+    "textWords_one": "Text online, {{count}} cuvânt",
+    "textWords_few": "Text online, {{count}} cuvinte",
+    "textWords_other": "Text online, {{count}} de cuvinte",
+    "extension": "Ai o prelungire până la {{date}}.",
+    "lateAccepted": "Până la {{date}} se mai primesc teme întârziate. Campus Virtual o marchează ca întârziată.",
+    "reason": {
+      "notOpen": "Încă nu se poate preda.",
+      "notOpenOn": "Se deschide {{date}}.",
+      "closed": "Termenul final a trecut: Campus Virtual nu mai primește nimic.",
+      "submitted": "Predată. Pentru modificări, profesorul trebuie s-o redeschidă.",
+      "locked": "Profesorul a blocat predarea la această temă.",
+      "nothingToSubmit": "Pentru aceasta nu se predă nimic în Campus Virtual.",
+      "notAllowed": "Campus Virtual nu te lasă să predai aici."
+    },
+    "draftsOn": "Aici există ciorne: salvezi o ciornă, apoi o trimiți pentru notare.",
+    "noDrafts": "Aici nu există ciorne: ce predai ajunge direct la profesor.",
+    "handInSoon": "Predarea din CampusPulse vine în actualizarea următoare. Până atunci, predă în Campus Virtual."
+  },
+  "cvRow": {
+    "kindCourse": "{{kind}}, {{course}}",
+    "overdue": "Depășit"
+  },
+  "cvState": {
+    "notLinked": {
+      "deadlines": "Termenele din Campus Virtual vin prin contul tău UPT. Asociază-l și apar aici lângă ale tale.",
+      "activity": "Asta vine din Campus Virtual, care se conectează prin contul tău UPT. Asociază-l mai întâi."
+    },
+    "notConnected": {
+      "deadlines": "Conectează Campus Virtual și termenele de acolo apar aici lângă ale tale.",
+      "activity": "Conectează Campus Virtual ca să vezi asta aici."
+    },
+    "unavailable": "Campus Virtual nu răspunde acum.",
+    "unavailableSaved": "Campus Virtual nu răspunde. Îți arătăm ce s-a salvat la {{time}}.",
+    "failed": {
+      "deadlines": "Termenele din Campus Virtual nu au putut fi încărcate.",
+      "activity": "Activitatea nu a putut fi încărcată."
+    },
+    "retry": "Încearcă din nou"
+  },
+  "ownDeadline": {
+    "backOn": "Înapoi pe listă",
+    "done": "Gata",
+    "private": "Doar tu îl vezi: e în contul tău CampusPulse, nu în Campus Virtual.",
+    "notDone": "Încă nu e gata",
+    "markDone": "Marchează ca gata",
+    "edit": "Editează"
+  },
+  "panel": {
+    "untitled": "Fără titlu",
+    "gaveWay": "Am minimizat {{title}} ca să fie loc",
+    "undo": "Anulează",
+    "said": {
+      "minimised": "{{title}} minimizat",
+      "dockedRight": "{{title}} fixat în dreapta",
+      "dockedBeside": "{{title}} fixat alături",
+      "stacked": "{{title}} pus dedesubt",
+      "done": "Gata",
+      "width": "Lățime {{width}}",
+      "size": "{{width}} pe {{height}}",
+      "floating": "Plutitor, {{width}} pe {{height}}",
+      "floatingNamed": "{{title}} plutește",
+      "moveHelp": "Muți {{title}}. Săgețile îl mută, cu Shift în pași mai mari. D îl fixează în dreapta, B alături, S dedesubt, F îl face plutitor. Enter sau Escape încheie.",
+      "resizeHelp": "Redimensionezi {{title}}. Săgețile îi schimbă mărimea, cu Shift în pași mai mari. Enter sau Escape încheie."
+    },
+    "copyLink": "Copiază linkul",
+    "linkCopied": "Link copiat",
+    "linkNotCopied": "Linkul nu a putut fi copiat",
+    "menuPanel": "Panou",
+    "dockRight": "Fixează în dreapta",
+    "dockBeside": "Fixează lângă {{title}}",
+    "stackBelow": "Pune sub {{title}}",
+    "float": "Fă-l plutitor",
+    "moveKeyboard": "Mută cu tastatura",
+    "resizeKeyboard": "Redimensionează cu tastatura",
+    "minimise": "Minimizează",
+    "restore": "Restaurează",
+    "maximise": "Maximizează",
+    "more": "Mai multe pentru {{title}}",
+    "moreShort": "Mai multe",
+    "closeNamed": "Închide {{title}}",
+    "moveHint": "Săgețile îl mută. D, B, S, F: dreapta, alături, dedesubt, plutitor. Enter: gata.",
+    "resizeHint": "Săgețile îl redimensionează. Enter: gata.",
+    "resizeEdge": "Redimensionează panoul",
+    "divider": "Înălțimea panourilor puse unul sub altul",
+    "shelf": "Panouri minimizate",
+    "moreMinimised_one": "Încă {{count}} panou minimizat",
+    "moreMinimised_few": "Încă {{count}} panouri minimizate",
+    "moreMinimised_other": "Încă {{count}} de panouri minimizate",
+    "restoreNamed": "Restaurează {{title}}",
+    "openBeside": "Deschide alături"
   },
   "profile": {
     "server": {

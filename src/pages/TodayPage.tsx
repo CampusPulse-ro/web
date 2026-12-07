@@ -19,6 +19,7 @@ import { Skeleton } from '../components/Skeleton'
 import { TopAppBar } from '../components/TopAppBar'
 import { haptic } from '../design/haptics'
 import { useWindowClass } from '../design/media'
+import { usePageArea } from '../workspace/context'
 import { springs } from '../design/motion'
 import { useDateTimeFormat } from '../i18n/format'
 import { useMyTimetable, useSemester, useSettings, type Semester } from '../timetable/api'
@@ -56,7 +57,9 @@ const DATE = /^\d{4}-\d{2}-\d{2}$/
  */
 export function TodayPage() {
   const { t } = useTranslation()
-  const { compact, expanded } = useWindowClass()
+  const { compact } = useWindowClass()
+  // Two panes when the page area is wide enough: docked panels take width (workspace).
+  const { wide: expanded } = usePageArea()
   const { transition, cellVariant } = useCompareOptions()
   const now = useCampusNow()
   const settings = useSettings()
@@ -303,7 +306,7 @@ function TodayPane({
             </m.div>
           </AnimatePresence>
         </div>
-        {isToday && <DueSoon onOpen={() => navigate('/deadlines')} />}
+        {isToday && <DueSoon />}
         {timetable.data && <UpdatedLine timetable={timetable} compact={compact} />}
       </div>
     </>

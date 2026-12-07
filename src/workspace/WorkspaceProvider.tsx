@@ -1,0 +1,363 @@
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
+import { useLocation, useNavigate } from 'react-router-dom'
+import { cachedPanelInfo } from '../activities/info'
+import { isRef, type PanelRef } from '../activities/refs'
+import { useAuth } from '../auth'
+import { useSnackbar } from '../components/snackbarContext'
+import { useWindowClass } from '../design/media'
+import {
+  PageAreaContext,
+  panelTitleId,
+  WorkspaceContext,
+  type Exit,
+  type Origin,
+  type WindowClass,
+  type WorkspaceApi,
+} from './context'
+import * as L from './layout'
+import { useViewport } from './viewport'
+
+/** The row a panel opened from, if it is on screen now (the flight back lands there). */
+function originRow(ref: PanelRef): L.Box | null {
+  const row = document.querySelector(`[data-panel-origin="${CSS.escape(ref)}"]`)
+  if (!row) return null
+  const rect = row.getBoundingClientRect()
+  const visible =
+    rect.width > 0 && rect.bottom > 0 && rect.top < window.innerHeight && rect.right > 0
+  return visible ? { x: rect.left, y: rect.top, w: rect.width, h: rect.height } : null
+}
+
+/** The `open` parameter: the open panels, in order. */
+function refsFromSearch(search: string): PanelRef[] {
+  const value = new URLSearchParams(search).get('open') ?? ''
+  return [...new Set(value.split(',').filter(isRef))].slice(0, 12)
+}
+
+const sameSet = (a: PanelRef[], b: PanelRef[]) =>
+  a.length === b.length && a.every((ref) => b.includes(ref))
+
+/** The arrangement is kept for the tab (sessionStorage), per account. */
+const storageKey = (userId: string | undefined) => `campuspulse.workspace.${userId ?? 'none'}`
+
+function loadLayout(userId: string | undefined): L.Layout | null {
+  try {
+    const value: unknown = JSON.parse(sessionStorage.getItem(storageKey(userId)) ?? 'null')
+    if (
+      value &&
+      typeof value === 'object' &&
+      'columns' in value &&
+      'floating' in value &&
+      'minimised' in value &&
+      Array.isArray(value.columns) &&
+      Array.isArray(value.floating) &&
+      Array.isArray(value.minimised)
+    )
+      return value as L.Layout
+  } catch {
+    // unreadable: start from the address alone
+  }
+  return null
+}
+
+function saveLayout(userId: string | undefined, layout: L.Layout) {
+  try {
+    sessionStorage.setItem(storageKey(userId), JSON.stringify(layout))
+  } catch {
+    // storage blocked: the arrangement lasts for this page load
+  }
+}
+
+/**
+ * Holds the workspace for the app's frame (`courses-ux/03` §3.1, §3.7): which panels are open
+ * (the address's `?open=`, so a reload or a copied link reopens them) and how they are arranged
+ * (this tab's sessionStorage). On wider windows opening a panel replaces the address (Back still
+ * means the previous page); on the phone each opened screen is a history entry, so Back closes
+ * it. Moving to another page keeps the panels.
+ */
+export function WorkspaceProvider({ children }: { children: ReactNode }) {
+  const { t } = useTranslation()
+  const { user } = useAuth()
+  const userId = user?.id
+  const { compact, expanded } = useWindowClass()
+  const windowClass: WindowClass = compact ? 'compact' : expanded ? 'expanded' : 'medium'
+  const viewport = useViewport()
+  const location = useLocation()
+  const navigate = useNavigate()
+  const snack = useSnackbar()
+
+  const [layout, setLayoutState] = useState<L.Layout>(() => {
+    const refs = refsFromSearch(window.location.search)
+    const saved = loadLayout(userId)
+    return L.reconcile(saved ?? L.emptyLayout, refs)
+  })
+  const current = useRef(layout)
+  const setLayout = useCallback(
+    (next: L.Layout) => {
+      current.current = next
+      setLayoutState(next)
+      saveLayout(userId, next)
+    },
+    [userId],
+  )
+
+  const focusTimes = useRef(new Map<PanelRef, number>())
+  const lastFocus = useCallback((ref: PanelRef) => focusTimes.current.get(ref) ?? 0, [])
+  const origins = useRef(new Map<PanelRef, Origin>())
+  const openers = useRef(new Map<PanelRef, HTMLElement>())
+  const exits = useRef(new Map<PanelRef, Exit | null>())
+  const [flashes, setFlashes] = useState<Record<string, number>>({})
+  const [announcement, setAnnouncement] = useState('')
+  const [snap, setSnap] = useState<L.Box | null>(null)
+  const pendingSearch = useRef<string | null>(null)
+  const lastPath = useRef(location.pathname)
+
+  /** Writes the open panels into the address, keeping its other parameters. */
+  const writeUrl = useCallback(
+    (refs: PanelRef[], push = false, state?: unknown) => {
+      const params = new URLSearchParams(window.location.search)
+      if (refs.length > 0) params.set('open', refs.join(','))
+      else params.delete('open')
+      const query = params.toString()
+      const search = query ? `?${query}` : ''
+      pendingSearch.current = search
+      navigate(
+        { pathname: window.location.pathname, search, hash: window.location.hash },
+        { replace: !push, state },
+      )
+    },
+    [navigate],
+  )
+
+  // The address changed: Back or Forward (a phone screen closing), a link elsewhere in the app
+  // (which drops `open`: the panels stay), or a copied link.
+  useEffect(() => {
+    const urlRefs = refsFromSearch(location.search)
+    const refs = L.refsOf(current.current)
+    const pathChanged = location.pathname !== lastPath.current
+    lastPath.current = location.pathname
+    if (pendingSearch.current === location.search) {
+      pendingSearch.current = null
+      return
+    }
+    if (sameSet(urlRefs, refs)) return
+    if (pathChanged && urlRefs.length === 0 && refs.length > 0) {
+      writeUrl(refs)
+      return
+    }
+    setLayout(L.reconcile(current.current, urlRefs))
+  }, [location, setLayout, writeUrl])
+
+  const touch = useCallback((ref: PanelRef) => {
+    focusTimes.current.set(ref, performance.now())
+    if (L.placeOf(current.current, ref) === 'float') {
+      const next = L.bringToFront(current.current, ref)
+      if (next !== current.current) {
+        current.current = next
+        setLayoutState(next)
+      }
+    }
+  }, [])
+
+  const focusTitle = useCallback((ref: PanelRef) => {
+    // After the panel has rendered (and its frame has mounted, if it just opened).
+    window.requestAnimationFrame(() =>
+      window.requestAnimationFrame(() =>
+        document.getElementById(panelTitleId(ref))?.focus({ preventScroll: true }),
+      ),
+    )
+  }, [])
+
+  const flash = useCallback((ref: PanelRef) => {
+    setFlashes((all) => ({ ...all, [ref]: (all[ref] ?? 0) + 1 }))
+  }, [])
+
+  /** Makes room for a new docked panel; `opened` never gives way. Answers the panels minimised. */
+  const fitNow = useCallback(
+    (layout: L.Layout, opened: PanelRef | null) =>
+      windowClass === 'expanded'
+        ? L.fit(layout, viewport.w, lastFocus, opened)
+        : { layout, minimised: [] as PanelRef[] },
+    [lastFocus, viewport.w, windowClass],
+  )
+
+  const titleOf = (ref: PanelRef) => cachedPanelInfo(ref)?.title ?? t('panel.untitled')
+
+  const focus = useCallback(
+    (ref: PanelRef) => {
+      let next = current.current
+      if (L.placeOf(next, ref) === 'min') {
+        // It grows back out of its shelf chip.
+        const chip = document.querySelector(`[data-shelf-chip="${CSS.escape(ref)}"]`)
+        if (chip)
+          origins.current.set(ref, { rect: chip.getBoundingClientRect(), at: performance.now() })
+        exits.current.delete(ref)
+        next = fitNow(L.restore(next, ref), ref).layout
+      }
+      next = L.bringToFront(next, ref)
+      focusTimes.current.set(ref, performance.now())
+      if (next !== current.current) setLayout(next)
+      flash(ref)
+      focusTitle(ref)
+    },
+    [fitNow, flash, focusTitle, setLayout],
+  )
+
+  /** Snackbar Undo after a panel gave way: it comes back and another gives way, or the new one floats. */
+  const undoMinimise = (gone: PanelRef, opened: PanelRef) => {
+    let next = L.restore(current.current, gone)
+    focusTimes.current.set(gone, performance.now())
+    const keepBoth = (ref: PanelRef) => (ref === opened ? Number.MAX_VALUE : lastFocus(ref))
+    const fitted = windowClass === 'expanded' ? L.fit(next, viewport.w, keepBoth, gone) : null
+    if (fitted && fitted.minimised.includes(opened)) {
+      next = L.restore(fitted.layout, opened)
+      next = L.float(next, opened, L.nextFloatBox(next, viewport))
+    } else if (fitted) next = fitted.layout
+    setLayout(next)
+  }
+
+  const open = (ref: PanelRef, from?: HTMLElement | null) => {
+    const before = current.current
+    const place = L.placeOf(before, ref)
+    if (place && place !== 'min' && windowClass !== 'compact') {
+      focus(ref)
+      return
+    }
+    focusTimes.current.set(ref, performance.now())
+    exits.current.delete(ref)
+    if (from) {
+      origins.current.set(ref, { rect: from.getBoundingClientRect(), at: performance.now() })
+      openers.current.set(ref, from)
+    }
+    const { layout: next, minimised } = fitNow(L.openRef(before, ref), ref)
+    setLayout(next)
+    if (!place) writeUrl(L.refsOf(next), windowClass === 'compact', { panel: ref })
+    if (place === 'min') flash(ref)
+    focusTitle(ref)
+    const gone = minimised[0]
+    if (gone)
+      snack(t('panel.gaveWay', { title: titleOf(gone) }), {
+        label: t('panel.undo'),
+        onClick: () => undoMinimise(gone, ref),
+      })
+  }
+
+  const close = (ref: PanelRef) => {
+    // Measured now, while the row is where the student sees it: the panel flies back there.
+    const row = originRow(ref)
+    exits.current.set(ref, row ? { to: 'row', box: row } : null)
+    origins.current.delete(ref)
+    const next = L.close(current.current, ref)
+    setLayout(next)
+    focusTimes.current.delete(ref)
+    const opener = openers.current.get(ref)
+    openers.current.delete(ref)
+    const state = window.history.state as { usr?: { panel?: string } } | null
+    if (windowClass === 'compact' && state?.usr?.panel === ref) {
+      pendingSearch.current = null
+      navigate(-1)
+    } else writeUrl(L.refsOf(next))
+    // Focus goes back to what opened it, or to the page.
+    window.requestAnimationFrame(() => {
+      if (opener?.isConnected) opener.focus({ preventScroll: true })
+      else document.getElementById('main')?.focus({ preventScroll: true })
+    })
+  }
+
+  // A narrower window: the dock gives way as it would for a new panel (no snackbar).
+  useEffect(() => {
+    if (windowClass !== 'expanded') return
+    const layout = current.current
+    if (L.dockWidth(layout) <= viewport.w - L.RAIL - L.PAGE_MIN) return
+    const newest = L.refsOf(layout).reduce<PanelRef | null>(
+      (best, ref) => (best === null || lastFocus(ref) > lastFocus(best) ? ref : best),
+      null,
+    )
+    setLayout(L.fit(layout, viewport.w, lastFocus, newest).layout)
+  }, [viewport.w, windowClass, lastFocus, setLayout])
+
+  const api: WorkspaceApi = {
+    layout,
+    windowClass,
+    open,
+    close,
+    focus,
+    minimise: (ref) => {
+      // It shrinks into the shelf, at the page area's bottom right.
+      const right = viewport.w - (windowClass === 'expanded' ? L.dockWidth(current.current) : 0)
+      exits.current.set(ref, {
+        to: 'shelf',
+        box: { x: right - 216, y: viewport.h - 64, w: 200, h: 48 },
+      })
+      setLayout(L.minimise(current.current, ref))
+      announce(t('panel.said.minimised', { title: titleOf(ref) }))
+      window.requestAnimationFrame(() => document.getElementById('main')?.focus())
+    },
+    float: (ref, box) => {
+      setLayout(L.float(current.current, ref, box ?? L.nextFloatBox(current.current, viewport)))
+      focusTitle(ref)
+    },
+    dockRight: (ref) => {
+      setLayout(fitNow(L.dockRight(current.current, ref), ref).layout)
+      focusTitle(ref)
+    },
+    dockBeside: (ref, target) => {
+      setLayout(fitNow(L.dockBeside(current.current, ref, target), ref).layout)
+      focusTitle(ref)
+    },
+    stackBelow: (ref, target) => {
+      setLayout(L.stackBelow(current.current, ref, target))
+      focusTitle(ref)
+    },
+    maximise: (ref) => setLayout(L.maximise(current.current, ref)),
+    resizeColumn: (index, width) =>
+      setLayout(L.resizeColumn(current.current, index, width, viewport.w)),
+    setSplit: (index, split, height) =>
+      setLayout(L.setSplit(current.current, index, split, height)),
+    moveFloat: (ref, box) =>
+      setLayout(L.moveFloat(current.current, ref, L.keepInside(box, viewport))),
+    touch,
+    lastFocus,
+    // Not cleared on read: StrictMode runs state initialisers twice.
+    takeOrigin: (ref) => {
+      const origin = origins.current.get(ref) ?? null
+      return origin && performance.now() - origin.at < 1000 ? origin : null
+    },
+    exitTo: (ref) => exits.current.get(ref) ?? null,
+    flashes,
+    announce: (text) => announce(text),
+    snap,
+    setSnap,
+  }
+  function announce(text: string) {
+    // A repeat of the same words is still read out.
+    setAnnouncement('')
+    window.requestAnimationFrame(() => setAnnouncement(text))
+  }
+
+  // The page area: what the dock leaves beside the rail.
+  const dock = windowClass === 'expanded' ? L.dockWidth(layout) : 0
+  const pageWidth = windowClass === 'compact' ? viewport.w : Math.max(0, viewport.w - L.RAIL - dock)
+  const page = useMemo(() => ({ width: pageWidth, wide: pageWidth >= 1024 - L.RAIL }), [pageWidth])
+  // The snackbar and other page-wide bits centre in the page area.
+  useEffect(() => {
+    const root = document.documentElement.style
+    root.setProperty('--cp-dock', `${windowClass === 'expanded' ? L.dockWidth(layout) : 0}px`)
+    root.setProperty('--cp-rail', `${windowClass === 'compact' ? 0 : L.RAIL}px`)
+    return () => {
+      root.removeProperty('--cp-dock')
+      root.removeProperty('--cp-rail')
+    }
+  }, [layout, windowClass])
+
+  return (
+    <WorkspaceContext.Provider value={api}>
+      <PageAreaContext.Provider value={page}>
+        {children}
+        <div className="sr-only" role="status" aria-live="polite">
+          {announcement}
+        </div>
+      </PageAreaContext.Provider>
+    </WorkspaceContext.Provider>
+  )
+}

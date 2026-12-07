@@ -17,6 +17,7 @@ import { Segmented } from '../components/Segmented'
 import { Skeleton } from '../components/Skeleton'
 import { TopAppBar } from '../components/TopAppBar'
 import { useWindowClass } from '../design/media'
+import { usePageArea } from '../workspace/context'
 import { springs } from '../design/motion'
 import { campusDate, useMinute } from '../i18n/format'
 import { useMyTimetable, useSemester, useSettings } from '../timetable/api'
@@ -49,7 +50,9 @@ const DATE = /^\d{4}-\d{2}-\d{2}$/
 export function WeekPage() {
   const { t } = useTranslation()
   const text = useTimetableText()
-  const { compact, expanded } = useWindowClass()
+  const { compact } = useWindowClass()
+  // Two panes when the page area is wide enough: docked panels take width (workspace).
+  const { wide: expanded } = usePageArea()
   const { transition, cellVariant } = useCompareOptions()
   const now = useCampusNow()
   const settings = useSettings()
