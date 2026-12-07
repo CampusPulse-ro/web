@@ -8,6 +8,7 @@
     "close": "Închide"
   },
   "pageTitle": "{{page}} · CampusPulse",
+  "pageLoading": "Se încarcă pagina",
   "language": {
     "label": "Limba",
     "en": "English",

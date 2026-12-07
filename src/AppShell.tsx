@@ -1,6 +1,7 @@
-import { useEffect, useRef } from 'react'
+import { Suspense, useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, Outlet, useLocation } from 'react-router-dom'
+import { PageLoading } from './components/PageLoading'
 import { ProtectedRoute, useAuth } from './auth'
 import { CampusVirtualOffer } from './campusVirtual/CampusVirtualConnect'
 import { Avatar } from './components/Avatar'
@@ -103,7 +104,9 @@ function Shell() {
         className={`outline-none ${compact ? (detail ? 'pb-8' : 'pb-24') : 'pl-24'}`}
         style={dock ? { marginRight: dock } : undefined}
       >
-        <Outlet />
+        <Suspense fallback={<PageLoading />}>
+          <Outlet />
+        </Suspense>
       </main>
       {compact && !detail && <NavBar />}
       <Workspace />

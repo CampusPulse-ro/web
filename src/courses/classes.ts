@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import type { CourseRef } from '../activities/courseLook'
 import { useMyTimetable, useSettings } from '../timetable/api'
 import { addDays, hhmm } from '../timetable/dates'
-import { useCampusNow, useTimetableText } from '../timetable/hooks'
+import { lookKey, useCampusNow, useTimetableText } from '../timetable/hooks'
 import { phaseOf, shortOf, toClasses, type Cls, type Now } from '../timetable/model'
 
 /** How far ahead "next class" looks: four weeks covers a break. */
@@ -14,8 +14,6 @@ function courseIdOf(url: string | null | undefined): number | null {
   const match = url ? /[?&]id=(\d+)/.exec(url) : null
   return match ? Number(match[1]) : null
 }
-
-const normal = (code: string) => code.toUpperCase().replace(/[^\p{L}\p{N}]/gu, '')
 
 /**
  * The student's coming classes of a course, from their timetable (today and the next four weeks):
@@ -35,7 +33,7 @@ export function useCourseClasses() {
       coming.filter((c) => {
         const id = courseIdOf(c.o.campusVirtualUrl)
         if (id !== null) return id === course.id
-        return code !== null && normal(shortOf(c.o)) === normal(code)
+        return code !== null && lookKey(shortOf(c.o)) === lookKey(code)
       }),
     [coming],
   )

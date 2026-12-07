@@ -13,19 +13,22 @@ import { restoreSavedSession } from './auth/session'
 import { CampusVirtualConnectProvider } from './campusVirtual/CampusVirtualConnect'
 import { SnackbarProvider } from './components/Snackbar'
 import { Layout } from './Layout'
-import { AccountDeletionPage } from './pages/AccountDeletionPage'
 import { CampusVirtualCallbackPage } from './pages/CampusVirtualCallbackPage'
-import { CoursePage } from './pages/CoursePage'
-import { CoursesPage } from './pages/CoursesPage'
-import { DeadlinesPage } from './pages/DeadlinesPage'
 import { HomePage } from './pages/HomePage'
-import { NotFoundPage } from './pages/NotFoundPage'
-import { PrivacyPage } from './pages/PrivacyPage'
-import { ProfilePage } from './pages/ProfilePage'
-import { SetupPage } from './pages/SetupPage'
+import {
+  AccountDeletionPage,
+  CoursePage,
+  CoursesPage,
+  DeadlinesPage,
+  NotFoundPage,
+  PrivacyPage,
+  ProfilePage,
+  SetupPage,
+  WeekPage,
+} from './pages/lazy'
+import { warmPages } from './pages/loaders'
 import { SignInPage } from './pages/SignInPage'
 import { TodayPage } from './pages/TodayPage'
-import { WeekPage } from './pages/WeekPage'
 
 /** The animation features, in their own chunk (src/design/motionFeatures.ts). */
 const motionFeatures = () => import('./design/motionFeatures').then((module) => module.default)
@@ -87,4 +90,5 @@ export async function renderApp() {
       </QueryClientProvider>
     </StrictMode>,
   )
+  warmPages()
 }

@@ -1,7 +1,7 @@
 import { AnimatePresence, m } from 'motion/react'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ActivityView } from '../activities/ActivityView'
+import { ActivityView } from '../activities/ActivityViewLazy'
 import { cachedPanelInfo, usePanelInfo } from '../activities/info'
 import { usePanelHead } from '../activities/panelHead'
 import { useSending } from '../activities/assign/send'

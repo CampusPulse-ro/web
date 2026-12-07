@@ -15,6 +15,7 @@ import { VisuallyHidden } from '../components/VisuallyHidden'
 import { haptic } from '../design/haptics'
 import { springs } from '../design/motion'
 import { useSemester } from '../timetable/api'
+import { addDays, mondayOf } from '../timetable/dates'
 import { useCampusNow } from '../timetable/hooks'
 import { weekOf } from '../timetable/model'
 import {
@@ -23,7 +24,7 @@ import {
   leavesOf,
   partCounts,
   subsectionsHolding,
-  weekOfName,
+  isThisWeekName,
   type Block,
 } from './model'
 import type { CvDue } from './due'
@@ -174,7 +175,11 @@ export function Contents({
     return () => window.clearTimeout(timer)
   }, [target, focusKey])
 
-  const week = weekOf(semester.data, campusNow.date)
+  const thisWeek = {
+    week: weekOf(semester.data, campusNow.date),
+    monday: mondayOf(campusNow.date),
+    sunday: addDays(mondayOf(campusNow.date), 6),
+  }
   const ctx: SectionContext = {
     dueOf: (cmid) => dueByCmid.get(cmid) ?? null,
     now,
@@ -182,8 +187,7 @@ export function Contents({
     isOpen,
     toggle: (id) => setOpen([id], !isOpen(id)),
     retag: readOnly ? null : (section, part) => retag(section, part),
-    thisWeek: (section) =>
-      contents.mode === 'weeks' && week !== null && weekOfName(section.name) === week,
+    thisWeek: (section) => contents.mode === 'weeks' && isThisWeekName(section.name, thisWeek),
     filter: contents.mode === 'weeks' ? filter : null,
   }
 

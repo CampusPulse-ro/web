@@ -2,9 +2,7 @@ import { useCallback, useMemo } from 'react'
 import { useCvCourses } from '../api/useCampusVirtualActivities'
 import { useAuth } from '../auth'
 import type { ShapeName } from '../design/shapes'
-import { useMySubjects } from '../timetable/api'
-import { useSubjectLooks } from '../timetable/hooks'
-import { stableLook, type Cls } from '../timetable/model'
+import { lookKey, useLooks } from '../timetable/hooks'
 
 /** A Campus Virtual course as the API names it. */
 export interface CourseRef {
@@ -28,16 +26,11 @@ export interface CourseLook {
   subject?: boolean
 }
 
-const noClasses: Cls[] = []
-
 /** The course id in a Campus Virtual course link (`…/course/view.php?id=123`). */
 function courseIdOf(url: string | null | undefined): number | null {
   const match = url ? /[?&]id=(\d+)/.exec(url) : null
   return match ? Number(match[1]) : null
 }
-
-/** Codes compared as letters and digits only, upper case (`Vvhs` = `VVHS`). */
-const normal = (code: string) => code.toUpperCase().replace(/[^\p{L}\p{N}]/gu, '')
 
 /** A short code for a course the API gave no code for. */
 export function shortCodeOf(course: CourseRef): string {
@@ -52,46 +45,55 @@ export function shortCodeOf(course: CourseRef): string {
 }
 
 /**
- * Looks up courses' looks. A course finds its subject by the subject's own Campus Virtual link (a
- * course id), else by its parsed code (`GET /me/campus-virtual/courses`, `S1-L-AC-CTIEN4-DSA` →
- * `DSA`) matching the short name of a subject the student takes.
+ * Looks up courses' looks through the app's one source (`useLooks`): a course finds its subject
+ * among the subjects the student takes, by the subject's own Campus Virtual link (a course id),
+ * else by its parsed code (`GET /me/campus-virtual/courses`, `S1-L-AC-CTIEN4-DSA` → `DSA`)
+ * matching the subject's short name; it then looks exactly as that subject does on Week. Any
+ * other course looks as its code hashes; a faculty or administration page is neutral.
  */
 export function useCourseLooks() {
   const { user } = useAuth()
-  const looks = useSubjectLooks(noClasses)
-  const mine = useMySubjects()
+  const { lookOf, subjects } = useLooks()
   const courses = useCvCourses(user?.uptLinked ?? false)
 
   const { byCourse, byCode } = useMemo(() => {
     const byCourse = new Map<number, string>()
     const byCode = new Map<string, string>()
-    for (const subject of mine.data ?? []) {
-      const short = subject.shortName ?? subject.name
+    for (const subject of subjects ?? []) {
       const id = courseIdOf(subject.campusVirtualUrl)
-      if (id !== null) byCourse.set(id, short)
-      if (subject.shortName) byCode.set(normal(subject.shortName), short)
+      if (id !== null) byCourse.set(id, subject.short)
+      byCode.set(lookKey(subject.short), subject.short)
     }
     return { byCourse, byCode }
-  }, [mine.data])
-  const codes = useMemo(
-    () =>
-      new Map(
-        (courses.data ?? []).flatMap((course) =>
+  }, [subjects])
+  const { codes, faculty } = useMemo(() => {
+    const list = courses.data ?? []
+    return {
+      codes: new Map(
+        list.flatMap((course) =>
           course.code.code ? [[course.id, course.code.code] as const] : [],
         ),
       ),
-    [courses.data],
-  )
+      // Faculty and administration pages are no subject: a neutral mark, on every screen.
+      faculty: new Set(list.filter((course) => !course.code.academic).map((course) => course.id)),
+    }
+  }, [courses.data])
 
   return useCallback(
     (course: CourseRef | null | undefined): CourseLook | null => {
       if (!course) return null
       const code = codes.get(course.id) ?? shortCodeOf(course)
-      const subject = byCourse.get(course.id) ?? byCode.get(normal(code))
-      const look = subject ? looks.get(subject) : undefined
-      if (subject && look) return { short: subject, name: course.fullName, ...look, subject: true }
-      return { short: code, name: course.fullName, ...stableLook(normal(code) || course.shortName) }
+      const subject = byCourse.get(course.id) ?? byCode.get(lookKey(code))
+      if (subject)
+        return { short: subject, name: course.fullName, ...lookOf(subject), subject: true }
+      const look = lookOf(code || course.shortName)
+      return {
+        short: code,
+        name: course.fullName,
+        ...look,
+        tone: faculty.has(course.id) ? null : look.tone,
+      }
     },
-    [byCourse, byCode, codes, looks],
+    [byCourse, byCode, codes, faculty, lookOf],
   )
 }
