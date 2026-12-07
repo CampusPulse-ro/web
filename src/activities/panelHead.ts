@@ -35,6 +35,23 @@ export function usePanelHead(info: PanelInfo | null): {
         icon: 'campaign',
         course: info.course,
       }
+    case 'conv':
+      return {
+        kind:
+          info.conversationKind === 'group'
+            ? t('msg.kind.group')
+            : info.conversationKind === 'self'
+              ? t('msg.kind.self')
+              : t('msg.kind.private'),
+        icon: 'chat',
+        course: null,
+      }
+    case 'dm':
+      return { kind: t('msg.kind.private'), icon: 'chat', course: null }
+    case 'discussion':
+      return { kind: t('forum.discussion'), icon: 'forum', course: null }
+    case 'notifications':
+      return { kind: t('notif.kind'), icon: 'notifications', course: null }
     case 'cv':
       return {
         kind: t(`activity.kind.${info.activity}`),

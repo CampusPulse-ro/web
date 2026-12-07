@@ -7,6 +7,7 @@ import type { CourseLook } from '../activities/courseLook'
 import { KIND_ICON, kindOf } from '../activities/kinds'
 import type { CvCourseSummary } from '../api/useCvCourses'
 import { Icon } from '../components/Icon'
+import { LinearProgress } from '../components/LinearProgress'
 import { rememberOrigin } from '../components/origin'
 import { springs } from '../design/motion'
 import { useDateTimeFormat, useMinute } from '../i18n/format'
@@ -60,9 +61,26 @@ function useChips(course: CvCourseSummary) {
   return chips.slice(0, 2).sort((a, b) => order.indexOf(a.key) - order.indexOf(b.key))
 }
 
+/**
+ * "5 of 7 handed in" (`courses-ux/01` item 6): assignments handed in and quizzes attempted, from
+ * the API's count (`counts`, refreshed by its poller); "done" when the course has only quizzes.
+ * Left out under 2 such activities, or before the API has counted the course.
+ */
+function useProgress(course: CvCourseSummary) {
+  const { t } = useTranslation()
+  const counts = course.counts
+  if (!counts) return null
+  const total = (counts.assignments ?? 0) + (counts.quizzes ?? 0)
+  if (total < 2) return null
+  const done = Math.min(total, (counts.handedIn ?? 0) + (counts.attempted ?? 0))
+  const key = counts.assignments ? 'courses.card.handedIn' : 'courses.card.done'
+  return { done, total, text: t(key, { done, total }) }
+}
+
 /** The essentials in reading order, the card's (or row's) accessible name. */
 function useLabel({ course, nextLine, inTimetable, dueLine }: CourseFacts) {
   const { t } = useTranslation()
+  const progress = useProgress(course)
   return [
     course.fullName,
     course.code.elective ? t('courses.card.elective') : null,
@@ -74,6 +92,7 @@ function useLabel({ course, nextLine, inTimetable, dueLine }: CourseFacts) {
         ? null
         : t('courses.card.notInTimetable'),
     dueLine?.text,
+    progress?.text,
   ]
     .filter(Boolean)
     .join(', ')
@@ -118,6 +137,7 @@ function NextDue({ facts }: { facts: CourseFacts }) {
 export function CourseCard({ facts }: { facts: CourseFacts }) {
   const chips = useChips(facts.course)
   const label = useLabel(facts)
+  const progress = useProgress(facts.course)
   const staffLine = useStaffLine()
   const { course } = facts
   return (
@@ -155,6 +175,16 @@ export function CourseCard({ facts }: { facts: CourseFacts }) {
       <span className="mt-auto flex flex-col gap-1.5" aria-hidden="true">
         <NextClass facts={facts} />
         <NextDue facts={facts} />
+        {progress && (
+          <span className="mt-1 flex items-center gap-3">
+            <span className="min-w-0 flex-1">
+              <LinearProgress value={progress.done / progress.total} label={progress.text} />
+            </span>
+            <span className="flex-none text-body-s text-on-surface-variant tabular-nums">
+              {progress.text}
+            </span>
+          </span>
+        )}
       </span>
     </Link>
   )
@@ -180,6 +210,7 @@ function useStaffLine() {
 export function CourseRow({ facts }: { facts: CourseFacts }) {
   const chips = useChips(facts.course)
   const label = useLabel(facts)
+  const progress = useProgress(facts.course)
   const chip = chips.find((item) => item.key !== 'elective') ?? chips[0]
   return (
     <li>
@@ -197,6 +228,12 @@ export function CourseRow({ facts }: { facts: CourseFacts }) {
           <span className="line-clamp-2 text-body-l">{facts.course.fullName}</span>
           <NextClass facts={facts} />
           <NextDue facts={facts} />
+          {/* No room for the bar on a row: the words, only when nothing is due. */}
+          {progress && !facts.dueLine && (
+            <span className="text-body-m text-on-surface-variant tabular-nums">
+              {progress.text}
+            </span>
+          )}
         </span>
         {chip && (
           <span className="cp-item-trail" aria-hidden="true">

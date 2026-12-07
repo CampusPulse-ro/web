@@ -19,6 +19,7 @@ import { offerPersonalEmail } from './personalEmailState'
 import { forgetSavedCache, keepCacheFor, savedCacheOwner, stopSavingCache } from '../api/savedCache'
 import { deviceFilesFor, forgetDeviceFiles } from '../files/device'
 import { forgetFileLinks } from '../files/links'
+import { forgetDrafts } from '../messages/drafts'
 
 /** Why the student was signed out; the sign-in card says so. */
 export type SignedOutReason = 'sessionExpired' | 'accountGone' | 'accountDeleted'
@@ -190,6 +191,8 @@ function endHere(reason: SignedOutReason | null) {
   // The copies of Campus Virtual files, and the links that name the account.
   void forgetDeviceFiles()
   forgetFileLinks()
+  // Message drafts name people and say things: they go too.
+  forgetDrafts()
   setState({ status: 'signedOut', reason })
 }
 

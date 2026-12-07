@@ -10,7 +10,11 @@ import {
   type CvCourseDetail,
   type CvStaffMember,
 } from '../api/useCvCourses'
+import { dmRef } from '../activities/refs'
+import { usePerson } from '../api/useCvChat'
 import { Button } from '../components/Button'
+import { IconButton } from '../components/IconButton'
+import { useWorkspace } from '../workspace/context'
 import { Icon } from '../components/Icon'
 import { Modal } from '../components/Modal'
 import { coursePath } from './model'
@@ -125,6 +129,7 @@ export function StaffChips({ course }: { course: CvCourseDetail }) {
 /** The side column's Staff card: the same people, each opening their card. */
 export function StaffCard({ course }: { course: CvCourseDetail }) {
   const { t } = useTranslation()
+  const ws = useWorkspace()
   const role = useRoleText()
   const staff = sortedStaff(course.staff)
   const photos = usePhotos(staff)
@@ -137,10 +142,10 @@ export function StaffCard({ course }: { course: CvCourseDetail }) {
       </h2>
       <ul className="cp-list">
         {staff.map((member) => (
-          <li key={member.id}>
+          <li key={member.id} className="relative">
             <button
               type="button"
-              className="cp-item cp-state w-full text-left"
+              className={`cp-item cp-state w-full text-left ${member.canMessage ? 'pr-28' : 'pr-16'}`}
               onClick={() => setPerson(member)}
             >
               <span className="cp-item-lead">
@@ -157,6 +162,16 @@ export function StaffCard({ course }: { course: CvCourseDetail }) {
                 </span>
               )}
             </button>
+            <StaffEmail id={String(member.id)} name={member.fullName} shift={member.canMessage} />
+            {member.canMessage && (
+              <IconButton
+                icon="chat"
+                label={t('person.messageNamed', { name: member.fullName })}
+                className="absolute top-1/2 right-2 -translate-y-1/2"
+                data-panel-origin={dmRef(String(member.id))}
+                onClick={(event) => ws.open(dmRef(String(member.id)), event.currentTarget)}
+              />
+            )}
           </li>
         ))}
       </ul>
@@ -188,10 +203,15 @@ function PersonSheet({
 }) {
   const { t } = useTranslation()
   const role = useRoleText()
+  const ws = useWorkspace()
   const { user } = useAuth()
   const list = useCvCourseList(user?.uptLinked ?? false)
+  const card = usePerson(person ? String(person.id) : null)
   const looks = useCourseLooks()
   const site = siteOf(course.cvUrl)
+  const email = card.data?.email ?? null
+  // Where the address came from, or both departments' staff pages when none was found.
+  const pages = card.data?.staffPages ?? []
   const also = person
     ? (list.data?.groups ?? [])
         .filter((group) => group.kind !== 'past')
@@ -220,22 +240,23 @@ function PersonSheet({
               )}
             </div>
           </div>
-          {person.canMessage && !person.requiresContact ? (
+          {person.canMessage ? (
             <div className="flex flex-col items-start gap-2">
               <Button
                 icon="chat"
                 data-autofocus
-                onClick={() =>
-                  window.open(
-                    `${site}/message/index.php?id=${person.id}`,
-                    '_blank',
-                    'noopener,noreferrer',
-                  )
-                }
+                onClick={() => {
+                  onClose()
+                  ws.open(dmRef(String(person.id)))
+                }}
               >
-                {t('person.messageOnCv')}
+                {t('person.message')}
               </Button>
-              <p className="m-0 text-body-s text-on-surface-variant">{t('person.messagesLater')}</p>
+              {person.requiresContact && (
+                <p className="m-0 text-body-s text-on-surface-variant">
+                  {t('person.contactsOnly', { name: person.fullName })}
+                </p>
+              )}
             </div>
           ) : (
             <div className="flex flex-col items-start gap-2">
@@ -258,6 +279,54 @@ function PersonSheet({
                 {t('person.profileOnCv')}
               </Button>
             </div>
+          )}
+          {email ? (
+            <div className="flex items-start gap-3">
+              <Icon name="mail" className="mt-0.5 flex-none text-on-surface-variant" />
+              <div className="min-w-0">
+                <p className="m-0 text-label-l text-on-surface-variant">{t('person.email')}</p>
+                <a href={`mailto:${email}`} className="cp-link text-body-l break-all">
+                  {email}
+                </a>
+                <p className="m-0 text-body-s text-on-surface-variant">
+                  {card.data?.emailSource === 'staffPage' && pages[0] ? (
+                    <a
+                      href={pages[0].url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="cp-link"
+                    >
+                      {t('person.emailFromStaffPage', { page: pages[0].name })}
+                    </a>
+                  ) : card.data?.emailSource === 'courseText' ? (
+                    t('person.emailFromCourse')
+                  ) : (
+                    t('person.emailFromProfile')
+                  )}
+                </p>
+              </div>
+            </div>
+          ) : (
+            pages.length > 0 && (
+              <div className="flex items-start gap-3">
+                <Icon name="mail" className="mt-0.5 flex-none text-on-surface-variant" />
+                <div className="flex min-w-0 flex-col items-start gap-1">
+                  <p className="m-0 text-body-m text-on-surface-variant">{t('person.noEmail')}</p>
+                  {pages.map((page) => (
+                    <a
+                      key={page.url}
+                      href={page.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="cp-link flex items-center gap-1 text-body-m"
+                    >
+                      {page.name}
+                      <Icon name="openInNew" size={16} />
+                    </a>
+                  ))}
+                </div>
+              </div>
+            )
           )}
           {also.length > 0 && (
             <section aria-labelledby="person-also">
@@ -284,5 +353,23 @@ function PersonSheet({
         </div>
       )}
     </Modal>
+  )
+}
+
+/** A teacher's work address as a mail button on their row, once their card has one. */
+function StaffEmail({ id, name, shift }: { id: string; name: string; shift: boolean }) {
+  const { t } = useTranslation()
+  const card = usePerson(id)
+  const email = card.data?.email
+  if (!email) return null
+  return (
+    <a
+      href={`mailto:${email}`}
+      aria-label={t('person.emailTo', { name })}
+      title={email}
+      className={`cp-icon-btn cp-state absolute top-1/2 -translate-y-1/2 ${shift ? 'right-14' : 'right-2'}`}
+    >
+      <Icon name="mail" />
+    </a>
   )
 }

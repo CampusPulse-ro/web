@@ -12,6 +12,8 @@ import { useReducedMotion, useWindowClass } from './design/media'
 import { useWorkspace } from './workspace/context'
 import { dockWidth } from './workspace/layout'
 import { Workspace } from './workspace/Workspace'
+import { NotificationBell } from './notifications/NotificationBell'
+import { useNotificationCount } from './notifications/count'
 import { WorkspaceProvider } from './workspace/WorkspaceProvider'
 
 /**
@@ -58,6 +60,8 @@ function Shell() {
       })
   }, [dock, reduced])
 
+  useTitleCount(useNotificationCount())
+
   // A new page starts at its top, with focus on it, so a screen reader reads the new page (not
   // on the first page shown).
   const shown = useRef(pathname)
@@ -88,12 +92,19 @@ function Shell() {
             </Link>
           }
           bottom={
-            <Link to="/profile" className="cp-nav-item" aria-current={profile ? 'page' : undefined}>
-              <span className="cp-nav-ind">
-                <Avatar user={user} size={28} />
-              </span>
-              <span className="cp-nav-label text-label-m">{t('nav.profile')}</span>
-            </Link>
+            <>
+              <NotificationBell rail />
+              <Link
+                to="/profile"
+                className="cp-nav-item"
+                aria-current={profile ? 'page' : undefined}
+              >
+                <span className="cp-nav-ind">
+                  <Avatar user={user} size={28} />
+                </span>
+                <span className="cp-nav-label text-label-m">{t('nav.profile')}</span>
+              </Link>
+            </>
           }
         />
       )}
@@ -113,4 +124,26 @@ function Shell() {
       <CampusVirtualOffer />
     </>
   )
+}
+
+/**
+ * "(3) Today · CampusPulse": the inbox's unread count in the tab's title (`courses-ux/09` §9.2).
+ * Pages set their own `<title>`; this puts the count back in front whenever one changes it.
+ */
+function useTitleCount(count: number) {
+  useEffect(() => {
+    const strip = (title: string) => title.replace(/^\(\d+\+?\) /, '')
+    const apply = () => {
+      const base = strip(document.title)
+      const next = count > 0 ? `(${count > 99 ? '99+' : count}) ${base}` : base
+      if (document.title !== next) document.title = next
+    }
+    apply()
+    const observer = new MutationObserver(apply)
+    observer.observe(document.head, { subtree: true, childList: true, characterData: true })
+    return () => {
+      observer.disconnect()
+      document.title = strip(document.title)
+    }
+  }, [count])
 }

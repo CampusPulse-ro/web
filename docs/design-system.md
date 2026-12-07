@@ -118,7 +118,7 @@ All in `src/components/`. Props are the variants.
 | `SwitchRow`                                                                                  | `checked`, `label`, `supporting`, `icon`                                                                                                           | a list row that is one switch                                                                                                                |
 | `List`, `ListItem`, `SectionTitle`                                                           | `ListItem`: `icon`/`leading`, `headline`, `supporting`, `trailing`, `onClick`/`to`/`href`, `danger`, `wrapTrailing`                                | grouped lists: 2 px gaps, rounded outer corners                                                                                              |
 | `TopAppBar`                                                                                  | `large` (phone), `title`, `subtitle`, `leading`, `actions`                                                                                         | the large title scrolls away under a sticky bar                                                                                              |
-| `NavBar`, `NavRail`                                                                          | —                                                                                                                                                  | phone bar (Today, Week, Deadlines, Courses) · rail on wider windows, Profile at its foot                                                     |
+| `NavBar`, `NavRail`                                                                          | —                                                                                                                                                  | phone bar (Today, Week, Deadlines, Courses, Messages, with its unread `Badge`) · rail on wider windows, the bell and Profile at its foot     |
 | `TwoPanes`                                                                                   | `side`                                                                                                                                             | list-detail on expanded windows (≥ 1024 px)                                                                                                  |
 | `ShapeBadge`, `SubjectAvatar`, `LoadingIndicator`                                            | shape, size, fill · subject tone · `contained`                                                                                                     | the morphing shape; a subject's identity; M3's loading indicator (for waits someone started)                                                 |
 | `Logo`, `Avatar`, `AccountButton`                                                            | size                                                                                                                                               | the "cp" cookie · the account's initials · the avatar that opens Profile on the phone                                                        |
@@ -178,7 +178,8 @@ in three frames.
 
 Panel refs: `cm:<cmid>` (an activity), `deadline:<id>` (an own deadline), `grades:<courseId>` (a
 course's grades, `GradesView`), `file:<fileId>` (a file), `news` / `news:<courseId>` (announcements,
-`NewsView`). `usePanelHead` says what a header, shelf chip or phone screen shows. A handed-in file
+`NewsView`), `discussion:<id>` (a forum discussion), `conv:<id>` / `dm:<userId>` (a conversation)
+and `notifications` (the inbox). `usePanelHead` says what a header, shelf chip or phone screen shows. A handed-in file
 stays when new ones are added unless the student takes it out (`staging.ts` `removed`, sent as
 `keep`).
 
@@ -219,6 +220,27 @@ The courses list and a course's page (UX spec `courses-ux/01`, `02`), on the API
 A course page lays itself out by the page area: two columns from 1100 px, one column with a
 Content / Grades switch below, the phone layout under 720 px. The visit is recorded when the
 student leaves it. A course Campus Virtual no longer gives shows what CampusPulse kept, read-only.
+
+### Messages and notifications (`src/messages/`, `src/notifications/`)
+
+Campus Virtual's messages (UX spec `courses-ux/08`) on `/me/campus-virtual/conversations…`
+(`api/useCvChat.ts`), and CampusPulse's inbox (`courses-ux/09`) on `/me/notifications`
+(`api/useNotifications.ts`). Badges come from `/me/campus-virtual/unread`, read every minute while
+the tab is visible (no live events yet); a conversation that is open is read again when the count
+rises.
+
+| Component                               | What                                                                                                                                                                                                                                                                                                                                   |
+| --------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `MessagesPage`, `ConversationList`      | the Messages destination: search (people, and loaded conversations), All / Unread / Starred, Contact requests (Accept named, Decline asks), Starred (notes to self first), Teaching staff, Groups, Others; two panes on wide windows (`?c=<ref>`, ⋮ Open beside), else a row opens the panel                                           |
+| `ConversationView`                      | a conversation in a panel (`conv:<id>`, or `dm:<userId>` before the first message), the pane or a phone screen: Star and Mute with Undo, ⋮ Members / Block / Delete (asks twice); messages by day and run, a New divider, older ones on scrolling up; opening it marks it read on Campus Virtual; can't-write states with their action |
+| `MessageComposer`                       | grows to 8 lines, Enter sends (Shift+Enter a new line; on touch the button sends), the Send names the recipient (no dialog), the byte limit near 4096, "Text only." with what Campus Virtual messages can't do; drafts per conversation on this device (`drafts.ts`, removed at sign-out)                                              |
+| `PeoplePicker`, `ChatAvatar`            | New: people who share a course, staff first, each saying whether they can be messaged · a person's photo or initials, a group's or notes' mark                                                                                                                                                                                         |
+| `NotificationBell`, `NotificationsView` | the bell (rail, phone app bars) with the count, also in the tab's title · the `notifications` panel: Today / This week / Earlier, an item opens its target in place (`targets.ts`) and is read, Mark all as read                                                                                                                       |
+| `NotificationSettings`                  | Profile → Notifications: which kinds are pushed to the phone app; the inbox keeps every kind                                                                                                                                                                                                                                           |
+
+The person card (`courses/Staff.tsx`) has Message (the `dm:` panel) and the teacher's work address
+with where it came from, else links to the departments' staff pages; staff rows have Message and
+Email buttons. Course cards show "N of M handed in" from the API's `counts`.
 
 ## Layout
 

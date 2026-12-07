@@ -21,6 +21,7 @@ import { ProblemMessage } from '../auth/ProblemMessage'
 import { updateUser } from '../auth/session'
 import { CampusVirtualSection } from '../campusVirtual/CampusVirtualSection'
 import { StorageSection } from '../files/StorageSection'
+import { NotificationSettings } from '../notifications/NotificationSettings'
 import { Avatar } from '../components/Avatar'
 import { Banner } from '../components/Banner'
 import { Breakable } from '../components/Breakable'
@@ -102,6 +103,7 @@ function Profile({ compact }: { compact: boolean }) {
           <SignInMethods user={user} startLinkingUpt={() => void linkUpt()} />
           <TimetableSettings />
           <Reminders />
+          {user.uptLinked && <NotificationSettings />}
           <CampusVirtualSection user={user} />
           <StorageSection />
 
