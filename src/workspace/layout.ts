@@ -133,6 +133,22 @@ export function openRef(layout: Layout, ref: PanelRef): Layout {
   }
 }
 
+/**
+ * The same panel under another ref (a conversation found to be private, #101), where it is; if
+ * `to` is open already, `from` just closes (one panel per thing).
+ */
+export function rename(layout: Layout, from: PanelRef, to: PanelRef): Layout {
+  if (from === to || !placeOf(layout, from)) return layout
+  if (placeOf(layout, to)) return close(layout, from)
+  const swap = (ref: PanelRef) => (ref === from ? to : ref)
+  return {
+    columns: layout.columns.map((column) => ({ ...column, refs: column.refs.map(swap) })),
+    floating: layout.floating.map((item) => ({ ...item, ref: swap(item.ref) })),
+    minimised: layout.minimised.map((item) => ({ ...item, ref: swap(item.ref) })),
+    maximised: layout.maximised === from ? to : layout.maximised,
+  }
+}
+
 export function close(layout: Layout, ref: PanelRef): Layout {
   return withoutShelf(detach(layout, ref).layout, ref)
 }

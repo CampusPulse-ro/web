@@ -40,6 +40,9 @@ import { useSnackbar } from '../components/snackbarContext'
 import { VisuallyHidden } from '../components/VisuallyHidden'
 import { useDateTimeFormat, useMinute } from '../i18n/format'
 import { MessageComposer } from './Composer'
+import { conversationIdWith } from './identity'
+import { convRef, dmRef } from '../activities/refs'
+import { useWorkspace } from '../workspace/context'
 import {
   firstUnread,
   groupMessages,
@@ -123,7 +126,9 @@ export function ConversationView({
   const online = useSyncExternalStore(subscribeOnline, () => onlineManager.isOnline())
   const person = usePerson(userId ?? null)
   const [startedId, setStartedId] = useState<string | null>(null)
-  const id = conversationId ?? person.data?.conversationId ?? startedId ?? null
+  // The person's conversation: from their card, a list the cache has, or the first message sent.
+  const [knownId] = useState(() => (userId ? conversationIdWith(userId) : null))
+  const id = conversationId ?? person.data?.conversationId ?? knownId ?? startedId ?? null
   const conv = useConversation(id)
   const unread = useUnread(true)
   const conversation = conv.data?.pages[0]?.conversation ?? null
@@ -133,6 +138,14 @@ export function ConversationView({
     : (person.data?.person ?? null)
   const name = conversation ? nameOf(conversation) : (person.data?.person.fullName ?? '')
   const draftKey = other ? `dm:${other.id}` : `conv:${id ?? ''}`
+
+  // Opened as `conv:<id>` and it is private: it becomes its person's panel (one identity, #101).
+  const ws = useWorkspace()
+  const otherId = conversation?.kind === 'private' ? other?.id : undefined
+  useEffect(() => {
+    if (frame === 'panel' && conversationId && otherId)
+      ws.rename(convRef(conversationId), dmRef(otherId))
+  }, [frame, conversationId, otherId, ws])
 
   const [pending, setPending] = useState<Pending[]>([])
   const [confirm, setConfirm] = useState<'block' | 'unblock' | 'request' | 'delete' | null>(null)

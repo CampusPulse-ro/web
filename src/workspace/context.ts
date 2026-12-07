@@ -24,6 +24,8 @@ export interface WorkspaceApi {
   /** Opens (or focuses, if open) a panel; `from` is the row it opens from (the flight's start). */
   open: (ref: PanelRef, from?: HTMLElement | null) => void
   close: (ref: PanelRef) => void
+  /** The same panel under another ref (one identity per conversation, #101). */
+  rename: (from: PanelRef, to: PanelRef) => void
   /** Brings an open panel forward and focuses its title (restoring it from the shelf). */
   focus: (ref: PanelRef) => void
   minimise: (ref: PanelRef) => void
@@ -59,6 +61,7 @@ export const WorkspaceContext = createContext<WorkspaceApi>({
   windowClass: 'expanded',
   open: noop,
   close: noop,
+  rename: noop,
   focus: noop,
   minimise: noop,
   float: noop,
