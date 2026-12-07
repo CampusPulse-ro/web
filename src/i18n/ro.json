@@ -164,6 +164,7 @@
       "unlinked": "Asocierea cu contul UPT a fost eliminată.",
       "unlinkTitle": "Elimini asocierea cu contul UPT?",
       "unlinkBody": "De acum te vei conecta cu {{email}}. Termenele și setările rămân.",
+      "unlinkBodyCampusVirtual": "De acum te vei conecta cu {{email}}. Termenele și setările rămân. Se deconectează și Campus Virtual: se conectează prin contul tău UPT.",
       "cancel": "Anulează",
       "unlinkConfirm": "Elimină asocierea"
     }
@@ -178,7 +179,7 @@
   },
   "deleteAccount": {
     "title": "Ștergerea contului",
-    "body": "Șterge contul și tot ce conține, pe toate dispozitivele: modurile de conectare, termenele, setările și mementourile. Ștergerea nu poate fi anulată.",
+    "body": "Șterge contul și tot ce conține, pe toate dispozitivele: modurile de conectare, conexiunea cu Campus Virtual, termenele, setările și mementourile. Ștergerea nu poate fi anulată.",
     "button": "Șterge contul",
     "confirmTitle": "Îți ștergi contul?",
     "confirmBody": "Tot ce conține se șterge definitiv, iar toate dispozitivele sunt deconectate.",
@@ -268,6 +269,138 @@
     "action": "Asociază contul UPT",
     "title": "Asociază-ți contul UPT",
     "message": "Prin el vin termenele și cursurile din Campus Virtual, pe măsură ce ajung în aplicația web."
+  },
+  "campusVirtual": {
+    "name": "Campus Virtual",
+    "unsupported": "Browserul acesta nu poate conecta Campus Virtual. Conectează-l o dată din aplicația CampusPulse sau din Chrome, Edge ori Firefox pe un calculator, și apoi merge și aici.",
+    "connect": {
+      "explainTitle": "Conectează Campus Virtual",
+      "explainTitleAfterUpt": "Conectezi și Campus Virtual?",
+      "explainBody": "Cursurile, termenele și notele tale vin din Campus Virtual. Conectarea durează o clipă: fila aceasta merge pe Campus Virtual, care verifică cu contul tău UPT că ești tu, și se întoarce imediat.",
+      "explainBodyAfterUpt": "Cursurile, termenele și notele tale vin din Campus Virtual. Durează o clipă: fila aceasta trece prin Campus Virtual cu contul UPT pe care tocmai l-ai folosit și se întoarce imediat.",
+      "keptSafe": "CampusPulse păstrează accesul pe serverul său, criptat, și îl folosește doar pentru ce îi ceri. <privacy>Cum îl tratăm</privacy>",
+      "notNow": "Nu acum",
+      "connect": "Conectează",
+      "allowTitle": "O întrebare de la browser",
+      "allowIntro": "Campus Virtual trimite conexiunea înapoi printr-un link web+campuspulse, așa că browserul te întreabă acum dacă CampusPulse poate deschide astfel de linkuri. Răspunzi o singură dată în acest browser.",
+      "allow": {
+        "chrome": "Alege Permite, în caseta de lângă bara de adrese.",
+        "edge": "Alege Permite, în caseta de lângă bara de adrese.",
+        "firefox": "Alege Adaugă aplicația, în bara din partea de sus a paginii. Dacă Firefox te întreabă apoi cu ce aplicație să deschidă linkul, alege CampusPulse."
+      },
+      "allowThen": "Apoi continuă spre Campus Virtual.",
+      "go": "Continuă spre Campus Virtual",
+      "cancel": "Anulează",
+      "notBackTitle": "Conexiunea nu s-a întors",
+      "notBackBody": "Te-ai întors de pe Campus Virtual, dar conexiunea nu a ajuns la CampusPulse, așa că nu s-a schimbat nimic.",
+      "notBack": {
+        "allow": "Dacă browserul te-a întrebat dacă CampusPulse poate deschide linkuri web+campuspulse, alege Permite (Adaugă aplicația în Firefox) când încerci din nou.",
+        "blocked": {
+          "chrome": "Ai ales Blochează mai devreme? Permite din nou în Chrome: Setări → Confidențialitate și securitate → Setări pentru site-uri → Permisiuni suplimentare → Handlere de protocol.",
+          "edge": "Ai ales Blochează mai devreme? Permite din nou în Edge: Setări → Cookie-uri și permisiuni pentru site → Handlere de protocol.",
+          "firefox": "L-ai refuzat mai devreme? În Firefox: Setări → General → Aplicații, iar pentru web+campuspulse alege „Folosește CampusPulse”."
+        },
+        "error": "Dacă Campus Virtual a afișat o eroare, conectează-te acolo cu contul UPT și încearcă din nou."
+      },
+      "tryAgain": "Încearcă din nou",
+      "close": "Închide",
+      "cannotTitle": "Browserul acesta nu poate conecta Campus Virtual",
+      "storageBlocked": "Browserul acesta blochează stocarea de care are nevoie conectarea. Permite-o pentru CampusPulse și încearcă din nou."
+    },
+    "callback": {
+      "connecting": "Se conectează Campus Virtual…",
+      "connected": "Campus Virtual este conectat.",
+      "connectedAs": "Campus Virtual este conectat ca {{name}}.",
+      "connectAgain": "Conectează din nou",
+      "tryAgain": "Încearcă din nou",
+      "back": "Înapoi",
+      "linkUpt": "Asociază contul UPT",
+      "signOutOfCampusVirtual": "Ieși din contul Campus Virtual",
+      "problems": {
+        "needs-upt": {
+          "title": "Asociază mai întâi contul UPT",
+          "body": "Campus Virtual se conectează prin contul tău UPT, iar acest cont CampusPulse nu are unul asociat. Asociază-l, apoi conectează Campus Virtual."
+        },
+        "wrong-account": {
+          "title": "E alt cont de Campus Virtual",
+          "body": "Campus Virtual e deschis cu un cont care nu e contul UPT asociat cu CampusPulse. Ieși din contul Campus Virtual, apoi conectează din nou cu contul tău UPT.",
+          "bodyEmail": "Campus Virtual e deschis cu alt cont decât {{email}}, contul UPT asociat cu CampusPulse. Ieși din contul Campus Virtual, apoi conectează din nou și alege {{email}} dacă Microsoft te întreabă."
+        },
+        "token-invalid": {
+          "title": "Campus Virtual nu a acceptat conexiunea",
+          "body": "Nu s-a salvat nimic. Conectează din nou; dacă se repetă, ieși mai întâi din contul Campus Virtual."
+        },
+        "malformed": {
+          "title": "Răspunsul de la Campus Virtual nu a putut fi citit",
+          "body": "Nu s-a salvat nimic. Conectează din nou."
+        },
+        "site-mismatch": {
+          "title": "Răspunsul acesta nu e pentru conectarea ta",
+          "body": "Ce s-a întors nu aparține conectării pornite în această filă, așa că nu a fost folosit. Conectează din nou de aici."
+        },
+        "no-attempt": {
+          "title": "Nicio conectare pornită în această filă",
+          "body": "Fila aceasta nu a pornit conectarea la Campus Virtual (sau a pornit-o acum mai bine de jumătate de oră), așa că răspunsul nu a fost folosit. Conectează din nou de aici."
+        },
+        "unavailable": {
+          "title": "Campus Virtual nu răspunde",
+          "body": "CampusPulse nu a putut verifica conexiunea cu Campus Virtual. Încearcă din nou peste câteva minute."
+        },
+        "moodle-error": {
+          "title": "Campus Virtual a răspuns cu o eroare",
+          "body": "Nu s-a salvat nimic. Încearcă din nou peste câteva minute."
+        },
+        "unreachable": {
+          "title": "CampusPulse nu răspunde",
+          "body": "Verifică-ți conexiunea și încearcă din nou."
+        },
+        "not-configured": {
+          "title": "Campus Virtual nu e disponibil acum",
+          "body": "CampusPulse nu poate păstra conexiuni Campus Virtual momentan. Încearcă mai târziu."
+        },
+        "rate-limited": {
+          "title": "Prea multe încercări",
+          "body": "Așteaptă puțin, apoi încearcă din nou."
+        },
+        "unknown": {
+          "title": "Campus Virtual nu s-a putut conecta",
+          "body": "Ceva n-a mers și nu s-a salvat nimic. Încearcă din nou."
+        }
+      }
+    },
+    "profile": {
+      "connected": "Conectat",
+      "connectedAs": "Conectat ca {{name}}",
+      "connectedSince": "Din {{date}}",
+      "notConnected": "Neconectat",
+      "notConnectedBody": "Conectează-l ca să ai cursurile, termenele și notele în CampusPulse.",
+      "connect": "Conectează",
+      "expired": "Accesul a expirat",
+      "expiredOn": "Accesul a expirat pe {{date}}",
+      "wasConnectedAs": "Conectat ca {{name}}",
+      "expiredBody": "Conexiunile cu Campus Virtual expiră după 12 săptămâni. Conectează din nou ca să ai cursurile și termenele la zi.",
+      "connectAgain": "Conectează din nou",
+      "needsUpt": "Se conectează prin contul tău UPT: asociază-l mai întâi, mai sus.",
+      "notConfigured": "Campus Virtual nu e disponibil în CampusPulse acum. Încearcă mai târziu.",
+      "loading": "Se încarcă conexiunea ta Campus Virtual…",
+      "loadFailed": "Conexiunea ta Campus Virtual nu s-a putut încărca.",
+      "retry": "Încearcă din nou",
+      "disconnect": "Deconectează Campus Virtual",
+      "disconnectTitle": "Deconectezi Campus Virtual?",
+      "disconnectBody": "CampusPulse își șterge de pe server accesul la contul tău Campus Virtual. Cursurile, termenele și predarea temelor din Campus Virtual nu mai merg în CampusPulse până te conectezi din nou. Pe Campus Virtual nu se schimbă nimic.",
+      "disconnectConfirm": "Deconectează",
+      "cancel": "Anulează",
+      "disconnected": "Campus Virtual este deconectat.",
+      "disconnectFailed": "Campus Virtual nu s-a putut deconecta. Încearcă din nou.",
+      "keptSafe": "CampusPulse păstrează accesul pe serverul său, criptat, îl folosește doar pentru ce îi ceri și îl șterge când deconectezi. <privacy>Politica de confidențialitate</privacy>"
+    },
+    "notice": {
+      "linkUpt": "Asociază contul UPT",
+      "connect": "Conectează",
+      "reconnect": "Reconectează",
+      "expired": "Campus Virtual îți cere să te conectezi din nou: accesul a expirat.",
+      "expiredOn": "Campus Virtual îți cere să te conectezi din nou: accesul a expirat pe {{date}}."
+    }
   },
   "time": {
     "today": "azi",
@@ -486,7 +619,12 @@
   "courses": {
     "title": "Cursuri",
     "comingTitle": "Cursurile tale din Campus Virtual",
-    "comingBody": "Cursurile, materialele și notele tale vor veni din Campus Virtual, imediat ce CampusPulse îl poate citi pentru tine. La asta lucrăm acum."
+    "comingBody": "Cursurile, materialele și notele tale vor veni din Campus Virtual. La asta lucrăm acum: apar aici imediat ce e gata.",
+    "comingBodyConnected": "Campus Virtual e conectat. Cursurile, materialele și notele tale apar aici imediat ce pagina e gata: la asta lucrăm acum.",
+    "campusVirtual": {
+      "linkUpt": "Cursurile vin din Campus Virtual, care se conectează prin contul tău UPT. Asociază-l mai întâi.",
+      "connect": "Conectează Campus Virtual ca să-ți vezi cursurile aici."
+    }
   },
   "due": {
     "today": "Azi, {{time}}",
@@ -623,7 +761,27 @@
   },
   "privacy": {
     "title": "Politica de confidențialitate",
-    "body": "Această pagină va descrie ce date colectează CampusPulse, de ce, unde sunt stocate, cât timp sunt păstrate și cum ne poți contacta. Google Play o cere înainte ca aplicația să poată fi publicată."
+    "body": "Această pagină va descrie ce date colectează CampusPulse, de ce, unde sunt stocate, cât timp sunt păstrate și cum ne poți contacta. Google Play o cere înainte ca aplicația să poată fi publicată.",
+    "campusVirtual": {
+      "title": "Campus Virtual",
+      "intro": "Când conectezi Campus Virtual, acesta îi dă lui CampusPulse o cheie de acces la contul tău Campus Virtual, de același fel cu cea pe care o primește aplicația Moodle. Iată ce se întâmplă cu ea.",
+      "kept": {
+        "title": "Ce păstrăm",
+        "body": "Cheia și contul Campus Virtual căruia îi aparține (numele și numele de utilizator de acolo). Nimic altceva din contul tău."
+      },
+      "encrypted": {
+        "title": "Criptată pe serverul nostru",
+        "body": "Cheia e stocată criptat, iar cheia de criptare e ținută separat de baza de date și de copiile ei de siguranță, așa că o copie a bazei de date nu e de folos singură. Nu e trimisă înapoi niciunei aplicații, nici alei noastre."
+      },
+      "used": {
+        "title": "Folosită doar pentru ce ceri",
+        "body": "CampusPulse o folosește ca să aducă și să trimită ce îi ceri: cursurile, termenele și notele tale, și temele pe care le predai. Fiecare folosire e înregistrată (ce i s-a cerut lui Campus Virtual, dacă a mers, cât a durat), niciodată cheia sau conținutul tău."
+      },
+      "deleted": {
+        "title": "Ștearsă când renunți",
+        "body": "Se șterge de pe serverul nostru când deconectezi Campus Virtual, când elimini asocierea cu contul UPT, când îți ștergi contul și când Campus Virtual nu o mai acceptă (după 12 săptămâni). Campus Virtual păstrează o cheie valabilă până expiră, ca pentru aplicația Moodle; doar că CampusPulse nu o mai are."
+      }
+    }
   },
   "accountDeletion": {
     "title": "Șterge-ți contul",
@@ -636,9 +794,10 @@
       "sessions": "Toate sesiunile, deci toate dispozitivele sunt deconectate",
       "deadlines": "Termenele tale",
       "settings": "Grupa, materiile și setările mementourilor pentru ore",
-      "devices": "Telefoanele înregistrate pentru mementourile orelor"
+      "devices": "Telefoanele înregistrate pentru mementourile orelor",
+      "campusVirtual": "Conexiunea cu Campus Virtual: cheia de acces păstrată, criptată, pe serverul nostru"
     },
-    "campusVirtual": "Conexiunea cu Campus Virtual nu ajunge niciodată la CampusPulse: rămâne doar pe telefonul tău și dispare când o deconectezi sau ștergi aplicația.",
+    "campusVirtual": "Contul tău Campus Virtual și temele rămân cum sunt. Deconectarea Campus Virtual sau eliminarea asocierii cu UPT șterge și ea cheia de acces, fără să-ți șteargă contul. Dacă aplicația CampusPulse de pe telefon a conectat Campus Virtual singură, cheia ei rămâne pe telefon până o deconectezi acolo sau ștergi aplicația.",
     "keptTitle": "Ce rămâne",
     "kept": "Doar numărul conturilor șterse în fiecare zi, fără nimic care să te identifice. Datele șterse rămân doar în copiile de siguranță ale întregului sistem, nu sunt folosite niciodată pentru nimic și dispar din ele după cel mult aproximativ un an.",
     "howTitle": "Cum îl ștergi",

@@ -21,8 +21,9 @@ import { OFFLINE_FOR_MS, queryClient } from './queryClient'
 
 /** Bump when the data of a saved query changes shape, so an old copy is never read. */
 const CACHE_SHAPE = 1
-/** The query roots worth having offline: the account, its deadlines, and later the timetable. */
-const SAVED_ROOTS = new Set(['me', 'semester', 'timetable', 'rooms'])
+/** The query roots worth having offline: the account, its deadlines, its Campus Virtual connection
+ * (never the token: the API doesn't give it back), and later the timetable. */
+const SAVED_ROOTS = new Set(['me', 'semester', 'timetable', 'rooms', 'campusVirtual'])
 const storageKey = 'campuspulse.queryCache'
 /** Changes are written at most this often. */
 const writeDelayMs = 1000

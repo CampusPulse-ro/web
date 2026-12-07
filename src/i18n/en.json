@@ -164,6 +164,7 @@
       "unlinked": "Your UPT account is unlinked.",
       "unlinkTitle": "Unlink your UPT account?",
       "unlinkBody": "You'll sign in with {{email}} from now on. Your deadlines and settings stay.",
+      "unlinkBodyCampusVirtual": "You'll sign in with {{email}} from now on. Your deadlines and settings stay. Campus Virtual is disconnected too: it connects through your UPT account.",
       "cancel": "Cancel",
       "unlinkConfirm": "Unlink"
     }
@@ -178,7 +179,7 @@
   },
   "deleteAccount": {
     "title": "Delete account",
-    "body": "Deletes your account and everything in it, on every device: your sign-in methods, deadlines, settings and reminders. It can't be undone.",
+    "body": "Deletes your account and everything in it, on every device: your sign-in methods, Campus Virtual connection, deadlines, settings and reminders. It can't be undone.",
     "button": "Delete account",
     "confirmTitle": "Delete your account?",
     "confirmBody": "Everything in it is deleted for good, and every device is signed out.",
@@ -268,6 +269,138 @@
     "action": "Link UPT account",
     "title": "Link your UPT account",
     "message": "Your Campus Virtual deadlines and courses come through it, as they arrive in the web app."
+  },
+  "campusVirtual": {
+    "name": "Campus Virtual",
+    "unsupported": "This browser can't connect Campus Virtual. Connect once from the CampusPulse app, or from Chrome, Edge or Firefox on a computer, and it works here too.",
+    "connect": {
+      "explainTitle": "Connect Campus Virtual",
+      "explainTitleAfterUpt": "Connect Campus Virtual too?",
+      "explainBody": "Your courses, deadlines and grades come from Campus Virtual. Connecting takes a moment: this tab goes to Campus Virtual, which checks it's you with your UPT account, and comes straight back.",
+      "explainBodyAfterUpt": "Your courses, deadlines and grades come from Campus Virtual. It takes a moment: this tab passes through Campus Virtual with the UPT account you just used, and comes straight back.",
+      "keptSafe": "CampusPulse keeps the access on its server, encrypted, and uses it only for what you ask. <privacy>How we handle it</privacy>",
+      "notNow": "Not now",
+      "connect": "Connect",
+      "allowTitle": "One question from your browser",
+      "allowIntro": "Campus Virtual sends the connection back through a web+campuspulse link, so your browser now asks whether CampusPulse may open those links. You answer it once in this browser.",
+      "allow": {
+        "chrome": "Choose Allow, in the box by the address bar.",
+        "edge": "Choose Allow, in the box by the address bar.",
+        "firefox": "Choose Add application, in the bar at the top of the page. If Firefox later asks which application to open the link with, choose CampusPulse."
+      },
+      "allowThen": "Then continue to Campus Virtual.",
+      "go": "Continue to Campus Virtual",
+      "cancel": "Cancel",
+      "notBackTitle": "The connection didn't come back",
+      "notBackBody": "You're back from Campus Virtual, but it didn't hand the connection over to CampusPulse, so nothing changed.",
+      "notBack": {
+        "allow": "If your browser asked whether CampusPulse may open web+campuspulse links, choose Allow (Add application in Firefox) when you try again.",
+        "blocked": {
+          "chrome": "Chose Block earlier? Allow it again in Chrome: Settings → Privacy and security → Site settings → Additional permissions → Protocol handlers.",
+          "edge": "Chose Block earlier? Allow it again in Edge: Settings → Cookies and site permissions → Protocol handlers.",
+          "firefox": "Turned it down earlier? In Firefox: Settings → General → Applications, and set web+campuspulse to Use CampusPulse."
+        },
+        "error": "If Campus Virtual showed an error, sign in there with your UPT account and try again."
+      },
+      "tryAgain": "Try again",
+      "close": "Close",
+      "cannotTitle": "This browser can't connect Campus Virtual",
+      "storageBlocked": "This browser blocks the site storage that connecting needs. Allow it for CampusPulse and try again."
+    },
+    "callback": {
+      "connecting": "Connecting Campus Virtual…",
+      "connected": "Campus Virtual is connected.",
+      "connectedAs": "Campus Virtual is connected as {{name}}.",
+      "connectAgain": "Connect again",
+      "tryAgain": "Try again",
+      "back": "Back",
+      "linkUpt": "Link UPT account",
+      "signOutOfCampusVirtual": "Sign out of Campus Virtual",
+      "problems": {
+        "needs-upt": {
+          "title": "Link your UPT account first",
+          "body": "Campus Virtual connects through your UPT account, and this CampusPulse account doesn't have one linked. Link it, then connect Campus Virtual."
+        },
+        "wrong-account": {
+          "title": "That's another Campus Virtual account",
+          "body": "Campus Virtual is signed in with an account that isn't the UPT account linked to CampusPulse. Sign out of Campus Virtual, then connect again with your UPT account.",
+          "bodyEmail": "Campus Virtual is signed in with an account that isn't {{email}}, the UPT account linked to CampusPulse. Sign out of Campus Virtual, then connect again and choose {{email}} if Microsoft asks."
+        },
+        "token-invalid": {
+          "title": "Campus Virtual didn't accept the connection",
+          "body": "Nothing was saved. Connect again; if it keeps happening, sign out of Campus Virtual first."
+        },
+        "malformed": {
+          "title": "Campus Virtual's answer couldn't be read",
+          "body": "Nothing was saved. Connect again."
+        },
+        "site-mismatch": {
+          "title": "This answer isn't for your connect",
+          "body": "What came back doesn't belong to the connect this tab started, so it wasn't used. Connect again from here."
+        },
+        "no-attempt": {
+          "title": "No connect was started in this tab",
+          "body": "This tab didn't start connecting Campus Virtual (or it was more than half an hour ago), so the answer wasn't used. Connect again from here."
+        },
+        "unavailable": {
+          "title": "Campus Virtual isn't answering",
+          "body": "CampusPulse couldn't check the connection with Campus Virtual. Try again in a few minutes."
+        },
+        "moodle-error": {
+          "title": "Campus Virtual answered with an error",
+          "body": "Nothing was saved. Try again in a few minutes."
+        },
+        "unreachable": {
+          "title": "Can't reach CampusPulse",
+          "body": "Check your connection and try again."
+        },
+        "not-configured": {
+          "title": "Campus Virtual isn't available right now",
+          "body": "CampusPulse can't keep Campus Virtual connections at the moment. Try again later."
+        },
+        "rate-limited": {
+          "title": "Too many tries",
+          "body": "Wait a little, then try again."
+        },
+        "unknown": {
+          "title": "Couldn't connect Campus Virtual",
+          "body": "Something went wrong, and nothing was saved. Try again."
+        }
+      }
+    },
+    "profile": {
+      "connected": "Connected",
+      "connectedAs": "Connected as {{name}}",
+      "connectedSince": "Since {{date}}",
+      "notConnected": "Not connected",
+      "notConnectedBody": "Connect it to bring your courses, deadlines and grades into CampusPulse.",
+      "connect": "Connect",
+      "expired": "Access expired",
+      "expiredOn": "Access expired on {{date}}",
+      "wasConnectedAs": "Connected as {{name}}",
+      "expiredBody": "Connections to Campus Virtual end after 12 weeks. Connect again to keep your courses and deadlines up to date.",
+      "connectAgain": "Connect again",
+      "needsUpt": "It connects through your UPT account: link that first, above.",
+      "notConfigured": "Campus Virtual isn't available on CampusPulse right now. Try again later.",
+      "loading": "Loading your Campus Virtual connection…",
+      "loadFailed": "Couldn't load your Campus Virtual connection.",
+      "retry": "Try again",
+      "disconnect": "Disconnect Campus Virtual",
+      "disconnectTitle": "Disconnect Campus Virtual?",
+      "disconnectBody": "CampusPulse deletes its access to your Campus Virtual account from its server. Your courses, deadlines and handing in from Campus Virtual stop working in CampusPulse until you connect again. Nothing changes on Campus Virtual itself.",
+      "disconnectConfirm": "Disconnect",
+      "cancel": "Cancel",
+      "disconnected": "Campus Virtual is disconnected.",
+      "disconnectFailed": "Couldn't disconnect Campus Virtual. Try again.",
+      "keptSafe": "CampusPulse keeps the access on its server, encrypted, uses it only for what you ask, and deletes it when you disconnect. <privacy>Privacy policy</privacy>"
+    },
+    "notice": {
+      "linkUpt": "Link UPT account",
+      "connect": "Connect",
+      "reconnect": "Reconnect",
+      "expired": "Campus Virtual needs you to sign in again: your access expired.",
+      "expiredOn": "Campus Virtual needs you to sign in again: your access expired on {{date}}."
+    }
   },
   "time": {
     "today": "today",
@@ -486,7 +619,12 @@
   "courses": {
     "title": "Courses",
     "comingTitle": "Your Campus Virtual courses",
-    "comingBody": "Your courses, their files and your grades will come from Campus Virtual, once CampusPulse can read it for you. That’s what we’re building now."
+    "comingBody": "Your courses, their files and your grades will come from Campus Virtual. That's what we're building now: they show up here as soon as it's ready.",
+    "comingBodyConnected": "Campus Virtual is connected. Your courses, their files and your grades show up here as soon as this page is ready: that's what we're building now.",
+    "campusVirtual": {
+      "linkUpt": "Your courses come from Campus Virtual, which connects through your UPT account. Link it first.",
+      "connect": "Connect Campus Virtual to see your courses here."
+    }
   },
   "due": {
     "today": "Today, {{time}}",
@@ -623,7 +761,27 @@
   },
   "privacy": {
     "title": "Privacy policy",
-    "body": "This page will describe what data CampusPulse collects, why, where it is stored, how long it is kept, and how to contact us. Google Play requires it before the app can be published."
+    "body": "This page will describe what data CampusPulse collects, why, where it is stored, how long it is kept, and how to contact us. Google Play requires it before the app can be published.",
+    "campusVirtual": {
+      "title": "Campus Virtual",
+      "intro": "When you connect Campus Virtual, it hands CampusPulse an access key to your Campus Virtual account, the same kind of key the Moodle app gets. This is what happens to it.",
+      "kept": {
+        "title": "What we keep",
+        "body": "The key, and which Campus Virtual account it belongs to (your name and username there). Nothing else of your account."
+      },
+      "encrypted": {
+        "title": "Encrypted on our server",
+        "body": "The key is stored encrypted, and the encryption key is kept apart from the database and its backups, so a copy of the database alone is no use. It is never sent back to any app, ours included."
+      },
+      "used": {
+        "title": "Used only for what you ask",
+        "body": "CampusPulse uses it to fetch and send what you ask for: your courses, deadlines and grades, and the work you hand in. Each use is logged (what was asked of Campus Virtual, whether it worked, how long it took), never the key or your content."
+      },
+      "deleted": {
+        "title": "Deleted when you stop",
+        "body": "It is deleted from our server when you disconnect Campus Virtual, when you unlink your UPT account, when you delete your account, and when Campus Virtual stops accepting it (after 12 weeks). Campus Virtual itself keeps a key valid until it expires, as it does for the Moodle app; CampusPulse just no longer has it."
+      }
+    }
   },
   "accountDeletion": {
     "title": "Delete your account",
@@ -636,9 +794,10 @@
       "sessions": "Every session, so every device is signed out",
       "deadlines": "Your deadlines",
       "settings": "Your study group, subjects and class reminder settings",
-      "devices": "The phones registered for class reminders"
+      "devices": "The phones registered for class reminders",
+      "campusVirtual": "Your Campus Virtual connection: the access key kept, encrypted, on our server"
     },
-    "campusVirtual": "Your Campus Virtual connection is never sent to CampusPulse: it lives only on your phone, and goes when you disconnect it or remove the app.",
+    "campusVirtual": "Your Campus Virtual account and coursework stay as they are. Disconnecting Campus Virtual, or unlinking UPT, also deletes the access key, without deleting your account. If the CampusPulse phone app connected Campus Virtual by itself, its own key stays on the phone until you disconnect it there or remove the app.",
     "keptTitle": "What stays",
     "kept": "Only a count of how many accounts were deleted each day, with nothing that identifies you. Deleted data stays only in our system-wide backups, is never used for anything, and is gone from them after at most about a year.",
     "howTitle": "How to delete it",

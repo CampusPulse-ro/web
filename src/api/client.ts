@@ -14,6 +14,8 @@ export type Me = components['schemas']['MeResponse']
 export type TokenResponse = components['schemas']['TokenResponse']
 export type Deadline = components['schemas']['DeadlineResponse']
 export type RoomLocation = components['schemas']['RoomLocationResponse']
+/** The student's Campus Virtual connection (`/me/campus-virtual`), never its token. */
+export type CampusVirtualStatus = components['schemas']['CampusVirtualStatus']
 
 /** Every problem `type` the API sends (an RFC 9110 URL for the framework's own 4xx/5xx). */
 export type ProblemType = components['schemas']['ProblemType']
@@ -30,14 +32,20 @@ export type WrongCode = components['schemas']['WrongCode']
 /** Every request gives up after this long instead of hanging the screen. */
 const timeoutMs = 8000
 /**
- * `/auth/*` and `/me/email/*` wait longer than the API's own request timeout (30 s), so a client
- * that gives up means the server gave up too. A refresh the server finished while the client had
- * already stopped waiting would leave the client holding a rotated token, and showing that one
- * again later ends the session. The email routes send mail, a few seconds per message (a change
- * sends two): giving up sooner says "can't reach" while the codes are already on their way.
+ * `/auth/*`, `/me/email/*` and `/me/campus-virtual*` wait longer than the API's own request
+ * timeout (30 s), so a client that gives up means the server gave up too. A refresh the server
+ * finished while the client had already stopped waiting would leave the client holding a rotated
+ * token, and showing that one again later ends the session. The email routes send mail, a few
+ * seconds per message (a change sends two): giving up sooner says "can't reach" while the codes
+ * are already on their way. Campus Virtual's answer for the API to wait on (up to 20 s a call):
+ * giving up sooner says "can't reach" for a connection that was made.
  */
 const longTimeoutMs = 35_000
-const waitsLong = (path: string) => path.startsWith('/auth/') || path.startsWith('/me/email/')
+const waitsLong = (path: string) =>
+  path.startsWith('/auth/') ||
+  path.startsWith('/me/email/') ||
+  path === '/me/campus-virtual' ||
+  path.startsWith('/me/campus-virtual/')
 
 /**
  * How requests get the signed-in student's access token, set by `auth/session.ts` (which owns the

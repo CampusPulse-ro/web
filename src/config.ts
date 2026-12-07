@@ -28,3 +28,20 @@ export const authScopes = [
   'offline_access',
   `api://${entraClientId}/access_as_user`,
 ]
+
+/**
+ * Campus Virtual, UPT's Moodle: where "Connect Campus Virtual" sends the tab (its mobile launch
+ * page), and the site address Moodle's answer is checked against (`src/campusVirtual/launch.ts`).
+ * `VITE_CAMPUS_VIRTUAL_URL` points a local stack at a test Moodle; never set it in a deploy.
+ */
+export const campusVirtualUrl: string = (
+  import.meta.env.VITE_CAMPUS_VIRTUAL_URL || 'https://cv.upt.ro'
+).replace(/\/+$/, '')
+
+/**
+ * The id of UPT's Microsoft sign-in on Campus Virtual (Moodle's OAuth 2 issuer, `oauthsso`): with
+ * it the launch skips Moodle's login page and goes straight through Microsoft, which passes a
+ * student who just signed in with UPT through silently. Empty: Moodle's own login page (a test
+ * Moodle without that issuer).
+ */
+export const campusVirtualSsoIssuer: string = import.meta.env.VITE_CAMPUS_VIRTUAL_SSO_ISSUER ?? '6'
