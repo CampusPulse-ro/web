@@ -18,7 +18,7 @@ export function List({
   label?: string
 }) {
   return (
-    <ul className={`cp-list ${className ?? ''}`} aria-label={label}>
+    <ul className={`cp-list @container ${className ?? ''}`} aria-label={label}>
       {children}
     </ul>
   )
@@ -33,6 +33,9 @@ interface ItemContent {
   trailing?: ReactNode
   /** Destructive: the headline and icon in `error`. */
   danger?: boolean
+  /** In a narrow list (a phone), the trailing content (a button) moves under the text instead of
+   * squeezing it. */
+  wrapTrailing?: boolean
 }
 
 type ItemAction =
@@ -47,10 +50,10 @@ type ItemAction =
  * otherwise plain.
  */
 export function ListItem(props: ItemContent & ItemAction & { className?: string }) {
-  const { icon, leading, headline, supporting, trailing, danger, className } = props
+  const { icon, leading, headline, supporting, trailing, danger, wrapTrailing, className } = props
   const classes = `cp-item ${supporting ? 'cp-item--three' : ''} ${
     props.onClick || props.to || props.href ? 'cp-state' : ''
-  } ${className ?? ''}`
+  } ${wrapTrailing ? 'flex-wrap gap-y-1 py-3 @md:flex-nowrap' : ''} ${className ?? ''}`
   const content = (
     <>
       {(icon || leading) && (
@@ -62,7 +65,15 @@ export function ListItem(props: ItemContent & ItemAction & { className?: string 
         <span className={`text-body-l ${danger ? 'text-error' : ''}`}>{headline}</span>
         {supporting && <span className="text-body-m text-on-surface-variant">{supporting}</span>}
       </span>
-      {trailing && <span className="cp-item-trail">{trailing}</span>}
+      {trailing && (
+        <span
+          className={`cp-item-trail ${
+            wrapTrailing ? '@max-md:basis-full @max-md:items-start @max-md:pl-10' : ''
+          }`}
+        >
+          {trailing}
+        </span>
+      )}
     </>
   )
   return (

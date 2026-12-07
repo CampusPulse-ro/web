@@ -38,14 +38,14 @@ export function DeadlineRow({
         onClick={onOpen}
       />
       {onToggle ? (
-        <label className="relative -my-2 -ml-2 grid size-10 flex-none cursor-pointer place-items-center rounded-full">
+        <label className="cp-state relative -my-2 -ml-2 grid size-10 flex-none place-items-center rounded-full text-on-surface-variant">
           <input
             type="checkbox"
             checked={deadline.done}
             onChange={(event) => onToggle(event.target.checked)}
             aria-labelledby={titleId}
             aria-describedby={`${titleId}-due`}
-            className="size-5 cursor-pointer accent-primary"
+            className="cp-checkbox"
           />
         </label>
       ) : (

@@ -50,15 +50,17 @@ export function HomePage() {
         {features.map((feature) => (
           <article
             key={feature.key}
-            className="flex flex-col items-start gap-3 rounded-xl-inc bg-surface-container p-6"
+            className="flex items-start gap-4 rounded-xl-inc bg-surface-container p-5 sm:flex-col sm:gap-3 sm:p-6"
           >
             <ShapeBadge shape={feature.shape} size={56} fill="var(--color-primary-container)">
               <Icon name={feature.icon} className="text-on-primary-container" />
             </ShapeBadge>
-            <h2 className="m-0 mt-2 text-title-l">{t(`home.features.${feature.key}.title`)}</h2>
-            <p className="m-0 text-body-m text-on-surface-variant">
-              {t(`home.features.${feature.key}.description`)}
-            </p>
+            <div className="flex flex-col gap-1 sm:mt-2 sm:gap-3">
+              <h2 className="m-0 text-title-l">{t(`home.features.${feature.key}.title`)}</h2>
+              <p className="m-0 text-body-m text-on-surface-variant">
+                {t(`home.features.${feature.key}.description`)}
+              </p>
+            </div>
           </article>
         ))}
       </section>

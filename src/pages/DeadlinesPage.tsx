@@ -118,7 +118,7 @@ export function DeadlinesPage() {
         }
       />
 
-      <div className="flex flex-col px-4 pb-8">
+      <div className={`flex flex-col px-4 ${compact ? 'pb-24' : 'pb-8'}`}>
         <SavedDataNotice query={deadlines} className="mb-2" />
 
         {deadlines.isPending ? (

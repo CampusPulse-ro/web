@@ -48,12 +48,12 @@ export function Banner({
   return (
     <div
       role={role}
-      className={`flex items-start gap-3 rounded-lg-inc py-3 pr-2 pl-4 text-body-m ${style.box} ${
+      className={`@container flex items-start gap-3 rounded-lg-inc py-3 pr-2 pl-4 text-body-m ${style.box} ${
         onDismiss ? '' : 'pr-4'
       } ${className ?? ''}`}
     >
       <Icon name={style.iconName} size={20} className={`mt-0.5 ${style.icon}`} />
-      <div className="flex min-w-0 flex-1 flex-col gap-2 self-center sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+      <div className="flex min-w-0 flex-1 flex-col gap-2 self-center @md:flex-row @md:items-center @md:justify-between @md:gap-4">
         <div className="min-w-0">{children}</div>
         {action && <div className="shrink-0">{action}</div>}
       </div>

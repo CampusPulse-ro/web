@@ -42,24 +42,26 @@ export function LinkUptNudge({ user }: { user: Me }) {
       aria-labelledby="link-upt-title"
       className="flex items-start gap-2 rounded-xl bg-primary-container py-4 pr-2 pl-5 text-on-primary-container"
     >
-      <div className="flex min-w-0 flex-1 flex-col gap-3 sm:flex-row sm:items-center">
-        <div className="min-w-0 flex-1">
-          <h2 id="link-upt-title" className="m-0 text-title-m">
-            {t('linkUpt.title')}
-          </h2>
-          <p className="m-0 text-body-m">{t('linkUpt.message')}</p>
+      <div className="@container flex min-w-0 flex-1 flex-col gap-3">
+        <div className="flex flex-col gap-3 @md:flex-row @md:items-center">
+          <div className="min-w-0 flex-1">
+            <h2 id="link-upt-title" className="m-0 text-title-m">
+              {t('linkUpt.title')}
+            </h2>
+            <p className="m-0 text-body-m">{t('linkUpt.message')}</p>
+          </div>
+          <Button
+            icon="school"
+            className="self-start @md:self-center"
+            loading={uptBusy}
+            onClick={() => {
+              void linkUpt()
+              navigate('/profile')
+            }}
+          >
+            {t('linkUpt.action')}
+          </Button>
         </div>
-        <Button
-          icon="school"
-          className="self-start sm:self-center"
-          loading={uptBusy}
-          onClick={() => {
-            void linkUpt()
-            navigate('/profile')
-          }}
-        >
-          {t('linkUpt.action')}
-        </Button>
       </div>
       <IconButton
         icon="close"

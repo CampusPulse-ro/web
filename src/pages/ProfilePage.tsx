@@ -225,6 +225,7 @@ function SignInMethods({ user, startLinkingUpt }: { user: Me; startLinkingUpt: (
       <List>
         <ListItem
           icon="mail"
+          wrapTrailing
           headline={t('account.email.label')}
           supporting={
             user.email ? (
@@ -260,6 +261,7 @@ function SignInMethods({ user, startLinkingUpt }: { user: Me; startLinkingUpt: (
         />
         <ListItem
           icon="school"
+          wrapTrailing
           headline={t('account.upt.label')}
           supporting={
             upt ? (

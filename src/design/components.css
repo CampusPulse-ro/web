@@ -314,9 +314,6 @@
     letter-spacing: 0.1px;
     font-weight: 600;
   }
-  .cp-section-title:first-child {
-    padding-top: 8px;
-  }
 
   /* ── Cards ─────────────────────────────────────────────────────────────────────────────── */
   .cp-card {
@@ -527,7 +524,9 @@
     padding: 0;
     border: 0;
     background: transparent;
-    overflow: hidden;
+    /* clip, not hidden: a hidden overflow can still be scrolled (focusing a field in the sheet,
+       whose surface runs past the bottom edge, would shift everything up) */
+    overflow: clip;
     overscroll-behavior: contain;
     color: inherit;
   }
@@ -643,10 +642,46 @@
     color: color-mix(in srgb, var(--color-on-surface) 38%, transparent);
     background: color-mix(in srgb, var(--color-on-surface) 4%, transparent);
   }
-  /* the date and time pickers' icons follow the text colour */
   .cp-field::-webkit-calendar-picker-indicator {
-    filter: invert(0.8);
     cursor: pointer;
+  }
+  /* in a dialog (itself surface-container-high) a field takes the next tone up */
+  .cp-basic-dialog .cp-field {
+    background: var(--color-surface-container-highest);
+  }
+
+  /* ── Checkbox (M3): an outlined square that fills with primary and shows a check ────────── */
+  .cp-checkbox {
+    appearance: none;
+    display: grid;
+    place-items: center;
+    width: 18px;
+    height: 18px;
+    margin: 0;
+    border-radius: 2px;
+    box-shadow: inset 0 0 0 2px var(--color-on-surface-variant);
+    cursor: pointer;
+    transition:
+      background-color var(--duration-effects-fast) var(--ease-effects-fast),
+      box-shadow var(--duration-effects-fast) var(--ease-effects-fast);
+  }
+  .cp-checkbox::after {
+    content: '';
+    width: 12px;
+    height: 12px;
+    background: var(--color-on-primary);
+    /* Material Symbols' check, as a mask */
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 -960 960 960'%3E%3Cpath d='m382-354 339-339q12-12 28-12t28 12q12 12 12 28.5T777-636L410-268q-12 12-28 12t-28-12L182-440q-12-12-11.5-28.5T183-497q12-12 28.5-12t28.5 12l142 143Z'/%3E%3C/svg%3E")
+      center / contain no-repeat;
+    transform: scale(0);
+    transition: transform var(--duration-spatial-fast) var(--ease-spatial-fast);
+  }
+  .cp-checkbox:checked {
+    background: var(--color-primary);
+    box-shadow: none;
+  }
+  .cp-checkbox:checked::after {
+    transform: none;
   }
 
   /* ── Switch (M3, with the check icon in the thumb) ─────────────────────────────────────── */

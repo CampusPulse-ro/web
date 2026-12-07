@@ -106,7 +106,10 @@ export function SignInScreen() {
   return (
     <div className={`flex min-h-dvh ${compact ? 'flex-col' : 'flex-row'}`}>
       {compact ? (
-        <div className="px-6 pt-10 pb-8">{brand}</div>
+        <div className="flex items-center justify-between gap-3 px-6 pt-8 pb-6">
+          {brand}
+          <LanguageSwitch short />
+        </div>
       ) : (
         <div className="m-4 flex flex-1 flex-col justify-between gap-8 rounded-xl-inc bg-surface-container-low p-14">
           {brand}
@@ -119,9 +122,11 @@ export function SignInScreen() {
         </div>
       )}
       <main className="flex flex-1 flex-col px-6 pb-10">
-        <div className={`flex justify-end ${compact ? '' : 'pt-4'}`}>
-          <LanguageSwitch short />
-        </div>
+        {!compact && (
+          <div className="flex justify-end pt-4">
+            <LanguageSwitch short />
+          </div>
+        )}
         <div className={`flex flex-1 justify-center ${compact ? 'pt-4' : 'items-center'}`}>
           <div className="w-full max-w-100">
             <Steps step={step} direction={direction}>
