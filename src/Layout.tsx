@@ -1,5 +1,7 @@
 import { useTranslation } from 'react-i18next'
+import { Suspense } from 'react'
 import { Link, Outlet, useLocation } from 'react-router-dom'
+import { PageLoading } from './components/PageLoading'
 import { useAuth } from './auth'
 import { LanguageSwitch } from './components/LanguageSwitch'
 import { Logo } from './components/Logo'
@@ -49,7 +51,9 @@ export function Layout() {
 
       <main className="flex-1 px-4 pt-6 pb-16 sm:px-8 sm:pt-10">
         <div className="mx-auto max-w-6xl">
-          <Outlet />
+          <Suspense fallback={<PageLoading />}>
+            <Outlet />
+          </Suspense>
         </div>
       </main>
 

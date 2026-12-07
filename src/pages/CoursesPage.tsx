@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { CourseAvatar } from '../activities/CourseAvatar'
 import { useCourseLooks } from '../activities/courseLook'
+import { useShrinkBack } from '../components/shrinkBack'
 import { CvNotice } from '../activities/CvNotice'
 import { cvProblemOf } from '../api/useCampusVirtualActivities'
 import {
@@ -65,6 +66,8 @@ export function CoursesPage() {
   const usable = linked && problem !== 'notConnected'
   const data = usable ? list.data : undefined
   const [searching, setSearching] = useState(false)
+  // Back from a course: its page shrinks into its card.
+  useShrinkBack(data !== undefined)
   const onActive = useCallback((active: boolean) => setSearching(active), [])
 
   const subtitle = data
@@ -438,6 +441,7 @@ function PastYears({ groups, compact }: { groups: CvCourseGroup[]; compact: bool
                         <li key={course.id}>
                           <Link
                             to={coursePath(course.id)}
+                            data-origin-key={`course:${course.id}`}
                             onClick={(event) => rememberOrigin(event.currentTarget)}
                             className="cp-item cp-item--past cp-state"
                           >

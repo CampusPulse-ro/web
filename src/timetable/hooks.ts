@@ -1,11 +1,19 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { isLanguage } from '../i18n'
 import { campusDate, campusInstant, campusTime, useDateTimeFormat } from '../i18n/format'
 import type { ActivityKind, CalendarName } from './api'
 import { useGroupChoices, useMySubjects, useSettings } from './api'
 import { daysFrom, hhmm, minutesOf } from './dates'
-import { phaseOf, shortOf, subjectLooks, type Cls, type Now } from './model'
+import {
+  phaseOf,
+  shortOf,
+  stableLook,
+  subjectLooks,
+  type Cls,
+  type Now,
+  type SubjectLook,
+} from './model'
 
 function campusNow(): Now {
   const at = Date.now()
@@ -30,27 +38,57 @@ export function useCampusNow(): Now {
   return now
 }
 
+/** A subject the student takes: its name as classes show it, and its Campus Virtual course. */
+export interface TakenSubject {
+  short: string
+  campusVirtualUrl: string | null
+}
+
 /**
- * Each subject's colour and shape, from the subjects the student takes in their group (the
- * group's fixed subjects and their own choices), so a subject keeps its look every week. Until
- * those have loaded, from the classes on screen.
+ * The one source of a subject's colour and shape, for every screen (Week, Today, Deadlines,
+ * Courses, panels): the subjects the student takes (their group's fixed subjects and their own
+ * choices), in name order, each with its own look, so no two of them look alike and a subject
+ * keeps its look from week to week. Anything else (a class from outside that list, a Campus
+ * Virtual course that is no subject of theirs) gets a look from a hash of its name, the same
+ * every time. `subjects` is null until the list has loaded (a saved copy usually has it).
  */
-export function useSubjectLooks(classes: Cls[]) {
+export function useLooks() {
   const settings = useSettings()
   const group = settings.data?.studyGroup?.id
   const choices = useGroupChoices(group)
   const mine = useMySubjects()
-  return useMemo(() => {
-    if (choices.data && mine.data) {
-      const chosen = new Set(mine.data.map((subject) => subject.subjectId))
-      const names = choices.data
-        .filter((subject) => subject.choice === 'fixed' || chosen.has(subject.id))
-        .map((subject) => subject.shortName ?? subject.name)
-      // A class from outside the group's list (rare) still gets a look.
-      return subjectLooks([...names, ...classes.map((c) => shortOf(c.o))])
-    }
-    return subjectLooks(classes.map((c) => shortOf(c.o)))
-  }, [choices.data, mine.data, classes])
+  const subjects = useMemo<TakenSubject[] | null>(() => {
+    if (settings.data && !group) return []
+    if (!choices.data || !mine.data) return null
+    const chosen = new Set(mine.data.map((subject) => subject.subjectId))
+    return choices.data
+      .filter((subject) => subject.choice === 'fixed' || chosen.has(subject.id))
+      .map((subject) => ({
+        short: subject.shortName ?? subject.name,
+        campusVirtualUrl: subject.campusVirtualUrl,
+      }))
+  }, [settings.data, group, choices.data, mine.data])
+  const indexed = useMemo(
+    () => subjectLooks((subjects ?? []).map((subject) => subject.short)),
+    [subjects],
+  )
+  const lookOf = useCallback(
+    (name: string): SubjectLook => indexed.get(name) ?? stableLook(lookKey(name)),
+    [indexed],
+  )
+  return { lookOf, subjects }
+}
+
+/** A name as a hash key: letters and digits only, upper case (`Vvhs` = `VVHS`). */
+export const lookKey = (name: string) => name.toUpperCase().replace(/[^\p{L}\p{N}]/gu, '')
+
+/** The looks of the classes on screen, by subject (`useLooks`, for components that take a map). */
+export function useSubjectLooks(classes: Cls[]) {
+  const { lookOf } = useLooks()
+  return useMemo(
+    () => new Map(classes.map((c) => [shortOf(c.o), lookOf(shortOf(c.o))] as const)),
+    [classes, lookOf],
+  )
 }
 
 /** A campus date as an instant to format: noon on campus, inside that day in any time zone. */

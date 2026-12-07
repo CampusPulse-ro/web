@@ -123,6 +123,7 @@ export function CourseCard({ facts }: { facts: CourseFacts }) {
   return (
     <Link
       to={coursePath(course.id)}
+      data-origin-key={`course:${course.id}`}
       aria-label={label}
       onClick={(event) => rememberOrigin(event.currentTarget)}
       className="cp-state flex h-full flex-col gap-4 rounded-xl bg-surface-container p-5"
@@ -184,6 +185,7 @@ export function CourseRow({ facts }: { facts: CourseFacts }) {
     <li>
       <Link
         to={coursePath(facts.course.id)}
+        data-origin-key={`course:${facts.course.id}`}
         aria-label={label}
         onClick={(event) => rememberOrigin(event.currentTarget)}
         className="cp-item cp-item--three cp-state items-start py-3"
@@ -234,6 +236,7 @@ export function QuietRow({
     <li>
       <Link
         to={coursePath(course.id)}
+        data-origin-key={`course:${course.id}`}
         onClick={(event) => rememberOrigin(event.currentTarget)}
         className={`cp-item cp-item--past cp-state ${note ? 'cp-item--three' : ''}`}
       >
@@ -269,11 +272,12 @@ export function FacultyRow({ course, look }: { course: CvCourseSummary; look: Co
     <li>
       <Link
         to={coursePath(course.id)}
+        data-origin-key={`course:${course.id}`}
         onClick={(event) => rememberOrigin(event.currentTarget)}
         className="cp-item cp-item--three cp-state"
       >
         <span className="cp-item-lead">
-          <CourseAvatar look={look ? { ...look, tone: null } : null} />
+          <CourseAvatar look={look} />
         </span>
         <span className="cp-item-body">
           <span className="line-clamp-2 text-body-l">{course.fullName}</span>

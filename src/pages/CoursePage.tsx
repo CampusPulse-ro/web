@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { useCourseLooks } from '../activities/courseLook'
@@ -26,6 +26,7 @@ import { useAuth } from '../auth'
 import { Banner } from '../components/Banner'
 import { Button } from '../components/Button'
 import { ContainerTransform } from '../components/ContainerTransform'
+import { rememberLeaving } from '../components/origin'
 import { EmptyState } from '../components/EmptyState'
 import { IconButton } from '../components/IconButton'
 import { MenuButton, type MenuEntry } from '../components/Menu'
@@ -112,6 +113,10 @@ function CourseScreen({ courseId }: { courseId: number }) {
     const section = search.get('section')
     return Number.isInteger(at) && at > 0 ? { cmid: at } : section ? { section } : null
   }, [query])
+
+  // Back can shrink this page into the card it came from (a layout cleanup: it runs before the
+  // list's layout effects read it).
+  useLayoutEffect(() => () => rememberLeaving(`course:${courseId}`), [courseId])
 
   // The visit counts when the student leaves (new items stay marked while they look), or hides
   // the tab. Sent a moment after leaving, so a remount (React's development double-mount) isn't

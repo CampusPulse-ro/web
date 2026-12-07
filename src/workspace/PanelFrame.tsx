@@ -7,7 +7,7 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ActivityView } from '../activities/ActivityView'
+import { ActivityView } from '../activities/ActivityViewLazy'
 import { CourseAvatar } from '../activities/CourseAvatar'
 import { useCourseLooks } from '../activities/courseLook'
 import { cachedPanelInfo, usePanelInfo } from '../activities/info'
