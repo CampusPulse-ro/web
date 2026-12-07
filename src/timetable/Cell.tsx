@@ -27,7 +27,10 @@ export function CellText({
   const { t } = useTranslation()
   if (narrow) {
     return (
-      <span className="block overflow-hidden text-label-s leading-4 font-bold break-all font-narrow">
+      <span
+        className="block overflow-hidden text-label-s leading-4 font-bold whitespace-nowrap font-narrow"
+        style={{ writingMode: 'vertical-rl' }}
+      >
         {shortOf(c.o)}
       </span>
     )
@@ -62,14 +65,14 @@ export function CellText({
             variant === 'plus' ? 'mt-auto' : ''
           }`}
         >
-          {`${t(`classKind.${c.o.kinds[0] ?? 'course'}`)}, ${
+          {`${t(`classKindShort.${c.o.kinds[0] ?? 'course'}`)}, ${
             variant === 'plus' ? timeRange(c) : hhmm(c.start)
           }`}
         </span>
       )}
       {compact && height > 84 && (
         <span className="block truncate text-label-s font-narrow opacity-90">
-          {t(`classKind.${c.o.kinds[0] ?? 'course'}`)}
+          {t(`classKindShort.${c.o.kinds[0] ?? 'course'}`)}
         </span>
       )}
       {compact && !short && (

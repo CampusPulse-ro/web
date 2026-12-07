@@ -283,6 +283,13 @@
     "project": "Proiect",
     "facultative": "Facultativ"
   },
+  "classKindShort": {
+    "course": "Curs",
+    "lab": "Lab.",
+    "seminar": "Sem.",
+    "project": "Proiect",
+    "facultative": "Facult."
+  },
   "today": {
     "allDeadlines": "Toate termenele",
     "nothingDue": "Nimic de predat. Adaugă un termen ca să-l urmărești.",

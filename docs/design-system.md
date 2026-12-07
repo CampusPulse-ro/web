@@ -94,8 +94,8 @@ width) is for codes and short names that must fit a narrow column; `tabular-nums
 | `xl` · `xl-inc`     | 28 · 32  | sheets, dialogs, panes · big cards                              |
 | `xxl` · `full`      | 48 · 999 | — · buttons, segmented control, avatars                         |
 
-Elevation is mostly tonal (a higher surface container). Shadows (`shadow-elevation-1` … `3`) only
-where something floats: the segment thumb, a lifted card, the FAB.
+Elevation is mostly tonal (a higher surface container). Shadows (`shadow-elevation-1` … `4`) only
+where something floats: the segment thumb, a lifted card, the FAB, a card under the pointer.
 
 The **shape library** (`shapes.ts`) holds M3 Expressive's shapes (cookies, clovers, sunny, burst,
 pentagon, gem, pill…) sampled so any shape morphs into any other: the logo, a subject's avatar, empty
@@ -129,6 +129,23 @@ All in `src/components/`. Props are the variants.
 | `ContainerTransform`                                                                         | —                                                                                                                                                  | on the phone a screen grows out of the element tapped to open it (`rememberOrigin` on the tap)                                           |
 | `WavyProgress`                                                                               | `value`, colours                                                                                                                                   | M3's wavy progress; the wave travels while something is on                                                                               |
 | `SavedDataNotice`, `LinkUptNudge`, `DueSoon`, `DeadlineRow`, `RoomLocation`, `DeleteAccount` | —                                                                                                                                                  | app pieces built from the kit                                                                                                            |
+
+### Timetable (`src/timetable/`)
+
+The timetable's own pieces, on the kit: the data hooks (`api.ts`, the timetable fetched in shared
+4-week blocks), the model (`model.ts`: a class's phase, the day's state, free time, overlapping
+classes in lanes, each subject's colour and shape) and:
+
+| Component                                   | What                                                                                                                                                                                                                                                                                                                                                                                                                |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `WeekGrid`, `WeekAgenda`, `SubjectLegend`   | the week as a calendar (overlapping classes side by side, the "now" line, days off) or a list, and which subject and kind is which                                                                                                                                                                                                                                                                                  |
+| `Cell` (`.cp-cell`, `cells.ts`)             | a calendar cell, prototype D's "raised" style: a course lifted on a shadow with a sheen, a lab, seminar or project flat and tonal, an edge in the subject's colour, each kind's mark. Refined (the default; `?cells=d` shows D's own while Sebastian compares): a past class keeps a hint of its colour, the class on now shades the part already gone, a cell lifts under the pointer and squares off when pressed |
+| `DayCard`                                   | Today's card: a shape per state of the day (soon, in class, free, done, day off) that morphs, the minutes rolling inside it, the room's place and directions                                                                                                                                                                                                                                                        |
+| `ClassRow`, `ClassDetail`, `ClassPanelHost` | a class in a list, in detail (time, room with `RoomLocation`, teacher, Campus Virtual), and where it opens: a bottom sheet on the phone; on wider windows the calendar cell flies into the side panel                                                                                                                                                                                                               |
+| `SetupPrompt`                               | the card or banner when the timetable can't show yet (no group, or a group from another semester)                                                                                                                                                                                                                                                                                                                   |
+
+Between Today and Week the whole calendar moves to its new place (`?transition=cells` moves only
+the cells, as D did, while Sebastian compares; `compare.ts`).
 
 ## Layout
 

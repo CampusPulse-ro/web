@@ -283,6 +283,13 @@
     "project": "Project",
     "facultative": "Facultative"
   },
+  "classKindShort": {
+    "course": "Course",
+    "lab": "Lab",
+    "seminar": "Seminar",
+    "project": "Project",
+    "facultative": "Facult."
+  },
   "today": {
     "allDeadlines": "All deadlines",
     "nothingDue": "Nothing due. Add a deadline to keep track of it.",
