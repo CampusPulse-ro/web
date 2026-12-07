@@ -27,6 +27,7 @@ plain words. Keep each change small enough to read and test in a few minutes.
 | `src/auth/`          | Sign-in (email code, Continue with UPT) and the session: `session.ts` keeps our tokens; `src/api/client.ts` sends them              |
 | `src/pages/`         | One component per page, `<Name>Page.tsx`                                                                                            |
 | `src/components/`    | Shared components                                                                                                                   |
+| `src/timetable/`     | The timetable (setup, Today, Week): data hooks (`api.ts`), the model (`model.ts`), the calendar and class components                |
 | `src/Layout.tsx`     | Header/footer frame around the public pages; `src/AppShell.tsx` is the app's frame (navigation rail or bar)                         |
 | `src/index.css`      | Tailwind import, page-wide styles, and the import of the generated tokens                                                           |
 | `design/tokens.json` | The design tokens, the one source for web and mobile (`docs/design-system.md`)                                                      |
