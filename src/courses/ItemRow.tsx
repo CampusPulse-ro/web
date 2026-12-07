@@ -13,7 +13,16 @@ import { FILE_TYPE_ICON, fileTypeOf, linkPlace } from './model'
 import type { CvDue } from './due'
 
 /** Kinds CampusPulse shows itself; the rest opens on Campus Virtual (`courses-ux/03` §3.11). */
-const SHOWN = new Set(['assign', 'resource', 'folder', 'page', 'url'])
+const SHOWN = new Set([
+  'assign',
+  'resource',
+  'folder',
+  'page',
+  'url',
+  'forum',
+  'choice',
+  'choicegroup',
+])
 
 /** The date an activity is due or closes by, from the dates Campus Virtual shows with it. */
 function dueDateOf(item: CvItem): number | null {

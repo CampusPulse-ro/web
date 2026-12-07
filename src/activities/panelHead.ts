@@ -29,6 +29,12 @@ export function usePanelHead(info: PanelInfo | null): {
         icon: 'grade',
         course: info.course,
       }
+    case 'news':
+      return {
+        kind: info.course?.fullName ?? t('news.kind'),
+        icon: 'campaign',
+        course: info.course,
+      }
     case 'cv':
       return {
         kind: t(`activity.kind.${info.activity}`),

@@ -176,16 +176,30 @@ export function SubmissionCard({ info, frame }: { info: CvInfo; frame: Frame }) 
   const text = stage.text
   const textChanged = text !== null && text !== submission.text
   const staged = stage.files
+  // Handed-in files stay unless taken out; one without a fileId (an older API) can't be kept.
+  const removedIds = stage.removed
+  const filesChanged = staged.length > 0 || removedIds.length > 0
+  const kept = submission.files.flatMap((file) =>
+    file.fileId && !removedIds.includes(file.fileId)
+      ? [{ fileId: file.fileId, name: file.name, bytes: file.bytes }]
+      : [],
+  )
+  const dropped = submission.files.filter(
+    (file) => !file.fileId || removedIds.includes(file.fileId),
+  )
+  const unkeepable = submission.files.some((file) => !file.fileId)
   const needsStatement = !rules.drafts && !!rules.statement
   const problems = setProblems({
     rules,
     submission,
-    files: staged.map((item) => ({ name: item.file.name })),
+    added: staged.map((item) => ({ name: item.file.name })),
+    files: [...kept, ...staged.map((item) => ({ name: item.file.name }))],
+    filesChanged,
     text: textChanged ? text : null,
     statementAccepted: stage.statement,
     needsStatement,
   })
-  const names = staged.map((item) => ({ name: item.file.name }))
+  const names = [...kept, ...staged.map((item) => ({ name: item.file.name }))]
   const badFile = staged.find(
     (item) => fileProblems({ name: item.file.name, size: item.file.size }, names, rules).length > 0,
   )
@@ -232,6 +246,8 @@ export function SubmissionCard({ info, frame }: { info: CvInfo; frame: Frame }) 
         })
       case 'nothing':
         return rules.files ? t('assign.addFirst') : t('assign.writeFirst')
+      case 'empty':
+        return t('assign.emptyAfter')
       case 'tooManyWords':
         return t('assign.tooManyWords', {
           words: problem.words,
@@ -282,7 +298,10 @@ export function SubmissionCard({ info, frame }: { info: CvInfo; frame: Frame }) 
               cmid,
               courseId,
               assignmentId: rules.id,
-              files: rules.files && staged.length > 0 ? staged.map((item) => item.file) : null,
+              files:
+                rules.files && filesChanged
+                  ? { keep: kept, add: staged.map((item) => item.file) }
+                  : null,
               text: textChanged ? text : null,
               acceptStatement: needsStatement && stage.statement,
               draft: mode === 'draft',
@@ -327,7 +346,7 @@ export function SubmissionCard({ info, frame }: { info: CvInfo; frame: Frame }) 
           {until ? t('assign.noDraftsUntil', { date: date(until) }) : t('assign.noDrafts')}
         </p>
       )}
-      {blocked && (staged.length > 0 || textChanged) && (
+      {blocked && (filesChanged || textChanged) && (
         <p id={describedBy} className="m-0 text-body-s text-on-surface-variant">
           {blocked}
         </p>
@@ -337,7 +356,7 @@ export function SubmissionCard({ info, frame }: { info: CvInfo; frame: Frame }) 
           <>
             <Button
               variant={
-                actions.submitForGrading && staged.length === 0 && !textChanged ? 'tonal' : 'filled'
+                actions.submitForGrading && !filesChanged && !textChanged ? 'tonal' : 'filled'
               }
               icon="draft"
               disabled={!!blocked}
@@ -346,7 +365,7 @@ export function SubmissionCard({ info, frame }: { info: CvInfo; frame: Frame }) 
             >
               {t('assign.saveDraft')}
             </Button>
-            {actions.submitForGrading && staged.length === 0 && !textChanged && (
+            {actions.submitForGrading && !filesChanged && !textChanged && (
               <Button icon="upload" disabled={offline} onClick={() => setConfirm('submit')}>
                 {t('assign.submitButton')}
               </Button>
@@ -361,7 +380,9 @@ export function SubmissionCard({ info, frame }: { info: CvInfo; frame: Frame }) 
           >
             {staged.length > 0
               ? t('assign.handIn', { count: staged.length })
-              : t('assign.handInText')}
+              : filesChanged
+                ? t('assign.handInChanges')
+                : t('assign.handInText')}
           </Button>
         )}
       </div>
@@ -399,24 +420,58 @@ export function SubmissionCard({ info, frame }: { info: CvInfo; frame: Frame }) 
                 : t('assign.onCv')}
             </p>
             <ul className="m-0 flex list-none flex-col gap-1 p-0" aria-label={t('assign.onCv')}>
-              {submission.files.map((file) => (
-                <li
-                  key={file.name}
-                  className={`flex items-center gap-3 rounded-md bg-surface-container-high px-3 py-2 ${
-                    staged.length > 0 ? 'opacity-60' : ''
-                  }`}
-                >
-                  <Icon
-                    name={FILE_ICON[kindOfFile(file.name)]}
-                    size={20}
-                    className="text-on-surface-variant"
-                  />
-                  <span className="min-w-0 flex-1 truncate text-body-m">{file.name}</span>
-                  <span className="text-body-s text-on-surface-variant tabular-nums">
-                    {bytes(file.bytes)}
-                  </span>
-                </li>
-              ))}
+              {submission.files.map((file) => {
+                const out = filesChanged && dropped.includes(file)
+                return (
+                  <li
+                    key={file.name}
+                    className={`flex min-h-12 items-center gap-3 rounded-md bg-surface-container-high py-1 pr-1 pl-3 ${
+                      out ? 'text-on-surface-variant' : ''
+                    }`}
+                  >
+                    <Icon
+                      name={FILE_ICON[kindOfFile(file.name)]}
+                      size={20}
+                      className="text-on-surface-variant"
+                    />
+                    <span className="flex min-w-0 flex-1 flex-col">
+                      <span className={`truncate text-body-m ${out ? 'line-through' : ''}`}>
+                        {file.name}
+                      </span>
+                      {out && (
+                        <span className="text-body-s">
+                          {file.fileId ? t('assign.takenOut') : t('assign.cantKeep')}
+                        </span>
+                      )}
+                    </span>
+                    <span className="text-body-s text-on-surface-variant tabular-nums">
+                      {bytes(file.bytes)}
+                    </span>
+                    {editing && canStage && file.fileId && (
+                      <Button
+                        variant="text"
+                        size="sm"
+                        icon={out ? 'undo' : undefined}
+                        aria-label={
+                          out
+                            ? t('assign.putBackNamed', { name: file.name })
+                            : t('assign.takeOutNamed', { name: file.name })
+                        }
+                        onClick={() => {
+                          staging.removeSubmitted(cmid, file.fileId ?? '', !out)
+                          announce(
+                            out
+                              ? t('assign.putBackSaid', { name: file.name })
+                              : t('assign.takenOutSaid', { name: file.name }),
+                          )
+                        }}
+                      >
+                        {out ? t('assign.putBack') : t('assign.takeOut')}
+                      </Button>
+                    )}
+                  </li>
+                )
+              })}
               {textWords > 0 && (
                 <li className="flex items-center gap-3 rounded-md bg-surface-container-high px-3 py-2">
                   <Icon name="edit" size={20} className="text-on-surface-variant" />
@@ -493,8 +548,10 @@ export function SubmissionCard({ info, frame }: { info: CvInfo; frame: Frame }) 
 
       {editing && canStage && (
         <div className="flex flex-col gap-2">
-          {submission.files.length > 0 && staged.length === 0 && (
-            <p className="m-0 text-body-s text-on-surface-variant">{t('assign.replaceNote')}</p>
+          {submission.files.length > 0 && !filesChanged && (
+            <p className="m-0 text-body-s text-on-surface-variant">
+              {unkeepable ? t('assign.replaceNote') : t('assign.keepNote')}
+            </p>
           )}
           {!touch ? (
             <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 rounded-lg border-2 border-dashed border-outline-variant px-4 py-4 text-body-m text-on-surface-variant">
@@ -595,6 +652,7 @@ export function SubmissionCard({ info, frame }: { info: CvInfo; frame: Frame }) 
                 onOffer={(offer) => void runOffer(offer)}
                 announce={announce}
                 disabled={busy}
+                kept={kept}
               />
             </>
           )}
@@ -716,6 +774,8 @@ export function SubmissionCard({ info, frame }: { info: CvInfo; frame: Frame }) 
         rules={rules}
         submission={submission}
         files={staged.map((item) => item.file)}
+        kept={filesChanged ? kept : []}
+        removed={filesChanged ? dropped : []}
         text={textChanged ? text : null}
         dueAt={effectiveDue}
         now={now}

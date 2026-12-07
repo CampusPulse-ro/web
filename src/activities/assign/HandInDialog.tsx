@@ -24,6 +24,8 @@ export function HandInDialog({
   rules,
   submission,
   files,
+  kept,
+  removed,
   text,
   dueAt,
   now,
@@ -34,7 +36,12 @@ export function HandInDialog({
   mode: HandInMode
   rules: CvAssignment
   submission: CvSubmission
+  /** The new files. */
   files: File[]
+  /** The handed-in files that stay (the save sends the file set when there are new or removed). */
+  kept: { name: string; bytes: number }[]
+  /** The handed-in files that go. */
+  removed: { name: string }[]
   text: string | null
   /** The effective due date (an extension's when there is one). */
   dueAt: number | null
@@ -62,10 +69,8 @@ export function HandInDialog({
   const lastChance = mode === 'handIn' && rules.cutoffAt === null && late
   const twoSteps = mode === 'submit' || lastChance
   const until = rules.cutoffAt ?? (submission.extensionDueAt || rules.dueAt)
-  const replacing = files.length > 0 && submission.files.length > 0
-  const removed = replacing
-    ? submission.files.filter((had) => !files.some((file) => file.name === had.name))
-    : []
+  const replacing = submission.files.length > 0 && (files.length > 0 || removed.length > 0)
+  const total = kept.length + files.length
   const needsStatement = mode === 'submit' && !!rules.statement
   const words = text !== null && text.trim() ? countWords(text) : null
 
@@ -84,6 +89,14 @@ export function HandInDialog({
 
   const fileList = (
     <ul className="m-0 flex list-none flex-col gap-1 p-0">
+      {kept.map((file) => (
+        <li key={`kept-${file.name}`} className="flex gap-2 text-body-m">
+          <span className="min-w-0 flex-1 truncate">{file.name}</span>
+          <span className="text-on-surface-variant tabular-nums">
+            {t('assign.confirm.kept', { size: bytes(file.bytes) })}
+          </span>
+        </li>
+      ))}
       {files.map((file) => (
         <li key={file.name} className="flex gap-2 text-body-m">
           <span className="min-w-0 flex-1 truncate">{file.name}</span>
@@ -147,11 +160,11 @@ export function HandInDialog({
                 <p className="m-0 text-body-m text-on-surface-variant">
                   {mode === 'draft'
                     ? t('assign.confirm.draftBody')
-                    : files.length > 0
-                      ? t('assign.confirm.body', { count: files.length })
+                    : total > 0
+                      ? t('assign.confirm.body', { count: total })
                       : t('assign.confirm.textBody')}
                 </p>
-                {files.length > 0 && fileList}
+                {(total > 0 || removed.length > 0) && fileList}
                 {words !== null && (
                   <p className="m-0 text-body-m">{t('assign.confirm.text', { count: words })}</p>
                 )}

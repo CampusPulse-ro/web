@@ -35,6 +35,7 @@ export function StagedList({
   onOffer,
   announce,
   disabled,
+  kept = [],
 }: {
   cmid: number
   stage: Stage
@@ -43,12 +44,14 @@ export function StagedList({
   onOffer: (offer: Offer) => void
   announce: (text: string) => void
   disabled: boolean
+  /** The handed-in files that stay (a new file with one's name is a duplicate). */
+  kept?: { name: string }[]
 }) {
   const { t } = useTranslation()
   const bytes = useBytes()
   const problemText = useProblemText()
   const list = useRef<HTMLUListElement>(null)
-  const names = stage.files.map((item) => ({ name: item.file.name }))
+  const names = [...kept, ...stage.files.map((item) => ({ name: item.file.name }))]
 
   const moveBy = (item: StagedFile, delta: -1 | 1) => {
     const at = stage.files.indexOf(item)

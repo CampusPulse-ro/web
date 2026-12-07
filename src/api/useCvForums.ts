@@ -1,0 +1,293 @@
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
+import { api, sendForm, unwrap } from './client'
+import { queryClient } from './queryClient'
+import type { components } from './schema'
+
+type Schemas = components['schemas']
+export type CvForum = Schemas['CampusVirtualForum']
+export type CvForumKind = Schemas['CampusVirtualForumKind']
+export type CvDiscussionSummary = Schemas['CampusVirtualDiscussionSummary']
+export type CvDiscussionPage = Schemas['CampusVirtualDiscussionPage']
+export type CvDiscussion = Schemas['CampusVirtualDiscussion']
+export type CvPost = Schemas['CampusVirtualPost']
+export type CvAnnouncements = Schemas['CampusVirtualAnnouncements']
+export type CvAnnouncement = Schemas['CampusVirtualAnnouncement']
+export type CvChoice = Schemas['CampusVirtualChoice']
+export type CvChoiceOption = Schemas['CampusVirtualChoiceOption']
+export type CvSignup = Schemas['CampusVirtualSignup']
+export type CvComments = Schemas['CampusVirtualComments']
+export type CvComment = Schemas['CampusVirtualComment']
+
+const root = 'campusVirtual'
+export const cvForumKey = (cmid: number) => [root, 'forum', cmid] as const
+export const cvDiscussionsKey = (cmid: number) => [root, 'forum', cmid, 'discussions'] as const
+export const cvDiscussionKey = (id: number) => [root, 'discussion', id] as const
+export const cvAnnouncementsKey = (courseId: number | null) =>
+  [root, 'announcements', courseId] as const
+export const cvChoiceKey = (cmid: number) => [root, 'choice', cmid] as const
+export const cvSignupsKey = (courseId: number | null) => [root, 'signups', courseId] as const
+export const cvCommentsKey = (courseId: number, assignmentId: number) =>
+  [root, 'comments', courseId, assignmentId] as const
+
+/** `GET /me/campus-virtual/forums/{cmid}`: kind, intro, what the student may do there. */
+export function useCvForum(cmid: number, enabled = true) {
+  return useQuery({
+    queryKey: cvForumKey(cmid),
+    enabled,
+    queryFn: async ({ signal }) =>
+      unwrap(
+        await api.GET('/me/campus-virtual/forums/{cmid}', { params: { path: { cmid } }, signal }),
+      ),
+  })
+}
+
+/** A forum's discussions, 20 a page (pinned first, then by the latest post), paged in with Show more. */
+export function useCvDiscussions(cmid: number, enabled = true) {
+  return useInfiniteQuery({
+    queryKey: cvDiscussionsKey(cmid),
+    enabled,
+    initialPageParam: 0,
+    getNextPageParam: (last: CvDiscussionPage) => (last.more ? last.page + 1 : undefined),
+    queryFn: async ({ pageParam, signal }): Promise<CvDiscussionPage> =>
+      unwrap(
+        await api.GET('/me/campus-virtual/forums/{cmid}/discussions', {
+          params: { path: { cmid }, query: { page: pageParam } },
+          signal,
+        }),
+      ),
+  })
+}
+
+/**
+ * `GET /me/campus-virtual/discussions/{id}`: its posts, oldest first. Opening it marks it read
+ * (posts' `isNew` is what it was before), so the forum's and the feed's counts are read again.
+ */
+export function useCvDiscussion(id: number, enabled = true) {
+  return useQuery({
+    queryKey: cvDiscussionKey(id),
+    enabled,
+    queryFn: async ({ signal }) => {
+      const discussion = unwrap(
+        await api.GET('/me/campus-virtual/discussions/{discussionId}', {
+          params: { path: { discussionId: id } },
+          signal,
+        }),
+      )
+      if (discussion.newCount > 0) afterRead(discussion.forumCmid)
+      return discussion
+    },
+  })
+}
+
+/** Counts that change once a discussion was read or written to. */
+function afterRead(forumCmid: number) {
+  void queryClient.invalidateQueries({ queryKey: cvDiscussionsKey(forumCmid) })
+  void queryClient.invalidateQueries({ queryKey: [root, 'announcements'] })
+  void queryClient.invalidateQueries({ queryKey: [root, 'courseList'] })
+}
+
+/** `GET /me/campus-virtual/announcements?course=`: the news forums, newest first. */
+export function useCvAnnouncements(courseId: number | null, enabled = true) {
+  return useQuery({
+    queryKey: cvAnnouncementsKey(courseId),
+    enabled,
+    staleTime: 60_000,
+    queryFn: async ({ signal }) =>
+      unwrap(
+        await api.GET('/me/campus-virtual/announcements', {
+          params: { query: { course: courseId ?? undefined } },
+          signal,
+        }),
+      ),
+  })
+}
+
+/** "Mark all as read" (of one course, or every one): answers the feed with nothing new. */
+export async function markAnnouncementsRead(courseId: number | null) {
+  const feed = unwrap(
+    await api.POST('/me/campus-virtual/announcements/read', {
+      params: { query: { course: courseId ?? undefined } },
+    }),
+  )
+  queryClient.setQueryData(cvAnnouncementsKey(courseId), feed)
+  void queryClient.invalidateQueries({ queryKey: [root, 'announcements'] })
+  void queryClient.invalidateQueries({ queryKey: [root, 'courseList'] })
+  return feed
+}
+
+/** A new discussion or a reply: the fields, then one file part per attachment. */
+export interface PostDraft {
+  subject?: string
+  message: string
+  groupId?: number | null
+  files: File[]
+}
+
+function formOf(draft: PostDraft): FormData {
+  const form = new FormData()
+  if (draft.subject !== undefined) form.append('subject', draft.subject)
+  form.append('message', draft.message)
+  if (draft.groupId) form.append('groupId', String(draft.groupId))
+  if (draft.files.length) {
+    form.append(
+      'files',
+      JSON.stringify(draft.files.map((file) => ({ name: file.name, bytes: file.size }))),
+    )
+    for (const file of draft.files) form.append('file', file, file.name)
+  }
+  return form
+}
+
+/** Starts a discussion (checked by the API first); answers it, read again. */
+export async function startDiscussion(
+  cmid: number,
+  draft: PostDraft,
+  onProgress?: (share: number) => void,
+) {
+  const discussion = await sendForm<CvDiscussion>(
+    'POST',
+    `/me/campus-virtual/forums/${cmid}/discussions`,
+    formOf(draft),
+    {
+      onProgress: ({ loaded, total }) => onProgress?.(total ? loaded / total : 0),
+    },
+  )
+  queryClient.setQueryData(cvDiscussionKey(discussion.id), discussion)
+  afterRead(cmid)
+  return discussion
+}
+
+/** Replies to a post; answers the discussion, read again. */
+export async function replyTo(
+  postId: number,
+  draft: PostDraft,
+  onProgress?: (share: number) => void,
+) {
+  const discussion = await sendForm<CvDiscussion>(
+    'POST',
+    `/me/campus-virtual/posts/${postId}/replies`,
+    formOf(draft),
+    {
+      onProgress: ({ loaded, total }) => onProgress?.(total ? loaded / total : 0),
+    },
+  )
+  queryClient.setQueryData(cvDiscussionKey(discussion.id), discussion)
+  afterRead(discussion.forumCmid)
+  return discussion
+}
+
+/** Edits one of the student's posts while Moodle allows it. */
+export async function editPost(postId: number, message: string, subject?: string) {
+  const discussion = unwrap(
+    await api.PATCH('/me/campus-virtual/posts/{postId}', {
+      params: { path: { postId } },
+      body: { message, subject: subject ?? null },
+    }),
+  )
+  queryClient.setQueryData(cvDiscussionKey(discussion.id), discussion)
+  return discussion
+}
+
+/** Deletes one of the student's posts (a discussion's first post takes the discussion with it). */
+export async function deletePost(postId: number, discussionId: number, forumCmid: number) {
+  const answer = unwrap(
+    await api.DELETE('/me/campus-virtual/posts/{postId}', { params: { path: { postId } } }),
+  )
+  if (answer.discussion) queryClient.setQueryData(cvDiscussionKey(discussionId), answer.discussion)
+  else queryClient.removeQueries({ queryKey: cvDiscussionKey(discussionId) })
+  afterRead(forumCmid)
+  return answer
+}
+
+/**
+ * `GET /me/campus-virtual/choices/{cmid}`: a choice or a group choice (lab slots), its options and
+ * the student's answer. While it is open and on screen it is read again every 10 s (places go).
+ */
+export function useCvChoice(cmid: number, enabled = true) {
+  return useQuery({
+    queryKey: cvChoiceKey(cmid),
+    enabled,
+    queryFn: async ({ signal }) =>
+      unwrap(
+        await api.GET('/me/campus-virtual/choices/{cmid}', { params: { path: { cmid } }, signal }),
+      ),
+    refetchInterval: (query) =>
+      query.state.data?.state === 'open' && document.visibilityState === 'visible' ? 10_000 : false,
+  })
+}
+
+/** Answers a choice (joins a group); answers it read again. */
+export async function answerChoice(cmid: number, optionIds: number[]) {
+  const choice = unwrap(
+    await api.PUT('/me/campus-virtual/choices/{cmid}/answer', {
+      params: { path: { cmid } },
+      body: { optionIds },
+    }),
+  )
+  queryClient.setQueryData(cvChoiceKey(cmid), choice)
+  void queryClient.invalidateQueries({ queryKey: [root, 'signups'] })
+  return choice
+}
+
+/** Withdraws the answer (leaves the group). */
+export async function withdrawChoice(cmid: number) {
+  const choice = unwrap(
+    await api.DELETE('/me/campus-virtual/choices/{cmid}/answer', { params: { path: { cmid } } }),
+  )
+  queryClient.setQueryData(cvChoiceKey(cmid), choice)
+  void queryClient.invalidateQueries({ queryKey: [root, 'signups'] })
+  return choice
+}
+
+/** `GET /me/campus-virtual/signups?course=`: open sign-ups first, then the upcoming ones. */
+export function useCvSignups(courseId: number | null, enabled = true) {
+  return useQuery({
+    queryKey: cvSignupsKey(courseId),
+    enabled,
+    staleTime: 60_000,
+    queryFn: async ({ signal }) =>
+      unwrap(
+        await api.GET('/me/campus-virtual/signups', {
+          params: { query: { course: courseId ?? undefined } },
+          signal,
+        }),
+      ),
+  })
+}
+
+/** The comments on the student's submission (the channel to the teaching staff). */
+export function useCvComments(courseId: number, assignmentId: number, enabled = true) {
+  return useQuery({
+    queryKey: cvCommentsKey(courseId, assignmentId),
+    enabled,
+    queryFn: async ({ signal }) =>
+      unwrap(
+        await api.GET('/me/campus-virtual/courses/{courseId}/assignments/{assignmentId}/comments', {
+          params: { path: { courseId, assignmentId } },
+          signal,
+        }),
+      ),
+  })
+}
+
+export async function addComment(courseId: number, assignmentId: number, text: string) {
+  const comments = unwrap(
+    await api.POST('/me/campus-virtual/courses/{courseId}/assignments/{assignmentId}/comments', {
+      params: { path: { courseId, assignmentId } },
+      body: { text },
+    }),
+  )
+  queryClient.setQueryData(cvCommentsKey(courseId, assignmentId), comments)
+  return comments
+}
+
+export async function deleteComment(courseId: number, assignmentId: number, commentId: number) {
+  const comments = unwrap(
+    await api.DELETE(
+      '/me/campus-virtual/courses/{courseId}/assignments/{assignmentId}/comments/{commentId}',
+      { params: { path: { courseId, assignmentId, commentId } } },
+    ),
+  )
+  queryClient.setQueryData(cvCommentsKey(courseId, assignmentId), comments)
+  return comments
+}

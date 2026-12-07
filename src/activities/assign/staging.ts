@@ -2,7 +2,7 @@ import { useSyncExternalStore } from 'react'
 
 /**
  * Our own staging area for a hand-in (spec 05 §5.3): the files the student has collected, the
- * online text being written and the statement, per assignment (by course module id). Nothing here
+ * handed-in files they took out, the online text being written and the statement, per assignment (by course module id). Nothing here
  * goes anywhere until the student confirms. It lives in memory for the page, so closing and
  * reopening the panel finds it again; handing in clears it.
  */
@@ -22,9 +22,18 @@ export interface Stage {
   converting: string[]
   /** A conversion that didn't work: its rows and why. */
   failed: { ids: string[]; reason: 'unreadable' | 'converter' } | null
+  /** Handed-in files (their `fileId`) the student took out: the next save leaves them out. */
+  removed: string[]
 }
 
-const empty: Stage = { files: [], text: null, statement: false, converting: [], failed: null }
+const empty: Stage = {
+  files: [],
+  text: null,
+  statement: false,
+  converting: [],
+  failed: null,
+  removed: [],
+}
 const stages = new Map<number, Stage>()
 const listeners = new Set<() => void>()
 let counter = 0
@@ -111,6 +120,15 @@ export const staging = {
   },
   text(cmid: number, text: string | null) {
     set(cmid, (stage) => ({ ...stage, text }))
+  },
+  /** Takes a handed-in file out of the next save (`keep` leaves it out), or puts it back. */
+  removeSubmitted(cmid: number, fileId: string, removed: boolean) {
+    set(cmid, (stage) => ({
+      ...stage,
+      removed: removed
+        ? [...stage.removed.filter((id) => id !== fileId), fileId]
+        : stage.removed.filter((id) => id !== fileId),
+    }))
   },
   statement(cmid: number, accepted: boolean) {
     set(cmid, (stage) => ({ ...stage, statement: accepted }))
