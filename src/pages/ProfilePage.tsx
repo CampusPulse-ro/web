@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { ApiError, type Me } from '../api/client'
 import { useMe, useUnlinkUpt } from '../api/useAccount'
+import { useCampusVirtual } from '../api/useCampusVirtual'
 import { useApiStatus } from '../api/useApiStatus'
 import {
   isReminderLead,
@@ -18,6 +19,7 @@ import { useWaitMessage } from '../auth/codeFlow'
 import { PersonalEmailPrompt } from '../auth/PersonalEmailPrompt'
 import { ProblemMessage } from '../auth/ProblemMessage'
 import { updateUser } from '../auth/session'
+import { CampusVirtualSection } from '../campusVirtual/CampusVirtualSection'
 import { Avatar } from '../components/Avatar'
 import { Banner } from '../components/Banner'
 import { Breakable } from '../components/Breakable'
@@ -41,8 +43,8 @@ import { useDateTimeFormat } from '../i18n/format'
 
 /**
  * Profile, as Android's settings (prototype D): the account, how the student signs in (email,
- * UPT), class reminders, the language, about, sign out at the foot and deleting the account in its
- * own danger section. On the phone it is a screen of its own (it grows out of the avatar, with a
+ * UPT), class reminders, Campus Virtual, the language, about, sign out at the foot and deleting the
+ * account in its own danger section. On the phone it is a screen of its own (it grows out of the avatar, with a
  * way back); on wider windows a centred column.
  */
 export function ProfilePage() {
@@ -99,6 +101,7 @@ function Profile({ compact }: { compact: boolean }) {
           <SignInMethods user={user} startLinkingUpt={() => void linkUpt()} />
           <TimetableSettings />
           <Reminders />
+          <CampusVirtualSection user={user} />
 
           <SectionTitle id="profile-language">{t('profile.language')}</SectionTitle>
           <List>
@@ -146,6 +149,7 @@ function SignInMethods({ user, startLinkingUpt }: { user: Me; startLinkingUpt: (
   const format = useDateTimeFormat()
   const { uptBusy, uptWaiting, uptOutcome, clearUptOutcome } = useAuth()
   const unlink = useUnlinkUpt()
+  const campusVirtual = useCampusVirtual(user.uptLinked)
   const [confirming, setConfirming] = useState(false)
   const [changing, setChanging] = useState(false)
   const [emailSaved, setEmailSaved] = useState<'added' | 'changed' | null>(null)
@@ -329,7 +333,12 @@ function SignInMethods({ user, startLinkingUpt }: { user: Me; startLinkingUpt: (
         variant="dialog"
         icon="linkOff"
         title={t('account.upt.unlinkTitle')}
-        description={t('account.upt.unlinkBody', { email: user.email ?? '' })}
+        description={
+          // Campus Virtual was connected as this UPT account: it goes with it.
+          campusVirtual.data && campusVirtual.data.status !== 'notConnected'
+            ? t('account.upt.unlinkBodyCampusVirtual', { email: user.email ?? '' })
+            : t('account.upt.unlinkBody', { email: user.email ?? '' })
+        }
       >
         <ModalActions>
           <Button

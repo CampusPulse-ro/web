@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import type { TokenResponse } from '../api/client'
+import { offerAfterUpt } from '../campusVirtual/offer'
 import { Breakable } from '../components/Breakable'
 import { Banner } from '../components/Banner'
 import { Button } from '../components/Button'
@@ -60,6 +61,8 @@ export function UptChoiceDialog() {
     if (!forChoice || openChoice.current !== forChoice) return
     await startSession(tokens)
     closeUptChoice()
+    // Signed in with UPT, as from the sign-in card: Campus Virtual is offered next.
+    offerAfterUpt()
   }
 
   const run = (which: Exclude<Busy, 'code' | null>, action: () => Promise<void>) => {

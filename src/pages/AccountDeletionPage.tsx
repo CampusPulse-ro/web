@@ -10,11 +10,12 @@ import { buttonClasses } from '../components/styles'
 
 const contactEmail = 'campuspulse@thorsp.net'
 const deletedItems: {
-  key: 'account' | 'methods' | 'sessions' | 'deadlines' | 'settings' | 'devices'
+  key: 'account' | 'methods' | 'campusVirtual' | 'sessions' | 'deadlines' | 'settings' | 'devices'
   icon: IconName
 }[] = [
   { key: 'account', icon: 'person' },
   { key: 'methods', icon: 'link' },
+  { key: 'campusVirtual', icon: 'key' },
   { key: 'sessions', icon: 'logout' },
   { key: 'deadlines', icon: 'checklist' },
   { key: 'settings', icon: 'groups' },

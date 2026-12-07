@@ -2,6 +2,8 @@ import { useMutation, useQuery } from '@tanstack/react-query'
 import { updateUser } from '../auth/session'
 import type { Language } from '../i18n'
 import { api, unwrap } from './client'
+import { queryClient } from './queryClient'
+import { campusVirtualKey, notConnected } from './useCampusVirtual'
 
 /** `GET /me`, kept fresh on the account page (UPT may have been linked on another device). */
 export function useMe() {
@@ -24,11 +26,13 @@ export async function refreshMe(): Promise<void> {
   }
 }
 
-/** `DELETE /me/identities/upt-microsoft`, then the account as it is now. */
+/** `DELETE /me/identities/upt-microsoft`, then the account as it is now. The API deletes the
+ * Campus Virtual connection with it (it was made as that UPT account). */
 export function useUnlinkUpt() {
   return useMutation({
     mutationFn: async () => {
       unwrap(await api.DELETE('/me/identities/upt-microsoft'))
+      queryClient.setQueryData(campusVirtualKey, notConnected)
       updateUser(unwrap(await api.GET('/me')))
     },
   })

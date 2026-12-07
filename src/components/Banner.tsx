@@ -23,6 +23,8 @@ const tones: Record<BannerTone, { box: string; icon: string; iconName: IconName 
 
 export interface BannerProps {
   tone: BannerTone
+  /** Another icon than the tone's (e.g. `warning` on an info banner that needs action). */
+  icon?: IconName
   children: ReactNode
   /** A button or link after the message (e.g. "Link UPT"). */
   action?: ReactNode
@@ -37,6 +39,7 @@ export interface BannerProps {
 /** A message that sits in the page, on its tone's container colour. */
 export function Banner({
   tone,
+  icon,
   children,
   action,
   dismissLabel,
@@ -52,7 +55,7 @@ export function Banner({
         onDismiss ? '' : 'pr-4'
       } ${className ?? ''}`}
     >
-      <Icon name={style.iconName} size={20} className={`mt-0.5 ${style.icon}`} />
+      <Icon name={icon ?? style.iconName} size={20} className={`mt-0.5 ${style.icon}`} />
       <div className="flex min-w-0 flex-1 flex-col gap-2 self-center @md:flex-row @md:items-center @md:justify-between @md:gap-4">
         <div className="min-w-0">{children}</div>
         {action && <div className="shrink-0">{action}</div>}

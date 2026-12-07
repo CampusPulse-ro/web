@@ -2,6 +2,7 @@ import { InteractionStatus } from '@azure/msal-browser'
 import { MsalProvider, useMsal } from '@azure/msal-react'
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { api, unwrap } from '../api/client'
+import { offerAfterUpt } from '../campusVirtual/offer'
 import { AuthContext } from './context'
 import {
   forgetMicrosoft,
@@ -27,20 +28,24 @@ import { signInWithMicrosoft } from './uptAccount'
  * Signs in with a UPT Entra access token: the API answers with our own tokens, or (the student
  * unlinked this UPT account from an account before) asks whether to reconnect it or start anew.
  * Microsoft's cache is cleared at once either way; only the token itself stays in memory while
- * that question is open.
+ * that question is open. Signed in, the app offers to connect Campus Virtual while the Microsoft
+ * session is fresh (`campusVirtual/offer.ts`).
  */
 async function exchange(accessToken: string): Promise<UptChoice | null> {
   void forgetMicrosoft()
   const result = await signInWithMicrosoft(accessToken)
   if (result.kind === 'previouslyLinked') return { accessToken, emailHint: result.emailHint }
   await startSession(result.tokens)
+  offerAfterUpt()
   return null
 }
 
-/** Links the UPT account of an Entra access token to the signed-in account. */
+/** Links the UPT account of an Entra access token to the signed-in account (and offers Campus
+ * Virtual, as after a UPT sign-in). */
 async function link(accessToken: string): Promise<void> {
   try {
     updateUser(unwrap(await api.POST('/me/identities/upt-microsoft', { body: { accessToken } })))
+    offerAfterUpt()
   } finally {
     void forgetMicrosoft()
   }

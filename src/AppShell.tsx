@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, Outlet, useLocation } from 'react-router-dom'
 import { ProtectedRoute, useAuth } from './auth'
+import { CampusVirtualOffer } from './campusVirtual/CampusVirtualConnect'
 import { Avatar } from './components/Avatar'
 import { Logo } from './components/Logo'
 import { NavBar, NavRail } from './components/Navigation'
@@ -81,6 +82,7 @@ function Shell() {
         <Outlet />
       </main>
       {compact && !detail && <NavBar />}
+      <CampusVirtualOffer />
     </>
   )
 }

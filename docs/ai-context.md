@@ -34,6 +34,7 @@ plain words. Keep each change small enough to read and test in a few minutes.
 | `src/design/`        | `tokens.css` (generated from `tokens.json`, never edited), `motion.ts`/`motion.css` (springs), `components.css` (the kit)           |
 | `src/i18n/`          | `en.json` / `ro.json` (all user-facing text, same keys), setup, `format.ts` (dates)                                                 |
 | `src/api/`           | `schema.d.ts` (generated from the API contract, never edited), `client.ts` (`api`), one hook per call                               |
+| `src/campusVirtual/` | Connecting Campus Virtual: the launch, Moodle's answer on `/campus-virtual/callback`, the dialogs, Profile's section                |
 | `public/_redirects`  | Cloudflare Pages fallback so client routes work on reload                                                                           |
 
 ## Rules for your answers
