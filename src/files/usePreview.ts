@@ -1,0 +1,119 @@
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { keepCopy, readCopy } from './device'
+import type { FileInfo } from './meta'
+import {
+  conversionEndOf,
+  endOfStatus,
+  pause,
+  previewLink,
+  readPreview,
+  requestPreview,
+  type ConversionEnd,
+} from './preview'
+
+export type PreviewState =
+  | { phase: 'starting' }
+  | { phase: 'waiting'; state: 'queued' | 'converting'; position: number | null; since: number }
+  | { phase: 'ready'; blob: Blob | null; url: string | null; fromDevice: boolean }
+  | { phase: 'ended'; end: ConversionEnd }
+  | { phase: 'error'; offline: boolean }
+
+/** The device keeps a converted preview beside the original, under its own key. */
+export const previewKey = (fileId: string) => `${fileId}.pdf`
+
+/** What the device's copy of a preview is filed as (Profile → Storage lists it by this name). */
+export function previewInfo(info: FileInfo): FileInfo {
+  const at = info.name.lastIndexOf('.')
+  return {
+    ...info,
+    fileId: previewKey(info.fileId),
+    name: `${at > 0 ? info.name.slice(0, at) : info.name}.pdf`,
+    mimeType: 'application/pdf',
+  }
+}
+
+/**
+ * A course office file's PDF from CampusPulse's converter (`courses-ux/04` §4.3): the device's copy
+ * of this version when it has one (any version offline), else asked for and waited on (the API's
+ * `Retry-After`, about 2 s; a 404 asks again), then a link pdf.js streams, or the bytes the last read
+ * brought. What was read is kept on the device. `enabled` false: nothing is asked.
+ */
+export function usePreview(info: FileInfo, enabled = true, attempt = 0) {
+  const [state, setState] = useState<PreviewState>({ phase: 'starting' })
+  const { fileId, modifiedAt } = info
+  const latest = useRef(info)
+  useEffect(() => {
+    latest.current = info
+  })
+
+  useEffect(() => {
+    if (!enabled) return
+    const controller = new AbortController()
+    const { signal } = controller
+    const set = (next: PreviewState) => {
+      if (!signal.aborted) setState(next)
+    }
+    set({ phase: 'starting' })
+    void (async () => {
+      const copy = await readCopy(previewKey(fileId)).catch(() => null)
+      const offline = navigator.onLine === false
+      if (copy && (copy.entry.modifiedAt === modifiedAt || !modifiedAt || offline)) {
+        set({ phase: 'ready', blob: copy.blob, url: null, fromDevice: true })
+        return
+      }
+      if (offline) {
+        set({ phase: 'error', offline: true })
+        return
+      }
+      try {
+        let since = Date.now()
+        let status = await requestPreview(fileId)
+        let retryMs = 2000
+        for (;;) {
+          if (signal.aborted) return
+          const end = endOfStatus(status)
+          if (end) {
+            set({ phase: 'ended', end })
+            return
+          }
+          if (status.state === 'ready') {
+            set({ phase: 'ready', blob: null, url: await previewLink(fileId), fromDevice: false })
+            return
+          }
+          set({
+            phase: 'waiting',
+            state: status.state === 'queued' ? 'queued' : 'converting',
+            position: status.position,
+            since,
+          })
+          await pause(retryMs, signal)
+          if (signal.aborted) return
+          const read = await readPreview(fileId, signal)
+          if (read.kind === 'pdf') {
+            void keepCopy(previewInfo(latest.current), read.blob)
+            set({ phase: 'ready', blob: read.blob, url: null, fromDevice: false })
+            return
+          }
+          if (read.kind === 'missing') {
+            // Not asked for any more (the server restarted, or it expired): ask again.
+            since = Date.now()
+            status = await requestPreview(fileId)
+            retryMs = 2000
+            continue
+          }
+          status = read.status
+          retryMs = read.retryMs
+        }
+      } catch (error) {
+        if (signal.aborted) return
+        const end = conversionEndOf(error)
+        set(end ? { phase: 'ended', end } : { phase: 'error', offline: navigator.onLine === false })
+      }
+    })()
+    return () => controller.abort()
+  }, [fileId, modifiedAt, enabled, attempt])
+
+  /** The bytes pdf.js read through the link: kept on the device like the original. */
+  const keep = useCallback((blob: Blob) => void keepCopy(previewInfo(latest.current), blob), [])
+  return { state, keep }
+}

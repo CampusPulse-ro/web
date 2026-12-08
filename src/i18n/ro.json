@@ -932,7 +932,6 @@
     "retry": "Încearcă din nou",
     "cantShow": "CampusPulse nu poate afișa fișiere .{{ext}}. Descarcă-l ca să-l deschizi.",
     "cantShowAny": "CampusPulse nu poate afișa acest fișier. Descarcă-l ca să-l deschizi.",
-    "officeLater": "Previzualizarea acestui fișier ({{type}}) vine cu convertorul CampusPulse. Descarcă-l ca să-l deschizi acum.",
     "quickView": "Previzualizare rapidă, desenată în browser: aspectul poate diferi puțin.",
     "cantPlay": "Browserul nu poate reda acest video.",
     "cantPlayAudio": "Browserul nu poate reda această înregistrare.",
@@ -986,7 +985,29 @@
     "pdfMore": "Mai multe pentru acest PDF",
     "outline": "Cuprins",
     "outlineClose": "Închide cuprinsul",
-    "print": "Tipărește"
+    "print": "Tipărește",
+    "officeInArchive": "CampusPulse nu poate previzualiza fișiere Word sau PowerPoint din interiorul unei arhive. Descarcă-l ca să-l deschizi.",
+    "preparing": {
+      "slides": "Pregătim slide-urile. De obicei durează câteva secunde.",
+      "doc": "Pregătim documentul. De obicei durează câteva secunde."
+    },
+    "queued_one": "Mai e {{count}} fișier înaintea ta.",
+    "queued_few": "Mai sunt {{count}} fișiere înaintea ta.",
+    "queued_other": "Mai sunt {{count}} de fișiere înaintea ta.",
+    "slow": "Durează mai mult decât de obicei. Între timp îl poți descărca.",
+    "downloadInstead": "Descarcă-l în schimb",
+    "failed": "Acest fișier nu poate fi previzualizat.",
+    "passwordProtected": "Fișierele protejate cu parolă nu pot fi previzualizate.",
+    "tooBigToPreview": "Fișierele de peste 50 MB nu sunt previzualizate.",
+    "previewsOff": "Previzualizările sunt oprite momentan.",
+    "previewFailed": "Previzualizarea nu s-a putut obține.",
+    "slidesReady": "Slide-urile sunt gata",
+    "docReady": "Documentul e gata",
+    "quickViewPreparing": "Previzualizare rapidă. Pregătim aspectul exact…",
+    "quickViewReady": "Previzualizare rapidă. Aspectul exact e gata.",
+    "showExact": "Arată aspectul exact",
+    "exactLayout": "Aspectul exact, convertit de CampusPulse",
+    "showQuick": "Previzualizare rapidă"
   },
   "storage": {
     "title": "Spațiu pe acest dispozitiv",
@@ -1249,8 +1270,6 @@
     "undone": "{{name}} e iar cum era",
     "remove": "Elimină {{name}}",
     "converting": "Se convertește în PDF…",
-    "converterMissing": "{{name}} nu s-a putut converti: convertorul CampusPulse nu merge. Exportă-l ca PDF din Word sau PowerPoint, apoi adaugă-l.",
-    "converterSoon": "Conversia fișierelor Word și PowerPoint are nevoie de convertorul CampusPulse, care urmează. Până atunci, exportă-l ca PDF din Word sau PowerPoint, apoi adaugă-l.",
     "convertFailed": "{{name}} nu s-a putut converti: nu se poate citi (un PDF protejat, o imagine pe care browserul nu o poate deschide). Elimină-l sau convertește-l singur.",
     "convertPdf": "Convertește în PDF",
     "serverConvertNote": "Fișierul ajunge la convertorul CampusPulse. Se șterge după 24 de ore.",
@@ -1398,7 +1417,14 @@
     "emptyAfter": "Campus Virtual nu păstrează o predare goală: păstrează un fișier sau adaugă unul.",
     "handInChanges": "Predă modificările",
     "loading": "Se încarcă tema…",
-    "notChecked": "Campus Virtual nu s-a putut verifica acum. Încearcă din nou înainte să predai."
+    "notChecked": "Campus Virtual nu s-a putut verifica acum. Încearcă din nou înainte să predai.",
+    "serverFailure": {
+      "converter": "{{name}} nu s-a putut converti: convertorul CampusPulse nu e disponibil acum. Exportă-l ca PDF din Word sau PowerPoint, apoi adaugă-l.",
+      "serverFailed": "{{name}} nu s-a putut converti. Exportă-l ca PDF din Word sau PowerPoint, apoi adaugă-l.",
+      "passwordProtected": "{{name}} e protejat cu parolă, așa că nu se poate converti. Exportă-l tu ca PDF, apoi adaugă-l.",
+      "tooBig": "{{name}} are peste 50 MB, prea mult ca să fie convertit. Exportă-l tu ca PDF, apoi adaugă-l.",
+      "limit": "Prea multe conversii deodată. Încearcă din nou peste un minut."
+    }
   },
   "comments": {
     "title": "Comentarii pentru profesor",

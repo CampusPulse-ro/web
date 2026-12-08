@@ -37,12 +37,15 @@ export function PdfView({
   blob,
   onBytes,
   onDownload,
+  slides = false,
 }: {
   fileId: string
   url: string | null
   blob: Blob | null
   onBytes?: (blob: Blob) => void
   onDownload: () => void
+  /** A presentation converted to PDF: one slide at a time, the whole slide in view. */
+  slides?: boolean
 }) {
   const { t } = useTranslation()
   const container = useRef<HTMLDivElement>(null)
@@ -115,7 +118,8 @@ export function PdfView({
       linksRef.current = linkService
       const remembered = Number(localStorage.getItem(pageKey(fileId))) || 0
       eventBus.on('pagesinit', () => {
-        viewer.currentScaleValue = 'page-width'
+        if (slides) viewer.scrollMode = components.ScrollMode.PAGE
+        viewer.currentScaleValue = slides ? 'page-fit' : 'page-width'
         if (remembered > 1 && remembered <= viewer.pagesCount) {
           viewer.currentPageNumber = remembered
           setResumed(remembered)
@@ -200,7 +204,7 @@ export function PdfView({
       setShowOutline(false)
       destroy?.()
     }
-  }, [fileId, url, blob])
+  }, [fileId, url, blob, slides])
 
   // The outline takes focus when it opens (its first bookmark).
   useEffect(() => {
