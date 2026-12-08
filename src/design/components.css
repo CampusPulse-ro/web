@@ -343,11 +343,13 @@
     border-radius: var(--radius-xs);
   }
   .cp-list > :first-child > .cp-item,
+  .cp-list > :first-child > .cp-row-save > .cp-item,
   .cp-list > .cp-item:first-child {
     border-top-left-radius: var(--radius-lg-inc);
     border-top-right-radius: var(--radius-lg-inc);
   }
   .cp-list > :last-child > .cp-item,
+  .cp-list > :last-child > .cp-row-save > .cp-item,
   .cp-list > .cp-item:last-child {
     border-bottom-left-radius: var(--radius-lg-inc);
     border-bottom-right-radius: var(--radius-lg-inc);
@@ -357,6 +359,29 @@
   }
   .cp-item--past {
     background: var(--color-surface-container-low);
+  }
+  /* A file row's Save for offline (course pages): shown on hover or focus, over the row's end. */
+  .cp-row-save-action {
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--duration-effects-fast) var(--ease-effects-fast);
+  }
+  /* Keyboard focus on the row or the button (not a tap, which only opens the file). */
+  .cp-row-save:has(:focus-visible) .cp-row-save-action {
+    opacity: 1;
+    pointer-events: auto;
+  }
+  .cp-row-save:has(:focus-visible) .cp-item-trail {
+    visibility: hidden;
+  }
+  @media (hover: hover) {
+    .cp-row-save:hover .cp-row-save-action {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .cp-row-save:hover .cp-item-trail {
+      visibility: hidden;
+    }
   }
   .cp-item--selected {
     background: var(--color-secondary-container);

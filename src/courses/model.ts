@@ -293,10 +293,11 @@ export function linkPlace(link: { domain: string; service: string | null }): str
   switch (link.service) {
     case 'youtube':
       return 'YouTube'
+    // UPT's own (uptro.sharepoint.com, uptro-my…): said so, as it's the UPT sign-in that opens them.
     case 'sharepoint':
-      return 'SharePoint'
+      return /(^|\.)upt/i.test(link.domain) ? 'UPT SharePoint' : 'SharePoint'
     case 'onedrive':
-      return 'OneDrive'
+      return /(^|\.)upt/i.test(link.domain) ? 'UPT OneDrive' : 'OneDrive'
     case 'teams':
       return 'Microsoft Teams'
     case 'google':

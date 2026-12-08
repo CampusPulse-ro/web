@@ -13,6 +13,7 @@ import { ItemRow } from './ItemRow'
 
 /** What every section of a course page needs from the page. */
 export interface SectionContext {
+  courseId: number
   /** An item's open entry on the timeline, by course module id. */
   dueOf: (cmid: number) => CvDue | null
   now: number
@@ -171,6 +172,7 @@ function Items({ items, ctx }: { items: CvItem[]; ctx: SectionContext }) {
                 <li key={item.cmid}>
                   <ItemRow
                     item={item}
+                    courseId={ctx.courseId}
                     due={ctx.dueOf(item.cmid)}
                     now={ctx.now}
                     readOnly={ctx.readOnly}

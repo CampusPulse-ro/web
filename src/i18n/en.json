@@ -811,7 +811,8 @@
       "subsection_one": "{{count}} item",
       "subsection_few": "{{count}} items",
       "subsection_other": "{{count}} items",
-      "notOnDevice": "Not on this device"
+      "notOnDevice": "Not on this device",
+      "microsoftNote": "SharePoint and OneDrive files open in your browser, where you're signed in to UPT. If Microsoft asks, sign in with your UPT account."
     },
     "fileType": {
       "pdf": "PDF",
@@ -899,7 +900,14 @@
     "allFiles_one": "All {{count}} file",
     "allFiles_few": "All {{count}} files",
     "allFiles_other": "All {{count}} files",
-    "openBeside": "Open {{name}} beside"
+    "openBeside": "Open {{name}} beside",
+    "previousImage": "Previous image",
+    "nextImage": "Next image",
+    "imageOf": "{{at}} of {{count}}",
+    "downloadAll": "Download all",
+    "zipping": "Getting {{done}} of {{count}} files…",
+    "zipFailed": "Couldn't download the folder. Try again.",
+    "zipFailedFile": "Couldn't get {{name}}, so the folder wasn't downloaded. Try again."
   },
   "file": {
     "untitled": "File",
@@ -974,7 +982,11 @@
     "backToZip": "Back to {{name}}",
     "zipPassword": "This file is password-protected. Download the zip to open it.",
     "zipTooBig": "This archive is too big to list here. Download it to open it.",
-    "zipUnsupported": "CampusPulse can't open this archive. Download it to open it."
+    "zipUnsupported": "CampusPulse can't open this archive. Download it to open it.",
+    "pdfMore": "More for this PDF",
+    "outline": "Outline",
+    "outlineClose": "Close the outline",
+    "print": "Print"
   },
   "storage": {
     "title": "Storage on this device",

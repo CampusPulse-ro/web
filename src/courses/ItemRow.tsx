@@ -1,13 +1,15 @@
-import { useId } from 'react'
+import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { KIND_ICON, kindOf, materialKinds } from '../activities/kinds'
 import { cmRef } from '../activities/refs'
 import type { CvItem } from '../api/useCvCourses'
+import { Banner } from '../components/Banner'
 import { Icon, type IconName } from '../components/Icon'
 import { VisuallyHidden } from '../components/VisuallyHidden'
 import { useBytes } from '../i18n/bytes'
 import { useDueLabel, useRelativeDue } from '../i18n/due'
 import { useDeviceFile } from '../files/device'
+import { SaveButton } from '../files/SaveButton'
 import { useWorkspace } from '../workspace/context'
 import { FILE_TYPE_ICON, fileTypeOf, linkPlace } from './model'
 import type { CvDue } from './due'
@@ -23,6 +25,19 @@ const SHOWN = new Set([
   'choice',
   'choicegroup',
 ])
+
+const MICROSOFT_NOTE_KEY = 'campuspulse.links.microsoftNote'
+
+/** Whether the SharePoint note was shown already on this device; marks it shown. */
+function microsoftNoteSeen(): boolean {
+  try {
+    if (localStorage.getItem(MICROSOFT_NOTE_KEY)) return true
+    localStorage.setItem(MICROSOFT_NOTE_KEY, '1')
+  } catch {
+    // Storage blocked: shown each time, which is still right.
+  }
+  return false
+}
 
 /** The date an activity is due or closes by, from the dates Campus Virtual shows with it. */
 function dueDateOf(item: CvItem): number | null {
@@ -42,11 +57,13 @@ function dueDateOf(item: CvItem): number | null {
  */
 export function ItemRow({
   item,
+  courseId,
   due,
   now,
   readOnly = false,
 }: {
   item: CvItem
+  courseId?: number
   /** Its open entry on the timeline, if it has one. */
   due: CvDue | null
   now: number
@@ -58,6 +75,8 @@ export function ItemRow({
   const dueLabel = useDueLabel()
   const relative = useRelativeDue()
   const reasonId = useId()
+  // UPT SharePoint/OneDrive's first link: how it opens, once (`courses-ux/04` §4.4).
+  const [note, setNote] = useState(false)
   const kind = kindOf(item.modName)
   const file = item.files[0]
 
@@ -160,20 +179,40 @@ export function ItemRow({
       </div>
     )
   if (readOnly) return <div className={classes}>{content}</div>
-  if (leaves && item.link)
+  if (leaves && item.link) {
+    const microsoft = item.link.service === 'sharepoint' || item.link.service === 'onedrive'
     return (
-      <a
-        id={`item-${item.cmid}`}
-        href={item.link.url}
-        target="_blank"
-        rel="noopener noreferrer"
-        className={`${classes} cp-state`}
-      >
-        {content}
-      </a>
+      <>
+        <a
+          id={`item-${item.cmid}`}
+          href={item.link.url}
+          target="_blank"
+          rel="noopener noreferrer"
+          className={`${classes} cp-state`}
+          onClick={() => {
+            if (microsoft && !microsoftNoteSeen()) setNote(true)
+          }}
+        >
+          {content}
+          <VisuallyHidden>{` ${t('activity.newTab')}`}</VisuallyHidden>
+        </a>
+        {note && (
+          <Banner
+            tone="info"
+            icon="openInNew"
+            role="status"
+            className="mt-1"
+            dismissLabel={t('common.dismiss')}
+            onDismiss={() => setNote(false)}
+          >
+            {t('course.item.microsoftNote')}
+          </Banner>
+        )}
+      </>
     )
+  }
   const ref = cmRef(item.cmid)
-  return (
+  const row = (
     <button
       type="button"
       id={`item-${item.cmid}`}
@@ -183,5 +222,15 @@ export function ItemRow({
     >
       {content}
     </button>
+  )
+  if (item.modName !== 'resource' || !file) return row
+  // A file row's Save for offline, on hover or focus (`courses-ux/02` §2.8): one click, no panel.
+  return (
+    <div className="cp-row-save relative">
+      {row}
+      <span className="cp-row-save-action absolute top-1/2 right-2 -translate-y-1/2">
+        <SaveButton info={{ ...file, courseId, cmid: item.cmid, cvUrl: item.cvUrl }} />
+      </span>
+    </div>
   )
 }

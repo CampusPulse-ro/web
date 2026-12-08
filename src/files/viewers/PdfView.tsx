@@ -16,6 +16,14 @@ const pageKey = (fileId: string) => `campuspulse.files.page.${fileId}`
 
 type FindState = { query: string; current: number; total: number; notFound: boolean }
 
+/** A bookmark of the PDF's outline (pdf.js `getOutline`), with its children. */
+interface OutlineNode {
+  title: string
+  dest: string | unknown[] | null
+  url: string | null
+  items: OutlineNode[]
+}
+
 /**
  * A PDF (`courses-ux/04` §4.2): pdf.js reading it by ranges through its link (or from the device),
  * pages one under the other, selectable text and working links; the toolbar floats at the bottom:
@@ -47,6 +55,12 @@ export function PdfView({
   const [resumed, setResumed] = useState<number | null>(null)
   const [find, setFind] = useState<FindState | null>(null)
   const findInput = useRef<HTMLInputElement>(null)
+  const docRef = useRef<PDFDocumentProxy | null>(null)
+  const linksRef = useRef<{ goToDestination: (dest: string | unknown[]) => unknown } | null>(null)
+  const [outline, setOutline] = useState<OutlineNode[] | null>(null)
+  const [showOutline, setShowOutline] = useState(false)
+  const outlineList = useRef<HTMLUListElement>(null)
+  const [printing, setPrinting] = useState(false)
   const onBytesRef = useRef(onBytes)
   useEffect(() => {
     onBytesRef.current = onBytes
@@ -98,6 +112,7 @@ export function PdfView({
       linkService.setViewer(viewer)
       viewerRef.current = viewer
       busRef.current = eventBus
+      linksRef.current = linkService
       const remembered = Number(localStorage.getItem(pageKey(fileId))) || 0
       eventBus.on('pagesinit', () => {
         viewer.currentScaleValue = 'page-width'
@@ -152,8 +167,16 @@ export function PdfView({
       if (cancelled) return
       viewer.setDocument(document)
       linkService.setDocument(document, null)
+      docRef.current = document
       setPages(document.numPages)
       setState('ready')
+      // Its bookmarks, when it has any (the Outline in the toolbar's menu).
+      void document
+        .getOutline()
+        .then((items) => {
+          if (!cancelled && items?.length) setOutline(items as unknown as OutlineNode[])
+        })
+        .catch(() => undefined)
       // Read whole by now or soon: the device keeps it.
       if (!blob)
         void document
@@ -171,9 +194,18 @@ export function PdfView({
       cancelled = true
       viewerRef.current = null
       busRef.current = null
+      linksRef.current = null
+      docRef.current = null
+      setOutline(null)
+      setShowOutline(false)
       destroy?.()
     }
   }, [fileId, url, blob])
+
+  // The outline takes focus when it opens (its first bookmark).
+  useEffect(() => {
+    if (showOutline) outlineList.current?.querySelector('button')?.focus()
+  }, [showOutline])
 
   const runFind = (query: string, again: boolean, previous = false) => {
     busRef.current?.dispatch('find', {
@@ -208,10 +240,69 @@ export function PdfView({
     if (viewer && n >= 1 && n <= viewer.pagesCount) viewer.currentPageNumber = n
   }
 
+  /** Goes to a bookmark; on a narrow canvas the outline gives the pages back. */
+  const goToBookmark = (node: OutlineNode) => {
+    if (node.url) window.open(node.url, '_blank', 'noopener,noreferrer')
+    else if (node.dest) void linksRef.current?.goToDestination(node.dest)
+    if ((container.current?.clientWidth ?? 0) < 600) {
+      setShowOutline(false)
+      container.current?.focus({ preventScroll: true })
+    }
+  }
+
+  /**
+   * Prints the PDF itself (not the page around it): its bytes in a hidden frame, the browser's
+   * own print for that frame; where a browser won't, it opens in a tab to print from there.
+   */
+  const print = async () => {
+    const pdf = docRef.current
+    if (!pdf || printing) return
+    setPrinting(true)
+    try {
+      const data = await pdf.getData()
+      const href = URL.createObjectURL(new Blob([data as BlobPart], { type: 'application/pdf' }))
+      const frame = window.document.createElement('iframe')
+      frame.setAttribute('aria-hidden', 'true')
+      frame.tabIndex = -1
+      Object.assign(frame.style, {
+        position: 'fixed',
+        right: '0',
+        bottom: '0',
+        width: '0',
+        height: '0',
+        border: '0',
+      })
+      frame.onload = () => {
+        try {
+          frame.contentWindow?.focus()
+          frame.contentWindow?.print()
+        } catch {
+          window.open(href, '_blank', 'noopener')
+        }
+      }
+      frame.src = href
+      window.document.body.append(frame)
+      // Long enough for the print dialog to have read it.
+      window.setTimeout(() => {
+        frame.remove()
+        URL.revokeObjectURL(href)
+      }, 60_000)
+    } catch {
+      // Not read whole (offline mid-way): Download still has it.
+    } finally {
+      setPrinting(false)
+    }
+  }
+
   const onKeyDown = (event: KeyboardEvent) => {
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'f') {
       event.preventDefault()
       openFind()
+      return
+    }
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'p') {
+      event.preventDefault()
+      void print()
       return
     }
     if ((event.target as Element).closest('input')) return
@@ -223,7 +314,7 @@ export function PdfView({
   }
 
   return (
-    <div className="relative h-full" onKeyDown={onKeyDown}>
+    <div className="@container relative h-full" onKeyDown={onKeyDown}>
       <div
         ref={container}
         tabIndex={0}
@@ -265,6 +356,35 @@ export function PdfView({
           </Button>
           <IconButton icon="close" label={t('file.dismiss')} onClick={() => setResumed(null)} />
         </div>
+      )}
+
+      {showOutline && outline && (
+        <nav
+          aria-label={t('file.outline')}
+          className="absolute top-3 bottom-[4.25rem] left-3 z-20 flex w-72 max-w-[calc(100%-1.5rem)] flex-col rounded-lg bg-surface-container-high shadow-elevation-2"
+          onKeyDown={(event) => {
+            if (event.key !== 'Escape') return
+            event.preventDefault()
+            event.stopPropagation()
+            setShowOutline(false)
+            container.current?.focus({ preventScroll: true })
+          }}
+        >
+          <div className="flex items-center gap-2 py-1 pr-1 pl-4">
+            <h3 className="m-0 flex-1 text-title-s">{t('file.outline')}</h3>
+            <IconButton
+              icon="close"
+              label={t('file.outlineClose')}
+              onClick={() => {
+                setShowOutline(false)
+                container.current?.focus({ preventScroll: true })
+              }}
+            />
+          </div>
+          <ul ref={outlineList} className="m-0 list-none overflow-y-auto p-0 pb-2">
+            <Bookmarks nodes={outline} depth={0} onPick={goToBookmark} />
+          </ul>
+        </nav>
       )}
 
       {find && (
@@ -356,7 +476,13 @@ export function PdfView({
             onClick={() => goTo(page + 1)}
           />
           <span className="mx-1 h-6 w-px bg-outline-variant" />
-          <IconButton icon="zoomOut" label={t('file.zoomOut')} onClick={() => step(-1)} />
+          {/* On a narrow canvas pinch and the zoom menu do it: the steps make room. */}
+          <IconButton
+            icon="zoomOut"
+            label={t('file.zoomOut')}
+            className="hidden @md:inline-flex"
+            onClick={() => step(-1)}
+          />
           <MenuButton
             label={t('file.zoomMenu', { percent: Math.round(scale * 100) })}
             icon="aspectRatio"
@@ -368,11 +494,67 @@ export function PdfView({
               { label: '200 %', onSelect: () => zoom(2) },
             ]}
           />
-          <IconButton icon="zoomIn" label={t('file.zoomIn')} onClick={() => step(1)} />
+          <IconButton
+            icon="zoomIn"
+            label={t('file.zoomIn')}
+            className="hidden @md:inline-flex"
+            onClick={() => step(1)}
+          />
           <span className="mx-1 h-6 w-px bg-outline-variant" />
           <IconButton icon="search" label={t('file.find')} onClick={openFind} />
+          <MenuButton
+            label={t('file.pdfMore')}
+            entries={[
+              ...(outline
+                ? [
+                    {
+                      label: t('file.outline'),
+                      icon: 'toc' as const,
+                      onSelect: () => setShowOutline(true),
+                    },
+                  ]
+                : []),
+              {
+                label: t('file.print'),
+                icon: 'print' as const,
+                disabled: printing,
+                onSelect: () => void print(),
+              },
+            ]}
+          />
         </div>
       )}
     </div>
   )
+}
+
+/** The outline's bookmarks, nested; each one goes to its place in the PDF. */
+function Bookmarks({
+  nodes,
+  depth,
+  onPick,
+}: {
+  nodes: OutlineNode[]
+  depth: number
+  onPick: (node: OutlineNode) => void
+}) {
+  return nodes.map((node, index) => (
+    <li key={`${depth}-${index}`}>
+      <button
+        type="button"
+        className={`cp-state cp-focus-inset w-full rounded-sm py-2 pr-3 text-left text-body-m ${
+          depth === 0 ? 'text-on-surface' : 'text-on-surface-variant'
+        }`}
+        style={{ paddingLeft: `${16 + depth * 16}px` }}
+        onClick={() => onPick(node)}
+      >
+        {node.title}
+      </button>
+      {node.items.length > 0 && (
+        <ul className="m-0 list-none p-0">
+          <Bookmarks nodes={node.items} depth={depth + 1} onPick={onPick} />
+        </ul>
+      )}
+    </li>
+  ))
 }
