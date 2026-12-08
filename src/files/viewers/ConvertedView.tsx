@@ -8,7 +8,14 @@ import { VisuallyHidden } from '../../components/VisuallyHidden'
 import { extensionOf } from '../../activities/assign/files'
 import type { FileInfo } from '../meta'
 import type { ConversionEnd } from '../preview'
-import { previewKey, usePreview, type PreviewState } from '../usePreview'
+import {
+  previewKey,
+  usePreview,
+  useReportConverted,
+  type ConvertedPdf,
+  type PreviewState,
+} from '../usePreview'
+import { SheetView } from './SheetView'
 import { DocxView } from './DocxView'
 import { PdfView } from './PdfView'
 
@@ -56,10 +63,20 @@ function useEndText() {
  * slide at a time). Until then the wait, with its place in the queue and Download instead; an
  * end the converter can't get past says why, with Download.
  */
-export function ConvertedView({ info, onDownload }: { info: FileInfo; onDownload: () => void }) {
+export function ConvertedView({
+  info,
+  onDownload,
+  onConverted,
+}: {
+  info: FileInfo
+  onDownload: () => void
+  /** The header hears while the PDF is shown (Download the PDF, "converted from"). */
+  onConverted?: (pdf: ConvertedPdf | null) => void
+}) {
   const { t } = useTranslation()
   const [attempt, setAttempt] = useState(0)
   const { state, keep } = usePreview(info, true, attempt)
+  useReportConverted(info, state, true, onConverted)
   const slow = useSlow(state)
   const endText = useEndText()
   const slides = isSlides(info.name)
@@ -162,10 +179,12 @@ export function DocxExact({
   info,
   blob,
   onDownload,
+  onConverted,
 }: {
   info: FileInfo
   blob: Blob
   onDownload: () => void
+  onConverted?: (pdf: ConvertedPdf | null) => void
 }) {
   const { t } = useTranslation()
   const { state, keep } = usePreview(info)
@@ -173,6 +192,7 @@ export function DocxExact({
   const [chosen, setChosen] = useState<'quick' | 'exact' | null>(null)
   const ready = state.phase === 'ready'
   const exact = ready && (chosen === 'exact' || (chosen === null && !scrolled))
+  useReportConverted(info, state, exact, onConverted)
 
   if (exact)
     return (
@@ -211,4 +231,47 @@ export function DocxExact({
       </p>
     ) : undefined
   return <DocxView blob={blob} note={note} onScroll={() => setScrolled(true)} />
+}
+
+/**
+ * A spreadsheet (XLSX, ODS): the browser's sheet view, and its **Print layout** from CampusPulse's
+ * converter (`courses-ux/04` §4.3), the way it would print; **Sheet view** goes back.
+ */
+export function SheetWithPrint({
+  info,
+  blob,
+  format,
+  onDownload,
+  onConverted,
+}: {
+  info: FileInfo
+  blob: Blob
+  format: 'xlsx' | 'ods'
+  onDownload: () => void
+  onConverted?: (pdf: ConvertedPdf | null) => void
+}) {
+  const { t } = useTranslation()
+  const [print, setPrint] = useState(false)
+  return (
+    <div className="flex h-full flex-col">
+      <p className="m-0 flex flex-none flex-wrap items-center gap-2 border-b border-outline-variant px-4 py-1 text-body-s text-on-surface-variant">
+        <span className="flex-1">{print ? t('file.printLayoutLine') : t('file.sheetLine')}</span>
+        <Button
+          variant="text"
+          size="sm"
+          icon={print ? 'tableChart' : 'print'}
+          onClick={() => setPrint(!print)}
+        >
+          {print ? t('file.sheetView') : t('file.printLayout')}
+        </Button>
+      </p>
+      <div className="min-h-0 flex-1">
+        {print ? (
+          <ConvertedView info={info} onDownload={onDownload} onConverted={onConverted} />
+        ) : (
+          <SheetView blob={blob} name={info.name} format={format} />
+        )}
+      </div>
+    </div>
+  )
 }

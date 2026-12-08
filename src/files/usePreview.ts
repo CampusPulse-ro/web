@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { keepCopy, readCopy } from './device'
+import { saveBlob } from './links'
 import type { FileInfo } from './meta'
 import {
   conversionEndOf,
@@ -17,6 +18,36 @@ export type PreviewState =
   | { phase: 'ready'; blob: Blob | null; url: string | null; fromDevice: boolean }
   | { phase: 'ended'; end: ConversionEnd }
   | { phase: 'error'; offline: boolean }
+
+/** A converted PDF on show: the viewer's header offers it (Download the PDF) and says so. */
+export interface ConvertedPdf {
+  download: () => Promise<void>
+}
+
+/**
+ * Tells the viewer's header (`onConverted`) while a converted PDF is shown, and stops when it
+ * isn't any more: Download the PDF gets the bytes shown (or reads them through the link).
+ */
+export function useReportConverted(
+  info: FileInfo,
+  state: PreviewState,
+  showing: boolean,
+  onConverted?: (pdf: ConvertedPdf | null) => void,
+) {
+  const blob = state.phase === 'ready' && showing ? state.blob : null
+  const url = state.phase === 'ready' && showing ? state.url : null
+  const name = previewInfo(info).name
+  useEffect(() => {
+    if (!onConverted || (!blob && !url)) return
+    onConverted({
+      download: async () => {
+        const bytes = blob ?? (await (await fetch(url!)).blob())
+        saveBlob(bytes, name)
+      },
+    })
+    return () => onConverted(null)
+  }, [blob, url, name, onConverted])
+}
 
 /** The device keeps a converted preview beside the original, under its own key. */
 export const previewKey = (fileId: string) => `${fileId}.pdf`

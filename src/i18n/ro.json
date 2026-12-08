@@ -1007,7 +1007,20 @@
     "quickViewReady": "Previzualizare rapidă. Aspectul exact e gata.",
     "showExact": "Arată aspectul exact",
     "exactLayout": "Aspectul exact, convertit de CampusPulse",
-    "showQuick": "Previzualizare rapidă"
+    "showQuick": "Previzualizare rapidă",
+    "convertedFrom": "convertit din {{app}}",
+    "app": {
+      "word": "Word",
+      "powerpoint": "PowerPoint",
+      "excel": "Excel",
+      "opendocument": "OpenDocument",
+      "rtf": "RTF"
+    },
+    "downloadPdf": "Descarcă PDF-ul",
+    "printLayout": "Aspect de tipărire",
+    "sheetView": "Foaia de calcul",
+    "sheetLine": "Desenată în browser: celulele și valorile lor.",
+    "printLayoutLine": "Aspectul de tipărire, convertit de CampusPulse."
   },
   "storage": {
     "title": "Spațiu pe acest dispozitiv",

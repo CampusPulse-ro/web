@@ -17,6 +17,21 @@ import { downloadFile, fetchFileInfo, fileLink, saveBlob } from './links'
 import { rememberFiles, type FileInfo } from './meta'
 import { SaveButton } from './SaveButton'
 import { useFileSource } from './useFileSource'
+import type { ConvertedPdf } from './usePreview'
+
+/** What a converted preview was made from, by the original's extension ("converted from Word"). */
+const FROM_APP: Record<string, 'word' | 'powerpoint' | 'excel' | 'opendocument' | 'rtf'> = {
+  doc: 'word',
+  docx: 'word',
+  ppt: 'powerpoint',
+  pptx: 'powerpoint',
+  xls: 'excel',
+  xlsx: 'excel',
+  odt: 'opendocument',
+  odp: 'opendocument',
+  ods: 'opendocument',
+  rtf: 'rtf',
+}
 
 /** Viewers that take the canvas's height (they scroll inside); the others size to their content. */
 const TALL = new Set([
@@ -64,6 +79,9 @@ export function FileViewer({
   )
   const device = useDeviceFile(info.fileId)
   const [slow, setSlow] = useState(false)
+  /** A converted PDF on show (office files): its own download, and the header says so. */
+  const [converted, setConverted] = useState<ConvertedPdf | null>(null)
+  const from = FROM_APP[info.name.split('.').pop()?.toLowerCase() ?? '']
 
   // The loading indicator only once a wait is noticeable.
   useEffect(() => {
@@ -98,6 +116,7 @@ export function FileViewer({
           }),
         })
       : null,
+    converted && from ? t('file.convertedFrom', { app: t(`file.app.${from}`) }) : null,
   ]
     .filter(Boolean)
     .join(', ')
@@ -129,6 +148,13 @@ export function FileViewer({
           label={t('file.downloadNamed', { name: info.name })}
           onClick={download}
         />
+        {converted && (
+          <IconButton
+            icon="pictureAsPdf"
+            label={t('file.downloadPdf')}
+            onClick={() => void converted.download().catch(() => snack(t('file.downloadFailed')))}
+          />
+        )}
         <SaveButton info={info} />
       </div>
 
@@ -159,6 +185,7 @@ export function FileViewer({
             blob={null}
             url={null}
             onDownload={download}
+            onConverted={setConverted}
           />
         ) : source.state === 'loading' ? (
           <div
@@ -202,6 +229,7 @@ export function FileViewer({
             onBytes={keep}
             onDownload={download}
             info={info}
+            onConverted={setConverted}
           />
         )}
       </div>
