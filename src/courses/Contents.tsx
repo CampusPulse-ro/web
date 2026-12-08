@@ -181,6 +181,7 @@ export function Contents({
     sunday: addDays(mondayOf(campusNow.date), 6),
   }
   const ctx: SectionContext = {
+    courseId,
     dueOf: (cmid) => dueByCmid.get(cmid) ?? null,
     now,
     readOnly,

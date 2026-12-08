@@ -811,7 +811,8 @@
       "subsection_one": "{{count}} element",
       "subsection_few": "{{count}} elemente",
       "subsection_other": "{{count}} de elemente",
-      "notOnDevice": "Nu e pe acest dispozitiv"
+      "notOnDevice": "Nu e pe acest dispozitiv",
+      "microsoftNote": "Fișierele din SharePoint și OneDrive se deschid în browser, unde ești conectat la UPT. Dacă Microsoft îți cere, conectează-te cu contul UPT."
     },
     "fileType": {
       "pdf": "PDF",
@@ -899,7 +900,14 @@
     "allFiles_one": "Toate fișierele ({{count}})",
     "allFiles_few": "Toate fișierele ({{count}})",
     "allFiles_other": "Toate cele {{count}} de fișiere",
-    "openBeside": "Deschide {{name}} alături"
+    "openBeside": "Deschide {{name}} alături",
+    "previousImage": "Imaginea anterioară",
+    "nextImage": "Imaginea următoare",
+    "imageOf": "{{at}} din {{count}}",
+    "downloadAll": "Descarcă tot",
+    "zipping": "Se iau fișierele: {{done}} din {{count}}…",
+    "zipFailed": "Nu s-a putut descărca dosarul. Încearcă din nou.",
+    "zipFailedFile": "Nu s-a putut lua {{name}}, așa că dosarul nu s-a descărcat. Încearcă din nou."
   },
   "file": {
     "untitled": "Fișier",
@@ -974,7 +982,11 @@
     "backToZip": "Înapoi la {{name}}",
     "zipPassword": "Fișierul e protejat cu parolă. Descarcă arhiva ca să-l deschizi.",
     "zipTooBig": "Arhiva e prea mare ca să fie listată aici. Descarc-o ca s-o deschizi.",
-    "zipUnsupported": "CampusPulse nu poate deschide această arhivă. Descarc-o ca s-o deschizi."
+    "zipUnsupported": "CampusPulse nu poate deschide această arhivă. Descarc-o ca s-o deschizi.",
+    "pdfMore": "Mai multe pentru acest PDF",
+    "outline": "Cuprins",
+    "outlineClose": "Închide cuprinsul",
+    "print": "Tipărește"
   },
   "storage": {
     "title": "Spațiu pe acest dispozitiv",
