@@ -108,12 +108,15 @@ export function ConversationView({
   frame,
   titleId,
   onGone,
+  onOpenBeside,
 }: {
   conversationId?: string
   userId?: string
   frame: Frame
   titleId?: string
   onGone?: () => void
+  /** In the Messages page's pane: its menu also opens the conversation as a panel. */
+  onOpenBeside?: () => void
 }) {
   const { t } = useTranslation()
   const snack = useSnackbar()
@@ -376,6 +379,9 @@ export function ConversationView({
   const context = conversation ? contextOf(conversation) : other ? personLine(other) : null
   const days = groupMessages(messages)
   const menu: MenuEntry[] = [
+    ...(onOpenBeside
+      ? [{ label: t('panel.openBeside'), icon: 'dockToLeft' as const, onSelect: onOpenBeside }]
+      : []),
     ...(conversation?.kind === 'group'
       ? [{ label: t('msg.membersMenu'), icon: 'groups' as const, onSelect: () => setMembers(true) }]
       : []),

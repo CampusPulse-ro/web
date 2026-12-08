@@ -634,6 +634,12 @@ export function SubmissionCard({ info, frame }: { info: CvInfo; frame: Frame }) 
               ))}
             </div>
           )}
+          {stage.restored && (
+            <p className="m-0 flex items-center gap-1.5 text-body-s text-on-surface-variant">
+              <Icon name="history" size={16} />
+              {t('assign.restored')}
+            </p>
+          )}
           {staged.length > 0 && (
             <>
               <p className="m-0 text-label-l">

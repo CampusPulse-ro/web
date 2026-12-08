@@ -1,10 +1,13 @@
 import { useSyncExternalStore } from 'react'
+import { forgetStagedStore, stagedFor, storeStage } from './stagedStore'
 
 /**
  * Our own staging area for a hand-in (spec 05 §5.3): the files the student has collected, the
- * handed-in files they took out, the online text being written and the statement, per assignment (by course module id). Nothing here
- * goes anywhere until the student confirms. It lives in memory for the page, so closing and
- * reopening the panel finds it again; handing in clears it.
+ * handed-in files they took out, the online text being written and the statement, per assignment
+ * (by course module id). Nothing here goes anywhere until the student confirms. Closing and
+ * reopening the panel finds it again, and so does a reload: the files, the text and the removals
+ * are kept on this device for the account (`stagedStore.ts`; the statement is asked again).
+ * Handing in clears it; sign-out removes it all.
  */
 export interface StagedFile {
   id: string
@@ -24,6 +27,8 @@ export interface Stage {
   failed: { ids: string[]; reason: 'unreadable' | 'converter' } | null
   /** Handed-in files (their `fileId`) the student took out: the next save leaves them out. */
   removed: string[]
+  /** Brought back from this device after a reload, and not changed since. */
+  restored: boolean
 }
 
 const empty: Stage = {
@@ -33,14 +38,59 @@ const empty: Stage = {
   converting: [],
   failed: null,
   removed: [],
+  restored: false,
 }
 const stages = new Map<number, Stage>()
 const listeners = new Set<() => void>()
+const pending = new Map<number, number>()
 let counter = 0
 
-function set(cmid: number, change: (stage: Stage) => Stage) {
-  stages.set(cmid, change(stages.get(cmid) ?? empty))
+const notify = () => {
   for (const listener of listeners) listener()
+}
+
+function set(cmid: number, change: (stage: Stage) => Stage) {
+  const next = change(stages.get(cmid) ?? empty)
+  stages.set(cmid, next.restored ? { ...next, restored: false } : next)
+  notify()
+  // Kept on the device a moment later (typing changes the text at every key).
+  window.clearTimeout(pending.get(cmid))
+  pending.set(
+    cmid,
+    window.setTimeout(() => {
+      pending.delete(cmid)
+      const stage = stages.get(cmid) ?? empty
+      void storeStage({ cmid, files: stage.files, text: stage.text, removed: stage.removed })
+    }, 400),
+  )
+}
+
+/** After sign-in (or a reload): brings back what this account had staged on this device. */
+export async function restoreStaging(userId: string) {
+  const stored = await stagedFor(userId)
+  let changed = false
+  for (const saved of stored) {
+    // Something staged since the page loaded wins over the stored copy.
+    if (stages.has(saved.cmid)) continue
+    stages.set(saved.cmid, {
+      ...empty,
+      files: saved.files,
+      text: saved.text,
+      removed: saved.removed,
+      restored: saved.files.length > 0 || saved.removed.length > 0,
+    })
+    changed = true
+  }
+  if (changed) notify()
+}
+
+/** Sign-out: every staging area, in the page and on the device. */
+export function forgetStaging() {
+  for (const timer of pending.values()) window.clearTimeout(timer)
+  pending.clear()
+  stages.clear()
+  notify()
+  void forgetStagedStore()
 }
 
 const subscribe = (listener: () => void) => {

@@ -13,6 +13,7 @@ import { springs } from '../design/motion'
 import { useDateTimeFormat, useMinute } from '../i18n/format'
 import type { Cls } from '../timetable/model'
 import { coursePath } from './model'
+import { useOpenSignupCount } from './signupState'
 import type { CvDue } from './due'
 
 /** What a course's card or row says, worked out once by the list. */
@@ -31,7 +32,19 @@ export interface CourseFacts {
 /** At most two quiet chips (the newest news first): Elective, N due, ● N new. */
 function useChips(course: CvCourseSummary) {
   const { t } = useTranslation()
+  const signups = useOpenSignupCount(course.id)
   const chips: { key: string; node: ReactNode }[] = []
+  // A sign-up open now is the most pressing: it can fill up.
+  if (signups > 0)
+    chips.push({
+      key: 'signups',
+      node: (
+        <span className="flex items-center gap-1.5 text-label-m text-live">
+          <span className="cp-live-dot" aria-hidden="true" />
+          {t('courses.card.signups', { count: signups })}
+        </span>
+      ),
+    })
   if (course.newCount > 0)
     chips.push({
       key: 'new',
@@ -56,8 +69,8 @@ function useChips(course: CvCourseSummary) {
       key: 'elective',
       node: <span className="cp-chip cp-chip--small">{t('courses.card.elective')}</span>,
     })
-  // Shown in reading order: Elective, then due, then new.
-  const order = ['elective', 'due', 'new']
+  // Shown in reading order: Elective, then due, then sign-ups, then new.
+  const order = ['elective', 'due', 'signups', 'new']
   return chips.slice(0, 2).sort((a, b) => order.indexOf(a.key) - order.indexOf(b.key))
 }
 
@@ -81,9 +94,11 @@ function useProgress(course: CvCourseSummary) {
 function useLabel({ course, nextLine, inTimetable, dueLine }: CourseFacts) {
   const { t } = useTranslation()
   const progress = useProgress(course)
+  const signups = useOpenSignupCount(course.id)
   return [
     course.fullName,
     course.code.elective ? t('courses.card.elective') : null,
+    signups > 0 ? t('courses.card.signups', { count: signups }) : null,
     course.newCount > 0 ? t('courses.card.new', { count: course.newCount }) : null,
     course.dueCount > 0 ? t('courses.card.due', { count: course.dueCount }) : null,
     nextLine
@@ -205,13 +220,17 @@ function useStaffLine() {
 
 /**
  * The same course as a three-line row (the phone, or a narrow page area): avatar, name, the next
- * class, the next thing due, and one chip.
+ * class, sign-ups open, the next thing due, and one chip.
  */
 export function CourseRow({ facts }: { facts: CourseFacts }) {
+  const { t } = useTranslation()
   const chips = useChips(facts.course)
   const label = useLabel(facts)
   const progress = useProgress(facts.course)
-  const chip = chips.find((item) => item.key !== 'elective') ?? chips[0]
+  // One chip on a row (an open sign-up gets a line of its own: a chip that long squeezes the name).
+  const shown = chips.filter((item) => item.key !== 'signups')
+  const chip = shown.find((item) => item.key !== 'elective') ?? shown[0]
+  const signups = useOpenSignupCount(facts.course.id)
   return (
     <li>
       <Link
@@ -227,6 +246,12 @@ export function CourseRow({ facts }: { facts: CourseFacts }) {
         <span className="cp-item-body gap-0.5" aria-hidden="true">
           <span className="line-clamp-2 text-body-l">{facts.course.fullName}</span>
           <NextClass facts={facts} />
+          {signups > 0 && (
+            <span className="flex items-center gap-1.5 text-body-m text-live">
+              <span className="cp-live-dot" aria-hidden="true" />
+              {t('courses.card.signups', { count: signups })}
+            </span>
+          )}
           <NextDue facts={facts} />
           {/* No room for the bar on a row: the words, only when nothing is due. */}
           {progress && !facts.dueLine && (
@@ -299,12 +324,15 @@ export function QuietRow({
 /** A faculty or administration course: what's of use inside, else "Faculty page". */
 export function FacultyRow({ course, look }: { course: CvCourseSummary; look: CourseLook | null }) {
   const { t } = useTranslation()
+  const signups = useOpenSignupCount(course.id)
   const supporting =
-    course.newCount > 0
-      ? t('courses.card.new', { count: course.newCount })
-      : course.dueCount > 0
-        ? t('courses.card.due', { count: course.dueCount })
-        : t('courses.row.facultyPage')
+    signups > 0
+      ? t('courses.card.signups', { count: signups })
+      : course.newCount > 0
+        ? t('courses.card.new', { count: course.newCount })
+        : course.dueCount > 0
+          ? t('courses.card.due', { count: course.dueCount })
+          : t('courses.row.facultyPage')
   return (
     <li>
       <Link

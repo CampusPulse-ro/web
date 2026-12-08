@@ -8,16 +8,9 @@ import { Icon } from '../components/Icon'
 import { useDueLabel } from '../i18n/due'
 import { useMinute } from '../i18n/format'
 import { useWorkspace } from '../workspace/context'
+import { stateOf } from './signupState'
 
 const DAY = 86_400_000
-
-/** Where a sign-up stands now (the list's state can be a minute old: its times decide). */
-function stateOf(signup: CvSignup, now: number): CvSignup['state'] {
-  if (signup.state === 'closed') return 'closed'
-  if (signup.opensAt && Date.parse(signup.opensAt) > now) return 'notOpen'
-  if (signup.closesAt && Date.parse(signup.closesAt) <= now) return 'closed'
-  return 'open'
-}
 
 /** The sign-ups open now or opening within `days`, open ones first (soonest to close). */
 function useShown(courseId: number | null, days: number, enabled: boolean) {
