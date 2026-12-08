@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { waitingOffline } from '../../api/queryState'
 import { cvProblemOf } from '../../api/useCampusVirtualActivities'
-import { useWatched, watchActivity } from '../../api/useCvWatches'
+import { watchActivity } from '../../api/useCvWatches'
 import {
   quizProblemOf,
   refreshQuiz,
@@ -103,6 +103,7 @@ export function QuizView({
       <AttemptSurface
         quiz={data}
         start={mode.page}
+        under={frame === 'screen'}
         onLeave={() => setMode({ kind: 'overview' })}
         onReview={(attemptId) => setMode({ kind: 'review', attemptId })}
       />
@@ -231,7 +232,7 @@ function AttemptCard({ quiz, onBegin }: { quiz: CvQuiz; onBegin: (page: CvQuizPa
 
   // Less than a day before it opens, the reminder is on by itself, unless the student turned it
   // off for this quiz (§6.2).
-  const watched = useWatched(quiz.cmid, 'quizOpens', later)
+  const watched = quiz.watched
   const soon = later && opens !== null && opens - now < 86_400_000
   useEffect(() => {
     if (!soon || watched !== false || turnedOff(quiz.cmid)) return
@@ -380,6 +381,7 @@ function AttemptCard({ quiz, onBegin }: { quiz: CvQuiz; onBegin: (page: CvQuizPa
         <RemindSwitch
           cmid={quiz.cmid}
           kind="quizOpens"
+          watched={quiz.watched}
           onOpen={() => refreshQuiz(quiz.cmid)}
           className="-mx-4 -mb-2"
         />

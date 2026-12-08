@@ -13,24 +13,26 @@ import { useRemind } from './remind'
 export function RemindSwitch({
   cmid,
   kind,
+  watched,
   onOpen,
   className,
 }: {
   cmid: number
   kind: CvWatchKind
+  /** From the activity's read (`watched`). */
+  watched: boolean
   onOpen?: () => void
   /** Pulls the row out to its container's edges (the item has its own padding). */
   className?: string
 }) {
   const { t } = useTranslation()
-  const remind = useRemind(cmid, kind, onOpen)
+  const remind = useRemind(cmid, kind, watched, onOpen)
   const settings = useNotificationSettings()
   const pushOff = settings.data?.reminders === false
   return (
     <div className={className}>
       <SwitchRow
         checked={remind.on}
-        disabled={!remind.known}
         onChange={(on) => void remind.set(on)}
         icon="notificationsActive"
         label={kind === 'quizOpens' ? t('remind.quiz') : t('remind.signup')}
@@ -45,19 +47,20 @@ export function RemindToggle({
   cmid,
   kind,
   name,
+  watched,
 }: {
   cmid: number
   kind: CvWatchKind
   name: string
+  watched: boolean
 }) {
   const { t } = useTranslation()
-  const remind = useRemind(cmid, kind)
+  const remind = useRemind(cmid, kind, watched)
   return (
     <IconButton
       icon={remind.on ? 'notificationsActive' : 'notifications'}
       label={t('remind.toggle', { name })}
       aria-pressed={remind.on}
-      disabled={!remind.known}
       aria-busy={remind.busy || undefined}
       className={remind.on ? 'text-primary' : 'text-on-surface-variant'}
       onClick={() =>

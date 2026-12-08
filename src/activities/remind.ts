@@ -3,7 +3,6 @@ import { useTranslation } from 'react-i18next'
 import { queryClient } from '../api/queryClient'
 import {
   unwatchActivity,
-  useWatched,
   watchActivity,
   watchRefusalOf,
   type CvWatchKind,
@@ -42,14 +41,14 @@ export function forgetRemindOff() {
 }
 
 /**
- * "Remind me" for one opening (api #100 watches): whether it's on (shown at once while it saves),
- * and a setter that says a refusal plainly and goes back. CampusPulse's own data: no Campus
- * Virtual write, so no confirmation. `onOpen`: the activity says it's open already, read it again.
+ * "Remind me" for one opening (api #100 watches): whether it's on (`watched`, from the activity's
+ * own read, api #102; shown at once while it saves), and a setter that says a refusal plainly and
+ * goes back. CampusPulse's own data: no Campus Virtual write, so no confirmation. `onOpen`: the
+ * activity says it's open already, read it again.
  */
-export function useRemind(cmid: number, kind: CvWatchKind, onOpen?: () => void) {
+export function useRemind(cmid: number, kind: CvWatchKind, watched: boolean, onOpen?: () => void) {
   const { t } = useTranslation()
   const snack = useSnackbar()
-  const watched = useWatched(cmid, kind)
   const [pending, setPending] = useState<boolean | null>(null)
   // Not disabled while it saves (that would drop the keyboard focus): a press meanwhile is ignored.
   const set = async (on: boolean, says?: { on: string; off: string }) => {
@@ -71,5 +70,6 @@ export function useRemind(cmid: number, kind: CvWatchKind, onOpen?: () => void) 
       setPending(null)
     }
   }
-  return { on: pending ?? watched ?? false, known: watched !== null, busy: pending !== null, set }
+  // A read saved before `watched` came (an older copy on this device) counts as not watched.
+  return { on: pending ?? watched === true, busy: pending !== null, set }
 }

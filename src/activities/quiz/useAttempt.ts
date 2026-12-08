@@ -104,6 +104,11 @@ export function useAttempt(cmid: number, start: CvQuizPage) {
     (info: CvQuizAttemptInfo, read: CvQuizQuestion[], keepDrafts: boolean) => {
       setAttempt(info)
       setOffset(Date.parse(info.serverTime) - Date.now())
+      // Seen at once by what runs next in the same action (Check right after a save needs the
+      // question's new `savedAt`, or the API takes it for a change made elsewhere).
+      const known = new Map(latest.current.questions)
+      for (const q of read) known.set(q.slot, q)
+      latest.current = { ...latest.current, questions: known }
       setQuestions((current) => {
         const next = new Map(current)
         for (const q of read) next.set(q.slot, q)
@@ -278,16 +283,24 @@ export function useAttempt(cmid: number, start: CvQuizPage) {
       if (!question) return
       await flush()
       const fresh = latest.current.questions.get(slot) ?? question
-      applyUpdate(
-        await checkQuizQuestion(
-          cmid,
-          attemptId,
-          answerOf(fresh, latest.current.drafts.get(slot) ?? {}),
-        ),
-        slot,
-      )
+      try {
+        applyUpdate(
+          await checkQuizQuestion(
+            cmid,
+            attemptId,
+            answerOf(fresh, latest.current.drafts.get(slot) ?? {}),
+          ),
+          slot,
+        )
+      } catch (error) {
+        if (quizProblemOf(error)?.type !== 'campus-virtual-quiz-changed') throw error
+        // Changed elsewhere meanwhile: the latest answers are shown, and nothing was checked.
+        setChangedElsewhere(true)
+        const read = await readQuizPage(cmid, attemptId, latest.current.page)
+        take(read.attempt, read.questions, false)
+      }
     },
-    [cmid, attemptId, flush, applyUpdate],
+    [cmid, attemptId, flush, applyUpdate, take],
   )
 
   const tryAgain = useCallback(
@@ -327,15 +340,23 @@ export function useAttempt(cmid: number, start: CvQuizPage) {
       await flush()
       const fresh = latest.current.questions.get(slot) ?? question
       const answer = answerOf(fresh, latest.current.drafts.get(slot) ?? {})
-      applyUpdate(
-        await saveQuizAttachments(cmid, attemptId, slot, {
-          sequenceCheck: fresh.sequenceCheck,
-          text: answer.text ?? undefined,
-          keep,
-          files,
-        }),
-        slot,
-      )
+      setSave({ kind: 'saving' })
+      try {
+        applyUpdate(
+          await saveQuizAttachments(cmid, attemptId, slot, {
+            sequenceCheck: fresh.sequenceCheck,
+            text: answer.text ?? undefined,
+            keep,
+            files,
+          }),
+          slot,
+        )
+        setSave({ kind: 'saved', at: Date.now() })
+      } catch (error) {
+        // Not the answers' save line's to retry: the surface says the attachment failed.
+        setSave({ kind: 'saved', at: null })
+        throw error
+      }
     },
     [cmid, attemptId, flush, applyUpdate],
   )

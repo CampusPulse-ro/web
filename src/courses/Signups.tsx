@@ -114,7 +114,12 @@ export function SignupsStrip({ enabled }: { enabled: boolean }) {
           </button>
           {/* Opens later: "Remind me" right here, without opening the panel (api #100). */}
           {later(signup, state) && (
-            <RemindToggle cmid={signup.cmid} kind="signupOpens" name={signup.name} />
+            <RemindToggle
+              cmid={signup.cmid}
+              kind="signupOpens"
+              name={signup.name}
+              watched={signup.watched}
+            />
           )}
         </div>
       ))}
@@ -168,7 +173,12 @@ export function SignupsCard({ courseId, enabled }: { courseId: number; enabled: 
             {/* Over the row's end, on its surface: "Remind me" without opening the panel. */}
             {later(signup, state) && (
               <span className="absolute top-1/2 right-2 -translate-y-1/2">
-                <RemindToggle cmid={signup.cmid} kind="signupOpens" name={signup.name} />
+                <RemindToggle
+                  cmid={signup.cmid}
+                  kind="signupOpens"
+                  name={signup.name}
+                  watched={signup.watched}
+                />
               </span>
             )}
           </li>

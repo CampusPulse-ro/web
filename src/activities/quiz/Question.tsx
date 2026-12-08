@@ -1,5 +1,6 @@
-import { useCallback, useId, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
+import { m, useDragControls } from 'motion/react'
 import { useTranslation } from 'react-i18next'
 import type { CvQuizGap, CvQuizInput, CvQuizQuestion } from '../../api/useCvQuizzes'
 import { Button } from '../../components/Button'
@@ -7,10 +8,12 @@ import { Icon } from '../../components/Icon'
 import { IconButton } from '../../components/IconButton'
 import { MenuButton } from '../../components/Menu'
 import { VisuallyHidden } from '../../components/VisuallyHidden'
+import { springs } from '../../design/motion'
 import { useBytes } from '../../i18n/bytes'
 import { HtmlContent } from '../assign/Intro'
-import { wordCount, type Draft } from './answers'
+import { htmlToPlain, wordCount, type Draft } from './answers'
 import { STATE_LOOK } from './looks'
+import { RichText } from './RichText'
 import { num } from './time'
 
 /** A Campus Virtual fragment the API sanitised (a choice's text, a stem), inline. */
@@ -69,6 +72,28 @@ export function QuestionFrame({
   const description = question.type === 'description'
   const look = STATE_LOOK[question.state]
   const checked = question.feedbackHtml !== null || question.rightAnswerHtml !== null
+  // Checked with tries left, Moodle hasn't graded it yet: the feedback says it, not a state.
+  const graded =
+    question.state === 'correct' || question.state === 'partial' || question.state === 'incorrect'
+  const showState = !question.canTryAgain || graded
+
+  // After Check, focus goes to Try again (or the feedback); after Try again, back to the answer.
+  const frame = useRef<HTMLFieldSetElement>(null)
+  const acted = useRef<'check' | 'tryAgain' | null>(null)
+  useEffect(() => {
+    const done = acted.current
+    const root = frame.current
+    if (!done || !root || busy) return
+    acted.current = null
+    const target =
+      done === 'check'
+        ? (root.querySelector<HTMLElement>('[data-try-again]') ??
+          root.querySelector<HTMLElement>('[data-feedback]'))
+        : root.querySelector<HTMLElement>(
+            'input:not([disabled]):not([type=hidden]), select:not([disabled]), textarea:not([disabled])',
+          )
+    target?.focus()
+  }, [busy, question.canTryAgain, question.canCheck])
 
   if (question.blockedByPrevious)
     return (
@@ -81,6 +106,7 @@ export function QuestionFrame({
 
   return (
     <fieldset
+      ref={frame}
       className="m-0 flex min-w-0 flex-col gap-3 rounded-xl border-0 bg-surface-container p-4"
       aria-labelledby={legendId}
     >
@@ -126,11 +152,17 @@ export function QuestionFrame({
         </p>
       )}
       {checked && look && (
-        <div className="flex flex-col gap-2 rounded-lg bg-surface-container-high p-3">
-          <p className={`m-0 flex items-center gap-2 text-label-l ${look.tone}`}>
-            <Icon name={look.icon} size={20} />
-            {t(`quiz.state.${question.state}`)}
-          </p>
+        <div
+          data-feedback
+          tabIndex={-1}
+          className="flex flex-col gap-2 rounded-lg bg-surface-container-high p-3 outline-none"
+        >
+          {showState && (
+            <p className={`m-0 flex items-center gap-2 text-label-l ${look.tone}`}>
+              <Icon name={look.icon} size={20} />
+              {t(`quiz.state.${question.state}`)}
+            </p>
+          )}
           {question.feedbackHtml && (
             <HtmlContent html={question.feedbackHtml} lines={null} className="text-body-m" />
           )}
@@ -142,12 +174,29 @@ export function QuestionFrame({
       {(question.canCheck || question.canTryAgain) && !locked && (
         <div className="flex flex-wrap items-center gap-3">
           {question.canCheck && (
-            <Button variant="tonal" icon="check" loading={busy} onClick={onCheck}>
+            <Button
+              variant="tonal"
+              icon="check"
+              loading={busy}
+              onClick={() => {
+                acted.current = 'check'
+                onCheck()
+              }}
+            >
               {t('quiz.check')}
             </Button>
           )}
           {question.canTryAgain && (
-            <Button variant="tonal" icon="restartAlt" loading={busy} onClick={onTryAgain}>
+            <Button
+              variant="tonal"
+              icon="restartAlt"
+              loading={busy}
+              data-try-again
+              onClick={() => {
+                acted.current = 'tryAgain'
+                onTryAgain()
+              }}
+            >
               {t('quiz.tryAgain')}
             </Button>
           )}
@@ -250,7 +299,10 @@ function Choices({
           return (
             <label
               key={option.value}
-              className={`cp-item cp-state items-start py-3 ${disabled ? '' : 'cursor-pointer'}`}
+              className={`cp-item cp-state items-start py-3 ${disabled ? '' : 'cursor-pointer'} ${
+                // A disabled radio hardly shows it's checked: the row says it.
+                disabled && on ? 'cp-item--selected' : ''
+              }`}
             >
               <input
                 type={several ? 'checkbox' : 'radio'}
@@ -390,7 +442,8 @@ function Essay({
   const picker = useRef<HTMLInputElement>(null)
   const essay = input.essay
   if (!essay) return null
-  const words = wordCount(draft.text ?? '')
+  const editor = essay.format === 'editor'
+  const words = wordCount(editor ? htmlToPlain(draft.text ?? '') : (draft.text ?? ''))
   const limits = [
     essay.minWords ? t('quiz.essay.min', { count: essay.minWords }) : null,
     essay.maxWords ? t('quiz.essay.max', { count: essay.maxWords }) : null,
@@ -404,14 +457,25 @@ function Essay({
     <div className="flex flex-col gap-3">
       {essay.format !== 'none' && (
         <div className="flex flex-col gap-1">
-          <textarea
-            aria-label={t('quiz.essay.label')}
-            rows={Math.max(4, Math.min(essay.lines, 20))}
-            value={draft.text ?? ''}
-            disabled={disabled}
-            onChange={(event) => onDraft({ text: event.target.value })}
-            className={`cp-field resize-y ${essay.format === 'monospaced' ? 'font-mono' : ''}`}
-          />
+          {/* The teacher's choice: the small editor, or plain text (monospaced for code). */}
+          {editor ? (
+            <RichText
+              value={draft.text ?? ''}
+              onChange={(html) => onDraft({ text: html })}
+              label={t('quiz.essay.label')}
+              disabled={disabled}
+              lines={essay.lines}
+            />
+          ) : (
+            <textarea
+              aria-label={t('quiz.essay.label')}
+              rows={Math.max(4, Math.min(essay.lines, 20))}
+              value={draft.text ?? ''}
+              disabled={disabled}
+              onChange={(event) => onDraft({ text: event.target.value })}
+              className={`cp-field resize-y ${essay.format === 'monospaced' ? 'font-mono' : ''}`}
+            />
+          )}
           <p
             className={`m-0 text-body-s tabular-nums ${over ? 'text-error' : 'text-on-surface-variant'}`}
           >
@@ -561,49 +625,143 @@ function Ordering({
 }) {
   const { t } = useTranslation()
   const [said, setSaid] = useState('')
+  const list = useRef<HTMLOListElement>(null)
   const items = new Map((input.items ?? []).map((item) => [item.key, item]))
   const order = (draft.order ?? []).filter((key) => items.has(key))
   const text = (key: string) =>
     new DOMParser().parseFromString(items.get(key)?.html ?? '', 'text/html').body.textContent ?? ''
-  const move = (from: number, to: number) => {
+  const reorder = (from: number, to: number) => {
     const next = [...order]
     const [key] = next.splice(from, 1)
     next.splice(to, 0, key)
     onDraft({ order: next })
-    setSaid(t('quiz.moved', { item: text(key), position: to + 1, count: next.length }))
+    return next
+  }
+  const move = (from: number, to: number) => {
+    const next = reorder(from, to)
+    setSaid(t('quiz.moved', { item: text(next[to]), position: to + 1, count: next.length }))
+  }
+  // Dragging: the row takes a neighbour's place once the pointer passes the neighbour's middle.
+  const dragOver = (key: string, clientY: number) => {
+    const rows = [...(list.current?.querySelectorAll<HTMLElement>('[data-order-key]') ?? [])]
+    const at = order.indexOf(key)
+    const above = rows[at - 1]?.getBoundingClientRect()
+    const below = rows[at + 1]?.getBoundingClientRect()
+    if (above && clientY < above.top + above.height / 2) reorder(at, at - 1)
+    else if (below && clientY > below.top + below.height / 2) reorder(at, at + 1)
   }
   return (
     <>
       <VisuallyHidden live>{said}</VisuallyHidden>
-      <ol className="cp-list m-0 list-none p-0">
+      <ol ref={list} className="cp-list m-0 list-none p-0">
         {order.map((key, index) => (
-          <li key={key} className="cp-item">
-            <span className="cp-item-lead text-label-l text-on-surface-variant tabular-nums">
-              {index + 1}
-            </span>
-            <span className="cp-item-body">
-              <Html html={items.get(key)?.html ?? ''} className="text-body-l" />
-            </span>
-            {!disabled && (
-              <span className="flex flex-none">
-                <IconButton
-                  icon="keyboardArrowUp"
-                  label={t('quiz.moveUp', { item: text(key) })}
-                  disabled={index === 0}
-                  onClick={() => move(index, index - 1)}
-                />
-                <IconButton
-                  icon="keyboardArrowDown"
-                  label={t('quiz.moveDown', { item: text(key) })}
-                  disabled={index === order.length - 1}
-                  onClick={() => move(index, index + 1)}
-                />
-              </span>
-            )}
-          </li>
+          <OrderingRow
+            key={key}
+            itemKey={key}
+            index={index}
+            count={order.length}
+            html={items.get(key)?.html ?? ''}
+            text={text(key)}
+            disabled={disabled}
+            onMove={move}
+            onDragOver={dragOver}
+            onDropped={() =>
+              setSaid(
+                t('quiz.moved', {
+                  item: text(key),
+                  position: order.indexOf(key) + 1,
+                  count: order.length,
+                }),
+              )
+            }
+          />
         ))}
       </ol>
     </>
+  )
+}
+
+/**
+ * One item of an ordering question: dragged by its handle (mouse, pen or touch; the others make
+ * room on a spring), or moved with its ↑ and ↓ buttons (the keyboard's and screen readers' way).
+ */
+function OrderingRow({
+  itemKey,
+  index,
+  count,
+  html,
+  text,
+  disabled,
+  onMove,
+  onDragOver,
+  onDropped,
+}: {
+  itemKey: string
+  index: number
+  count: number
+  html: string
+  text: string
+  disabled: boolean
+  onMove: (from: number, to: number) => void
+  onDragOver: (key: string, clientY: number) => void
+  onDropped: () => void
+}) {
+  const { t } = useTranslation()
+  const controls = useDragControls()
+  return (
+    <m.li
+      data-order-key={itemKey}
+      layout="position"
+      drag={disabled ? false : 'y'}
+      dragListener={false}
+      dragControls={controls}
+      dragSnapToOrigin
+      dragMomentum={false}
+      dragElastic={0.08}
+      onDrag={(event) => {
+        if ('clientY' in event) onDragOver(itemKey, event.clientY)
+      }}
+      onDragEnd={onDropped}
+      whileDrag={{ scale: 1.02, zIndex: 2, boxShadow: '0 6px 18px rgba(0, 0, 0, 0.45)' }}
+      transition={springs.spatialFast}
+      className="cp-item relative"
+    >
+      {!disabled && (
+        // The pointer's way; the keyboard has the buttons.
+        <span
+          aria-hidden="true"
+          onPointerDown={(event) => {
+            event.preventDefault()
+            controls.start(event)
+          }}
+          className="grid size-8 flex-none cursor-grab touch-none place-items-center rounded-full text-on-surface-variant active:cursor-grabbing"
+        >
+          <Icon name="dragIndicator" size={20} />
+        </span>
+      )}
+      <span className="cp-item-lead text-label-l text-on-surface-variant tabular-nums">
+        {index + 1}
+      </span>
+      <span className="cp-item-body">
+        <Html html={html} className="text-body-l" />
+      </span>
+      {!disabled && (
+        <span className="flex flex-none">
+          <IconButton
+            icon="keyboardArrowUp"
+            label={t('quiz.moveUp', { item: text })}
+            disabled={index === 0}
+            onClick={() => onMove(index, index - 1)}
+          />
+          <IconButton
+            icon="keyboardArrowDown"
+            label={t('quiz.moveDown', { item: text })}
+            disabled={index === count - 1}
+            onClick={() => onMove(index, index + 1)}
+          />
+        </span>
+      )}
+    </m.li>
   )
 }
 
@@ -624,6 +782,7 @@ function Gaps({
   disabled: boolean
   container: HTMLDivElement | null
 }) {
+  const { t } = useTranslation()
   const gaps = input.gaps ?? []
   const parts = draft.parts ?? {}
   const set = (id: string, values: string[]) => onDraft({ parts: { ...parts, [id]: values } })
@@ -631,8 +790,60 @@ function Gaps({
     gaps.some(
       (gap) => gap.id !== except && gap.group === group && (parts[gap.id] ?? []).includes(value),
     )
+  // A word being dragged: the blanks it fits show where it can go, the one under it stands out.
+  const [dragging, setDragging] = useState<{ group: number; over: string | null } | null>(null)
+  const drops = gaps.filter((gap) => gap.kind === 'drop')
+  const gapAt = (x: number, y: number, group: number) => {
+    for (const element of document.elementsFromPoint(x, y)) {
+      const host = element.closest<HTMLElement>('[data-drop-gap]')
+      if (host && Number(host.dataset.group) === group) return host.dataset.dropGap ?? null
+    }
+    return null
+  }
+  const tray = (input.dragChoices ?? []).filter(
+    (choice) => choice.infinite || !placed(choice.value, choice.group, ''),
+  )
   return (
     <>
+      {drops.length > 0 && !disabled && (
+        // The pointer's way to fill a blank; each blank's menu is the keyboard's.
+        <div className="flex flex-col gap-2 rounded-lg bg-surface-container-high p-3">
+          <p className="m-0 text-body-s text-on-surface-variant">{t('quiz.dragHint')}</p>
+          <div aria-hidden="true" className="flex flex-wrap gap-2">
+            {tray.map((choice) => (
+              <m.span
+                key={`${choice.group}-${choice.value}`}
+                drag
+                dragSnapToOrigin
+                dragMomentum={false}
+                whileDrag={{ scale: 1.06, zIndex: 10 }}
+                transition={springs.spatialFast}
+                onDragStart={() => setDragging({ group: choice.group, over: null })}
+                onDrag={(event) => {
+                  if (!('clientX' in event)) return
+                  const over = gapAt(event.clientX, event.clientY, choice.group)
+                  setDragging((current) =>
+                    current && current.over !== over ? { ...current, over } : current,
+                  )
+                }}
+                onDragEnd={(event) => {
+                  setDragging(null)
+                  if (!('clientX' in event)) return
+                  const target = gapAt(event.clientX, event.clientY, choice.group)
+                  if (target) set(target, [choice.value])
+                }}
+                className={`relative cursor-grab touch-none rounded-sm px-3 py-1 text-body-l select-none active:cursor-grabbing ${
+                  choice.group % 2
+                    ? 'bg-secondary-container text-on-secondary-container'
+                    : 'bg-tertiary-container text-on-tertiary-container'
+                }`}
+              >
+                <Html html={choice.html} />
+              </m.span>
+            ))}
+          </div>
+        </div>
+      )}
       {gaps.map((gap, index) => {
         const host = container?.querySelector<HTMLElement>(`[data-cp-gap="${CSS.escape(gap.id)}"]`)
         const control = (
@@ -649,6 +860,9 @@ function Gaps({
             )}
             allChoices={input.dragChoices ?? []}
             disabled={disabled}
+            target={
+              dragging?.group === gap.group ? (dragging.over === gap.id ? 'over' : 'fits') : null
+            }
           />
         )
         return host ? (
@@ -676,6 +890,7 @@ function GapControl({
   dragChoices,
   allChoices,
   disabled,
+  target = null,
 }: {
   gap: CvQuizGap
   index: number
@@ -685,6 +900,8 @@ function GapControl({
   dragChoices: { value: string; group: number; html: string }[]
   allChoices: { value: string; group: number; html: string }[]
   disabled: boolean
+  /** A word being dragged fits this blank, or is over it. */
+  target?: 'fits' | 'over' | null
 }) {
   const { t } = useTranslation()
   const label = t('quiz.gap', { n: index + 1, count })
@@ -758,7 +975,15 @@ function GapControl({
       const chosen = allChoices.find((c) => c.group === gap.group && c.value === values[0])
       return (
         <span
-          className={`mx-1 inline-flex items-center gap-0.5 rounded-sm bg-surface-container-highest pl-2 align-baseline ${ring}`}
+          data-drop-gap={gap.id}
+          data-group={gap.group ?? ''}
+          className={`mx-1 inline-flex items-center gap-0.5 rounded-sm pl-2 align-baseline transition-colors ${ring} ${
+            target === 'over'
+              ? 'bg-primary-container text-on-primary-container outline-2 outline-primary'
+              : target === 'fits'
+                ? 'bg-surface-container-highest outline-2 outline-outline outline-dashed'
+                : 'bg-surface-container-highest'
+          }`}
         >
           <span className="text-body-l">{chosen ? textOf(chosen.html) : t('quiz.gapEmpty')}</span>
           {!disabled && (
