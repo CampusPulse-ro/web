@@ -11,6 +11,8 @@ import { GradeCard, PreviousAttempts } from './assign/Feedback'
 import { Intro } from './assign/Intro'
 import { QuestionnaireView } from './questionnaire/QuestionnaireView'
 import { AttendanceView } from './attendance/AttendanceView'
+import { DatabaseView } from './database/DatabaseView'
+import { FeedbackView } from './feedback/FeedbackView'
 import { SubmissionCard } from './assign/SubmissionCard'
 import { SubmissionComments } from './assign/Comments'
 import { CourseAvatar } from './CourseAvatar'
@@ -231,6 +233,10 @@ export function ActivityView({
               <QuestionnaireView cmid={info.cmid} onAnswering={setAttempting} />
             ) : info.activity === 'attendance' ? (
               <AttendanceView cmid={info.cmid} />
+            ) : info.activity === 'feedback' ? (
+              <FeedbackView cmid={info.cmid} onAnswering={setAttempting} />
+            ) : info.activity === 'data' ? (
+              <DatabaseView cmid={info.cmid} />
             ) : material ? (
               <MaterialView info={info} />
             ) : (
