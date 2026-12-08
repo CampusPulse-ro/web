@@ -129,8 +129,13 @@ export function redirectOutcome(): Promise<RedirectOutcome | null> {
         .then((instance) => instance.handleRedirectPromise(inUrl ? { hash: inUrl } : undefined))
         .then(
           (result) => {
+            if (!result) {
+              // The answer was in this page's address: MSAL is taking it to the page the sign-in
+              // started from, which finishes it, so the mark stays for that page.
+              if (!inUrl) takeRedirectIntent()
+              return null
+            }
             const stored = takeRedirectIntent()
-            if (!result) return null
             return { intent: intentOf(result.state) ?? stored ?? 'sign-in', result, error: null }
           },
           (error: unknown) => {
