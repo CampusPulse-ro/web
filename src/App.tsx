@@ -11,6 +11,7 @@ import { AppShell } from './AppShell'
 import { AuthProvider } from './auth'
 import { restoreSavedSession } from './auth/session'
 import { CampusVirtualConnectProvider } from './campusVirtual/CampusVirtualConnect'
+import { ErrorBoundary } from './components/ErrorBoundary'
 import { SnackbarProvider } from './components/Snackbar'
 import { UpdateNotice } from './pwa/UpdateNotice'
 import { Layout } from './Layout'
@@ -49,49 +50,51 @@ export async function renderApp() {
   await Promise.all([restoreSavedSession().catch(() => undefined), languageReady])
   createRoot(document.getElementById('root')!).render(
     <StrictMode>
-      <QueryClientProvider client={queryClient}>
-        <AuthProvider>
-          <LazyMotion features={motionFeatures} strict>
-            <MotionConfig reducedMotion="user">
-              <BrowserRouter>
-                <SnackbarProvider>
-                  <UpdateNotice />
-                  <CampusVirtualConnectProvider>
-                    <Routes>
-                      <Route element={<Layout />}>
-                        <Route index element={<HomePage />} />
-                        <Route path="privacy" element={<PrivacyPage />} />
-                        <Route path="account-deletion" element={<AccountDeletionPage />} />
-                        <Route path="*" element={<NotFoundPage />} />
-                      </Route>
-                      <Route path="sign-in" element={<SignInPage />} />
-                      {/* Where the browser opens Campus Virtual's answer to a connect (#83). */}
-                      <Route
-                        path="campus-virtual/callback"
-                        element={<CampusVirtualCallbackPage />}
-                      />
-                      <Route element={<AppShell />}>
-                        <Route path="today" element={<TodayPage />} />
-                        <Route path="week" element={<WeekPage />} />
-                        <Route path="deadlines" element={<DeadlinesPage />} />
-                        <Route path="courses" element={<CoursesPage />} />
-                        <Route path="courses/:courseId" element={<CoursePage />} />
-                        <Route path="messages" element={<MessagesPage />} />
-                        <Route path="profile" element={<ProfilePage />} />
-                        <Route path="setup" element={<SetupPage />} />
-                      </Route>
-                      {/* Addresses from before the app's navigation (#80). */}
-                      <Route path="app" element={<Navigate to="/today" replace />} />
-                      <Route path="timetable" element={<Navigate to="/week" replace />} />
-                      <Route path="account" element={<Navigate to="/profile" replace />} />
-                    </Routes>
-                  </CampusVirtualConnectProvider>
-                </SnackbarProvider>
-              </BrowserRouter>
-            </MotionConfig>
-          </LazyMotion>
-        </AuthProvider>
-      </QueryClientProvider>
+      <ErrorBoundary scope="app">
+        <QueryClientProvider client={queryClient}>
+          <AuthProvider>
+            <LazyMotion features={motionFeatures} strict>
+              <MotionConfig reducedMotion="user">
+                <BrowserRouter>
+                  <SnackbarProvider>
+                    <UpdateNotice />
+                    <CampusVirtualConnectProvider>
+                      <Routes>
+                        <Route element={<Layout />}>
+                          <Route index element={<HomePage />} />
+                          <Route path="privacy" element={<PrivacyPage />} />
+                          <Route path="account-deletion" element={<AccountDeletionPage />} />
+                          <Route path="*" element={<NotFoundPage />} />
+                        </Route>
+                        <Route path="sign-in" element={<SignInPage />} />
+                        {/* Where the browser opens Campus Virtual's answer to a connect (#83). */}
+                        <Route
+                          path="campus-virtual/callback"
+                          element={<CampusVirtualCallbackPage />}
+                        />
+                        <Route element={<AppShell />}>
+                          <Route path="today" element={<TodayPage />} />
+                          <Route path="week" element={<WeekPage />} />
+                          <Route path="deadlines" element={<DeadlinesPage />} />
+                          <Route path="courses" element={<CoursesPage />} />
+                          <Route path="courses/:courseId" element={<CoursePage />} />
+                          <Route path="messages" element={<MessagesPage />} />
+                          <Route path="profile" element={<ProfilePage />} />
+                          <Route path="setup" element={<SetupPage />} />
+                        </Route>
+                        {/* Addresses from before the app's navigation (#80). */}
+                        <Route path="app" element={<Navigate to="/today" replace />} />
+                        <Route path="timetable" element={<Navigate to="/week" replace />} />
+                        <Route path="account" element={<Navigate to="/profile" replace />} />
+                      </Routes>
+                    </CampusVirtualConnectProvider>
+                  </SnackbarProvider>
+                </BrowserRouter>
+              </MotionConfig>
+            </LazyMotion>
+          </AuthProvider>
+        </QueryClientProvider>
+      </ErrorBoundary>
     </StrictMode>,
   )
   warmPages()

@@ -11,7 +11,9 @@ import { afterStartup } from '../startup'
  * - The browser looks for a new build on its own when pages load; an open tab also asks every hour
  *   and when it comes back to the foreground.
  * - A part of the app that fails to load (the server has a newer build, this tab's older part is
- *   gone) is the same news: `onUpdate`, and the reload brings the new build.
+ *   gone) is not handled here: Vite's import fails as it should, and the error boundary around
+ *   that part says so, with a Reload that gets past wrong copies (src/pwa/recover.ts, #139).
+ *   Cancelling Vite's `vite:preloadError` (as this did) made the import resolve to nothing.
  */
 export function watchForUpdates(onUpdate: (apply: () => void) => void): () => void {
   const stops: (() => void)[] = []
@@ -20,14 +22,6 @@ export function watchForUpdates(onUpdate: (apply: () => void) => void): () => vo
     stopped = true
     stops.forEach((s) => s())
   }
-
-  // A lazy part of an older build is gone from the server (Vite's preload error).
-  const onPreloadError = (event: Event) => {
-    event.preventDefault()
-    onUpdate(() => window.location.reload())
-  }
-  window.addEventListener('vite:preloadError', onPreloadError)
-  stops.push(() => window.removeEventListener('vite:preloadError', onPreloadError))
 
   if (!import.meta.env.PROD || !('serviceWorker' in navigator)) return stop
 

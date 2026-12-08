@@ -53,7 +53,196 @@
           animation: none;
         }
       }
+      /* The startup watchdog's message (below): plain, since the app's own styles may be what
+         didn't load. */
+      .cp-boot-fail {
+        box-sizing: border-box;
+        min-height: 100dvh;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 12px;
+        max-width: 28rem;
+        margin: 0 auto;
+        padding: 24px;
+        color: #e3e2e9;
+        font:
+          16px/1.5 system-ui,
+          sans-serif;
+      }
+      .cp-boot-fail h1 {
+        margin: 0;
+        font-size: 22px;
+        line-height: 1.3;
+        font-weight: 500;
+      }
+      .cp-boot-fail p {
+        margin: 0;
+        color: #c4c6d0;
+      }
+      .cp-boot-fail button {
+        align-self: flex-start;
+        margin-top: 8px;
+        border: 0;
+        border-radius: 999px;
+        padding: 10px 24px;
+        background: #afc6ff;
+        color: #002d6e;
+        font:
+          500 14px/20px system-ui,
+          sans-serif;
+        cursor: pointer;
+      }
+      .cp-boot-fail button:focus-visible {
+        outline: 3px solid #e3e2e9;
+        outline-offset: 2px;
+      }
+      .cp-boot-fail button:disabled {
+        opacity: 0.6;
+      }
     </style>
+    <script>
+      // The startup watchdog (#139). Until the app has drawn (the spinner below is gone), a file
+      // of it that fails to load, or a start that takes too long, shows a plain message with
+      // Reload instead of a spinner forever. Reload skips what may hold a wrong copy: the service
+      // worker and its caches go, and each file that failed is asked for again past the browser's
+      // cache. The app uses the same Reload later (`window.__cpBoot.reload`, src/startup.ts).
+      ;(function () {
+        var failed = []
+        var armed = true
+        var texts = {
+          en: {
+            failed: "CampusPulse couldn't start",
+            slow: 'CampusPulse is taking too long to start',
+            body: "Part of the app didn't load, maybe because a new version was just published. Reload to get it.",
+            reload: 'Reload',
+          },
+          ro: {
+            failed: 'CampusPulse nu a putut porni',
+            slow: 'CampusPulse pornește prea greu',
+            body: 'O parte din aplicație nu s-a încărcat, poate pentru că tocmai a apărut o versiune nouă. Reîncarcă pagina ca s-o primești.',
+            reload: 'Reîncarcă',
+          },
+        }
+        function language() {
+          try {
+            return localStorage.getItem('campuspulse.language') === 'ro' ? 'ro' : 'en'
+          } catch (e) {
+            return 'en'
+          }
+        }
+        function waiting() {
+          var root = document.getElementById('root')
+          return !!root && !!root.querySelector('.cp-boot, .cp-boot-fail')
+        }
+        function reload(urls) {
+          var done = function () {
+            window.location.reload()
+          }
+          // Never stuck on the way, whatever doesn't answer.
+          setTimeout(done, 5000)
+          var clear = []
+          try {
+            if (navigator.serviceWorker)
+              clear.push(
+                navigator.serviceWorker.getRegistrations().then(function (all) {
+                  return Promise.all(
+                    all.map(function (registration) {
+                      return registration.unregister()
+                    }),
+                  )
+                }),
+              )
+            if (window.caches)
+              clear.push(
+                caches.keys().then(function (keys) {
+                  return Promise.all(
+                    keys
+                      .filter(function (key) {
+                        return key.indexOf('campuspulse-app-') === 0
+                      })
+                      .map(function (key) {
+                        return caches.delete(key)
+                      }),
+                  )
+                }),
+              )
+          } catch (e) {}
+          var settle = function (promise) {
+            return promise.catch(function () {})
+          }
+          Promise.all(clear.map(settle))
+            .then(function () {
+              return Promise.all(
+                (urls || []).map(function (url) {
+                  return settle(fetch(url, { cache: 'reload' }))
+                }),
+              )
+            })
+            .then(done, done)
+        }
+        function show(kind) {
+          if (!armed || !waiting()) return
+          var text = texts[language()]
+          var root = document.getElementById('root')
+          var box = document.querySelector('.cp-boot-fail')
+          if (!box) {
+            box = document.createElement('div')
+            box.className = 'cp-boot-fail'
+            box.setAttribute('role', 'alert')
+            box.appendChild(document.createElement('h1'))
+            box.appendChild(document.createElement('p'))
+            var button = document.createElement('button')
+            button.type = 'button'
+            button.onclick = function () {
+              button.disabled = true
+              reload(failed)
+            }
+            box.appendChild(button)
+            root.textContent = ''
+            root.appendChild(box)
+          }
+          box.querySelector('h1').textContent = kind === 'slow' ? text.slow : text.failed
+          box.querySelector('p').textContent = text.body
+          box.querySelector('button').textContent = text.reload
+          box.querySelector('button').focus()
+        }
+        // A script, module or style of the page that didn't load (a 404, an HTML page instead).
+        window.addEventListener(
+          'error',
+          function (event) {
+            var element = event.target
+            if (!element || !element.tagName) return
+            // Scripts, modules and styles only (not an icon or the manifest).
+            var url =
+              element.tagName === 'SCRIPT'
+                ? element.src
+                : element.tagName === 'LINK' && /stylesheet|modulepreload|preload/.test(element.rel)
+                  ? element.href
+                  : ''
+            if (!url || !waiting()) return
+            failed.push(url)
+            show('failed')
+          },
+          true,
+        )
+        setTimeout(function () {
+          show('slow')
+        }, 15000)
+        window.__cpBoot = {
+          /** The start failed (a dynamic import of it, with its address when known). */
+          fail: function (url) {
+            if (url) failed.push(url)
+            show('failed')
+          },
+          /** Nothing to draw on purpose (Microsoft's sign-in answer handled by its bridge). */
+          disarm: function () {
+            armed = false
+          },
+          reload: reload,
+        }
+      })()
+    </script>
   </head>
   <body>
     <div id="root">

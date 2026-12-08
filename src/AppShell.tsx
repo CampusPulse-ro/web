@@ -1,6 +1,7 @@
 import { Suspense, useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, Outlet, useLocation } from 'react-router-dom'
+import { ErrorBoundary } from './components/ErrorBoundary'
 import { PageLoading } from './components/PageLoading'
 import { ProtectedRoute, useAuth } from './auth'
 import { CampusVirtualOffer } from './campusVirtual/CampusVirtualConnect'
@@ -115,9 +116,11 @@ function Shell() {
         className={`outline-none ${compact ? (detail ? 'pb-8' : 'pb-24') : 'pl-24'}`}
         style={dock ? { marginRight: dock } : undefined}
       >
-        <Suspense fallback={<PageLoading />}>
-          <Outlet />
-        </Suspense>
+        <ErrorBoundary scope="page" resetKey={pathname}>
+          <Suspense fallback={<PageLoading />}>
+            <Outlet />
+          </Suspense>
+        </ErrorBoundary>
       </main>
       {compact && !detail && <NavBar />}
       <Workspace />

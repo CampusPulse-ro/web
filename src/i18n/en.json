@@ -9,6 +9,13 @@
     "back": "Back",
     "close": "Close"
   },
+  "recover": {
+    "loadTitle": "This part of CampusPulse didn't load",
+    "loadBody": "A new version was probably just published. Reload to get it.",
+    "errorTitle": "Something went wrong here",
+    "errorBody": "Reload to try again.",
+    "reload": "Reload"
+  },
   "pageTitle": "{{page}} · CampusPulse",
   "pageLoading": "Loading the page…",
   "language": {

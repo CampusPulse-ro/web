@@ -1,10 +1,14 @@
 import { runRedirectBridge, urlCarriesAuthResponse } from './auth/bridge'
 import { captureRedirect } from './campusVirtual/callback'
+import { bootWatchdog, failedUrl } from './pwa/recover'
 
 // A sign-in answer from Microsoft goes to MSAL's redirect bridge, not the app (see auth/bridge.ts).
 // If the bridge can't use it, the app starts anyway and shows the sign-in screen.
 async function start() {
-  if (urlCarriesAuthResponse() && (await runRedirectBridge())) return
+  if (urlCarriesAuthResponse() && (await runRedirectBridge())) {
+    bootWatchdog()?.disarm()
+    return
+  }
   // Campus Virtual's answer to a connect leaves the address before anything else runs: the token
   // in it is kept in memory only (campusVirtual/callback.ts).
   captureRedirect()
@@ -27,4 +31,6 @@ function preloadTexts() {
   )
 }
 
-void start()
+// A part of the start that didn't load (the app's code, the language's texts): the watchdog in
+// index.html says so, with Reload, instead of the spinner staying (#139).
+start().catch((error: unknown) => bootWatchdog()?.fail(failedUrl(error)))
