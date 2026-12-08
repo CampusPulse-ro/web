@@ -18,6 +18,7 @@ const KINDS: { key: keyof Settings; icon: IconName }[] = [
   { key: 'grades', icon: 'grade' },
   { key: 'announcements', icon: 'campaign' },
   { key: 'campusVirtual', icon: 'notifications' },
+  { key: 'reminders', icon: 'notificationsActive' },
 ]
 
 /**
@@ -61,7 +62,7 @@ export function NotificationSettings() {
       {waitingOffline(settings) ? (
         <NothingSaved />
       ) : settings.isPending ? (
-        <ListRowsSkeleton label={t('notif.settings.loading')} rows={5} />
+        <ListRowsSkeleton label={t('notif.settings.loading')} rows={6} />
       ) : !settings.data ? (
         <LoadError onRetry={() => void settings.refetch()} retrying={settings.isFetching}>
           {t('notif.settings.loadFailed')}
@@ -71,7 +72,8 @@ export function NotificationSettings() {
           {KINDS.map(({ key, icon }) => (
             <li key={key}>
               <SwitchRow
-                checked={settings.data[key]}
+                // `reminders` came later (api #100): on until the student turns it off.
+                checked={settings.data[key] ?? true}
                 disabled={saving !== null}
                 onChange={(on) => void toggle(key, on)}
                 icon={icon}

@@ -8,9 +8,14 @@ import { Icon } from '../components/Icon'
 import { useDueLabel } from '../i18n/due'
 import { useMinute } from '../i18n/format'
 import { useWorkspace } from '../workspace/context'
+import { RemindToggle } from '../activities/RemindMe'
 import { stateOf } from './signupState'
 
 const DAY = 86_400_000
+
+/** Opens later and not answered: the row gets "Remind me". */
+const later = (signup: CvSignup, state: CvSignup['state']) =>
+  state === 'notOpen' && !signup.chosen.length
 
 /** The sign-ups open now or opening within `days`, open ones first (soonest to close). */
 function useShown(courseId: number | null, days: number, enabled: boolean) {
@@ -75,33 +80,43 @@ export function SignupsStrip({ enabled }: { enabled: boolean }) {
         {t('signups.title')}
       </h2>
       {shown.map(({ signup, state }) => (
-        <button
-          key={signup.cmid}
-          type="button"
-          data-panel-origin={cmRef(signup.cmid)}
-          onClick={(event) => ws.open(cmRef(signup.cmid), event.currentTarget)}
-          className="cp-state flex items-center gap-3 rounded-lg px-3 py-2.5 text-left"
-        >
-          <CourseAvatar
-            look={looks({ id: signup.courseId, shortName: '', fullName: signup.courseName })}
-            size={36}
-          />
-          <span className="flex min-w-0 flex-1 flex-col">
-            <span className="truncate text-body-l">{signup.name}</span>
-            <span
-              className={`flex items-center gap-2 text-body-m ${
-                state === 'open' && !signup.chosen.length ? 'text-live' : 'text-on-surface-variant'
-              }`}
-            >
-              {state === 'open' && !signup.chosen.length && (
-                <span className="cp-live-dot" aria-hidden="true" />
-              )}
-              {signup.chosen.length > 0 && <Icon name="checkCircle" size={16} />}
-              <span className="truncate">{line(signup, state, now)}</span>
+        <div key={signup.cmid} className="flex items-center gap-1">
+          <button
+            type="button"
+            data-panel-origin={cmRef(signup.cmid)}
+            onClick={(event) => ws.open(cmRef(signup.cmid), event.currentTarget)}
+            className="cp-state flex min-w-0 flex-1 items-center gap-3 rounded-lg px-3 py-2.5 text-left"
+          >
+            <CourseAvatar
+              look={looks({ id: signup.courseId, shortName: '', fullName: signup.courseName })}
+              size={36}
+            />
+            <span className="flex min-w-0 flex-1 flex-col">
+              <span className="truncate text-body-l">{signup.name}</span>
+              <span
+                className={`flex items-center gap-2 text-body-m ${
+                  state === 'open' && !signup.chosen.length
+                    ? 'text-live'
+                    : 'text-on-surface-variant'
+                }`}
+              >
+                {state === 'open' && !signup.chosen.length && (
+                  <span className="cp-live-dot" aria-hidden="true" />
+                )}
+                {signup.chosen.length > 0 && <Icon name="checkCircle" size={16} />}
+                <span className="truncate">{line(signup, state, now)}</span>
+              </span>
             </span>
-          </span>
-          <Icon name="chevronRight" className="flex-none text-on-surface-variant" />
-        </button>
+            {/* The bell takes the row's end when it opens later. */}
+            {!later(signup, state) && (
+              <Icon name="chevronRight" className="flex-none text-on-surface-variant" />
+            )}
+          </button>
+          {/* Opens later: "Remind me" right here, without opening the panel (api #100). */}
+          {later(signup, state) && (
+            <RemindToggle cmid={signup.cmid} kind="signupOpens" name={signup.name} />
+          )}
+        </div>
       ))}
     </section>
   )
@@ -124,12 +139,12 @@ export function SignupsCard({ courseId, enabled }: { courseId: number; enabled: 
       </h2>
       <ul className="cp-list">
         {shown.map(({ signup, state }) => (
-          <li key={signup.cmid}>
+          <li key={signup.cmid} className="relative">
             <button
               type="button"
               data-panel-origin={cmRef(signup.cmid)}
               onClick={(event) => ws.open(cmRef(signup.cmid), event.currentTarget)}
-              className="cp-item cp-state text-left"
+              className={`cp-item cp-state text-left ${later(signup, state) ? 'pr-16' : ''}`}
             >
               <span className="cp-item-lead">
                 <Icon name={KIND_ICON[signup.kind === 'group' ? 'choicegroup' : 'choice']} />
@@ -150,6 +165,12 @@ export function SignupsCard({ courseId, enabled }: { courseId: number; enabled: 
                 </span>
               </span>
             </button>
+            {/* Over the row's end, on its surface: "Remind me" without opening the panel. */}
+            {later(signup, state) && (
+              <span className="absolute top-1/2 right-2 -translate-y-1/2">
+                <RemindToggle cmid={signup.cmid} kind="signupOpens" name={signup.name} />
+              </span>
+            )}
           </li>
         ))}
       </ul>
