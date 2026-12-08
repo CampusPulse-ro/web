@@ -2443,5 +2443,53 @@
       "loading": "Se încarcă răspunsurile…",
       "none": "Fără răspuns"
     }
+  },
+  "attendance": {
+    "loading": "Se încarcă prezența…",
+    "grade": "Nota pentru prezență",
+    "noGrade": "Nimic înregistrat încă",
+    "openIntro": "Vezi sesiunile din jurul acestui moment și marchează-ți prezența unde profesorul permite.",
+    "open": "Arată sesiunile",
+    "openConfirm": {
+      "title": "Arăți sesiunile?",
+      "body": "Funcționează ca în aplicația Moodle: o sesiune pe care profesorul a setat-o să te marcheze când o deschizi te va marca prezent."
+    },
+    "cancel": "Anulează",
+    "unsupported": "Această prezență are ceva ce CampusPulse nu poate afișa încă: vezi-o pe Campus Virtual.",
+    "openFailed": "Prezența nu s-a putut deschide. Încearcă din nou.",
+    "recordedWhileOpening": "Campus Virtual te-a marcat prezent la o sesiune în desfășurare.",
+    "sessions": "Sesiuni",
+    "window": "Doar sesiunile de acum 6 ore până peste 24 de ore: Campus Virtual nu arată mai mult aplicațiilor. Toate sunt pe Campus Virtual.",
+    "noSessions": "Nicio sesiune în acest interval.",
+    "summary": {
+      "soFar": "Până acum",
+      "taken": "Sesiuni consemnate",
+      "ofAll": "{{taken}} din {{all}}",
+      "points": "Puncte",
+      "atMost": "Maximum posibil"
+    },
+    "notice": {
+      "passwordWrong": "Parola nu este corectă.",
+      "statusUnavailable": "Statusul acela nu este oferit acum.",
+      "noStatus": "Alege un status.",
+      "sharedAddress": "Aici se primește o singură marcare de la aceeași adresă de rețea, iar CampusPulse marchează pe toată lumea de pe serverul său: marchează pe Campus Virtual.",
+      "network": "Doar din rețeaua campusului: CampusPulse marchează de pe serverul său, așa că marchează pe Campus Virtual din rețeaua campusului.",
+      "closed": "Marcarea s-a închis.",
+      "unexplained": "Campus Virtual a spus ceva ce CampusPulse nu poate citi: vezi pe Campus Virtual."
+    },
+    "hiddenByTime": "Unele statusuri apar doar în anumite momente ale sesiunii.",
+    "password": "Parola sesiunii",
+    "chooseStatus": "Alege un status.",
+    "needPassword": "Introdu parola sesiunii primită de la profesor.",
+    "mark": "Marchează prezența",
+    "markConfirm": {
+      "title": "Te marchezi „{{status}}”?",
+      "body": "Pentru sesiunea din {{when}}. Se înregistrează pe Campus Virtual."
+    },
+    "marked": "Marcat: {{status}}.",
+    "refused": "Campus Virtual nu a înregistrat marcarea.",
+    "notMarkable": "Această sesiune nu se mai poate marca acum.",
+    "markFailed": "Nu s-a putut marca. Încearcă din nou.",
+    "notHere": "Această sesiune nu se poate marca din CampusPulse: poate e închisă sau limitată la rețeaua campusului (CampusPulse marchează de pe serverul său). Marchează pe Campus Virtual din rețeaua campusului."
   }
 }
