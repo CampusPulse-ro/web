@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Icon } from '../components/Icon'
 import { Skeleton } from '../components/Skeleton'
@@ -31,6 +31,7 @@ import { GradesView } from '../courses/Grades'
 import { OwnDeadlineView } from './OwnDeadlineView'
 import type { PanelRef } from './refs'
 import { WhenRow } from './WhenRow'
+import { QuizView } from './quiz/QuizView'
 
 /**
  * Where the view is shown (`courses-ux-spec` decision 2, "one view, three frames"): a workspace
@@ -60,6 +61,8 @@ export function ActivityView({
 }) {
   const { t } = useTranslation()
   const { info, pending, problem, missing, query } = usePanelInfo(panelRef)
+  // A quiz attempt on screen takes the view's whole width (no When beside it).
+  const [attempting, setAttempting] = useState(false)
   // Kept for this tab, so the view stays when the activity leaves the timeline (handed in). Only
   // the timeline's own entries (an activity opened from a course page has none).
   const shownDeadline =
@@ -195,7 +198,9 @@ export function ActivityView({
       <div className="@container">
         <div
           className={`grid gap-6 ${
-            info.dated ? '@min-[720px]:grid-cols-[minmax(0,1fr)_280px] @min-[720px]:gap-10' : ''
+            info.dated && !attempting
+              ? '@min-[720px]:grid-cols-[minmax(0,1fr)_280px] @min-[720px]:gap-10'
+              : ''
           }`}
         >
           <div className="flex min-w-0 flex-col gap-4">
@@ -214,13 +219,15 @@ export function ActivityView({
               <ForumView cmid={info.cmid} courseId={info.course?.id ?? null} />
             ) : info.activity === 'choice' || info.activity === 'choicegroup' ? (
               <ChoiceView cmid={info.cmid} />
+            ) : info.activity === 'quiz' ? (
+              <QuizView cmid={info.cmid} frame={frame} onAttempting={setAttempting} />
             ) : material ? (
               <MaterialView info={info} />
             ) : (
               <CvOnlyCard info={info} />
             )}
           </div>
-          {info.dated && <WhenList info={info} />}
+          {info.dated && !attempting && <WhenList info={info} />}
         </div>
       </div>
     </div>

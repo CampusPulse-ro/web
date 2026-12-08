@@ -25,11 +25,14 @@ export function HtmlContent({
   html,
   lines = 6,
   className,
+  onElement,
 }: {
   html: string
   /** Lines shown before More; null shows it all. */
   lines?: keyof typeof CLAMP | null
   className?: string
+  /** The element the HTML is in, once it is (a quiz question puts its controls in its gaps). */
+  onElement?: (element: HTMLDivElement | null) => void
 }) {
   const { t } = useTranslation()
   const ws = useWorkspace()
@@ -40,7 +43,8 @@ export function HtmlContent({
   useLayoutEffect(() => {
     const element = box.current
     if (element) setLong(element.scrollHeight > element.clientHeight + 4)
-  }, [html])
+    onElement?.(element)
+  }, [html, onElement])
 
   // Images: a short-lived link each (one request for all of them).
   useEffect(() => {
@@ -120,7 +124,7 @@ export function HtmlContent({
 }
 
 /** An instruction file: opens in the file viewer, a panel of its own. */
-function FileRow({ file }: { file: CvFileRef }) {
+export function FileRow({ file }: { file: CvFileRef }) {
   const bytes = useBytes()
   const ws = useWorkspace()
   return (

@@ -21,6 +21,7 @@ import { deviceFilesFor, forgetDeviceFiles } from '../files/device'
 import { forgetFileLinks } from '../files/links'
 import { forgetDrafts } from '../messages/drafts'
 import { forgetStaging, restoreStaging } from '../activities/assign/staging'
+import { forgetQuizPending } from '../activities/quiz/useAttempt'
 
 /** Why the student was signed out; the sign-in card says so. */
 export type SignedOutReason = 'sessionExpired' | 'accountGone' | 'accountDeleted'
@@ -196,6 +197,7 @@ function endHere(reason: SignedOutReason | null) {
   // Message drafts name people and say things: they go too, with staged hand-ins.
   forgetDrafts()
   forgetStaging()
+  forgetQuizPending()
   setState({ status: 'signedOut', reason })
 }
 
