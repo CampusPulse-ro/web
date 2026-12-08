@@ -1,4 +1,4 @@
-import { m } from 'motion/react'
+import { AnimatePresence, m } from 'motion/react'
 import { useState, type ReactNode } from 'react'
 import { springs } from '../design/motion'
 
@@ -12,7 +12,6 @@ import { springs } from '../design/motion'
  * not every view it could (#131).
  */
 export function Pager({ index, pages }: { index: number; pages: ReactNode[] }) {
-  const [first] = useState(index)
   const [shown, setShown] = useState(() => new Set([index]))
   // The view picked before the current one: where a view drawn now comes in from.
   const [current, setCurrent] = useState(index)
@@ -24,24 +23,28 @@ export function Pager({ index, pages }: { index: number; pages: ReactNode[] }) {
   }
   return (
     <div className="relative overflow-x-clip">
-      {pages.map((page, i) => {
-        const active = i === index
-        if (!active && !shown.has(i)) return null
-        return (
-          <m.div
-            key={i}
-            className={active ? 'relative' : 'absolute inset-x-0 top-0'}
-            initial={i === first ? false : { x: `${(i - previous) * 100}%`, opacity: 0 }}
-            animate={{ x: `${(i - index) * 100}%`, opacity: active ? 1 : 0 }}
-            transition={{ x: springs.spatialDefault, opacity: springs.effectsDefault }}
-            aria-hidden={!active}
-            inert={!active}
-            style={{ pointerEvents: active ? 'auto' : 'none' }}
-          >
-            {page}
-          </m.div>
-        )
-      })}
+      {/* A presence of its own: the view shown first doesn't animate in, one drawn later does,
+          also inside a page that came in without animating (`initial={false}` further up). */}
+      <AnimatePresence initial={false}>
+        {pages.map((page, i) => {
+          const active = i === index
+          if (!active && !shown.has(i)) return null
+          return (
+            <m.div
+              key={i}
+              className={active ? 'relative' : 'absolute inset-x-0 top-0'}
+              initial={{ x: `${(i - previous) * 100}%`, opacity: 0 }}
+              animate={{ x: `${(i - index) * 100}%`, opacity: active ? 1 : 0 }}
+              transition={{ x: springs.spatialDefault, opacity: springs.effectsDefault }}
+              aria-hidden={!active}
+              inert={!active}
+              style={{ pointerEvents: active ? 'auto' : 'none' }}
+            >
+              {page}
+            </m.div>
+          )
+        })}
+      </AnimatePresence>
     </div>
   )
 }
