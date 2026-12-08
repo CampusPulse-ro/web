@@ -1,6 +1,6 @@
 import { AnimatePresence, m } from 'motion/react'
 import { useMemo, useState } from 'react'
-import { useTranslation } from 'react-i18next'
+import { Trans, useTranslation } from 'react-i18next'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useDeadlines } from '../api/useDeadlines'
 import { AccountButton } from '../components/AccountButton'
@@ -19,11 +19,11 @@ import { TopAppBar } from '../components/TopAppBar'
 import { useWindowClass } from '../design/media'
 import { usePageArea } from '../workspace/context'
 import { springs } from '../design/motion'
+import { WeekTitleCompanion, WeekTitlePart } from '../timetable/WeekTitle'
 import { campusDate, useMinute } from '../i18n/format'
 import { useMyTimetable, useSemester, useSettings } from '../timetable/api'
 import { ClassPanelHost } from '../timetable/ClassPanel'
 import { useClassParam } from '../timetable/classParam'
-import { useCompareOptions } from '../timetable/compare'
 import { addDays, isWeekend, mondayOf } from '../timetable/dates'
 import { useCampusNow, useSubjectLooks, useTimetableText } from '../timetable/hooks'
 import { useKeys } from '../timetable/keys'
@@ -53,7 +53,6 @@ export function WeekPage() {
   const { compact } = useWindowClass()
   // Two panes when the page area is wide enough: docked panels take width (workspace).
   const { wide: expanded } = usePageArea()
-  const { transition, cellVariant } = useCompareOptions()
   const now = useCampusNow()
   const settings = useSettings()
   const semester = useSemester()
@@ -106,6 +105,8 @@ export function WeekPage() {
   ]
   const range = text.dateRange(days[0], days[days.length - 1])
   const title = week ? t('week.title', { week }) : off?.name ? text.calendarName(off.name) : range
+  // The title moves with the calendar between Today and Week where the calendar does (#104).
+  const moving = !compact && group !== null
 
   let content
   if (settings.data === undefined) {
@@ -176,8 +177,6 @@ export function WeekPage() {
                   morph={!compact}
                   onOpen={open}
                   lifted={lifted}
-                  transition={transition}
-                  variant={cellVariant}
                 />,
                 <WeekAgenda
                   key="agenda"
@@ -204,9 +203,24 @@ export function WeekPage() {
       <title>{t('pageTitle', { page: t('nav.week') })}</title>
       <TopAppBar
         large={compact}
-        title={title}
+        title={
+          <WeekTitlePart part="title" moving={moving}>
+            {title}
+          </WeekTitlePart>
+        }
         subtitle={
-          monday === thisWeek ? t('week.rangeThisWeek', { range }) : week || off ? range : undefined
+          monday === thisWeek ? (
+            <Trans
+              t={t}
+              i18nKey="week.rangeThisWeek"
+              values={{ range }}
+              components={{ range: <WeekTitlePart part="range" moving={moving} /> }}
+            />
+          ) : week || off ? (
+            <WeekTitlePart part="range" moving={moving}>
+              {range}
+            </WeekTitlePart>
+          ) : undefined
         }
         actions={
           <>
@@ -227,7 +241,7 @@ export function WeekPage() {
         }
         below={
           group && (
-            <div className="mt-4 flex flex-wrap items-center gap-3">
+            <WeekTitleCompanion className="mt-4 flex flex-wrap items-center gap-3">
               <Segmented
                 label={t('week.view')}
                 value={view}
@@ -254,7 +268,7 @@ export function WeekPage() {
                   {t('week.keys')}
                 </span>
               )}
-            </div>
+            </WeekTitleCompanion>
           )
         }
       />
@@ -268,7 +282,7 @@ export function WeekPage() {
           {!expanded && ready && classes.length > 0 && (
             <>
               <h2 className="cp-section-title">{t('week.subjects')}</h2>
-              <SubjectLegend classes={classes} looks={looks} variant={cellVariant} />
+              <SubjectLegend classes={classes} looks={looks} />
               <Notes notes={notes} />
             </>
           )}
@@ -288,7 +302,7 @@ export function WeekPage() {
             {classes.length > 0 && (
               <>
                 <h2 className="cp-section-title">{t('week.subjects')}</h2>
-                <SubjectLegend classes={classes} looks={looks} variant={cellVariant} oneColumn />
+                <SubjectLegend classes={classes} looks={looks} oneColumn />
               </>
             )}
             <Notes notes={notes} />
@@ -302,7 +316,6 @@ export function WeekPage() {
         now={now}
         lifted={lifted}
         onLanded={() => setLifted(null)}
-        variant={cellVariant}
       />
     </div>
   )

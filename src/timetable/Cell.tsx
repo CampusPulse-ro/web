@@ -1,7 +1,5 @@
 import { useTranslation } from 'react-i18next'
 import { Icon } from '../components/Icon'
-import type { CellVariant } from './cells'
-import { hhmm } from './dates'
 import { classKind, KIND_ICON, shortOf, timeRange, type Cls } from './model'
 
 /**
@@ -13,16 +11,12 @@ export function CellText({
   compact,
   height,
   narrow = false,
-  variant = 'plus',
 }: {
   c: Cls
   compact: boolean
   height: number
   /** Shares a phone column with another class: only the short name fits. */
   narrow?: boolean
-  /** D's own cell says the kind and the start under the room; the refined one keeps the whole
-   * time at the cell's foot. */
-  variant?: CellVariant
 }) {
   const { t } = useTranslation()
   if (narrow) {
@@ -60,14 +54,8 @@ export function CellText({
         </span>
       )}
       {!compact && height > 70 && (
-        <span
-          className={`block truncate text-label-s tabular-nums opacity-90 ${
-            variant === 'plus' ? 'mt-auto' : ''
-          }`}
-        >
-          {`${t(`classKindShort.${c.o.kinds[0] ?? 'course'}`)}, ${
-            variant === 'plus' ? timeRange(c) : hhmm(c.start)
-          }`}
+        <span className="mt-auto block truncate text-label-s tabular-nums opacity-90">
+          {`${t(`classKindShort.${c.o.kinds[0] ?? 'course'}`)}, ${timeRange(c)}`}
         </span>
       )}
       {compact && height > 84 && (
