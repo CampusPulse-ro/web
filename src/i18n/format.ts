@@ -26,10 +26,24 @@ export function formatDateTime(
 ): string {
   // One bad value from the API must not throw (RangeError) and take the whole page down.
   if (Number.isNaN(+value)) return invalidDate
-  return new Intl.DateTimeFormat(locales[language], {
-    timeZone: campusTimeZone,
-    ...options,
-  }).format(value)
+  return formatter(language, options).format(value)
+}
+
+/**
+ * Formatters, kept: making one costs far more than using it (a week's calendar formats a date
+ * for every class, and a page renders it again on every change), and the app asks for a handful
+ * of combinations only.
+ */
+const formatters = new Map<string, Intl.DateTimeFormat>()
+
+function formatter(language: Language, options: Intl.DateTimeFormatOptions) {
+  const key = `${language} ${JSON.stringify(options)}`
+  let format = formatters.get(key)
+  if (!format) {
+    format = new Intl.DateTimeFormat(locales[language], { timeZone: campusTimeZone, ...options })
+    formatters.set(key, format)
+  }
+  return format
 }
 
 /** Date and time formatters for the current language; components using it re-render on a switch. */
@@ -45,10 +59,7 @@ export function useDateTimeFormat() {
       formatDateTime(value, options, language),
     /** Two dates as one range, as the language writes it: "7–11 December", "7–11 decembrie". */
     range: (from: Date | number, to: Date | number, options: Intl.DateTimeFormatOptions) =>
-      new Intl.DateTimeFormat(locales[language], {
-        timeZone: campusTimeZone,
-        ...options,
-      }).formatRange(from, to),
+      formatter(language, options).formatRange(from, to),
   }
 }
 

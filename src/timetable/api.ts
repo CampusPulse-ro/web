@@ -3,7 +3,14 @@
  * the student sits under `['me', …]` (saved for offline with the rest of the account, and
  * refreshed together after setup); the semester and the programmes are the same for everyone.
  */
-import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
+import {
+  useMutation,
+  useQueries,
+  useQuery,
+  useQueryClient,
+  type UseQueryResult,
+} from '@tanstack/react-query'
+import { useCallback } from 'react'
 import { api, unwrap } from '../api/client'
 import type { components } from '../api/schema'
 import { addDays, BLOCK_DAYS, blocksCovering } from './dates'
@@ -21,6 +28,7 @@ export type StudentSettings = Schemas['StudentSettingsResponse']
 export type StudentSubject = Schemas['StudentSubjectResponse']
 export type StudyGroup = Schemas['StudyGroupResponse']
 export type TimetableNote = Schemas['TimetableNoteResponse']
+type TimetableBlock = Schemas['TimetableResponse']
 
 const hour = 60 * 60_000
 
@@ -86,11 +94,37 @@ export function useMySubjects() {
  * even weeks, holidays and the student's choices: the app never works weeks out itself.
  */
 export function useMyTimetable(from: string, to: string, { enabled = true } = {}) {
-  const blocks = blocksCovering(from, to)
-  const results = useQueries({
-    queries: blocks.map((start) => ({
+  // Merged in `combine`, which TanStack Query runs again only when a block's result changes: the
+  // same data object from one render to the next, so what pages work out from it (the week's
+  // classes, the memoised calendar) isn't redone on every render (#131).
+  const combine = useCallback(
+    (results: UseQueryResult<TimetableBlock>[]) => {
+      const loaded = results.flatMap((result) => (result.data ? [result.data] : []))
+      const complete = loaded.length === results.length
+      const occurrences = loaded
+        .flatMap((block) => block.occurrences)
+        .filter((occurrence) => occurrence.date >= from && occurrence.date <= to)
+      const notes = loaded[0]?.notes ?? []
+      return {
+        /** Everything asked for is here (maybe from the saved copy). */
+        data: complete ? { occurrences, notes } : undefined,
+        isPending: results.some((result) => result.isPending),
+        isError: results.some((result) => result.isError),
+        isFetching: results.some((result) => result.isFetching),
+        fetchStatus: results.some((result) => result.fetchStatus === 'paused')
+          ? ('paused' as const)
+          : ('idle' as const),
+        /** The oldest of the blocks, so "saved at" never claims more than it has. */
+        dataUpdatedAt: complete ? Math.min(...results.map((result) => result.dataUpdatedAt)) : 0,
+        refetch: () => Promise.all(results.map((result) => result.refetch())),
+      }
+    },
+    [from, to],
+  )
+  return useQueries({
+    queries: blocksCovering(from, to).map((start) => ({
       queryKey: ['me', 'timetable', start],
-      queryFn: async ({ signal }: { signal: AbortSignal }) =>
+      queryFn: async ({ signal }: { signal: AbortSignal }): Promise<TimetableBlock> =>
         unwrap(
           await api.GET('/me/timetable', {
             params: { query: { from: start, to: addDays(start, BLOCK_DAYS - 1) } },
@@ -99,24 +133,8 @@ export function useMyTimetable(from: string, to: string, { enabled = true } = {}
         ),
       enabled,
     })),
+    combine,
   })
-  const loaded = results.flatMap((result) => (result.data ? [result.data] : []))
-  const complete = loaded.length === results.length
-  const occurrences = loaded
-    .flatMap((block) => block.occurrences)
-    .filter((occurrence) => occurrence.date >= from && occurrence.date <= to)
-  const notes = loaded[0]?.notes ?? []
-  return {
-    /** Everything asked for is here (maybe from the saved copy). */
-    data: complete ? { occurrences, notes } : undefined,
-    isPending: results.some((result) => result.isPending),
-    isError: results.some((result) => result.isError),
-    isFetching: results.some((result) => result.isFetching),
-    fetchStatus: results.some((result) => result.fetchStatus === 'paused') ? 'paused' : 'idle',
-    /** The oldest of the blocks, so "saved at" never claims more than it has. */
-    dataUpdatedAt: complete ? Math.min(...results.map((result) => result.dataUpdatedAt)) : 0,
-    refetch: () => Promise.all(results.map((result) => result.refetch())),
-  }
 }
 
 export interface SubjectPick {

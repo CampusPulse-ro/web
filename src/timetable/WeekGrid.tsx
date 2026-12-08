@@ -1,5 +1,5 @@
-import { m } from 'motion/react'
-import { memo, type CSSProperties } from 'react'
+import { m, type HTMLMotionProps } from 'motion/react'
+import { memo, type ComponentProps, type CSSProperties } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Icon } from '../components/Icon'
 import { List } from '../components/List'
@@ -260,27 +260,38 @@ function Cell({
       className="cp-cell-btn absolute z-10 text-left"
       style={{ ...position, ...vars }}
     >
-      <m.span
-        layout={morph}
+      <CellSurface
+        morph={morph}
         data-cell={c.key}
         data-kind={cellKind(c)}
         data-now={phase === 'now'}
         className="cp-cell"
         style={{ borderRadius: radius, opacity: lifted ? 0 : 1 }}
-        transition={springs.spatialDefault}
       >
         {/* `layout` keeps the text undistorted while its cell moves and resizes */}
-        <m.span
-          layout={morph}
+        <CellSurface
+          morph={morph}
           className={`absolute inset-0 z-1 flex flex-col ${
             compact ? (lane.lanes > 1 ? 'p-1' : 'py-1 pr-1.5 pl-1.5') : 'py-1.5 pr-2 pl-2.5'
           }`}
-          transition={springs.spatialDefault}
         >
           <CellText c={c} compact={compact} height={height} narrow={compact && lane.lanes > 1} />
-        </m.span>
-      </m.span>
+        </CellSurface>
+      </CellSurface>
     </button>
+  )
+}
+
+/**
+ * A cell's layer: a motion span where the cell moves (wide windows: into the class panel, and
+ * with the calendar between pages), a plain one on the phone, where nothing moves it and a week
+ * of motion components cost the page change its speed (#131).
+ */
+function CellSurface({ morph, ...props }: { morph: boolean } & ComponentProps<'span'>) {
+  return morph ? (
+    <m.span layout transition={springs.spatialDefault} {...(props as HTMLMotionProps<'span'>)} />
+  ) : (
+    <span {...props} />
   )
 }
 

@@ -91,9 +91,19 @@ export function useSubjectLooks(classes: Cls[]) {
   )
 }
 
+const noons = new Map<string, number>()
+
 /** A campus date as an instant to format: noon on campus, inside that day in any time zone. */
 export function campusNoon(date: string): Date {
-  return campusInstant(date, '12:00') ?? new Date(NaN)
+  let at = noons.get(date)
+  if (at === undefined) {
+    // Reading campus time takes two formatter passes: kept per date (a page asks for the same
+    // few dates on every render). A new Date each time, so no caller can change the kept one.
+    if (noons.size > 1000) noons.clear()
+    at = campusInstant(date, '12:00')?.getTime() ?? NaN
+    noons.set(date, at)
+  }
+  return new Date(at)
 }
 
 /** The timetable's words and dates in the UI language. */
