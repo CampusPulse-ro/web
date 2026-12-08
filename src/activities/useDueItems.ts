@@ -8,6 +8,7 @@ import {
 import { useDeadlines } from '../api/useDeadlines'
 import { useAuth } from '../auth'
 import { useMinute } from '../i18n/format'
+import type { InfoProblem } from './info'
 import { mergeDue } from './items'
 
 /**
@@ -22,7 +23,7 @@ export function useDueItems() {
   const now = useMinute()
   const own = useDeadlines()
   const cv = useCvDeadlines(linked)
-  const cvProblem = linked ? cvProblemOf(cv.error) : 'notLinked'
+  const cvProblem: InfoProblem | null = linked ? cvProblemOf(cv.error) : 'notLinked'
   const usable = linked && cvProblem !== 'notConnected'
   const cvData = usable ? cv.data : undefined
   const anyAssignment = cvData?.some((deadline) => deadline.module === 'assign') ?? false

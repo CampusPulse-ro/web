@@ -36,6 +36,8 @@ import { IconButton } from '../components/IconButton'
 import { MenuButton, type MenuEntry } from '../components/Menu'
 import { Modal, ModalActions } from '../components/Modal'
 import { Skeleton } from '../components/Skeleton'
+import { NothingSaved } from '../components/LoadStates'
+import { waitingOffline } from '../api/queryState'
 import { useSnackbar } from '../components/snackbarContext'
 import { VisuallyHidden } from '../components/VisuallyHidden'
 import { useDateTimeFormat, useMinute } from '../i18n/format'
@@ -258,6 +260,8 @@ export function ConversationView({
   ).data
   const photoUrl = (fileId?: string | null) => (fileId ? photos?.get(fileId) : undefined)
 
+  if ((id && waitingOffline(conv)) || (userId && !id && waitingOffline(person)))
+    return <NothingSaved />
   if ((id && conv.isPending) || (userId && !id && person.isPending))
     return (
       <div role="status" aria-label={t('msg.loading')} className="flex flex-col gap-3 py-2">
@@ -272,7 +276,15 @@ export function ConversationView({
   const problem = cvProblemOf(conv.error ?? person.error)
   if (!conversation && !person.data)
     return problem ? (
-      <CvNotice problem={problem} context="activity" onRetry={() => void conv.refetch()} />
+      <CvNotice
+        problem={problem}
+        context="conversation"
+        onRetry={() => {
+          void conv.refetch()
+          void person.refetch()
+        }}
+        retrying={conv.isFetching || person.isFetching}
+      />
     ) : (
       <p className="m-0 text-body-l text-on-surface-variant">{t('msg.gone')}</p>
     )
@@ -457,7 +469,7 @@ export function ConversationView({
       {problem && conversation && (
         <CvNotice
           problem={problem}
-          context="activity"
+          context="conversation"
           savedAt={conv.dataUpdatedAt || null}
           onRetry={() => void conv.refetch()}
           retrying={conv.isFetching}

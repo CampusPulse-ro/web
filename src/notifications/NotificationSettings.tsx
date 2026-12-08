@@ -6,10 +6,9 @@ import {
   useNotificationSettings,
   type NotificationSettings as Settings,
 } from '../api/useNotifications'
-import { Banner } from '../components/Banner'
-import { Button } from '../components/Button'
 import { List, SectionTitle } from '../components/List'
-import { Skeleton } from '../components/Skeleton'
+import { LoadError, ListRowsSkeleton, NothingSaved } from '../components/LoadStates'
+import { waitingOffline } from '../api/queryState'
 import { useSnackbar } from '../components/snackbarContext'
 import { SwitchRow } from '../components/Switch'
 import type { IconName } from '../components/Icon'
@@ -59,28 +58,14 @@ export function NotificationSettings() {
       className="scroll-mt-20"
     >
       <SectionTitle id="notifications-title">{t('notif.settings.title')}</SectionTitle>
-      {settings.isPending ? (
-        <div role="status" aria-label={t('notif.settings.loading')}>
-          <Skeleton className="h-40 rounded-lg-inc" />
-        </div>
+      {waitingOffline(settings) ? (
+        <NothingSaved />
+      ) : settings.isPending ? (
+        <ListRowsSkeleton label={t('notif.settings.loading')} rows={5} />
       ) : !settings.data ? (
-        <Banner
-          tone="error"
-          role="alert"
-          action={
-            <Button
-              variant="text"
-              size="sm"
-              icon="refresh"
-              loading={settings.isFetching}
-              onClick={() => void settings.refetch()}
-            >
-              {t('notif.tryAgain')}
-            </Button>
-          }
-        >
+        <LoadError onRetry={() => void settings.refetch()} retrying={settings.isFetching}>
           {t('notif.settings.loadFailed')}
-        </Banner>
+        </LoadError>
       ) : (
         <List>
           {KINDS.map(({ key, icon }) => (

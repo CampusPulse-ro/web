@@ -1,9 +1,12 @@
 import { useTranslation } from 'react-i18next'
+import { onlineManager } from '@tanstack/react-query'
+import { useSyncExternalStore } from 'react'
 import { useAuth } from '../auth'
 import { CampusVirtualNotice } from '../campusVirtual/CampusVirtualNotice'
 import { Banner } from '../components/Banner'
 import { Button } from '../components/Button'
-import { useDateTimeFormat } from '../i18n/format'
+import { SavedLine } from '../components/SavedDataNotice'
+import { useSavedWhen } from '../i18n/savedWhen'
 import type { InfoProblem } from './info'
 
 /**
@@ -21,7 +24,16 @@ export function CvNotice({
   className,
 }: {
   problem: InfoProblem
-  context: 'deadlines' | 'activity' | 'courses' | 'course'
+  context:
+    | 'deadlines'
+    | 'activity'
+    | 'courses'
+    | 'course'
+    | 'messages'
+    | 'conversation'
+    | 'notifications'
+    | 'announcements'
+    | 'grades'
   /** When the copy on screen was saved, if one is shown. */
   savedAt?: number | null
   onRetry?: () => void
@@ -30,7 +42,11 @@ export function CvNotice({
 }) {
   const { t } = useTranslation()
   const { user } = useAuth()
-  const format = useDateTimeFormat()
+  const savedWhen = useSavedWhen()
+  const online = useSyncExternalStore(
+    (listener) => onlineManager.subscribe(listener),
+    () => onlineManager.isOnline(),
+  )
 
   // Link UPT, connect, reconnect: the connect flow's own banner (#83), with this screen's lines.
   if (problem === 'notLinked' || problem === 'notConnected' || problem === 'reconnect')
@@ -43,6 +59,18 @@ export function CvNotice({
       />
     ) : null
 
+  // Saved data is on screen: one quiet line, as for CampusPulse's own data (#115), never an
+  // error banner over what's still there.
+  if (savedAt)
+    return (
+      <SavedLine className={className} onRetry={online ? onRetry : undefined} retrying={retrying}>
+        {!online
+          ? t('saved.offline', { when: savedWhen(savedAt) })
+          : problem === 'unavailable'
+            ? t('cvState.unavailableSaved', { when: savedWhen(savedAt) })
+            : t('cvState.failedSaved', { when: savedWhen(savedAt) })}
+      </SavedLine>
+    )
   const retry = onRetry && (
     <Button variant="text" size="sm" icon="refresh" loading={retrying} onClick={onRetry}>
       {t('cvState.retry')}
@@ -51,9 +79,7 @@ export function CvNotice({
   if (problem === 'unavailable')
     return (
       <Banner tone="info" icon="cloudOff" role="status" className={className} action={retry}>
-        {savedAt
-          ? t('cvState.unavailableSaved', { time: format.time(savedAt) })
-          : t('cvState.unavailable')}
+        {t('cvState.unavailable')}
       </Banner>
     )
   return (

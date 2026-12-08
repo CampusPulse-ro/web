@@ -9,7 +9,8 @@ import {
 import { Button } from '../../components/Button'
 import { Icon } from '../../components/Icon'
 import { radioKeyDown } from '../../components/radioKeys'
-import { Skeleton } from '../../components/Skeleton'
+import { ListRowsSkeleton, NothingSaved } from '../../components/LoadStates'
+import { waitingOffline } from '../../api/queryState'
 import { useSnackbar } from '../../components/snackbarContext'
 import { campusDate, daysBetween, useMinute } from '../../i18n/format'
 import { CourseAvatar } from '../CourseAvatar'
@@ -97,20 +98,21 @@ export function NewsView({ courseId }: { courseId: number | null }) {
       {problem && (
         <CvNotice
           problem={problem}
-          context="activity"
+          context="announcements"
           savedAt={data ? feed.dataUpdatedAt : null}
           onRetry={() => void feed.refetch()}
           retrying={feed.isFetching}
         />
       )}
-      {feed.isPending ? (
-        <div role="status" aria-label={t('news.loading')} className="flex flex-col gap-0.5">
-          {[0, 1, 2, 3, 4].map((i) => (
-            <Skeleton key={i} className="h-18 rounded-xs" />
-          ))}
-        </div>
+      {waitingOffline(feed) ? (
+        <NothingSaved />
+      ) : feed.isPending ? (
+        <ListRowsSkeleton label={t('news.loading')} rows={5} />
       ) : items.length === 0 ? (
-        <p className="m-0 text-body-l text-on-surface-variant">{t('news.empty')}</p>
+        // With a problem its notice says why there's nothing: not "No announcements yet".
+        problem ? null : (
+          <p className="m-0 text-body-l text-on-surface-variant">{t('news.empty')}</p>
+        )
       ) : (
         (['today', 'week', 'earlier'] as Bucket[]).map((bucket) => {
           const group = items.filter((item) => bucketOf(item) === bucket)

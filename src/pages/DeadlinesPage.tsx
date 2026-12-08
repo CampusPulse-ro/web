@@ -18,10 +18,11 @@ import { useSetDeadlineDone } from '../api/useDeadlines'
 import { useAuth } from '../auth'
 import { useWaitMessage } from '../auth/codeFlow'
 import { AccountButton } from '../components/AccountButton'
-import { Banner } from '../components/Banner'
 import { Button } from '../components/Button'
 import { DeadlineRow } from '../components/DeadlineRow'
 import { EmptyState } from '../components/EmptyState'
+import { LoadError, NothingSaved } from '../components/LoadStates'
+import { waitingOffline } from '../api/queryState'
 import { Icon } from '../components/Icon'
 import { List, SectionTitle } from '../components/List'
 import { MenuButton } from '../components/Menu'
@@ -228,32 +229,17 @@ function DeadlinesList({
 
         {own.isPending ? (
           own.fetchStatus === 'paused' ? (
-            // Offline, and nothing saved yet to show instead.
-            <p role="status" className="m-0 py-6 text-body-l text-on-surface-variant">
-              {t('saved.nothingYet')}
-            </p>
+            <NothingSaved />
           ) : (
             <ListSkeleton label={t('deadlines.loading')} />
           )
         ) : own.isError && !own.data ? (
-          <Banner
-            tone="error"
-            role="alert"
-            className="mt-2"
-            action={
-              <Button
-                variant="text"
-                size="sm"
-                icon="refresh"
-                onClick={() => void own.refetch()}
-                loading={own.isFetching}
-              >
-                {t('deadlines.retry')}
-              </Button>
-            }
-          >
+          <LoadError className="mt-2" onRetry={() => void own.refetch()} retrying={own.isFetching}>
             {t('deadlines.loadFailed')}
-          </Banner>
+          </LoadError>
+        ) : items.length === 0 && linked && waitingOffline(cv) ? (
+          // Campus Virtual's part waits for a connection: not "No deadlines yet" before it's in.
+          <NothingSaved />
         ) : items.length === 0 && !(linked && cv.isPending) ? (
           <EmptyState
             icon="checklist"

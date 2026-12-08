@@ -1,11 +1,11 @@
+import { LoadError, NothingSaved } from '../components/LoadStates'
+import { waitingOffline } from '../api/queryState'
 import { AnimatePresence, m } from 'motion/react'
 import { useMemo, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useDeadlines } from '../api/useDeadlines'
 import { AccountButton } from '../components/AccountButton'
-import { Banner } from '../components/Banner'
-import { Button } from '../components/Button'
 import { DeadlineRow } from '../components/DeadlineRow'
 import { EmptyState } from '../components/EmptyState'
 import { Icon } from '../components/Icon'
@@ -111,19 +111,16 @@ export function WeekPage() {
   let content
   if (settings.data === undefined) {
     content = settings.isError ? (
-      <LoadFailed onRetry={() => void settings.refetch()} />
+      <LoadFailed onRetry={() => void settings.refetch()} busy={settings.isFetching} />
+    ) : waitingOffline(settings) ? (
+      <NothingSaved />
     ) : (
       <WeekSkeleton />
     )
   } else if (!group) {
     content = <SetupPrompt settings={settings.data} />
   } else if (timetable.isPending && !timetable.data) {
-    content =
-      timetable.fetchStatus === 'paused' ? (
-        <p className="m-0 px-1 text-body-l text-on-surface-variant">{t('saved.nothingYet')}</p>
-      ) : (
-        <WeekSkeleton />
-      )
+    content = timetable.fetchStatus === 'paused' ? <NothingSaved /> : <WeekSkeleton />
   } else if (timetable.isError && !timetable.data) {
     content = <LoadFailed onRetry={() => void timetable.refetch()} busy={timetable.isFetching} />
   } else if (off?.kind === 'break' && classes.length === 0) {
@@ -274,7 +271,7 @@ export function WeekPage() {
         style={expanded && ready ? { gridTemplateColumns: 'minmax(0, 1fr) 320px' } : undefined}
       >
         <div className="min-w-0">
-          <SavedDataNotice query={timetable} className="mx-1 mb-3" />
+          <SavedDataNotice query={timetable.data ? timetable : settings} className="mx-1 mb-3" />
           {content}
           {!expanded && ready && classes.length > 0 && (
             <>
@@ -395,7 +392,7 @@ function Notes({ notes }: { notes: string[] }) {
 function WeekSkeleton() {
   const { t } = useTranslation()
   return (
-    <div role="status" aria-label={t('today.loading')}>
+    <div role="status" aria-label={t('week.loading')}>
       <Skeleton className="h-130 rounded-xl" />
     </div>
   )
@@ -404,16 +401,8 @@ function WeekSkeleton() {
 function LoadFailed({ onRetry, busy = false }: { onRetry: () => void; busy?: boolean }) {
   const { t } = useTranslation()
   return (
-    <Banner
-      tone="error"
-      role="alert"
-      action={
-        <Button variant="text" size="sm" icon="refresh" loading={busy} onClick={onRetry}>
-          {t('timetable.retry')}
-        </Button>
-      }
-    >
+    <LoadError onRetry={onRetry} retrying={busy}>
       {t('timetable.loadFailed')}
-    </Banner>
+    </LoadError>
   )
 }

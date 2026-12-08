@@ -13,7 +13,8 @@ import { Button } from '../components/Button'
 import { EmptyState } from '../components/EmptyState'
 import { Icon, type IconName } from '../components/Icon'
 import { SavedDataNotice } from '../components/SavedDataNotice'
-import { Skeleton } from '../components/Skeleton'
+import { LoadError, ListRowsSkeleton, NothingSaved } from '../components/LoadStates'
+import { waitingOffline } from '../api/queryState'
 import { useSnackbar } from '../components/snackbarContext'
 import { campusDate, daysBetween, useMinute } from '../i18n/format'
 import { useRelativeAgo } from '../activities/forum/ago'
@@ -64,22 +65,13 @@ export function NotificationsView({ onLeave }: { onLeave?: () => void }) {
     } else window.open(destination.url, '_blank', 'noopener,noreferrer')
   }
 
-  if (inbox.isPending)
-    return (
-      <div role="status" aria-label={t('notif.loading')} className="flex flex-col gap-0.5">
-        {[0, 1, 2, 3, 4].map((i) => (
-          <Skeleton key={i} className="h-18 rounded-xs" />
-        ))}
-      </div>
-    )
+  if (waitingOffline(inbox)) return <NothingSaved />
+  if (inbox.isPending) return <ListRowsSkeleton label={t('notif.loading')} rows={5} />
   if (!inbox.data)
     return (
-      <div className="flex flex-col items-start gap-2">
-        <p className="m-0 text-body-l text-on-surface-variant">{t('notif.failed')}</p>
-        <Button variant="tonal" icon="refresh" onClick={() => void inbox.refetch()}>
-          {t('notif.tryAgain')}
-        </Button>
-      </div>
+      <LoadError onRetry={() => void inbox.refetch()} retrying={inbox.isFetching}>
+        {t('notif.failed')}
+      </LoadError>
     )
 
   return (

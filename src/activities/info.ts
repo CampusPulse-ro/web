@@ -395,8 +395,9 @@ export function usePanelInfo(ref: PanelRef) {
     return {
       info: deadline ? ({ kind: 'own', title: deadline.title, deadline } as PanelInfo) : null,
       pending: own.isPending,
-      problem: null as InfoProblem | null,
-      missing: own.isSuccess && !deadline,
+      // Not loaded is a problem to retry, not "missing" (#115).
+      problem: (own.isError && !own.data ? 'failed' : null) as InfoProblem | null,
+      missing: false,
       query: own,
     }
   }

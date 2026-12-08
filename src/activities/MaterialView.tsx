@@ -6,6 +6,9 @@ import { Button } from '../components/Button'
 import { IconButton } from '../components/IconButton'
 import { Icon } from '../components/Icon'
 import { Skeleton } from '../components/Skeleton'
+import { SavedDataNotice } from '../components/SavedDataNotice'
+import { LoadError, NothingSaved } from '../components/LoadStates'
+import { waitingOffline } from '../api/queryState'
 import { VisuallyHidden } from '../components/VisuallyHidden'
 import { useDeviceFiles } from '../files/device'
 import { FileViewer } from '../files/FileViewer'
@@ -30,8 +33,7 @@ export function MaterialView({ info }: { info: Extract<PanelInfo, { kind: 'cv' }
   const { t } = useTranslation()
   const activity = useCvActivity(info.cmid)
   const data = activity.data
-  if (activity.isPending && activity.fetchStatus === 'paused')
-    return <p className="m-0 text-body-l text-on-surface-variant">{t('saved.nothingYet')}</p>
+  if (waitingOffline(activity)) return <NothingSaved />
   if (activity.isPending)
     return (
       <div role="status" aria-label={t('activity.loading')} className="flex flex-col gap-2">
@@ -42,8 +44,14 @@ export function MaterialView({ info }: { info: Extract<PanelInfo, { kind: 'cv' }
   if (!data)
     return (
       <div className="flex flex-col items-start gap-3">
-        <p className="m-0 text-body-l text-on-surface-variant">{t('material.failed')}</p>
-        {info.cvUrl && <CvLink href={info.cvUrl} variant="tonal" />}
+        <LoadError
+          className="self-stretch"
+          onRetry={() => void activity.refetch()}
+          retrying={activity.isFetching}
+        >
+          {t('material.failed')}
+        </LoadError>
+        {info.cvUrl && <CvLink href={info.cvUrl} className="-ml-3" />}
       </div>
     )
   if (!data.available)
@@ -60,6 +68,7 @@ export function MaterialView({ info }: { info: Extract<PanelInfo, { kind: 'cv' }
   const intro = data.descriptionHtml ? <HtmlContent html={data.descriptionHtml} /> : null
   return (
     <div className="flex flex-col gap-4">
+      <SavedDataNotice query={activity} />
       {data.modName === 'page' && data.pageHtml ? (
         <>
           {intro}

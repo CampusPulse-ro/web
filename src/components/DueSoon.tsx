@@ -7,9 +7,11 @@ import { type DueItem } from '../activities/items'
 import { useDueItems } from '../activities/useDueItems'
 import { activityUrl } from '../activities/links'
 import { useWorkspace } from '../workspace/context'
-import { Button } from './Button'
+import { CvNotice } from '../activities/CvNotice'
+import { waitingOffline } from '../api/queryState'
 import { DeadlineRow } from './DeadlineRow'
 import { List, SectionTitle } from './List'
+import { LoadError, NothingSaved } from './LoadStates'
 import { Skeleton } from './Skeleton'
 
 /**
@@ -21,7 +23,12 @@ export function DueSoon() {
   const { t } = useTranslation()
   const ws = useWorkspace()
   const looks = useCourseLooks()
-  const { items, own: deadlines, now } = useDueItems()
+  const { items, own: deadlines, cv, cvProblem, now } = useDueItems()
+  // Campus Virtual's part, while it isn't in yet: never "Nothing due" before it is (#115).
+  const cvWaiting =
+    cvProblem !== 'notLinked' && cvProblem !== 'notConnected' && cv.isPending && !cv.data
+  const cvFailed =
+    cvProblem !== 'notLinked' && cvProblem !== 'notConnected' && cv.isError && !cv.data
   const next = items
     .filter((item) => !item.done && !(item.source === 'cv' && item.closed))
     .slice(0, 3)
@@ -54,29 +61,30 @@ export function DueSoon() {
           {t('today.allDeadlines')}
         </Link>
       </div>
-      {deadlines.isPending ? (
-        deadlines.fetchStatus === 'paused' ? (
-          <p className="m-0 px-1 text-body-m text-on-surface-variant">{t('saved.nothingYet')}</p>
-        ) : (
-          <div role="status" aria-label={t('deadlines.loading')}>
-            <Skeleton className="h-18 rounded-lg-inc" />
-          </div>
-        )
-      ) : deadlines.isError && !deadlines.data ? (
-        <div className="flex flex-wrap items-center gap-2 px-1 text-body-m text-on-surface-variant">
-          <span>{t('deadlines.loadFailed')}</span>
-          <Button
-            variant="text"
-            size="sm"
-            icon="refresh"
-            loading={deadlines.isFetching}
-            onClick={() => void deadlines.refetch()}
-          >
-            {t('deadlines.retry')}
-          </Button>
+      {cvFailed && cvProblem && (
+        <CvNotice
+          problem={cvProblem}
+          context="deadlines"
+          className="mb-2"
+          onRetry={() => void cv.refetch()}
+          retrying={cv.isFetching}
+        />
+      )}
+      {waitingOffline(deadlines) ||
+      (next.length === 0 && cvWaiting && cv.fetchStatus === 'paused') ? (
+        <NothingSaved />
+      ) : deadlines.isPending || (next.length === 0 && cvWaiting) ? (
+        <div role="status" aria-label={t('deadlines.loading')}>
+          <Skeleton className="h-18 rounded-lg-inc" />
         </div>
+      ) : deadlines.isError && !deadlines.data ? (
+        <LoadError onRetry={() => void deadlines.refetch()} retrying={deadlines.isFetching}>
+          {t('deadlines.loadFailed')}
+        </LoadError>
       ) : next.length === 0 ? (
-        <p className="m-0 px-1 text-body-m text-on-surface-variant">{t('today.nothingDue')}</p>
+        cvFailed ? null : (
+          <p className="m-0 px-1 text-body-m text-on-surface-variant">{t('today.nothingDue')}</p>
+        )
       ) : (
         <List>
           {next.map((item) => (

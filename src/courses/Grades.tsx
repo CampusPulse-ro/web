@@ -9,6 +9,8 @@ import { useAuth } from '../auth'
 import { Icon, type IconName } from '../components/Icon'
 import { SavedDataNotice } from '../components/SavedDataNotice'
 import { Skeleton } from '../components/Skeleton'
+import { NothingSaved } from '../components/LoadStates'
+import { waitingOffline } from '../api/queryState'
 import { useWorkspace } from '../workspace/context'
 import { useGradeFormat } from './format'
 
@@ -177,6 +179,7 @@ export function GradesView({ courseId }: { courseId: number }) {
   const linked = user?.uptLinked ?? false
   const grades = useCvGrades(courseId, linked)
   const problem = linked ? cvProblemOf(grades.error) : 'notLinked'
+  if (linked && waitingOffline(grades)) return <NothingSaved />
   if (grades.isPending && linked)
     return (
       <div role="status" aria-label={t('grades.loading')} className="flex flex-col gap-2 py-2">
@@ -188,10 +191,10 @@ export function GradesView({ courseId }: { courseId: number }) {
     )
   return (
     <div className="flex flex-col gap-3">
-      {problem && (problem !== 'failed' || !grades.data) ? (
+      {problem ? (
         <CvNotice
           problem={problem}
-          context="course"
+          context="grades"
           savedAt={grades.data ? grades.dataUpdatedAt : null}
           onRetry={() => void grades.refetch()}
           retrying={grades.isFetching}

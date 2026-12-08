@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { SavedDataNotice } from '../../components/SavedDataNotice'
 import { cvProblemOf } from '../../api/useCampusVirtualActivities'
 import { useCvFileLinks } from '../../api/useCvCourses'
 import {
@@ -12,6 +13,8 @@ import { Button } from '../../components/Button'
 import { Icon } from '../../components/Icon'
 import { Reveal } from '../../components/Reveal'
 import { Skeleton } from '../../components/Skeleton'
+import { ListRowsSkeleton, NothingSaved } from '../../components/LoadStates'
+import { waitingOffline } from '../../api/queryState'
 import { useSnackbar } from '../../components/snackbarContext'
 import { useDueLabel } from '../../i18n/due'
 import { useRelativeAgo } from './ago'
@@ -61,6 +64,7 @@ export function ForumView({ cmid, courseId }: { cmid: number; courseId: number |
       />
     )
 
+  if (waitingOffline(forum)) return <NothingSaved />
   if (forum.isPending)
     return (
       <div role="status" aria-label={t('forum.loading')} className="flex flex-col gap-2">
@@ -168,18 +172,27 @@ export function ForumView({ cmid, courseId }: { cmid: number; courseId: number |
           />
         </div>
       </Reveal>
-      {pages.isPending ? (
-        <div role="status" aria-label={t('forum.loading')} className="flex flex-col gap-0.5">
-          {[0, 1, 2, 3, 4].map((i) => (
-            <Skeleton key={i} className="h-16 rounded-xs" />
-          ))}
-        </div>
+      {waitingOffline(pages) ? (
+        <NothingSaved />
+      ) : pages.isPending ? (
+        <ListRowsSkeleton label={t('forum.loadingDiscussions')} rows={5} height="h-16" />
+      ) : pages.isError && !pages.data ? (
+        // Not "No discussions yet": they couldn't be read (#115).
+        <CvNotice
+          problem={cvProblemOf(pages.error) ?? 'failed'}
+          context="activity"
+          onRetry={() => void pages.refetch()}
+          retrying={pages.isFetching}
+        />
       ) : shown.length === 0 ? (
         <p className="m-0 text-body-l text-on-surface-variant">
           {query ? t('forum.noMatch', { q: query }) : t('forum.empty')}
         </p>
       ) : (
-        <DiscussionList discussions={shown} onOpen={setOpen} />
+        <>
+          <SavedDataNotice query={pages} />
+          <DiscussionList discussions={shown} onOpen={setOpen} />
+        </>
       )}
       {pages.hasNextPage && !query && (
         <Button

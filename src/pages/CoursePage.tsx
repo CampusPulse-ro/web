@@ -33,6 +33,8 @@ import type { FileInfo } from '../files/meta'
 import { startSaving } from '../files/saveJobs'
 import { useBytes } from '../i18n/bytes'
 import { EmptyState } from '../components/EmptyState'
+import { NothingSaved } from '../components/LoadStates'
+import { waitingOffline } from '../api/queryState'
 import { IconButton } from '../components/IconButton'
 import { MenuButton, type MenuEntry } from '../components/Menu'
 import { Modal, ModalActions } from '../components/Modal'
@@ -211,7 +213,15 @@ function CourseScreen({ courseId }: { courseId: number }) {
         {!history && summary && <NotStarted startDate={summary.startDate} code={summary.code} />}
 
         {!usable ? null : history && !noAccess?.historyAvailable ? null : !shownContents ? (
-          contents.isPending || kept.isPending ? (
+          // What's on its way, if anything: the kept copy in history mode, else the contents. A
+          // problem has its notice above; offline with nothing saved says so (#115).
+          (history ? waitingOffline(kept) : waitingOffline(contents)) ? (
+            <NothingSaved />
+          ) : (
+              history
+                ? kept.isPending && kept.fetchStatus !== 'idle'
+                : contents.isPending && !problem
+            ) ? (
             <BodySkeleton label={t('course.loading')} />
           ) : null
         ) : (
@@ -358,15 +368,16 @@ function Header({
         large={compact}
         title={
           compact ? (
-            (head?.fullName ?? '')
+            (head?.fullName ?? t('course.title'))
           ) : (
             <span className="flex items-center gap-3">
               {look && <CourseAvatar look={look} size={40} past={history} />}
-              <span className="truncate">{head?.fullName}</span>
+              {/* "Course" until it's known (loading, no access): never an empty heading. */}
+              <span className="truncate">{head?.fullName ?? t('course.title')}</span>
             </span>
           )
         }
-        smallTitle={head?.fullName}
+        smallTitle={head?.fullName ?? t('course.title')}
         subtitle={metaLine}
         leading={<IconButton icon="arrowBack" label={t('course.back')} onClick={onBack} />}
         actions={
