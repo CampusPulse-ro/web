@@ -5,6 +5,18 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+    <!-- Romanian letters (ș, ț, ă) are in Roboto Flex's Latin Extended cut, which the browser
+         otherwise fetches only when one first shows up: a class sheet's teacher, a course name. The
+         font arriving then lays out every text on the page again (#137). Fetched with the page
+         instead (after the scripts and styles: low priority), it is there before the first layout. -->
+    <link
+      rel="preload"
+      as="font"
+      type="font/woff2"
+      crossorigin
+      fetchpriority="low"
+      href="/node_modules/@fontsource-variable/roboto-flex/files/roboto-flex-latin-ext-wdth-normal.woff2"
+    />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black" />
     <meta
@@ -213,11 +225,14 @@
           function (event) {
             var element = event.target
             if (!element || !element.tagName) return
-            // Scripts, modules and styles only (not an icon or the manifest).
+            // Scripts, modules and styles only (not an icon, the manifest or the preloaded font:
+            // the app works without it).
             var url =
               element.tagName === 'SCRIPT'
                 ? element.src
-                : element.tagName === 'LINK' && /stylesheet|modulepreload|preload/.test(element.rel)
+                : element.tagName === 'LINK' &&
+                    /stylesheet|modulepreload|preload/.test(element.rel) &&
+                    element.getAttribute('as') !== 'font'
                   ? element.href
                   : ''
             if (!url || !waiting()) return
