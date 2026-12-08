@@ -21,12 +21,12 @@ import { haptic } from '../design/haptics'
 import { useWindowClass } from '../design/media'
 import { usePageArea } from '../workspace/context'
 import { springs } from '../design/motion'
+import { WeekTitleCompanion, WeekTitlePart } from '../timetable/WeekTitle'
 import { useDateTimeFormat } from '../i18n/format'
 import { useMyTimetable, useSemester, useSettings, type Semester } from '../timetable/api'
 import { ClassPanelHost } from '../timetable/ClassPanel'
 import { useClassParam } from '../timetable/classParam'
 import { ClassRow } from '../timetable/ClassRow'
-import { useCompareOptions } from '../timetable/compare'
 import { DayCard } from '../timetable/DayCard'
 import { addDays, hhmm, isWeekend, mondayOf, stepWeekday } from '../timetable/dates'
 import { useCampusNow, useSubjectLooks, useTimetableText } from '../timetable/hooks'
@@ -60,7 +60,6 @@ export function TodayPage() {
   const { compact } = useWindowClass()
   // Two panes when the page area is wide enough: docked panels take width (workspace).
   const { wide: expanded } = usePageArea()
-  const { transition, cellVariant } = useCompareOptions()
   const now = useCampusNow()
   const settings = useSettings()
   const semester = useSemester()
@@ -126,8 +125,6 @@ export function TodayPage() {
             onSelectDay={go}
             onOpen={open}
             lifted={lifted}
-            transition={transition}
-            variant={cellVariant}
           />
         </TwoPanes>
       ) : (
@@ -140,7 +137,6 @@ export function TodayPage() {
         now={now}
         lifted={lifted}
         onLanded={() => setLifted(null)}
-        variant={cellVariant}
       />
     </>
   )
@@ -538,8 +534,6 @@ function WeekPane({
   onSelectDay,
   onOpen,
   lifted,
-  transition,
-  variant,
 }: {
   day: string
   now: Now
@@ -550,8 +544,6 @@ function WeekPane({
   onSelectDay: (date: string) => void
   onOpen: (c: Cls, from: HTMLElement, lift: boolean) => void
   lifted: string | null
-  transition: ReturnType<typeof useCompareOptions>['transition']
-  variant: ReturnType<typeof useCompareOptions>['cellVariant']
 }) {
   const { t } = useTranslation()
   const text = useTimetableText()
@@ -569,18 +561,30 @@ function WeekPane({
       <div className="mb-4 flex items-baseline justify-between gap-4">
         <div>
           <h2 className="m-0 text-headline-s">
-            {week
-              ? t('week.title', { week })
-              : off?.name
-                ? text.calendarName(off.name)
-                : t('week.thisWeek')}
+            <WeekTitlePart
+              part="title"
+              moving={hasGroup}
+              text={
+                week
+                  ? t('week.title', { week })
+                  : off?.name
+                    ? text.calendarName(off.name)
+                    : t('week.thisWeek')
+              }
+            />
           </h2>
           <p className="m-0 text-body-m text-on-surface-variant">
-            {text.dateRange(days[0], days[days.length - 1])}
+            <WeekTitlePart
+              part="range"
+              moving={hasGroup}
+              text={text.dateRange(days[0], days[days.length - 1])}
+            />
           </p>
         </div>
         {hasGroup && (
-          <p className="m-0 text-body-s text-on-surface-variant">{t('today.pickDay')}</p>
+          <WeekTitleCompanion>
+            <p className="m-0 text-body-s text-on-surface-variant">{t('today.pickDay')}</p>
+          </WeekTitleCompanion>
         )}
       </div>
       {!hasGroup && (
@@ -604,11 +608,9 @@ function WeekPane({
             onSelectDay={onSelectDay}
             onOpen={onOpen}
             lifted={lifted}
-            transition={transition}
-            variant={variant}
           />
           <div className="mt-6">
-            <SubjectLegend classes={weekClasses} looks={looks} variant={variant} />
+            <SubjectLegend classes={weekClasses} looks={looks} />
           </div>
         </>
       )}

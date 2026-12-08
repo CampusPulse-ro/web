@@ -541,7 +541,7 @@
   "week": {
     "title": "Săptămâna {{week}}",
     "thisWeek": "Săptămâna aceasta",
-    "rangeThisWeek": "{{range}}, săptămâna aceasta",
+    "rangeThisWeek": "<range>{{range}}</range><tail>, săptămâna aceasta</tail>",
     "previous": "Săptămâna anterioară",
     "next": "Săptămâna următoare",
     "view": "Vizualizare",
@@ -1657,6 +1657,7 @@
     "star": "Stea",
     "mute": "Fără sunet",
     "more": "Mai multe pentru conversație",
+    "paneMore": "Mai multe opțiuni pentru această conversație",
     "starred": "Marcată cu stea",
     "unstarred": "Steaua a fost scoasă",
     "muted": "Fără sunet: nu primești notificări din această conversație",

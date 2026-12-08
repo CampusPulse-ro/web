@@ -8,7 +8,7 @@ import { useReducedMotion, useWindowClass } from '../design/media'
 import { springs } from '../design/motion'
 import type { Semester } from './api'
 import { CellHeaderText, CellText } from './Cell'
-import { cellKind, cellVars, type CellVariant } from './cells'
+import { cellKind, cellVars } from './cells'
 import { useClassParam } from './classParam'
 import { ClassDetail } from './ClassDetail'
 import { phaseOf, shortOf, type Cls, type Now, type SubjectLook } from './model'
@@ -24,7 +24,6 @@ export function ClassPanelHost({
   now,
   lifted,
   onLanded,
-  variant,
 }: {
   classes: Cls[]
   looks: Map<string, SubjectLook>
@@ -34,7 +33,6 @@ export function ClassPanelHost({
   lifted: string | null
   /** The cell is back in its place (or the panel closed without a flight). */
   onLanded: () => void
-  variant: CellVariant
 }) {
   const { t } = useTranslation()
   const { compact } = useWindowClass()
@@ -66,7 +64,6 @@ export function ClassPanelHost({
         open={c !== null}
         onClose={close}
         onDone={onLanded}
-        variant={variant}
       />
     )
   }
@@ -118,7 +115,6 @@ function CellPanel({
   open,
   onClose,
   onDone,
-  variant,
 }: {
   c: Cls
   look: SubjectLook | undefined
@@ -128,7 +124,6 @@ function CellPanel({
   open: boolean
   onClose: () => void
   onDone: () => void
-  variant: CellVariant
 }) {
   const { t } = useTranslation()
   const reduced = useReducedMotion()
@@ -167,7 +162,7 @@ function CellPanel({
     if (phase === 'gone') done.current()
   }, [phase])
 
-  const vars = cellVars(look?.tone ?? 4, phaseOf(c, now) === 'past', variant)
+  const vars = cellVars(look?.tone ?? 4, phaseOf(c, now) === 'past')
   const leaving = phase === 'closing' || phase === 'gone'
   const flying = (phase === 'opening' || phase === 'closing') && cell && head
   const headClip =
@@ -216,7 +211,6 @@ function CellPanel({
           <div
             ref={slot}
             data-kind={cellKind(c)}
-            data-variant={variant}
             className="cp-cell mx-4 flex flex-col"
             style={{
               ...vars,
@@ -244,7 +238,6 @@ function CellPanel({
         <m.div
           aria-hidden="true"
           data-kind={cellKind(c)}
-          data-variant={variant}
           className="cp-cell z-10"
           style={{ ...vars, position: 'fixed', inset: 'auto' }}
           initial={{ ...(leaving ? head : cell), borderRadius: leaving ? 20 : 12 }}
@@ -260,7 +253,7 @@ function CellPanel({
             animate={{ opacity: leaving ? 1 : 0 }}
             transition={leaving ? { duration: 0.2, delay: 0.14 } : { duration: 0.14 }}
           >
-            <CellText c={c} compact={false} height={cell.height} variant={variant} />
+            <CellText c={c} compact={false} height={cell.height} />
           </m.span>
           <m.span
             className="absolute top-0 left-0 flex flex-col"

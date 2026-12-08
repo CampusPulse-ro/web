@@ -290,29 +290,28 @@
     opacity: 0.12;
   }
 
-  /* The refined cell (the default; D's own is `?cells=d`): */
-  /* the course lifts a little more under the pointer, and corners square off while pressed */
+  /* The course lifts a little more under the pointer, and corners square off while pressed */
   @media (hover: hover) {
-    .cp-cell-btn[data-variant='plus']:hover {
+    .cp-cell-btn:hover {
       translate: 0 -1px;
     }
-    .cp-cell-btn[data-variant='plus']:hover .cp-cell[data-kind='course'] {
+    .cp-cell-btn:hover .cp-cell[data-kind='course'] {
       box-shadow:
         inset 0 0 0 1px var(--b-edge),
         inset 0 1px 0 var(--b-sheen),
         var(--shadow-elevation-4);
     }
-    .cp-cell-btn[data-variant='plus']:hover .cp-cell:not([data-kind='course']) {
+    .cp-cell-btn:hover .cp-cell:not([data-kind='course']) {
       box-shadow:
         inset 0 0 0 1px var(--b-line),
         var(--shadow-elevation-1);
     }
   }
-  .cp-cell-btn[data-variant='plus']:active {
+  .cp-cell-btn:active {
     border-radius: var(--radius-sm);
   }
   /* the part of a class already gone, shaded, so the cell itself shows how far in it is */
-  .cp-cell[data-variant='plus'][data-now='true']::before {
+  .cp-cell[data-now='true']::before {
     content: '';
     position: absolute;
     inset: 0 0 auto;

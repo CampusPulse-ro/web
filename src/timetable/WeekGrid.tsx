@@ -7,9 +7,8 @@ import { SubjectAvatar } from '../components/Shape'
 import { springs } from '../design/motion'
 import type { Semester } from './api'
 import { CellText } from './Cell'
-import { cellKind, cellVars, type CellVariant } from './cells'
+import { cellKind, cellVars } from './cells'
 import { ClassRow } from './ClassRow'
-import type { CalendarTransition } from './compare'
 import { hhmm } from './dates'
 import { useClassLabel, useTimetableText } from './hooks'
 import {
@@ -42,8 +41,6 @@ export interface WeekGridProps {
   onOpen: (c: Cls, from: HTMLElement, lifted: boolean) => void
   /** The cell up in the class panel as its header: its own place stays empty meanwhile. */
   lifted?: string | null
-  transition: CalendarTransition
-  variant: CellVariant
 }
 
 /**
@@ -53,7 +50,7 @@ export interface WeekGridProps {
  * class's full name.
  *
  * Between Today and Week (wide windows) the whole calendar moves to its new place and size
- * (`transition` "calendar", Sebastian's note 1) or, as in prototype D, only the cells do ("cells").
+ * (Sebastian's pick, #104), with the week's title (`WeekTitle`).
  */
 export function WeekGrid({
   days,
@@ -67,8 +64,6 @@ export function WeekGrid({
   onSelectDay,
   onOpen,
   lifted = null,
-  transition,
-  variant,
 }: WeekGridProps) {
   const { t } = useTranslation()
   const text = useTimetableText()
@@ -77,7 +72,6 @@ export function WeekGrid({
   const top = (minutes: number) => ((minutes - hours.from) / 60) * hourHeight
   const timeColumn = compact ? 30 : 48
   const columns = { gridTemplateColumns: `${timeColumn}px repeat(${days.length}, minmax(0, 1fr))` }
-  const wholeCalendar = morph && transition === 'calendar'
   const showNow = now.minutes >= hours.from && now.minutes <= hours.to
   const hourMarks = Array.from(
     { length: (hours.to - hours.from) / 60 + 1 },
@@ -85,10 +79,7 @@ export function WeekGrid({
   )
 
   return (
-    <m.div
-      layoutId={wholeCalendar ? 'week-calendar' : undefined}
-      transition={springs.spatialDefault}
-    >
+    <m.div layoutId={morph ? 'week-calendar' : undefined} transition={springs.spatialDefault}>
       <div className="grid" style={columns}>
         <span />
         {days.map((d) => {
@@ -195,8 +186,6 @@ export function WeekGrid({
                     lane={lane}
                     compact={compact}
                     morph={morph}
-                    transition={transition}
-                    variant={variant}
                     lifted={lifted === c.key}
                     onOpen={onOpen}
                   />
@@ -232,8 +221,6 @@ function Cell({
   lane,
   compact,
   morph,
-  transition,
-  variant,
   lifted,
   onOpen,
 }: {
@@ -245,8 +232,6 @@ function Cell({
   lane: { lane: number; lanes: number }
   compact: boolean
   morph: boolean
-  transition: CalendarTransition
-  variant: CellVariant
   lifted: boolean
   onOpen: WeekGridProps['onOpen']
 }) {
@@ -264,25 +249,22 @@ function Cell({
   const elapsed =
     phase === 'now' ? `${Math.round(((now.minutes - c.start) / (c.end - c.start)) * 100)}%` : null
   const vars = {
-    ...cellVars(look?.tone ?? 4, phase === 'past', variant),
+    ...cellVars(look?.tone ?? 4, phase === 'past'),
     ...(elapsed ? { '--b-elapsed': elapsed } : {}),
   } as CSSProperties
   return (
     <button
       type="button"
       aria-label={label(c, now, true)}
-      data-variant={variant}
       onClick={(event) => onOpen(c, event.currentTarget, morph)}
       className="cp-cell-btn absolute z-10 text-left"
       style={{ ...position, ...vars }}
     >
       <m.span
-        layoutId={morph && transition === 'cells' ? `cell-${c.key}` : undefined}
-        layout={morph && transition === 'calendar'}
+        layout={morph}
         data-cell={c.key}
         data-kind={cellKind(c)}
         data-now={phase === 'now'}
-        data-variant={variant}
         className="cp-cell"
         style={{ borderRadius: radius, opacity: lifted ? 0 : 1 }}
         transition={springs.spatialDefault}
@@ -295,13 +277,7 @@ function Cell({
           }`}
           transition={springs.spatialDefault}
         >
-          <CellText
-            c={c}
-            compact={compact}
-            height={height}
-            narrow={compact && lane.lanes > 1}
-            variant={variant}
-          />
+          <CellText c={c} compact={compact} height={height} narrow={compact && lane.lanes > 1} />
         </m.span>
       </m.span>
     </button>
@@ -312,12 +288,10 @@ function Cell({
 export function SubjectLegend({
   classes,
   looks,
-  variant,
   oneColumn = false,
 }: {
   classes: Cls[]
   looks: Map<string, SubjectLook>
-  variant: CellVariant
   oneColumn?: boolean
 }) {
   const { t } = useTranslation()
@@ -353,7 +327,7 @@ export function SubjectLegend({
             <span
               aria-hidden="true"
               className="relative h-7 w-11 flex-none rounded-sm"
-              style={cellVars(4, false, variant)}
+              style={cellVars(4, false)}
             >
               <span data-kind={kind} className="cp-cell" />
             </span>
