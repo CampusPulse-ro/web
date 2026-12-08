@@ -19,7 +19,7 @@ import { TopAppBar } from '../components/TopAppBar'
 import { useWindowClass } from '../design/media'
 import { usePageArea } from '../workspace/context'
 import { springs } from '../design/motion'
-import { WeekTitleCompanion, WeekTitlePart } from '../timetable/WeekTitle'
+import { WeekTitleCompanion, WeekTitlePart, WeekTitleTail } from '../timetable/WeekTitle'
 import { campusDate, useMinute } from '../i18n/format'
 import { useMyTimetable, useSemester, useSettings } from '../timetable/api'
 import { ClassPanelHost } from '../timetable/ClassPanel'
@@ -203,23 +203,20 @@ export function WeekPage() {
       <title>{t('pageTitle', { page: t('nav.week') })}</title>
       <TopAppBar
         large={compact}
-        title={
-          <WeekTitlePart part="title" moving={moving}>
-            {title}
-          </WeekTitlePart>
-        }
+        title={<WeekTitlePart part="title" text={title} moving={moving} />}
         subtitle={
           monday === thisWeek ? (
             <Trans
               t={t}
               i18nKey="week.rangeThisWeek"
               values={{ range }}
-              components={{ range: <WeekTitlePart part="range" moving={moving} /> }}
+              components={{
+                range: <WeekTitlePart part="range" text={range} moving={moving} />,
+                tail: <WeekTitleTail moving={moving} />,
+              }}
             />
           ) : week || off ? (
-            <WeekTitlePart part="range" moving={moving}>
-              {range}
-            </WeekTitlePart>
+            <WeekTitlePart part="range" text={range} moving={moving} />
           ) : undefined
         }
         actions={

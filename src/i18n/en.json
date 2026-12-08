@@ -541,7 +541,7 @@
   "week": {
     "title": "Week {{week}}",
     "thisWeek": "This week",
-    "rangeThisWeek": "<range>{{range}}</range>, this week",
+    "rangeThisWeek": "<range>{{range}}</range><tail>, this week</tail>",
     "previous": "Previous week",
     "next": "Next week",
     "view": "View",

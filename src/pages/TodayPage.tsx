@@ -561,18 +561,24 @@ function WeekPane({
       <div className="mb-4 flex items-baseline justify-between gap-4">
         <div>
           <h2 className="m-0 text-headline-s">
-            <WeekTitlePart part="title" moving={hasGroup}>
-              {week
-                ? t('week.title', { week })
-                : off?.name
-                  ? text.calendarName(off.name)
-                  : t('week.thisWeek')}
-            </WeekTitlePart>
+            <WeekTitlePart
+              part="title"
+              moving={hasGroup}
+              text={
+                week
+                  ? t('week.title', { week })
+                  : off?.name
+                    ? text.calendarName(off.name)
+                    : t('week.thisWeek')
+              }
+            />
           </h2>
           <p className="m-0 text-body-m text-on-surface-variant">
-            <WeekTitlePart part="range" moving={hasGroup}>
-              {text.dateRange(days[0], days[days.length - 1])}
-            </WeekTitlePart>
+            <WeekTitlePart
+              part="range"
+              moving={hasGroup}
+              text={text.dateRange(days[0], days[days.length - 1])}
+            />
           </p>
         </div>
         {hasGroup && (

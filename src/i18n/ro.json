@@ -541,7 +541,7 @@
   "week": {
     "title": "Săptămâna {{week}}",
     "thisWeek": "Săptămâna aceasta",
-    "rangeThisWeek": "<range>{{range}}</range>, săptămâna aceasta",
+    "rangeThisWeek": "<range>{{range}}</range><tail>, săptămâna aceasta</tail>",
     "previous": "Săptămâna anterioară",
     "next": "Săptămâna următoare",
     "view": "Vizualizare",
