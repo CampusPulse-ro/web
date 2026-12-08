@@ -19,7 +19,9 @@ export function Steps({
   children: ReactNode
 }) {
   return (
-    <div className="relative w-full overflow-x-clip">
+    // Clipped so a step slides in from the side, a little wider than the content so a focus ring
+    // at its edge (the last button of a row) isn't cut off.
+    <div className="relative -mx-2 overflow-x-clip px-2">
       <AnimatePresence mode="popLayout" initial={false} custom={direction}>
         <m.div
           key={step}

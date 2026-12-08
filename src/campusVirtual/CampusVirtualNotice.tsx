@@ -44,7 +44,7 @@ export function CampusVirtualNotice({
             icon="school"
             loading={uptBusy}
             onClick={() => {
-              // Profile shows how linking goes, then offers to connect Campus Virtual.
+              // Profile shows how linking goes, then Campus Virtual connects.
               void linkUpt()
               navigate('/profile')
             }}

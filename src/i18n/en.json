@@ -282,18 +282,35 @@
     "unsupported": "This browser can't connect Campus Virtual. Connect once from the CampusPulse app, or from Chrome, Edge or Firefox on a computer, and it works here too.",
     "connect": {
       "explainTitle": "Connect Campus Virtual",
-      "explainTitleAfterUpt": "Connect Campus Virtual too?",
       "explainBody": "Your courses, deadlines and grades come from Campus Virtual. Connecting takes a moment: this tab goes to Campus Virtual, which checks it's you with your UPT account, and comes straight back.",
-      "explainBodyAfterUpt": "Your courses, deadlines and grades come from Campus Virtual. It takes a moment: this tab passes through Campus Virtual with the UPT account you just used, and comes straight back.",
       "keptSafe": "CampusPulse keeps the access on its server, encrypted, and uses it only for what you ask. <privacy>How we handle it</privacy>",
       "notNow": "Not now",
       "connect": "Connect",
+      "lastStepTitle": "One last step: let CampusPulse receive your Campus Virtual access",
+      "lastStepIntro": "Campus Virtual hands your access over through a web+campuspulse link, so your browser asks once whether CampusPulse may open those links.",
+      "lastStep": {
+        "ask": {
+          "chrome": "Press Allow links, then choose Allow in the box by the address bar. Chrome won't ask again.",
+          "edge": "Press Allow links, then choose Allow in the box by the address bar. Edge won't ask again.",
+          "firefox": "Press Allow links, then choose Add application in the bar at the top of the page."
+        },
+        "openWith": "When Campus Virtual answers, Firefox asks before opening the link in CampusPulse: tick “Always allow…” (or “Always use this application…”) and choose Open link, so it never asks again.",
+        "then": "Then Continue: this tab passes through Campus Virtual with the UPT account you just used and comes straight back.",
+        "asked": {
+          "chrome": "Chrome is asking by the address bar: choose Allow, then Continue.",
+          "edge": "Edge is asking by the address bar: choose Allow, then Continue.",
+          "firefox": "Firefox is asking in the bar at the top: choose Add application, then Continue."
+        },
+        "allow": "Allow links",
+        "continue": "Continue"
+      },
+      "connectingBody": "This tab passes through Campus Virtual with your UPT account and comes straight back.",
       "allowTitle": "One question from your browser",
       "allowIntro": "Campus Virtual sends the connection back through a web+campuspulse link, so your browser now asks whether CampusPulse may open those links. You answer it once in this browser.",
       "allow": {
         "chrome": "Choose Allow, in the box by the address bar.",
         "edge": "Choose Allow, in the box by the address bar.",
-        "firefox": "Choose Add application, in the bar at the top of the page. If Firefox later asks which application to open the link with, choose CampusPulse."
+        "firefox": "Choose Add application, in the bar at the top of the page. When Campus Virtual answers, Firefox asks before opening the link in CampusPulse: tick “Always allow…” (or “Always use this application…”) and choose Open link."
       },
       "allowThen": "Then continue to Campus Virtual.",
       "go": "Continue to Campus Virtual",
@@ -301,7 +318,7 @@
       "notBackTitle": "The connection didn't come back",
       "notBackBody": "You're back from Campus Virtual, but it didn't hand the connection over to CampusPulse, so nothing changed.",
       "notBack": {
-        "allow": "If your browser asked whether CampusPulse may open web+campuspulse links, choose Allow (Add application in Firefox) when you try again.",
+        "allow": "If your browser asked whether CampusPulse may open web+campuspulse links, choose Allow when you try again (in Firefox: Add application, then “Always allow…” and Open link when it asks how to open the link).",
         "blocked": {
           "chrome": "Chose Block earlier? Allow it again in Chrome: Settings → Privacy and security → Site settings → Additional permissions → Protocol handlers.",
           "edge": "Chose Block earlier? Allow it again in Edge: Settings → Cookies and site permissions → Protocol handlers.",

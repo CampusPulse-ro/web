@@ -61,7 +61,7 @@ export function UptChoiceDialog() {
     if (!forChoice || openChoice.current !== forChoice) return
     await startSession(tokens)
     closeUptChoice()
-    // Signed in with UPT, as from the sign-in card: Campus Virtual is offered next.
+    // Signed in with UPT, as from the sign-in card: Campus Virtual connects next.
     offerAfterUpt()
   }
 
