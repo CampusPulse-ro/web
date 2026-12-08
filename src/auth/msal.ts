@@ -4,6 +4,7 @@ import type {
   PublicClientApplication,
 } from '@azure/msal-browser'
 import { afterStartup } from '../startup'
+import { urlCarriesAuthResponse } from './bridge'
 import { entraAuthority, entraClientId, loginRequest } from './config'
 
 /*
@@ -86,10 +87,21 @@ function takeRedirectIntent(): UptIntent | null {
   }
 }
 
-/** Whether this page load is a redirect sign-in coming back (it was marked before leaving). */
+/** MSAL's own mark of an interaction under way (sessionStorage), kept across the redirect. */
+const msalInteractionKey = 'msal.interaction.status'
+
+/**
+ * Whether this page load is a redirect sign-in coming back: we marked it before leaving, or MSAL
+ * did, or Microsoft's answer is still in the address (MSAL's redirect bridge couldn't take it,
+ * `main.tsx`). Any of them loads MSAL at once.
+ */
 export function redirectPending(): boolean {
+  if (urlCarriesAuthResponse()) return true
   try {
-    return sessionStorage.getItem(redirectIntentKey) !== null
+    return (
+      sessionStorage.getItem(redirectIntentKey) !== null ||
+      sessionStorage.getItem(msalInteractionKey) !== null
+    )
   } catch {
     return false
   }
@@ -99,14 +111,22 @@ let outcome: Promise<RedirectOutcome | null> | null = null
 
 /**
  * A redirect sign-in is finished by `handleRedirectPromise` on the page Microsoft sends back to
- * (MSAL loads only then). A failed one (consent refused, an AADSTS error) is kept, not swallowed,
- * so the screen can say why. Nothing pending: null at once.
+ * (MSAL loads only then, right away: `AuthContext.tsx` asks when the app's code runs, before the
+ * first render). Normally MSAL's redirect bridge has kept the answer in sessionStorage and come
+ * back to the page the sign-in started from; if the answer is still in the address, it's read
+ * now and handed over, so nothing the app does to the address meanwhile can lose it. A failed one
+ * (consent refused, an AADSTS error) is kept, not swallowed, so the screen can say why. Nothing
+ * pending: null at once.
  */
 export function redirectOutcome(): Promise<RedirectOutcome | null> {
-  outcome ??= !redirectPending()
+  if (outcome) return outcome
+  const inUrl = urlCarriesAuthResponse()
+    ? [window.location.hash, window.location.search].find((part) => /[#?&]state=/.test(part))
+    : undefined
+  outcome = !redirectPending()
     ? Promise.resolve(null)
     : msal()
-        .then((instance) => instance.handleRedirectPromise())
+        .then((instance) => instance.handleRedirectPromise(inUrl ? { hash: inUrl } : undefined))
         .then(
           (result) => {
             const stored = takeRedirectIntent()

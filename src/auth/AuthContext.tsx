@@ -99,8 +99,10 @@ async function settlePageLoad(): Promise<Finished> {
   }
 }
 
-/** A redirect sign-in coming back with this page load (MSAL finishes it before anything else). */
+/** A redirect sign-in coming back with this page load: MSAL starts on it now, as the app's code
+ * runs, not when React gets to it (and never in idle time). */
 const returning = redirectPending()
+if (returning) void redirectOutcome()
 
 /** The app's own session (`useAuth`), and the Microsoft step (UPT sign-in or link). */
 export function AuthProvider({ children }: { children: ReactNode }) {
