@@ -982,6 +982,8 @@
     "removeAll": "Șterge toate fișierele salvate",
     "signOutNote": "Fișierele salvate se șterg când te deconectezi.",
     "remove": "Șterge",
+    "removeCourseLabel": "Șterge fișierele salvate pentru {{name}}",
+    "removeKeptLabel": "Șterge fișierele păstrate automat",
     "keep": "Păstrează-le",
     "removed": "Șterse de pe acest dispozitiv",
     "cancel": "Anulează",

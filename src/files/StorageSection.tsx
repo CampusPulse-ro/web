@@ -113,6 +113,8 @@ export function StorageSection() {
                 <Button
                   variant="text"
                   size="sm"
+                  // "Remove" alone doesn't say which, out of the row (#103).
+                  aria-label={t('storage.removeCourseLabel', { name })}
                   onClick={() => setRemoving({ kind: 'course', courseId, name, count })}
                 >
                   {t('storage.remove')}
@@ -128,7 +130,12 @@ export function StorageSection() {
           wrapTrailing
           trailing={
             keptCount > 0 ? (
-              <Button variant="text" size="sm" onClick={() => setRemoving({ kind: 'kept' })}>
+              <Button
+                variant="text"
+                size="sm"
+                aria-label={t('storage.removeKeptLabel')}
+                onClick={() => setRemoving({ kind: 'kept' })}
+              >
                 {t('storage.remove')}
               </Button>
             ) : undefined

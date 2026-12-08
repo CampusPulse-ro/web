@@ -956,8 +956,10 @@
     opacity: 0.38;
     cursor: default;
   }
+  /* The app's ring, inside the item: outside it the menu's rounded edge would clip it, and the
+     state layer alone is too faint to find (#103). */
   .cp-menu-item:focus-visible {
-    outline: none;
+    outline-offset: -3px;
   }
   .cp-menu-item:focus-visible::before {
     opacity: 0.1;

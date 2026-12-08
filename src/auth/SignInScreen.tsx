@@ -105,13 +105,14 @@ export function SignInScreen() {
 
   return (
     <div className={`flex min-h-dvh ${compact ? 'flex-col' : 'flex-row'}`}>
+      {/* The brand side is the page's banner: everything sits in a landmark (#103). */}
       {compact ? (
-        <div className="flex items-center justify-between gap-3 px-6 pt-8 pb-6">
+        <header className="flex items-center justify-between gap-3 px-6 pt-8 pb-6">
           {brand}
           <LanguageSwitch short />
-        </div>
+        </header>
       ) : (
-        <div className="m-4 flex flex-1 flex-col justify-between gap-8 rounded-xl-inc bg-surface-container-low p-14">
+        <header className="m-4 flex flex-1 flex-col justify-between gap-8 rounded-xl-inc bg-surface-container-low p-14">
           {brand}
           <div className="max-w-130">
             <p className="m-0 text-display-s">{t('signIn.tagline')}</p>
@@ -119,7 +120,7 @@ export function SignInScreen() {
               {t('layout.notOfficial')}
             </p>
           </div>
-        </div>
+        </header>
       )}
       <main className="flex flex-1 flex-col px-6 pb-10">
         {!compact && (

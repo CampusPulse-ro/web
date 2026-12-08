@@ -982,6 +982,8 @@
     "removeAll": "Remove all saved files",
     "signOutNote": "Saved files are removed when you sign out.",
     "remove": "Remove",
+    "removeCourseLabel": "Remove the files saved for {{name}}",
+    "removeKeptLabel": "Remove the files kept automatically",
     "keep": "Keep them",
     "removed": "Removed from this device",
     "cancel": "Cancel",
