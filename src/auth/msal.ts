@@ -3,6 +3,7 @@ import type {
   Configuration,
   PublicClientApplication,
 } from '@azure/msal-browser'
+import { afterStartup } from '../startup'
 import { entraAuthority, entraClientId, loginRequest } from './config'
 
 /*
@@ -52,11 +53,7 @@ function msal(): Promise<PublicClientApplication> {
 
 /** Loads MSAL ahead of a click that may need it, when the browser has a moment. */
 export function prepareMicrosoft() {
-  const go = () => void msal().catch(() => undefined)
-  // Safari has no requestIdleCallback.
-  if (typeof window.requestIdleCallback === 'function')
-    window.requestIdleCallback(go, { timeout: 4000 })
-  else setTimeout(go, 1500)
+  afterStartup(() => void msal().catch(() => undefined), 4000)
 }
 
 /**
