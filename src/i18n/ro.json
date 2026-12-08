@@ -1046,7 +1046,8 @@
     "printLayout": "Aspect de tipărire",
     "sheetView": "Foaia de calcul",
     "sheetLine": "Desenată în browser: celulele și valorile lor.",
-    "printLayoutLine": "Aspectul de tipărire, convertit de CampusPulse."
+    "printLayoutLine": "Aspectul de tipărire, convertit de CampusPulse.",
+    "sheetUnreadable": "CampusPulse nu poate citi celulele acestui registru (un fișier Excel mai vechi sau unul protejat): acesta este aspectul lui de tipărire."
   },
   "storage": {
     "title": "Spațiu pe acest dispozitiv",

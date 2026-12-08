@@ -85,7 +85,8 @@ export function FileBody({
       return blob ? <SheetView blob={blob} name={name} format="csv" /> : null
     case 'sheet': {
       if (!blob) return null
-      const format = extensionOf(name) === '.ods' ? 'ods' : 'xlsx'
+      const ext = extensionOf(name)
+      const format = ext === '.ods' ? 'ods' : ext === '.xls' ? 'xls' : 'xlsx'
       return info ? (
         <SheetWithPrint
           info={info}
