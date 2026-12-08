@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Segmented } from '../../components/Segmented'
 import { MAX_COLS, MAX_ROWS, parseCsv, readOds, readXlsx, type Sheet } from './sheets'
@@ -56,18 +56,29 @@ function SheetTable({ sheet, label }: { sheet: Sheet; label: string }) {
   )
 }
 
+/** Reads a workbook; the XLS reader loads only when an XLS file is opened. */
+function readBook(bytes: Uint8Array, format: 'xlsx' | 'xls' | 'ods'): Promise<Sheet[]> {
+  if (format === 'xlsx') return readXlsx(bytes)
+  if (format === 'ods') return readOds(bytes)
+  return import('./xls').then(({ readXls }) => readXls(bytes))
+}
+
 /**
  * A spreadsheet in the browser (`courses-ux/04` §4.1; a PDF of one reads badly): CSV and TSV
- * (with Source), Excel (XLSX) and OpenDocument (ODS), one tab per sheet.
+ * (with Source), Excel (XLSX, and XLS from Excel 97–2003) and OpenDocument (ODS), one tab per
+ * sheet. `onFailed`: the workbook couldn't be read (an older Excel, a protected one); without it,
+ * the view says so itself.
  */
 export function SheetView({
   blob,
   name,
   format,
+  onFailed,
 }: {
   blob: Blob
   name: string
-  format: 'csv' | 'xlsx' | 'ods'
+  format: 'csv' | 'xlsx' | 'xls' | 'ods'
+  onFailed?: () => void
 }) {
   const { t } = useTranslation()
   const { decoded } = useDecodedText(blob)
@@ -80,9 +91,7 @@ export function SheetView({
     let cancelled = false
     void blob
       .arrayBuffer()
-      .then((buffer) =>
-        format === 'xlsx' ? readXlsx(new Uint8Array(buffer)) : readOds(new Uint8Array(buffer)),
-      )
+      .then((buffer) => readBook(new Uint8Array(buffer), format))
       .then((sheets) => {
         if (!cancelled) setBook(sheets.length ? sheets : 'failed')
       })
@@ -93,6 +102,15 @@ export function SheetView({
       cancelled = true
     }
   }, [blob, format])
+
+  // The latest callback, for the effect below (a parent's new function doesn't re-run it).
+  const failed = useRef(onFailed)
+  useEffect(() => {
+    failed.current = onFailed
+  })
+  useEffect(() => {
+    if (book === 'failed') failed.current?.()
+  }, [book])
 
   if (format === 'csv') {
     if (!decoded) return null
@@ -120,7 +138,8 @@ export function SheetView({
       </div>
     )
   }
-  if (book === 'failed') return <p className="m-0 p-6 text-body-l">{t('file.unreadable')}</p>
+  if (book === 'failed')
+    return onFailed ? null : <p className="m-0 p-6 text-body-l">{t('file.unreadable')}</p>
   if (!book) return null
   const shown = book[Number(index)] ?? book[0]
   return (

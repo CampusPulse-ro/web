@@ -44,6 +44,7 @@ const BY_EXTENSION: Record<string, ViewerKind> = {
   csv: 'csv',
   tsv: 'csv',
   xlsx: 'sheet',
+  xls: 'sheet',
   ods: 'sheet',
   docx: 'docx',
   doc: 'office',
@@ -52,7 +53,6 @@ const BY_EXTENSION: Record<string, ViewerKind> = {
   ppt: 'office',
   pptx: 'office',
   odp: 'office',
-  xls: 'office',
   zip: 'archive',
 }
 

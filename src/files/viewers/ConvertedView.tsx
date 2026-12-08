@@ -246,30 +246,45 @@ export function SheetWithPrint({
 }: {
   info: FileInfo
   blob: Blob
-  format: 'xlsx' | 'ods'
+  format: 'xlsx' | 'xls' | 'ods'
   onDownload: () => void
   onConverted?: (pdf: ConvertedPdf | null) => void
 }) {
   const { t } = useTranslation()
   const [print, setPrint] = useState(false)
+  // A workbook the sheet view can't read (an older Excel, a protected one) shows its print layout.
+  const [unreadable, setUnreadable] = useState(false)
   return (
     <div className="flex h-full flex-col">
       <p className="m-0 flex flex-none flex-wrap items-center gap-2 border-b border-outline-variant px-4 py-1 text-body-s text-on-surface-variant">
-        <span className="flex-1">{print ? t('file.printLayoutLine') : t('file.sheetLine')}</span>
-        <Button
-          variant="text"
-          size="sm"
-          icon={print ? 'tableChart' : 'print'}
-          onClick={() => setPrint(!print)}
-        >
-          {print ? t('file.sheetView') : t('file.printLayout')}
-        </Button>
+        <span className="flex-1">
+          {unreadable
+            ? t('file.sheetUnreadable')
+            : print
+              ? t('file.printLayoutLine')
+              : t('file.sheetLine')}
+        </span>
+        {!unreadable && (
+          <Button
+            variant="text"
+            size="sm"
+            icon={print ? 'tableChart' : 'print'}
+            onClick={() => setPrint(!print)}
+          >
+            {print ? t('file.sheetView') : t('file.printLayout')}
+          </Button>
+        )}
       </p>
       <div className="min-h-0 flex-1">
-        {print ? (
+        {print || unreadable ? (
           <ConvertedView info={info} onDownload={onDownload} onConverted={onConverted} />
         ) : (
-          <SheetView blob={blob} name={info.name} format={format} />
+          <SheetView
+            blob={blob}
+            name={info.name}
+            format={format}
+            onFailed={() => setUnreadable(true)}
+          />
         )}
       </div>
     </div>

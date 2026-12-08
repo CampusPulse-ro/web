@@ -1046,7 +1046,8 @@
     "printLayout": "Print layout",
     "sheetView": "Sheet view",
     "sheetLine": "Drawn in your browser: the cells and their values.",
-    "printLayoutLine": "The print layout, converted by CampusPulse."
+    "printLayoutLine": "The print layout, converted by CampusPulse.",
+    "sheetUnreadable": "CampusPulse can't read this workbook's cells (an older Excel file, or a protected one): this is its print layout."
   },
   "storage": {
     "title": "Storage on this device",
