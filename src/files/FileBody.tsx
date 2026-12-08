@@ -6,7 +6,8 @@ import { FILE_TYPE_ICON, fileTypeOf } from '../courses/model'
 import type { ViewerKind } from './kinds'
 import type { FileInfo } from './meta'
 import { ArchiveView } from './viewers/ArchiveView'
-import { ConvertedView, DocxExact } from './viewers/ConvertedView'
+import type { ConvertedPdf } from './usePreview'
+import { ConvertedView, DocxExact, SheetWithPrint } from './viewers/ConvertedView'
 import { DocxView } from './viewers/DocxView'
 import { HtmlFileView } from './viewers/HtmlFileView'
 import { ImageView } from './viewers/ImageView'
@@ -32,11 +33,14 @@ export function FileBody({
   onBytes,
   onDownload,
   info,
+  onConverted,
 }: {
   kind: ViewerKind
   name: string
   /** A Campus Virtual file (not an entry inside a zip): office files can be converted. */
   info?: FileInfo
+  /** While a converted PDF is shown (the header's Download the PDF). */
+  onConverted?: (pdf: ConvertedPdf | null) => void
   /** For what is remembered per file (a PDF's page, a video's time). */
   fileId: string
   blob: Blob | null
@@ -79,20 +83,31 @@ export function FileBody({
       return blob ? <HtmlFileView blob={blob} name={name} /> : null
     case 'csv':
       return blob ? <SheetView blob={blob} name={name} format="csv" /> : null
-    case 'sheet':
-      return blob ? (
-        <SheetView blob={blob} name={name} format={extensionOf(name) === '.ods' ? 'ods' : 'xlsx'} />
-      ) : null
+    case 'sheet': {
+      if (!blob) return null
+      const format = extensionOf(name) === '.ods' ? 'ods' : 'xlsx'
+      return info ? (
+        <SheetWithPrint
+          info={info}
+          blob={blob}
+          format={format}
+          onDownload={onDownload}
+          onConverted={onConverted}
+        />
+      ) : (
+        <SheetView blob={blob} name={name} format={format} />
+      )
+    }
     case 'docx':
       if (!blob) return null
       return info ? (
-        <DocxExact info={info} blob={blob} onDownload={onDownload} />
+        <DocxExact info={info} blob={blob} onDownload={onDownload} onConverted={onConverted} />
       ) : (
         <DocxView blob={blob} />
       )
     case 'office':
       return info ? (
-        <ConvertedView info={info} onDownload={onDownload} />
+        <ConvertedView info={info} onDownload={onDownload} onConverted={onConverted} />
       ) : (
         <FileCard name={name} kind={kind} onDownload={onDownload} />
       )

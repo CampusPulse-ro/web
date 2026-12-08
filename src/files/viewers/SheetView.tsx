@@ -26,7 +26,9 @@ function SheetTable({ sheet, label }: { sheet: Sheet; label: string }) {
       <table className="cp-table" aria-label={label} aria-rowcount={sheet.rows.length}>
         <thead>
           <tr>
-            <th scope="col" aria-label={t('file.row')} />
+            <th scope="col">
+              <span className="sr-only">{t('file.row')}</span>
+            </th>
             {Array.from({ length: columns }, (_, i) => (
               <th key={i} scope="col">
                 {letters(i)}

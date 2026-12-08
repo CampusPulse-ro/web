@@ -1007,7 +1007,20 @@
     "quickViewReady": "Quick view. The exact layout is ready.",
     "showExact": "Show exact layout",
     "exactLayout": "Exact layout, converted by CampusPulse",
-    "showQuick": "Quick view"
+    "showQuick": "Quick view",
+    "convertedFrom": "converted from {{app}}",
+    "app": {
+      "word": "Word",
+      "powerpoint": "PowerPoint",
+      "excel": "Excel",
+      "opendocument": "OpenDocument",
+      "rtf": "RTF"
+    },
+    "downloadPdf": "Download the PDF",
+    "printLayout": "Print layout",
+    "sheetView": "Sheet view",
+    "sheetLine": "Drawn in your browser: the cells and their values.",
+    "printLayoutLine": "The print layout, converted by CampusPulse."
   },
   "storage": {
     "title": "Storage on this device",
