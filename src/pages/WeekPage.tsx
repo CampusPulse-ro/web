@@ -1,7 +1,7 @@
 import { LoadError, NothingSaved } from '../components/LoadStates'
 import { waitingOffline } from '../api/queryState'
 import { AnimatePresence, m } from 'motion/react'
-import { useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useDeadlines } from '../api/useDeadlines'
@@ -73,10 +73,21 @@ export function WeekPage() {
   const looks = useSubjectLooks(classes)
   const [, openClass] = useClassParam()
   const [lifted, setLifted] = useState<string | null>(null)
-  const open = (c: Cls, _from: HTMLElement, lift = false) => {
+  const openLatest = useRef((c: Cls, lift: boolean) => {
     setLifted(lift ? c.key : null)
     openClass(c.key)
-  }
+  })
+  useEffect(() => {
+    openLatest.current = (c: Cls, lift: boolean) => {
+      setLifted(lift ? c.key : null)
+      openClass(c.key)
+    }
+  })
+  // The same function every render, so the memoised grid and agenda don't redraw for it.
+  const open = useCallback(
+    (c: Cls, _from: HTMLElement, lift = false) => openLatest.current(c, lift),
+    [],
+  )
 
   const [direction, setDirection] = useState(1)
   const setParam = (key: string, value: string | null) => {
@@ -99,10 +110,13 @@ export function WeekPage() {
 
   const week = weekOf(semester.data, monday)
   const off = week === null ? dayOffOf(semester.data, monday) : null
-  const days = [
-    ...[0, 1, 2, 3, 4].map((i) => addDays(monday, i)),
-    ...[5, 6].map((i) => addDays(monday, i)).filter((d) => classesOn(classes, d).length > 0),
-  ]
+  const days = useMemo(
+    () => [
+      ...[0, 1, 2, 3, 4].map((i) => addDays(monday, i)),
+      ...[5, 6].map((i) => addDays(monday, i)).filter((d) => classesOn(classes, d).length > 0),
+    ],
+    [monday, classes],
+  )
   const range = text.dateRange(days[0], days[days.length - 1])
   const title = week ? t('week.title', { week }) : off?.name ? text.calendarName(off.name) : range
   // The title moves with the calendar between Today and Week where the calendar does (#104).

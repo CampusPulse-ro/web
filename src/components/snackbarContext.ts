@@ -6,7 +6,8 @@ export interface SnackbarAction {
   onClick: () => void
 }
 
-export type Show = (text: string, action?: SnackbarAction) => void
+/** `persist`: stays until the student acts on it or dismisses it (a new version to reload). */
+export type Show = (text: string, action?: SnackbarAction, options?: { persist?: boolean }) => void
 
 export const SnackbarContext = createContext<Show>(() => undefined)
 

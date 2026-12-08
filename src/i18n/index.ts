@@ -5,13 +5,14 @@
  */
 import i18n from 'i18next'
 import { initReactI18next } from 'react-i18next'
-import en from './en.json'
-import roJson from './ro.json'
 
-/** Romanian must have every key English has: a missing one is a type error here. */
-const ro: typeof en = roJson
-/** ...and no key English lacks (left over after a rename): an orphan is a type error here. */
-void (en satisfies typeof roJson)
+type English = typeof import('./en.json')
+type Romanian = typeof import('./ro.json')
+/** Romanian must have every key English has (a missing one is a type error here), and no key
+ * English lacks (an orphan left over after a rename is one too). */
+const sameKeys: [Romanian extends English ? true : never, English extends Romanian ? true : never] =
+  [true, true]
+void sameKeys
 
 export const languages = ['en', 'ro'] as const
 export type Language = (typeof languages)[number]
@@ -32,17 +33,26 @@ function savedLanguage(): Language {
   }
 }
 
-export const resources = {
-  en: { translation: en },
-  ro: { translation: ro },
-} as const
+/** Each language's texts in a chunk of their own: a student downloads only the one they read. */
+const bundles: Record<Language, () => Promise<{ default: English }>> = {
+  en: () => import('./en.json'),
+  ro: () => import('./ro.json'),
+}
+
+/** Loads a language's texts (once). */
+async function loadLanguage(language: Language): Promise<void> {
+  if (i18n.hasResourceBundle(language, 'translation')) return
+  const { default: texts } = await bundles[language]()
+  i18n.addResourceBundle(language, 'translation', texts)
+}
 
 void i18n.use(initReactI18next).init({
-  resources,
+  resources: {},
+  partialBundledLanguages: true,
   lng: savedLanguage(),
   fallbackLng: defaultLanguage,
   supportedLngs: languages,
-  // The resources are bundled, so initialise synchronously: the first render is translated.
+  // Initialised at once; the texts arrive with `languageReady`, which the first render waits for.
   initAsync: false,
   interpolation: { escapeValue: false }, // React escapes already
   returnNull: false,
@@ -53,6 +63,11 @@ i18n.on('languageChanged', (language) => {
   document.documentElement.lang = language
 })
 
+/** The texts of the language the app starts in (App.tsx renders once they're here). */
+export const languageReady: Promise<void> = loadLanguage(
+  isLanguage(i18n.language) ? i18n.language : defaultLanguage,
+)
+
 /** The language currently shown. */
 export function currentLanguage(): Language {
   return isLanguage(i18n.resolvedLanguage) ? i18n.resolvedLanguage : defaultLanguage
@@ -60,7 +75,7 @@ export function currentLanguage(): Language {
 
 /** Switch the UI language and remember it on this device. */
 export function setLanguage(language: Language): void {
-  void i18n.changeLanguage(language)
+  void loadLanguage(language).then(() => i18n.changeLanguage(language))
   try {
     localStorage.setItem(storageKey, language)
   } catch {

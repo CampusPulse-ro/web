@@ -4,14 +4,15 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import './index.css'
-// Initialises translations synchronously, before the first render.
-import './i18n'
+// Translations: the texts of the saved language load in parallel with the session (renderApp).
+import { languageReady } from './i18n'
 import { queryClient } from './api/queryClient'
 import { AppShell } from './AppShell'
 import { AuthProvider } from './auth'
 import { restoreSavedSession } from './auth/session'
 import { CampusVirtualConnectProvider } from './campusVirtual/CampusVirtualConnect'
 import { SnackbarProvider } from './components/Snackbar'
+import { UpdateNotice } from './pwa/UpdateNotice'
 import { Layout } from './Layout'
 import { CampusVirtualCallbackPage } from './pages/CampusVirtualCallbackPage'
 import { HomePage } from './pages/HomePage'
@@ -45,7 +46,7 @@ const motionFeatures = () => import('./design/motionFeatures').then((module) => 
  * everywhere (`reducedMotion="user"`).
  */
 export async function renderApp() {
-  await restoreSavedSession().catch(() => undefined)
+  await Promise.all([restoreSavedSession().catch(() => undefined), languageReady])
   createRoot(document.getElementById('root')!).render(
     <StrictMode>
       <QueryClientProvider client={queryClient}>
@@ -54,6 +55,7 @@ export async function renderApp() {
             <MotionConfig reducedMotion="user">
               <BrowserRouter>
                 <SnackbarProvider>
+                  <UpdateNotice />
                   <CampusVirtualConnectProvider>
                     <Routes>
                       <Route element={<Layout />}>

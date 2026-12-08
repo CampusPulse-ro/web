@@ -1,6 +1,8 @@
 {
   "app": {
-    "name": "CampusPulse"
+    "name": "CampusPulse",
+    "newVersion": "O versiune nouă a CampusPulse e gata.",
+    "reload": "Reîncarcă"
   },
   "common": {
     "dismiss": "Închide",

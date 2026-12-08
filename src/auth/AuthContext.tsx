@@ -1,5 +1,3 @@
-import { InteractionStatus } from '@azure/msal-browser'
-import { MsalProvider, useMsal } from '@azure/msal-react'
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { api, unwrap } from '../api/client'
 import { offerAfterUpt } from '../campusVirtual/offer'
@@ -7,8 +5,9 @@ import { AuthContext } from './context'
 import {
   forgetMicrosoft,
   microsoftAccessToken,
-  msalInstance,
+  prepareMicrosoft,
   redirectOutcome,
+  redirectPending,
   type UptIntent,
 } from './msal'
 import { authProblem } from './problems'
@@ -83,7 +82,7 @@ let pageLoad: Promise<Finished> | null = null
 async function settlePageLoad(): Promise<Finished> {
   const nothing: Finished = { outcome: null, choice: null }
   const resumed = resumeSession()
-  const redirect = await redirectOutcome
+  const redirect = await redirectOutcome()
   await resumed
   if (!redirect) return nothing
   if (redirect.error) {
@@ -100,8 +99,13 @@ async function settlePageLoad(): Promise<Finished> {
   }
 }
 
-function InnerAuthProvider({ children }: { children: ReactNode }) {
-  const { inProgress } = useMsal()
+/** A redirect sign-in coming back with this page load: MSAL starts on it now, as the app's code
+ * runs, not when React gets to it (and never in idle time). */
+const returning = redirectPending()
+if (returning) void redirectOutcome()
+
+/** The app's own session (`useAuth`), and the Microsoft step (UPT sign-in or link). */
+export function AuthProvider({ children }: { children: ReactNode }) {
   const session = useSession()
   const [pageLoadSettled, setPageLoadSettled] = useState(false)
   // `waiting`: the Microsoft window is open (the button stays usable: if the student closed the
@@ -113,6 +117,14 @@ function InnerAuthProvider({ children }: { children: ReactNode }) {
   const attempt = useRef(0)
   const [uptOutcome, setUptOutcome] = useState<UptOutcome | null>(null)
   const [uptChoice, setUptChoice] = useState<UptChoice | null>(null)
+
+  // Signed out (the sign-in screen offers UPT) or UPT not linked yet (Today and Profile offer
+  // it): MSAL loads ahead of the click, when the browser has a moment.
+  const mayOfferMicrosoft =
+    session.status === 'signedOut' || (session.status === 'signedIn' && !session.user.uptLinked)
+  useEffect(() => {
+    if (pageLoadSettled && mayOfferMicrosoft) prepareMicrosoft()
+  }, [pageLoadSettled, mayOfferMicrosoft])
 
   useEffect(() => {
     pageLoad ??= settlePageLoad()
@@ -184,10 +196,7 @@ function InnerAuthProvider({ children }: { children: ReactNode }) {
       user,
       signedOutReason: session.status === 'signedOut' ? session.reason : null,
       // MSAL finishing a redirect at startup also blocks starting another.
-      uptBusy:
-        uptBusy ||
-        inProgress === InteractionStatus.Startup ||
-        inProgress === InteractionStatus.HandleRedirect,
+      uptBusy: uptBusy || (returning && !pageLoadSettled),
       uptWaiting,
       uptOutcome,
       uptChoice,
@@ -204,7 +213,6 @@ function InnerAuthProvider({ children }: { children: ReactNode }) {
     pageLoadSettled,
     uptBusy,
     uptWaiting,
-    inProgress,
     uptOutcome,
     uptChoice,
     closeUptChoice,
@@ -216,13 +224,4 @@ function InnerAuthProvider({ children }: { children: ReactNode }) {
   ])
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
-}
-
-/** MsalProvider plus the app's own session (`useAuth`). */
-export function AuthProvider({ children }: { children: ReactNode }) {
-  return (
-    <MsalProvider instance={msalInstance}>
-      <InnerAuthProvider>{children}</InnerAuthProvider>
-    </MsalProvider>
-  )
 }

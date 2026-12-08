@@ -1,6 +1,55 @@
+import { createHash } from 'node:crypto'
+import { readFileSync } from 'node:fs'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
-import { defineConfig, loadEnv } from 'vite'
+import { defineConfig, loadEnv, type Plugin } from 'vite'
+
+/** What `public/` serves that the app shell needs offline (the icons the manifest and page name). */
+const PUBLIC_SHELL = [
+  '/favicon.svg',
+  '/manifest.webmanifest',
+  '/icons/icon.svg',
+  '/icons/icon-192.png',
+  '/icons/apple-touch-icon.png',
+]
+
+/**
+ * The service worker (`src/pwa/serviceWorker.js`) as `/sw.js`, with this build's files to keep and
+ * a version made from their names (content-hashed: a new build is a new version, the same build
+ * the same). Only in a build; `bun dev` has no service worker.
+ */
+function serviceWorker(): Plugin {
+  return {
+    name: 'campuspulse:service-worker',
+    apply: 'build',
+    enforce: 'post',
+    generateBundle(_options, bundle) {
+      const files = Object.keys(bundle)
+        // Not the font cuts for scripts the app doesn't write in (the browser fetches them only for
+        // such text, by unicode-range): Latin and Latin Extended are enough to keep.
+        .filter(
+          (name) =>
+            name !== 'index.html' &&
+            !name.endsWith('.map') &&
+            !/(cyrillic|greek|vietnamese)/.test(name),
+        )
+        .sort()
+        .map((name) => `/${name}`)
+      const assets = [...files, ...PUBLIC_SHELL]
+      const template = readFileSync('src/pwa/serviceWorker.js', 'utf8')
+      // A new worker (its own code changed) is a new version too.
+      const version = createHash('sha256')
+        .update(assets.join('\n'))
+        .update(template)
+        .digest('hex')
+        .slice(0, 12)
+      const source = template
+        .replace("/* VERSION */ 'dev'", JSON.stringify(version))
+        .replace('/* ASSETS */ []', JSON.stringify(assets))
+      this.emitFile({ type: 'asset', fileName: 'sw.js', source })
+    },
+  }
+}
 
 // https://vite.dev/config/
 export default defineConfig(({ command, mode }) => {
@@ -15,5 +64,5 @@ export default defineConfig(({ command, mode }) => {
         'locally, put it in .env.local).',
     )
   }
-  return { plugins: [react(), tailwindcss()] }
+  return { plugins: [react(), tailwindcss(), serviceWorker()] }
 })

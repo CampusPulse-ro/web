@@ -1,5 +1,5 @@
 import { m } from 'motion/react'
-import type { CSSProperties } from 'react'
+import { memo, type CSSProperties } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Icon } from '../components/Icon'
 import { List } from '../components/List'
@@ -52,7 +52,7 @@ export interface WeekGridProps {
  * Between Today and Week (wide windows) the whole calendar moves to its new place and size
  * (Sebastian's pick, #104), with the week's title (`WeekTitle`).
  */
-export function WeekGrid({
+function WeekGridView({
   days,
   classes,
   looks,
@@ -349,7 +349,7 @@ export function SubjectLegend({
 }
 
 /** The week as a list, day by day: the better phone view for a full week, and for screen readers. */
-export function WeekAgenda({
+function WeekAgendaView({
   days,
   classes,
   looks,
@@ -414,3 +414,10 @@ export function WeekAgenda({
     </div>
   )
 }
+
+/**
+ * Memoised: opening a class (the address changes, the Week page renders again) doesn't redraw
+ * every cell of the week, which kept the panel from showing at once on a phone.
+ */
+export const WeekGrid = memo(WeekGridView)
+export const WeekAgenda = memo(WeekAgendaView)
