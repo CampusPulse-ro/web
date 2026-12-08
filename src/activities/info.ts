@@ -39,7 +39,7 @@ import i18n from '../i18n'
 import { fileInfoOf, type FileInfo } from '../files/meta'
 import { shortCodeOf, type CourseRef } from './courseLook'
 import { activityHint } from './hints'
-import { kindOf, materialKinds, type ActivityKind } from './kinds'
+import { kindOf, mainDate, materialKinds, type ActivityKind } from './kinds'
 import { activityUrl } from './links'
 import { parseRef, type PanelRef } from './refs'
 
@@ -192,7 +192,7 @@ function fromContents(cmid: number): { deadline: CvDeadline; item: CvItem } | nu
     const item = findItem(contents, cmid)
     if (!item) continue
     const course = cachedCourse(contents.courseId)
-    const dates = [...item.dates].sort((a, b) => Date.parse(b.at) - Date.parse(a.at))
+    const date = mainDate(item.dates)
     return {
       item,
       deadline: {
@@ -201,8 +201,8 @@ function fromContents(cmid: number): { deadline: CvDeadline; item: CvItem } | nu
         activityName: item.name,
         module: item.modName,
         cmid,
-        eventType: 'due',
-        dueAt: dates[0]?.at ?? contents.takenAt,
+        eventType: date?.eventType ?? 'other',
+        dueAt: date?.at ?? contents.takenAt,
         overdue: false,
         url: item.cvUrl,
         course: course ?? { id: contents.courseId, shortName: '', fullName: '' },
@@ -269,20 +269,20 @@ export function cachedPanelInfo(ref: PanelRef): PanelInfo | null {
 
 /**
  * An activity that isn't on the timeline (handed in, nothing to do, or opened from a link) as a
- * deadline-shaped record, from `GET /me/campus-virtual/activities/{cmid}`: its latest date stands
- * for the due date (an assignment's own dates come from its rules).
+ * deadline-shaped record, from `GET /me/campus-virtual/activities/{cmid}`: the date that matters
+ * and what it means, by its kind (`mainDate`; an assignment's own dates come from its rules).
  */
 function fromActivity(activity: CvActivity, courses: CvCourseSummary[] | undefined): CvDeadline {
   const course = courses?.find((item) => item.id === activity.courseId)
-  const last = [...activity.dates].sort((a, b) => Date.parse(b.at) - Date.parse(a.at))[0]
+  const date = mainDate(activity.dates)
   return {
     id: -activity.cmid,
     name: activity.name,
     activityName: activity.name,
     module: activity.modName,
     cmid: activity.cmid,
-    eventType: 'due',
-    dueAt: last?.at ?? new Date().toISOString(),
+    eventType: date?.eventType ?? 'other',
+    dueAt: date?.at ?? new Date().toISOString(),
     overdue: false,
     url: activity.cvUrl,
     course: {
