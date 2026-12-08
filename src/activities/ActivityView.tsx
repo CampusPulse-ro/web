@@ -69,9 +69,9 @@ export function ActivityView({
 
   if (info?.kind === 'file')
     return info.file ? (
-      <FileViewer info={info.file} heading={frame !== 'panel'} />
+      <FileViewer info={info.file} heading={frame !== 'panel'} titleId={titleId} />
     ) : (
-      <UnnamedFile fileId={info.fileId} heading={frame !== 'panel'} />
+      <UnnamedFile fileId={info.fileId} heading={frame !== 'panel'} titleId={titleId} />
     )
 
   if (info?.kind === 'grades')
@@ -93,9 +93,30 @@ export function ActivityView({
       />
     )
 
-  if (info?.kind === 'notifications') return <NotificationsView />
+  if (info?.kind === 'notifications')
+    return (
+      <div className="flex flex-col gap-4">
+        {frame !== 'panel' && (
+          <h2
+            id={titleId}
+            tabIndex={titleId ? -1 : undefined}
+            className="m-0 text-headline-s outline-none"
+          >
+            {info.title}
+          </h2>
+        )}
+        <NotificationsView />
+      </div>
+    )
 
-  if (info?.kind === 'discussion') return <DiscussionView id={info.id} courseId={info.courseId} />
+  if (info?.kind === 'discussion')
+    return (
+      <DiscussionView
+        id={info.id}
+        courseId={info.courseId}
+        titleId={frame !== 'panel' ? titleId : undefined}
+      />
+    )
 
   if (info?.kind === 'news')
     return (

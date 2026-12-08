@@ -37,7 +37,16 @@ const TALL = new Set([
  * (offline too, saying so), else from Campus Virtual, and keeps what it read (Profile → Storage).
  * `heading`: the name as the view's own heading (a pane or a screen; a panel's header names it).
  */
-export function FileViewer({ info, heading = false }: { info: FileInfo; heading?: boolean }) {
+export function FileViewer({
+  info,
+  heading = false,
+  titleId,
+}: {
+  info: FileInfo
+  heading?: boolean
+  /** The heading's id in a phone screen (it names the screen and takes focus when it opens). */
+  titleId?: string
+}) {
   const { t } = useTranslation()
   const bytes = useBytes()
   const format = useDateTimeFormat()
@@ -92,10 +101,19 @@ export function FileViewer({ info, heading = false }: { info: FileInfo; heading?
     .join(', ')
 
   return (
-    <section aria-label={info.name} className="flex min-w-0 flex-col gap-3">
+    // Not a landmark of its own: the panel (or screen) around it is already named after the file.
+    <div className="flex min-w-0 flex-col gap-3">
       <div className="flex items-start gap-2">
         <div className="min-w-0 flex-1">
-          {heading && <h2 className="m-0 text-title-l break-words">{info.name}</h2>}
+          {heading && (
+            <h2
+              id={titleId}
+              tabIndex={titleId ? -1 : undefined}
+              className="m-0 text-title-l break-words outline-none"
+            >
+              {info.name}
+            </h2>
+          )}
           <p className="m-0 text-body-m text-on-surface-variant">{meta}</p>
           {source.state === 'ready' && source.fromDevice && (
             <p className="m-0 mt-0.5 flex items-center gap-1 text-label-m text-on-surface-variant">
@@ -184,7 +202,7 @@ export function FileViewer({ info, heading = false }: { info: FileInfo; heading?
           />
         )}
       </div>
-    </section>
+    </div>
   )
 }
 
@@ -192,7 +210,15 @@ export function FileViewer({ info, heading = false }: { info: FileInfo; heading?
  * A file this tab has never seen named (a panel opened from a copied link): named from the file
  * itself first, then shown.
  */
-export function UnnamedFile({ fileId, heading }: { fileId: string; heading: boolean }) {
+export function UnnamedFile({
+  fileId,
+  heading,
+  titleId,
+}: {
+  fileId: string
+  heading: boolean
+  titleId?: string
+}) {
   const { t } = useTranslation()
   const [info, setInfo] = useState<FileInfo | 'failed' | null>(null)
   useEffect(() => {
@@ -221,5 +247,5 @@ export function UnnamedFile({ fileId, heading }: { fileId: string; heading: bool
         <LoadingIndicator />
       </div>
     )
-  return <FileViewer info={info} heading={heading} />
+  return <FileViewer info={info} heading={heading} titleId={titleId} />
 }

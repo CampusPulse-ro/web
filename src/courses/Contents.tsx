@@ -221,6 +221,7 @@ export function Contents({
         title={
           b.moved ? t(`course.section.itemsOf.${b.part}`, { section: b.section.name }) : undefined
         }
+        part={b.moved ? b.part : 'own'}
         level={level}
         ctx={ctx}
       />
@@ -243,7 +244,8 @@ export function Contents({
     ) : value === 'all' ? (
       <div className="flex flex-col">
         {counts.map(({ part }) => (
-          <section key={part} aria-labelledby={`part-${part}`} className="mt-2">
+          // Headings, not landmarks: a part and a section may share a name ("Exam"), #103.
+          <section key={part} className="mt-2">
             <h2 id={`part-${part}`} className="m-0 mt-6 px-1 text-title-l">
               {t(`course.parts.${part}`)}
             </h2>
@@ -369,7 +371,7 @@ function PartLabel({ value, count }: { value: Choice; count: number | null }) {
         <>
           <span aria-hidden="true">
             {t(`course.parts.${value}`)}
-            <span className="ml-1.5 tabular-nums opacity-70">{count}</span>
+            <span className="ml-1.5 text-on-surface-variant tabular-nums">{count}</span>
           </span>
           <VisuallyHidden>
             {`${t(`course.parts.${value}`)}, ${t('course.parts.items', { count })}`}

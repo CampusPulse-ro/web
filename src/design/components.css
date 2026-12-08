@@ -709,6 +709,15 @@
     color: var(--color-on-surface-variant);
     opacity: 1;
   }
+  /* A search bar: its input hides its own ring, so the bar (the visible field) shows it. */
+  .cp-search:has(input:focus-visible) {
+    outline: 3px solid var(--color-secondary);
+    outline-offset: 2px;
+  }
+  /* A focusable area that fills its frame (a PDF's pages): its ring goes inside, or it's clipped. */
+  .cp-focus-inset:focus-visible {
+    outline-offset: -3px;
+  }
   .cp-field:focus,
   .cp-field:focus-visible {
     outline: none;
@@ -1195,4 +1204,10 @@
   .cp-docx .docx-wrapper > section.docx {
     margin-bottom: 16px !important;
   }
+}
+
+/* "Late" stays red on a selected row: the lighter error tone keeps 4.5:1 there (#103). Outside the
+   layers on purpose: it has to win over the `text-error` utility. */
+.cp-item--selected .text-error {
+  color: var(--color-on-error-container);
 }

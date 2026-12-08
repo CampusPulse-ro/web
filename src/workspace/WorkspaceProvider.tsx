@@ -275,8 +275,13 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       navigate(-1)
     } else writeUrl(L.refsOf(next))
     // Focus goes back to what opened it, or to the page.
+    // The page may have laid itself out again meanwhile (narrower beside the dock): then the
+    // row that names this panel stands in for the one that opened it (#103).
     window.requestAnimationFrame(() => {
-      if (opener?.isConnected) opener.focus({ preventScroll: true })
+      const target = opener?.isConnected
+        ? opener
+        : document.querySelector<HTMLElement>(`#main [data-panel-origin="${CSS.escape(ref)}"]`)
+      if (target) target.focus({ preventScroll: true })
       else document.getElementById('main')?.focus({ preventScroll: true })
     })
   }

@@ -134,13 +134,15 @@ export function StorageSection() {
             ) : undefined
           }
         />
-        <SwitchRow
-          checked={keepOpened}
-          onChange={setKeepsOpenedFiles}
-          icon="cloudDone"
-          label={t('storage.keepOpened')}
-          supporting={t('storage.keepOpenedNote')}
-        />
+        <li>
+          <SwitchRow
+            checked={keepOpened}
+            onChange={setKeepsOpenedFiles}
+            icon="cloudDone"
+            label={t('storage.keepOpened')}
+            supporting={t('storage.keepOpenedNote')}
+          />
+        </li>
         <ListItem
           icon="delete"
           danger

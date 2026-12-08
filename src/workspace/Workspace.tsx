@@ -331,6 +331,7 @@ function PhoneScreen({ panelRef }: { panelRef: PanelRef }) {
   const cvUrl = info?.kind === 'cv' ? info.cvUrl : null
   // The screen ends at the on-screen keyboard, so a composer at its foot stays in sight (#101).
   const keyboard = useKeyboardInset()
+  const titleId = panelTitleId(panelRef)
   const rect = origin?.rect
   const from = rect
     ? `inset(${rect.top}px ${window.innerWidth - rect.right}px ${window.innerHeight - rect.bottom}px ${rect.left}px round 20px)`
@@ -339,7 +340,9 @@ function PhoneScreen({ panelRef }: { panelRef: PanelRef }) {
     <m.div
       role="dialog"
       aria-modal="true"
-      aria-labelledby={panelTitleId(panelRef)}
+      // Named by the kind in the app bar and the view's own heading; the kind alone while the
+      // view is still loading (the heading isn't there yet).
+      aria-labelledby={`${titleId}-kind ${titleId}`}
       data-activity-frame=""
       className="fixed inset-0 z-30 overflow-y-auto overscroll-contain bg-surface"
       style={keyboard ? { bottom: keyboard } : undefined}
@@ -372,7 +375,9 @@ function PhoneScreen({ panelRef }: { panelRef: PanelRef }) {
             className="ml-1"
             onClick={() => ws.close(panelRef)}
           />
-          <span className="min-w-0 flex-1 truncate px-2 text-title-m">{kind}</span>
+          <span id={`${titleId}-kind`} className="min-w-0 flex-1 truncate px-2 text-title-m">
+            {kind || <span className="sr-only">{t('activity.loading')}</span>}
+          </span>
           <div className="flex flex-none items-center pr-1">
             <MenuButton
               label={t('panel.moreShort')}
@@ -406,7 +411,7 @@ function PhoneScreen({ panelRef }: { panelRef: PanelRef }) {
           <ActivityView
             panelRef={panelRef}
             frame="screen"
-            titleId={panelTitleId(panelRef)}
+            titleId={titleId}
             onGone={() => ws.close(panelRef)}
           />
         </div>

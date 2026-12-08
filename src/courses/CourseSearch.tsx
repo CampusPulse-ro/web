@@ -271,7 +271,7 @@ export function CourseSearch({
 
   return (
     <div ref={box} className="relative w-full">
-      <div className="flex h-12 items-center gap-3 rounded-full bg-surface-container-high pr-3 pl-4">
+      <div className="cp-search flex h-12 items-center gap-3 rounded-full bg-surface-container-high pr-3 pl-4">
         <Icon name="search" size={22} className="flex-none text-on-surface-variant" />
         <input
           ref={input}
