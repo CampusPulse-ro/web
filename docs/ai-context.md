@@ -41,7 +41,7 @@ plain words. Keep each change small enough to read and test in a few minutes.
 | `src/messages/`      | Campus Virtual messages: the conversation list, a conversation, the composer, the people picker                                                                                                                                                                                           |
 | `src/notifications/` | The bell, the inbox panel, Profile's notification settings                                                                                                                                                                                                                                |
 | `src/workspace/`     | The app-wide workspace of panels (dock, stack, float, shelf; a side sheet on medium windows; a pushed screen on the phone)                                                                                                                                                                |
-| `public/_redirects`  | Cloudflare Pages fallback so client routes work on reload                                                                                                                                                                                                                                 |
+| `vite.config.ts`     | Builds the hosting rules: `_redirects` (the app's routes, from `src/App.tsx`) and `404.html`, so a missing built file is a 404, never the app (#139)                                                                                                                                      |
 
 ## Rules for your answers
 

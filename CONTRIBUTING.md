@@ -58,7 +58,7 @@ One issue = one PR = one thing. If it grows past roughly 300 changed lines, spli
 | `src/i18n/`          | `en.json` and `ro.json` (every user-facing text), language setup, date format                         |
 | `src/api/`           | The API client: `schema.d.ts` (generated, never edited), `client.ts`, one hook per call               |
 | `src/campusVirtual/` | Connecting Campus Virtual: the launch, Moodle's answer, its dialogs and Profile section               |
-| `public/`            | Files served as they are (favicon, `_redirects`)                                                      |
+| `public/`            | Files served as they are (favicon, `_headers`; `_redirects` and `404.html` are made by the build)     |
 
 A new top-level folder (for example `src/hooks/`): ask first, so the structure stays
 the same for everyone.

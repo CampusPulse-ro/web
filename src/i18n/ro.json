@@ -9,6 +9,13 @@
     "back": "Înapoi",
     "close": "Închide"
   },
+  "recover": {
+    "loadTitle": "Această parte din CampusPulse nu s-a încărcat",
+    "loadBody": "Probabil tocmai a apărut o versiune nouă. Reîncarcă pentru a o primi.",
+    "errorTitle": "Ceva nu a mers aici",
+    "errorBody": "Reîncarcă pentru a încerca din nou.",
+    "reload": "Reîncarcă"
+  },
   "pageTitle": "{{page}} · CampusPulse",
   "pageLoading": "Se încarcă pagina…",
   "language": {
