@@ -1,6 +1,8 @@
 {
   "app": {
-    "name": "CampusPulse"
+    "name": "CampusPulse",
+    "newVersion": "A new version of CampusPulse is ready.",
+    "reload": "Reload"
   },
   "common": {
     "dismiss": "Dismiss",

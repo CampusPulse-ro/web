@@ -11,12 +11,17 @@ export function SnackbarProvider({ children }: { children: ReactNode }) {
   const [snack, setSnack] = useState<{
     text: string
     action?: SnackbarAction
+    persist?: boolean
     id: number
   } | null>(null)
-  const show = useCallback<Show>((text, action) => setSnack({ text, action, id: Date.now() }), [])
+  const show = useCallback<Show>(
+    (text, action, options) =>
+      setSnack({ text, action, persist: options?.persist, id: Date.now() }),
+    [],
+  )
 
   useEffect(() => {
-    if (!snack) return
+    if (!snack || snack.persist) return
     const timer = setTimeout(() => setSnack(null), snack.action ? 8000 : 4000)
     return () => clearTimeout(timer)
   }, [snack])
