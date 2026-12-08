@@ -1463,6 +1463,20 @@
       "passwordProtected": "{{name}} is password-protected, so it can't be converted. Export it as PDF yourself, then add it.",
       "tooBig": "{{name}} is over 50 MB, too big to convert. Export it as PDF yourself, then add it.",
       "limit": "Too many conversions at once. Try again in a minute."
+    },
+    "feedback": {
+      "title": "Grade",
+      "feedbackTitle": "Feedback",
+      "previousTitle": "Grade for your previous attempt",
+      "graded": "Graded {{date}}",
+      "updated": "Updated",
+      "annotated": "{{name}} (with your teacher's notes).pdf",
+      "annotatedWork": "Your work (with your teacher's notes).pdf",
+      "files": "Feedback files",
+      "earlier": "Earlier attempts",
+      "attempt": "Attempt {{number}}",
+      "handedIn": "Handed in on {{date}}",
+      "handedInFiles": "What you handed in"
     }
   },
   "comments": {

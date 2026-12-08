@@ -1700,11 +1700,26 @@ export interface components {
             statement: null | string;
             onlineText: null | components["schemas"]["CampusVirtualOnlineTextRules"];
             files: null | components["schemas"]["CampusVirtualFileRules"];
+            grading: components["schemas"]["CampusVirtualGrading"];
+            /** Format: double */
+            maxGrade: null | number;
         };
         CampusVirtualAssignmentDetail: {
             assignment: components["schemas"]["CampusVirtualAssignment"];
             submission: components["schemas"]["CampusVirtualSubmission"];
             actions: components["schemas"]["CampusVirtualActions"];
+            feedback: null | components["schemas"]["CampusVirtualAssignmentFeedback"];
+            previousAttempts: components["schemas"]["CampusVirtualPreviousAttempt"][];
+        };
+        CampusVirtualAssignmentFeedback: {
+            grade: null | string;
+            gradeValue: null | components["schemas"]["CampusVirtualGradeValue"];
+            /** Format: date-time */
+            gradedAt: null | string;
+            commentsHtml: string;
+            annotatedPdf: null | components["schemas"]["CampusVirtualFileRef"];
+            files: components["schemas"]["CampusVirtualFileRef"][];
+            other: components["schemas"]["CampusVirtualFeedbackPart"][];
         };
         CampusVirtualChoice: {
             /** Format: int64 */
@@ -1972,6 +1987,12 @@ export interface components {
             /** @description Moodle's error code, as invalidrecord or nopermissions. */
             moodleError?: string;
         };
+        CampusVirtualFeedbackPart: {
+            type: string;
+            name: string;
+            html: string;
+            files: components["schemas"]["CampusVirtualFileRef"][];
+        };
         CampusVirtualFileLink: {
             /** Format: uuid */
             fileId: string;
@@ -2088,6 +2109,8 @@ export interface components {
             /** Format: double */
             percentage: null | number;
         };
+        /** @enum {unknown} */
+        CampusVirtualGrading: "none" | "points" | "scale";
         CampusVirtualHistory: {
             years: components["schemas"]["CampusVirtualHistoryYear"][];
         };
@@ -2255,6 +2278,16 @@ export interface components {
         CampusVirtualPostEdit: {
             message: string;
             subject?: null | string;
+        };
+        CampusVirtualPreviousAttempt: {
+            /** Format: int32 */
+            number: number;
+            status: components["schemas"]["CampusVirtualSubmissionStatus"];
+            /** Format: date-time */
+            modifiedAt: null | string;
+            text: string;
+            files: components["schemas"]["CampusVirtualSubmittedFile"][];
+            feedback: null | components["schemas"]["CampusVirtualAssignmentFeedback"];
         };
         /** @enum {unknown} */
         CampusVirtualQuestionState: "correct" | "partial" | "incorrect" | "needsGrading" | "answered" | "notAnswered" | "info";
