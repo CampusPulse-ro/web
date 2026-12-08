@@ -1256,6 +1256,7 @@
     "nothingToSubmit": "Nothing to hand in on Campus Virtual for this one.",
     "status": {
       "graded": "Graded",
+      "inMarking": "Being marked",
       "submitted": "Handed in",
       "draft": "Draft on Campus Virtual",
       "reopened": "Reopened",
@@ -1470,6 +1471,8 @@
       "feedbackTitle": "Feedback",
       "previousTitle": "Grade for your previous attempt",
       "graded": "Graded {{date}}",
+      "notReleased": "Graded: your teacher hasn't released the grade yet.",
+      "inMarking": "Being marked: the grade shows here once your teacher releases it.",
       "updated": "Updated",
       "annotated": "{{name}} (with your teacher's notes).pdf",
       "annotatedWork": "Your work (with your teacher's notes).pdf",
