@@ -30,6 +30,7 @@ import { CvNotice } from '../CvNotice'
 import { dateTimeOptions } from '../dates'
 import type { PanelInfo } from '../info'
 import { countWords, fileProblems, setProblems, type SetProblem } from './checks'
+import { conversionEndOf, convertOnServer, type ConversionStatus } from '../../files/preview'
 import { convert } from './convert'
 import { FILE_ICON, kindOfFile } from './files'
 import { HandInDialog, type HandInMode } from './HandInDialog'
@@ -84,6 +85,8 @@ export function SubmissionCard({ info, frame }: { info: CvInfo; frame: Frame }) 
   const stage = useStage(cmid)
   const sending = useSending(cmid)
   const [confirm, setConfirm] = useState<HandInMode | null>(null)
+  /** Where CampusPulse's converter is with the row it was given (queued with its place, converting). */
+  const [serverWait, setServerWait] = useState<ConversionStatus | null>(null)
   const [said, setSaid] = useState('')
   const root = useRef<HTMLElement>(null)
   const files = useRef<HTMLInputElement>(null)
@@ -292,8 +295,36 @@ export function SubmissionCard({ info, frame }: { info: CvInfo; frame: Frame }) 
             : null
 
   const runOffer = async (offer: Offer) => {
-    if (offer.kind === 'server') return
     const items = stage.files.filter((item) => offer.ids.includes(item.id))
+    if (offer.kind === 'server') {
+      // An office file to PDF on CampusPulse's converter (spec 05 §5.5), one at a time.
+      if (items.length !== 1) return
+      staging.converting(cmid, offer.ids)
+      setServerWait(null)
+      try {
+        const result = await convertOnServer(items[0].file, setServerWait)
+        staging.replace(cmid, offer.ids, result)
+        announce(t('assign.converted', { name: result.name }))
+      } catch (error) {
+        const end = conversionEndOf(error)
+        staging.failed(
+          cmid,
+          offer.ids,
+          !end || end.state === 'unavailable'
+            ? 'converter'
+            : end.state === 'limit'
+              ? 'limit'
+              : end.reason === 'passwordProtected'
+                ? 'passwordProtected'
+                : end.reason === 'tooBig'
+                  ? 'tooBig'
+                  : 'serverFailed',
+        )
+      } finally {
+        setServerWait(null)
+      }
+      return
+    }
     staging.converting(cmid, offer.ids)
     try {
       const result = await convert(
@@ -706,6 +737,7 @@ export function SubmissionCard({ info, frame }: { info: CvInfo; frame: Frame }) 
                 announce={announce}
                 disabled={busy}
                 kept={kept}
+                serverWait={serverWait}
               />
             </>
           )}

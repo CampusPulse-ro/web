@@ -27,6 +27,7 @@ const TALL = new Set([
   'csv',
   'sheet',
   'docx',
+  'office',
   'archive',
   'image',
   'video',
@@ -145,14 +146,16 @@ export function FileViewer({
 
       <div
         className={`relative overflow-hidden rounded-lg bg-surface-container-lowest ${
-          TALL.has(kind) && shows ? 'h-[max(22rem,calc(100dvh-15rem))]' : ''
+          TALL.has(kind) && (shows || kind === 'office') ? 'h-[max(22rem,calc(100dvh-15rem))]' : ''
         }`}
       >
         {!shows ? (
+          // Office files go to CampusPulse's converter; anything else gets its card.
           <FileBody
             kind={kind}
             name={info.name}
             fileId={info.fileId}
+            info={info}
             blob={null}
             url={null}
             onDownload={download}
@@ -198,6 +201,7 @@ export function FileViewer({
             link={link}
             onBytes={keep}
             onDownload={download}
+            info={info}
           />
         )}
       </div>

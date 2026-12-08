@@ -12,6 +12,7 @@ import { useBytes } from '../../i18n/bytes'
 import { fileProblems } from './checks'
 import { FILE_ICON, kindOfFile } from './files'
 import { rowOffer, type Offer } from './offers'
+import type { ConversionStatus } from '../../files/preview'
 import { staging, type Stage, type StagedFile } from './staging'
 import { useProblemText } from './text'
 
@@ -36,6 +37,7 @@ export function StagedList({
   announce,
   disabled,
   kept = [],
+  serverWait = null,
 }: {
   cmid: number
   stage: Stage
@@ -46,6 +48,8 @@ export function StagedList({
   disabled: boolean
   /** The handed-in files that stay (a new file with one's name is a duplicate). */
   kept?: { name: string }[]
+  /** CampusPulse's converter on the row converting: queued (with its place) or converting. */
+  serverWait?: ConversionStatus | null
 }) {
   const { t } = useTranslation()
   const bytes = useBytes()
@@ -198,15 +202,17 @@ export function StagedList({
               <div id={problemId} className="flex flex-col gap-1.5 pr-3 pb-2 pl-12 empty:hidden">
                 {converting && (
                   <span className="text-body-s text-on-surface-variant">
-                    {t('assign.converting')}
+                    {serverWait?.state === 'queued' && serverWait.position
+                      ? `${t('assign.converting')} ${t('file.queued', { count: serverWait.position })}`
+                      : t('assign.converting')}
                   </span>
                 )}
                 {failed && (
                   <span role="alert" className="flex items-start gap-1.5 text-body-s text-error">
                     <Icon name="error" size={16} className="mt-px" />
-                    {failed === 'converter'
-                      ? t('assign.converterMissing', { name: item.file.name })
-                      : t('assign.convertFailed', { name: item.file.name })}
+                    {failed === 'unreadable'
+                      ? t('assign.convertFailed', { name: item.file.name })
+                      : t(`assign.serverFailure.${failed}`, { name: item.file.name })}
                   </span>
                 )}
                 {!converting &&
@@ -226,14 +232,14 @@ export function StagedList({
                       variant="tonal"
                       size="sm"
                       icon="pictureAsPdf"
-                      disabled={disabled || offer.kind === 'server'}
+                      disabled={disabled}
                       onClick={() => onOffer(offer)}
                     >
                       {t('assign.convertPdf')}
                     </Button>
                     {offer.kind === 'server' && (
                       <span className="text-body-s text-on-surface-variant">
-                        {t('assign.converterSoon')}
+                        {t('assign.serverConvertNote')}
                       </span>
                     )}
                   </span>

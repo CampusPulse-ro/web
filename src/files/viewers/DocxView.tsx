@@ -1,12 +1,21 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Icon } from '../../components/Icon'
 
 /**
  * A Word document's quick view, drawn in the browser (`docx-preview`): close to the layout, not
  * exact; the exact one comes with CampusPulse's converter. Its styles stay inside the view.
+ * `note` replaces the line above it (the converter's progress); `onScroll`: the student scrolled.
  */
-export function DocxView({ blob }: { blob: Blob }) {
+export function DocxView({
+  blob,
+  note,
+  onScroll,
+}: {
+  blob: Blob
+  note?: ReactNode
+  onScroll?: () => void
+}) {
   const { t } = useTranslation()
   const body = useRef<HTMLDivElement>(null)
   const styles = useRef<HTMLDivElement>(null)
@@ -40,13 +49,20 @@ export function DocxView({ blob }: { blob: Blob }) {
   }, [blob])
   return (
     <div className="flex h-full flex-col">
-      <p className="m-0 flex flex-none items-center gap-2 border-b border-outline-variant px-4 py-2 text-body-s text-on-surface-variant">
-        <Icon name="info" size={16} />
-        {t('file.quickView')}
-      </p>
+      {note ?? (
+        <p className="m-0 flex flex-none items-center gap-2 border-b border-outline-variant px-4 py-2 text-body-s text-on-surface-variant">
+          <Icon name="info" size={16} />
+          {t('file.quickView')}
+        </p>
+      )}
       {state === 'failed' && <p className="m-0 p-6 text-body-l">{t('file.unreadable')}</p>}
       <div ref={styles} />
-      <div ref={body} className="cp-docx min-h-0 flex-1 overflow-auto" tabIndex={0} />
+      <div
+        ref={body}
+        className="cp-docx min-h-0 flex-1 overflow-auto"
+        tabIndex={0}
+        onScroll={onScroll}
+      />
     </div>
   )
 }

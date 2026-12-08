@@ -7,7 +7,7 @@ import type { StagedFile } from './staging'
 /**
  * A conversion offered to fix a problem (spec 05 §5.5): never automatic, only where the result is
  * what the assignment takes. `server` is an office file to PDF, which needs CampusPulse's
- * converter (not in the API yet).
+ * converter (api #98).
  */
 export interface Offer {
   kind: Conversion | 'server'

@@ -4,7 +4,9 @@ import { Icon } from '../components/Icon'
 import { extensionOf } from '../activities/assign/files'
 import { FILE_TYPE_ICON, fileTypeOf } from '../courses/model'
 import type { ViewerKind } from './kinds'
+import type { FileInfo } from './meta'
 import { ArchiveView } from './viewers/ArchiveView'
+import { ConvertedView, DocxExact } from './viewers/ConvertedView'
 import { DocxView } from './viewers/DocxView'
 import { HtmlFileView } from './viewers/HtmlFileView'
 import { ImageView } from './viewers/ImageView'
@@ -29,9 +31,12 @@ export function FileBody({
   link,
   onBytes,
   onDownload,
+  info,
 }: {
   kind: ViewerKind
   name: string
+  /** A Campus Virtual file (not an entry inside a zip): office files can be converted. */
+  info?: FileInfo
   /** For what is remembered per file (a PDF's page, a video's time). */
   fileId: string
   blob: Blob | null
@@ -79,7 +84,18 @@ export function FileBody({
         <SheetView blob={blob} name={name} format={extensionOf(name) === '.ods' ? 'ods' : 'xlsx'} />
       ) : null
     case 'docx':
-      return blob ? <DocxView blob={blob} /> : null
+      if (!blob) return null
+      return info ? (
+        <DocxExact info={info} blob={blob} onDownload={onDownload} />
+      ) : (
+        <DocxView blob={blob} />
+      )
+    case 'office':
+      return info ? (
+        <ConvertedView info={info} onDownload={onDownload} />
+      ) : (
+        <FileCard name={name} kind={kind} onDownload={onDownload} />
+      )
     case 'archive':
       return <ArchiveView blob={blob} link={blob ? null : (link ?? null)} name={name} />
     default:
@@ -108,7 +124,7 @@ export function FileCard({
       <Icon name={FILE_TYPE_ICON[type]} size={40} className="text-on-surface-variant" />
       <p className="m-0 text-body-l">
         {kind === 'office'
-          ? t('file.officeLater', { type: t(`course.fileType.${type}`) })
+          ? t('file.officeInArchive')
           : ext
             ? t('file.cantShow', { ext })
             : t('file.cantShowAny')}

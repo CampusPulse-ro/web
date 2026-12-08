@@ -932,7 +932,6 @@
     "retry": "Try again",
     "cantShow": "CampusPulse can't show .{{ext}} files. Download it to open it.",
     "cantShowAny": "CampusPulse can't show this file. Download it to open it.",
-    "officeLater": "A preview of this {{type}} comes with CampusPulse's converter. Download it to open it now.",
     "quickView": "Quick view, drawn in your browser: the layout may differ a little.",
     "cantPlay": "This browser can't play this video.",
     "cantPlayAudio": "This browser can't play this recording.",
@@ -986,7 +985,29 @@
     "pdfMore": "More for this PDF",
     "outline": "Outline",
     "outlineClose": "Close the outline",
-    "print": "Print"
+    "print": "Print",
+    "officeInArchive": "CampusPulse can't preview Word or PowerPoint files from inside an archive. Download it to open it.",
+    "preparing": {
+      "slides": "Preparing the slides. This usually takes a few seconds.",
+      "doc": "Preparing the document. This usually takes a few seconds."
+    },
+    "queued_one": "{{count}} file ahead of yours.",
+    "queued_few": "{{count}} files ahead of yours.",
+    "queued_other": "{{count}} files ahead of yours.",
+    "slow": "Taking longer than usual. You can download it meanwhile.",
+    "downloadInstead": "Download instead",
+    "failed": "This file can't be previewed.",
+    "passwordProtected": "Password-protected files can't be previewed.",
+    "tooBigToPreview": "Files over 50 MB aren't previewed.",
+    "previewsOff": "Previews are off right now.",
+    "previewFailed": "Couldn't get the preview.",
+    "slidesReady": "Slides ready",
+    "docReady": "Document ready",
+    "quickViewPreparing": "Quick view. Preparing the exact layout…",
+    "quickViewReady": "Quick view. The exact layout is ready.",
+    "showExact": "Show exact layout",
+    "exactLayout": "Exact layout, converted by CampusPulse",
+    "showQuick": "Quick view"
   },
   "storage": {
     "title": "Storage on this device",
@@ -1249,8 +1270,6 @@
     "undone": "{{name}} is back as it was",
     "remove": "Remove {{name}}",
     "converting": "Converting to PDF…",
-    "converterMissing": "Couldn't convert {{name}}: CampusPulse's converter isn't running. Export it as PDF from Word or PowerPoint, then add it.",
-    "converterSoon": "Converting Word and PowerPoint files needs CampusPulse's converter, which is coming. For now, export it as PDF from Word or PowerPoint, then add it.",
     "convertFailed": "Couldn't convert {{name}}: it can't be read (a protected PDF, an image this browser can't open). Remove it, or convert it yourself.",
     "convertPdf": "Convert to PDF",
     "serverConvertNote": "This sends the file to CampusPulse's converter. It's deleted after 24 hours.",
@@ -1398,7 +1417,14 @@
     "emptyAfter": "Campus Virtual can't keep an empty submission: keep a file or add one.",
     "handInChanges": "Hand in changes",
     "loading": "Loading the assignment…",
-    "notChecked": "Couldn't check Campus Virtual just now. Try again before handing in."
+    "notChecked": "Couldn't check Campus Virtual just now. Try again before handing in.",
+    "serverFailure": {
+      "converter": "Couldn't convert {{name}}: CampusPulse's converter isn't available right now. Export it as PDF from Word or PowerPoint, then add it.",
+      "serverFailed": "Couldn't convert {{name}}. Export it as PDF from Word or PowerPoint, then add it.",
+      "passwordProtected": "{{name}} is password-protected, so it can't be converted. Export it as PDF yourself, then add it.",
+      "tooBig": "{{name}} is over 50 MB, too big to convert. Export it as PDF yourself, then add it.",
+      "limit": "Too many conversions at once. Try again in a minute."
+    }
   },
   "comments": {
     "title": "Comments to your teacher",

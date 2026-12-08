@@ -1729,6 +1729,8 @@ export interface components {
             reason: null | components["schemas"]["CampusVirtualNotEditable"];
             options: components["schemas"]["CampusVirtualChoiceOption"][];
             cvUrl: string;
+            /** @default false */
+            watched: boolean;
         };
         CampusVirtualChoiceAnswer: {
             optionIds: number[];
@@ -2284,6 +2286,8 @@ export interface components {
             bestGrade: null | number;
             overallFeedbackHtml: null | string;
             cvUrl: string;
+            /** @default false */
+            watched: boolean;
         };
         CampusVirtualQuizAnswer: {
             /** Format: int32 */
@@ -2656,6 +2660,8 @@ export interface components {
             closesAt: null | string;
             state: components["schemas"]["CampusVirtualChoiceState"];
             chosen: string[];
+            /** @default false */
+            watched: boolean;
         };
         CampusVirtualSignups: {
             items: components["schemas"]["CampusVirtualSignup"][];
