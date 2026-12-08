@@ -1212,10 +1212,3 @@
 .cp-item--selected .text-error {
   color: var(--color-on-error-container);
 }
-
-/* The week's title and dates flying in from Today (#104): the app bar's heading and subtitle would
-   clip them until they arrive (the moving span truncates itself). Outside the layers on purpose:
-   it has to win over the `truncate` utility. */
-.cp-appbar :is(h1, p):has(> .cp-week-title) {
-  overflow: visible;
-}

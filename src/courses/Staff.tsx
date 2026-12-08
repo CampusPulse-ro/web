@@ -219,13 +219,18 @@ function PersonSheet({
         .filter((other) => other.id !== course.id && other.staff.includes(person.fullName))
     : []
   return (
-    <Modal open={person !== null} onClose={onClose} title={t('person.title')} variant="side">
+    // Titled with the person's name: the card (and screen readers, on opening) say whose it is.
+    <Modal
+      open={person !== null}
+      onClose={onClose}
+      title={person?.fullName ?? t('person.title')}
+      variant="side"
+    >
       {person && (
         <div className="flex flex-col gap-5">
           <div className="flex items-center gap-4">
             <Photo person={person} size={72} links={photos} />
             <div className="min-w-0">
-              <p className="m-0 text-headline-s">{person.fullName}</p>
               <p className="m-0 text-body-l text-on-surface-variant">
                 {t('person.roleIn', {
                   role: role(person),

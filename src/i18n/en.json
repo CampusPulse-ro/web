@@ -1657,6 +1657,7 @@
     "star": "Star",
     "mute": "Mute",
     "more": "More for this conversation",
+    "paneMore": "More options for this conversation",
     "starred": "Starred",
     "unstarred": "Unstarred",
     "muted": "Muted: no notifications from this conversation",

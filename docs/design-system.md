@@ -154,8 +154,9 @@ a Campus Virtual course that is no subject of theirs) a look from a hash of its 
 are neutral. `useCourseLooks` matches courses against the same list.
 
 Between Today and Week the whole calendar moves to its new place, and the week's title and dates
-move with it (`WeekTitle.tsx`: shared elements on the spatial spring) while Week / Agenda fades in;
-the way back is the reverse, and reduced motion fades instead.
+fly with it (`WeekTitle.tsx`: a copy flies over the page on the spatial spring, so no pane edge
+clips it) while Week / Agenda fades in; the way back is the reverse, and reduced motion fades
+instead.
 
 ### Activities and the workspace (`src/activities/`, `src/workspace/`)
 

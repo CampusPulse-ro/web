@@ -102,7 +102,7 @@ export function MessagesPage() {
             </h2>
             <div className="flex flex-none items-center gap-1 pr-1">
               <MenuButton
-                label={t('panel.moreShort')}
+                label={t('msg.paneMore')}
                 entries={[
                   {
                     label: t('panel.openBeside'),
