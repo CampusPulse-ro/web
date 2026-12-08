@@ -1285,7 +1285,8 @@
       "submitted": "Predată. Pentru modificări, profesorul trebuie s-o redeschidă.",
       "locked": "Profesorul a blocat predarea la această temă.",
       "nothingToSubmit": "Pentru aceasta nu se predă nimic în Campus Virtual.",
-      "notAllowed": "Campus Virtual nu te lasă să predai aici."
+      "notAllowed": "Campus Virtual nu te lasă să predai aici.",
+      "needsCampusVirtual": "Fiecare predare de aici are nevoie de ceva ce CampusPulse nu poate trimite: predă pe Campus Virtual."
     },
     "noDrafts": "Aici nu există ciorne: ce predai ajunge direct la profesor.",
     "problem": {
@@ -1660,7 +1661,8 @@
       "submitted": "Ai răspuns și nu se mai poate schimba.",
       "locked": "Profesorul a blocat-o.",
       "nothingToSubmit": "Nu e nimic de răspuns aici.",
-      "notAllowed": "Campus Virtual nu te lasă să răspunzi aici."
+      "notAllowed": "Campus Virtual nu te lasă să răspunzi aici.",
+      "needsCampusVirtual": "Răspunde pe Campus Virtual."
     },
     "sure": "Salvezi definitiv?",
     "leaveTitle": "Renunți la {{option}}?",
@@ -2491,5 +2493,122 @@
     "notMarkable": "Această sesiune nu se mai poate marca acum.",
     "markFailed": "Nu s-a putut marca. Încearcă din nou.",
     "notHere": "Această sesiune nu se poate marca din CampusPulse: poate e închisă sau limitată la rețeaua campusului (CampusPulse marchează de pe serverul său). Marchează pe Campus Virtual din rețeaua campusului."
+  },
+  "feedbackActivity": {
+    "loading": "Se încarcă feedbackul…",
+    "answer": "Răspunde",
+    "continue": "Continuă",
+    "inProgress": "Ai început să răspunzi: continuă de unde ai rămas.",
+    "again": "Poți răspunde din nou.",
+    "submittedOn": "L-ai trimis pe {{date}}.",
+    "submitted": "L-ai trimis.",
+    "hidden": "Campus Virtual nu arată răspunsurile trimise, nici măcar ție.",
+    "anonymous": "Răspunsurile tale sunt anonime.",
+    "reason": {
+      "notOpen": "Nu s-a deschis încă.",
+      "closed": "S-a închis.",
+      "submitted": "L-ai trimis deja.",
+      "locked": "Este blocat.",
+      "nothingToSubmit": "Nu e nimic de răspuns.",
+      "notAllowed": "Campus Virtual nu te lasă să răspunzi.",
+      "needsCampusVirtual": "Răspunde pe Campus Virtual."
+    },
+    "unsupported": "Acest feedback are un element pe care CampusPulse nu îl poate afișa încă. Răspunde pe Campus Virtual.",
+    "openFailed": "Feedbackul nu s-a putut deschide. Încearcă din nou.",
+    "notAllowed": "Campus Virtual nu mai primește răspunsuri aici.",
+    "page": "Pagina {{page}}",
+    "number": "{{number}}.",
+    "backToOverview": "Înapoi la feedback",
+    "previous": "Pagina anterioară",
+    "next": "Pagina următoare",
+    "submit": "Trimite",
+    "required": "Obligatoriu",
+    "choose": "Alege…",
+    "range": "Un număr de la {{min}} la {{max}}.",
+    "maxLength_one": "Cel mult {{count}} caracter.",
+    "maxLength_few": "Cel mult {{count}} caractere.",
+    "maxLength_other": "Cel mult {{count}} de caractere.",
+    "savedOnMove": "Răspunsurile de pe această pagină se salvează pe Campus Virtual când treci la pagina următoare sau anterioară.",
+    "lastHere": "Aceasta e ultima pagină: Campus Virtual ți-ar trimite răspunsurile dacă treci mai departe, așa că trimite-le de aici când ești gata.",
+    "problem": {
+      "required": "Răspunde la acest element.",
+      "answer": "Verifică acest răspuns: e în afara a ceea ce primește elementul.",
+      "tooLong": "Răspunsul este prea lung."
+    },
+    "problems_one": "Un element are nevoie de atenția ta.",
+    "problems_few": "{{count}} elemente au nevoie de atenția ta.",
+    "problems_other": "{{count}} de elemente au nevoie de atenția ta.",
+    "refused": "Campus Virtual nu a primit această pagină (un răspuns obligatoriu sau unul în afara limitelor). Răspunsurile tale sunt încă aici.",
+    "saveFailed": "Pagina nu s-a putut salva. Răspunsurile tale sunt încă aici: încearcă din nou.",
+    "leave": {
+      "title": "Părăsești pagina?",
+      "body": "Ce ai schimbat pe această pagină nu e salvat încă: se salvează când treci la pagina următoare sau anterioară.",
+      "stay": "Rămâi",
+      "leave": "Pleacă"
+    },
+    "sendStep": {
+      "title": "Trimiți răspunsurile?",
+      "body": "Ajung la profesorul tău pe Campus Virtual.",
+      "finalTitle": "Le trimiți definitiv?",
+      "final": "Nu le mai poți schimba după, iar Campus Virtual nu ți le va mai arăta.",
+      "back": "Înapoi",
+      "continue": "Continuă"
+    },
+    "sent": "Răspunsurile au fost trimise."
+  },
+  "database": {
+    "loading": "Se încarcă baza de date…",
+    "loadingEntries": "Se încarcă intrările…",
+    "reason": {
+      "notOpen": "Nu primește încă intrări.",
+      "closed": "Nu mai primește intrări.",
+      "submitted": "Ai adăugat toate intrările pe care le primește.",
+      "locked": "Este blocată.",
+      "nothingToSubmit": "Nu e nimic de adăugat.",
+      "notAllowed": "Campus Virtual nu te lasă să adaugi intrări aici.",
+      "needsCampusVirtual": "Fiecare intrare de aici are nevoie de un fișier, o imagine sau o locație, pe care CampusPulse nu le poate trimite: adaug-o pe Campus Virtual."
+    },
+    "yours_one": "Ai adăugat {{count}} intrare din {{max}}.",
+    "yours_few": "Ai adăugat {{count}} intrări din {{max}}.",
+    "yours_other": "Ai adăugat {{count}} de intrări din {{max}}.",
+    "yoursNoMax_one": "Ai adăugat {{count}} intrare.",
+    "yoursNoMax_few": "Ai adăugat {{count}} intrări.",
+    "yoursNoMax_other": "Ai adăugat {{count}} de intrări.",
+    "beforeViewing_one": "Mai adaugă {{count}} intrare ca să le vezi pe ale celorlalți.",
+    "beforeViewing_few": "Mai adaugă {{count}} intrări ca să le vezi pe ale celorlalți.",
+    "beforeViewing_other": "Mai adaugă {{count}} de intrări ca să le vezi pe ale celorlalți.",
+    "needsApproval": "Profesorul aprobă intrările noi înainte să le vadă ceilalți.",
+    "add": "Adaugă o intrare",
+    "addEntry": "Adaugă intrarea",
+    "newEntry": "Intrare nouă",
+    "cancel": "Anulează",
+    "required": "Obligatoriu",
+    "choose": "Alege…",
+    "leftOut": "Se adaugă doar pe Campus Virtual: {{fields}}.",
+    "problem": {
+      "required": "Completează acest câmp.",
+      "answer": "Verifică valoarea: câmpul nu o primește.",
+      "tooLong": "Cel mult {{max}} de caractere."
+    },
+    "notAllowed": "Campus Virtual nu te lasă să adaugi această intrare.",
+    "addFailed": "Intrarea nu s-a putut adăuga. Ce ai scris e încă aici: încearcă din nou.",
+    "confirm": {
+      "title": "Adaugi intrarea în {{name}}?",
+      "body": "O vor vedea toți cei din curs.",
+      "bodyApproval": "O vor vedea toți cei din curs după ce o aprobă profesorul.",
+      "finalTitle": "O adaugi definitiv?",
+      "final": "CampusPulse nu o mai poate schimba sau șterge după; Campus Virtual poate, dacă baza de date permite.",
+      "back": "Înapoi",
+      "continue": "Continuă"
+    },
+    "added": "Intrarea a fost adăugată.",
+    "entries": "Intrări",
+    "noEntries": "Nicio intrare încă.",
+    "mine": "A ta",
+    "awaitingApproval": "Așteaptă aprobarea",
+    "pages": "Paginile cu intrări",
+    "previous": "Anterioara",
+    "next": "Următoarea",
+    "pageOf": "Pagina {{page}} din {{pages}}"
   }
 }

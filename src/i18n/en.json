@@ -1285,7 +1285,8 @@
       "submitted": "Handed in. Your teacher has to reopen it for changes.",
       "locked": "Your teacher has locked submissions for this assignment.",
       "nothingToSubmit": "Nothing to hand in on Campus Virtual for this one.",
-      "notAllowed": "Campus Virtual doesn't let you hand in here."
+      "notAllowed": "Campus Virtual doesn't let you hand in here.",
+      "needsCampusVirtual": "Each submission here needs something CampusPulse can't send: hand it in on Campus Virtual."
     },
     "noDrafts": "There are no drafts here: what you hand in goes straight to your teacher.",
     "problem": {
@@ -1660,7 +1661,8 @@
       "submitted": "You've answered, and it can't be changed.",
       "locked": "Your teacher has locked it.",
       "nothingToSubmit": "Nothing to answer here.",
-      "notAllowed": "Campus Virtual doesn't let you answer here."
+      "notAllowed": "Campus Virtual doesn't let you answer here.",
+      "needsCampusVirtual": "Answer it on Campus Virtual."
     },
     "sure": "Save it for good?",
     "leaveTitle": "Leave {{option}}?",
@@ -2491,5 +2493,122 @@
     "notMarkable": "This session can't be marked now.",
     "markFailed": "Couldn't mark it. Try again.",
     "notHere": "This session can't be marked from CampusPulse: it may be closed, or limited to the campus network (CampusPulse marks from its own server). Mark it on Campus Virtual from the campus network."
+  },
+  "feedbackActivity": {
+    "loading": "Loading the feedback…",
+    "answer": "Answer",
+    "continue": "Continue",
+    "inProgress": "You've started answering it: carry on where you left off.",
+    "again": "You can answer it again.",
+    "submittedOn": "You submitted it on {{date}}.",
+    "submitted": "You submitted it.",
+    "hidden": "Campus Virtual doesn't show submitted answers, not even to you.",
+    "anonymous": "Your answers are anonymous.",
+    "reason": {
+      "notOpen": "It isn't open yet.",
+      "closed": "It has closed.",
+      "submitted": "You submitted it already.",
+      "locked": "It is locked.",
+      "nothingToSubmit": "There is nothing to answer.",
+      "notAllowed": "Campus Virtual doesn't let you answer it.",
+      "needsCampusVirtual": "Answer it on Campus Virtual."
+    },
+    "unsupported": "This feedback has an item CampusPulse can't show yet. Answer it on Campus Virtual.",
+    "openFailed": "Couldn't open the feedback. Try again.",
+    "notAllowed": "Campus Virtual doesn't take answers here any more.",
+    "page": "Page {{page}}",
+    "number": "{{number}}.",
+    "backToOverview": "Back to the feedback",
+    "previous": "Previous page",
+    "next": "Next page",
+    "submit": "Submit",
+    "required": "Required",
+    "choose": "Choose…",
+    "range": "A number from {{min}} to {{max}}.",
+    "maxLength_one": "At most {{count}} character.",
+    "maxLength_few": "At most {{count}} characters.",
+    "maxLength_other": "At most {{count}} characters.",
+    "savedOnMove": "Your answers on this page are saved on Campus Virtual when you go to the next or previous page.",
+    "lastHere": "This is the last page: Campus Virtual would submit your answers if you moved on, so submit them here when you are ready.",
+    "problem": {
+      "required": "Answer this item.",
+      "answer": "Check this answer: it is outside what this item takes.",
+      "tooLong": "This answer is too long."
+    },
+    "problems_one": "1 item needs your attention.",
+    "problems_few": "{{count}} items need your attention.",
+    "problems_other": "{{count}} items need your attention.",
+    "refused": "Campus Virtual didn't take this page (an answer it requires, or one outside its limits). Your answers are still here.",
+    "saveFailed": "Couldn't save this page. Your answers are still here: try again.",
+    "leave": {
+      "title": "Leave this page?",
+      "body": "What you changed on this page isn't saved yet: it's saved when you go to the next or previous page.",
+      "stay": "Stay",
+      "leave": "Leave"
+    },
+    "sendStep": {
+      "title": "Submit your answers?",
+      "body": "They go to your teacher on Campus Virtual.",
+      "finalTitle": "Submit them for good?",
+      "final": "You can't change them after, and Campus Virtual won't show them to you again.",
+      "back": "Back",
+      "continue": "Continue"
+    },
+    "sent": "Your answers were submitted."
+  },
+  "database": {
+    "loading": "Loading the database…",
+    "loadingEntries": "Loading the entries…",
+    "reason": {
+      "notOpen": "It doesn't take entries yet.",
+      "closed": "It has stopped taking entries.",
+      "submitted": "You have added all the entries it takes.",
+      "locked": "It is locked.",
+      "nothingToSubmit": "There is nothing to add.",
+      "notAllowed": "Campus Virtual doesn't let you add entries here.",
+      "needsCampusVirtual": "Each entry here needs a file, a picture or a location, which CampusPulse can't send: add it on Campus Virtual."
+    },
+    "yours_one": "You have added {{count}} entry of {{max}}.",
+    "yours_few": "You have added {{count}} entries of {{max}}.",
+    "yours_other": "You have added {{count}} entries of {{max}}.",
+    "yoursNoMax_one": "You have added {{count}} entry.",
+    "yoursNoMax_few": "You have added {{count}} entries.",
+    "yoursNoMax_other": "You have added {{count}} entries.",
+    "beforeViewing_one": "Add {{count}} more entry to see everyone else's.",
+    "beforeViewing_few": "Add {{count}} more entries to see everyone else's.",
+    "beforeViewing_other": "Add {{count}} more entries to see everyone else's.",
+    "needsApproval": "Your teacher approves new entries before others see them.",
+    "add": "Add entry",
+    "addEntry": "Add entry",
+    "newEntry": "New entry",
+    "cancel": "Cancel",
+    "required": "Required",
+    "choose": "Choose…",
+    "leftOut": "Added on Campus Virtual only: {{fields}}.",
+    "problem": {
+      "required": "Fill this in.",
+      "answer": "Check this value: it isn't one this field takes.",
+      "tooLong": "At most {{max}} characters."
+    },
+    "notAllowed": "Campus Virtual doesn't let you add this entry.",
+    "addFailed": "Couldn't add the entry. What you wrote is still here: try again.",
+    "confirm": {
+      "title": "Add this entry to {{name}}?",
+      "body": "Everyone in the course will see it.",
+      "bodyApproval": "Everyone in the course will see it once your teacher approves it.",
+      "finalTitle": "Add it for good?",
+      "final": "CampusPulse can't change or remove it after; Campus Virtual can, if the database allows it.",
+      "back": "Back",
+      "continue": "Continue"
+    },
+    "added": "Entry added.",
+    "entries": "Entries",
+    "noEntries": "No entries yet.",
+    "mine": "Yours",
+    "awaitingApproval": "Awaiting approval",
+    "pages": "Entry pages",
+    "previous": "Previous",
+    "next": "Next",
+    "pageOf": "Page {{page}} of {{pages}}"
   }
 }
