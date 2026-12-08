@@ -8,6 +8,7 @@ import {
 } from '../../api/useCvForums'
 import { Button } from '../../components/Button'
 import { Icon } from '../../components/Icon'
+import { radioKeyDown } from '../../components/radioKeys'
 import { Skeleton } from '../../components/Skeleton'
 import { useSnackbar } from '../../components/snackbarContext'
 import { campusDate, daysBetween, useMinute } from '../../i18n/format'
@@ -65,6 +66,7 @@ export function NewsView({ courseId }: { courseId: number | null }) {
           role="radiogroup"
           aria-label={t('news.filter')}
           className="-mx-1 flex [scrollbar-width:none] gap-2 overflow-x-auto px-1 py-1"
+          onKeyDown={radioKeyDown}
         >
           {[null, ...chips.map((c) => c.courseId)].map((id) => {
             const info = chips.find((c) => c.courseId === id)
@@ -75,6 +77,7 @@ export function NewsView({ courseId }: { courseId: number | null }) {
                 type="button"
                 role="radio"
                 aria-checked={on}
+                tabIndex={on ? 0 : -1}
                 className="cp-chip cp-chip--filter cp-state"
                 onClick={() => setCourse(id)}
               >

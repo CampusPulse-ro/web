@@ -52,6 +52,24 @@ export function PdfView({
     onBytesRef.current = onBytes
   })
 
+  // pdf.js makes every page's text and annotation layers tab stops (two a page: hundreds in a
+  // handbook). The pages area itself is one stop that scrolls with the arrows; screen readers
+  // still read the text in browse mode (#103).
+  useEffect(() => {
+    const element = container.current
+    if (!element) return
+    const untab = () => {
+      for (const layer of element.querySelectorAll<HTMLElement>(
+        '.textLayer[tabindex], .annotationEditorLayer[tabindex]',
+      ))
+        // Only when it isn't already: setting it again would wake the observer again.
+        if (layer.tabIndex !== -1) layer.tabIndex = -1
+    }
+    const observer = new MutationObserver(untab)
+    observer.observe(element, { subtree: true, childList: true, attributeFilter: ['tabindex'] })
+    return () => observer.disconnect()
+  }, [])
+
   useEffect(() => {
     const element = container.current
     if (!element) return
@@ -209,8 +227,9 @@ export function PdfView({
       <div
         ref={container}
         tabIndex={0}
+        role="region"
         aria-label={t('file.pdfPages')}
-        className="cp-pdf absolute inset-0 overflow-auto bg-surface-container-lowest outline-none"
+        className="cp-pdf cp-focus-inset absolute inset-0 overflow-auto bg-surface-container-lowest"
       >
         <div className="pdfViewer" />
       </div>
@@ -249,7 +268,7 @@ export function PdfView({
       )}
 
       {find && (
-        <div className="absolute top-3 right-3 z-10 flex items-center gap-1 rounded-full bg-surface-container-high py-1 pr-1 pl-4 shadow-elevation-2">
+        <div className="cp-search absolute top-3 right-3 z-10 flex items-center gap-1 rounded-full bg-surface-container-high py-1 pr-1 pl-4 shadow-elevation-2">
           <Icon name="search" size={18} className="text-on-surface-variant" />
           <input
             ref={findInput}

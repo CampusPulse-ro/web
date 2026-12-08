@@ -15,6 +15,7 @@ import { DrawnCheck } from '../../components/DrawnCheck'
 import { Icon } from '../../components/Icon'
 import { LinearProgress } from '../../components/LinearProgress'
 import { Modal, ModalActions } from '../../components/Modal'
+import { radioKeyDown, radioTabIndex } from '../../components/radioKeys'
 import { Skeleton } from '../../components/Skeleton'
 import { useSnackbar } from '../../components/snackbarContext'
 import { useRelativeDue } from '../../i18n/due'
@@ -116,6 +117,8 @@ export function ChoiceView({ cmid }: { cmid: number }) {
     selection.length > 0 &&
     (selection.length !== chosen.length || chosen.some((option) => !selection.includes(option.id)))
   const label = (option: CvChoiceOption) => option.text
+  // Where Tab enters the options when none is chosen: the first that can be chosen.
+  const firstEnabled = data.options.find((o) => data.canAnswer && (!o.full || o.chosen))?.id
   // UPT names lab slots by their time ("Tuesday 16:00-18:00"): the slot line would repeat it.
   const sameTime = (option: CvChoiceOption) =>
     !!option.slot?.startsAt && option.text.includes(option.slot.startsAt.slice(0, 5))
@@ -221,7 +224,12 @@ export function ChoiceView({ cmid }: { cmid: number }) {
           {data.state === 'notOpen' ? t('choice.optionsLater') : t('choice.noOptions')}
         </p>
       ) : (
-        <div role={multiple ? 'group' : 'radiogroup'} aria-label={data.name} className="cp-list">
+        <div
+          role={multiple ? 'group' : 'radiogroup'}
+          aria-label={data.name}
+          className="cp-list"
+          onKeyDown={multiple ? undefined : radioKeyDown}
+        >
           {data.options.map((option) => {
             const on = selection.includes(option.id)
             const disabled = !data.canAnswer || (option.full && !option.chosen)
@@ -236,6 +244,11 @@ export function ChoiceView({ cmid }: { cmid: number }) {
                 role={multiple ? 'checkbox' : 'radio'}
                 aria-checked={on}
                 aria-disabled={disabled || undefined}
+                tabIndex={
+                  multiple
+                    ? undefined
+                    : radioTabIndex(on, firstEnabled === option.id ? 0 : 1, selection.length > 0)
+                }
                 onClick={() => !disabled && toggle(option)}
                 className={`cp-item cp-state items-start py-3 text-left ${
                   disabled && !option.chosen ? 'cp-item--past text-on-surface-variant' : ''

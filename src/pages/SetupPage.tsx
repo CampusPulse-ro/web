@@ -15,6 +15,7 @@ import { Steps } from '../components/Steps'
 import { SwitchRow } from '../components/Switch'
 import { TopAppBar } from '../components/TopAppBar'
 import { useWaitMessage } from '../auth/codeFlow'
+import { radioFocusKeyDown, radioKeyDown, radioTabIndex } from '../components/radioKeys'
 import { haptic } from '../design/haptics'
 import { useWindowClass } from '../design/media'
 import {
@@ -287,8 +288,9 @@ function GroupStep({
             role="radiogroup"
             aria-label={t('setup.group.group')}
             className="flex flex-wrap gap-2"
+            onKeyDown={radioKeyDown}
           >
-            {groups.map((g) => {
+            {groups.map((g, index) => {
               const on = g.id === picked
               return (
                 <button
@@ -296,6 +298,11 @@ function GroupStep({
                   type="button"
                   role="radio"
                   aria-checked={on}
+                  tabIndex={radioTabIndex(
+                    on,
+                    index,
+                    groups.some((x) => x.id === picked),
+                  )}
                   className="cp-chip cp-chip--filter cp-state font-narrow tabular-nums"
                   onClick={() => {
                     haptic('selection')
@@ -582,8 +589,13 @@ function SubjectsStep({ groupId, onSaved }: { groupId: string; onSaved: () => vo
       >
         {picking && (
           <>
-            <div role="radiogroup" aria-label={t('setup.subjects.timeTitle')} className="cp-list">
-              {picking.offers.map((offer) => {
+            <div
+              role="radiogroup"
+              aria-label={t('setup.subjects.timeTitle')}
+              className="cp-list"
+              onKeyDown={radioFocusKeyDown}
+            >
+              {picking.offers.map((offer, index) => {
                 const on = pickOf(picking).slot === offer.id
                 const { when, details } = describe(offer)
                 return (
@@ -592,6 +604,11 @@ function SubjectsStep({ groupId, onSaved }: { groupId: string; onSaved: () => vo
                     type="button"
                     role="radio"
                     aria-checked={on}
+                    tabIndex={radioTabIndex(
+                      on,
+                      index,
+                      picking.offers.some((o) => o.id === pickOf(picking).slot),
+                    )}
                     data-autofocus={on || undefined}
                     className={`cp-item cp-item--three cp-state ${on ? 'cp-item--selected' : ''}`}
                     onClick={() => {

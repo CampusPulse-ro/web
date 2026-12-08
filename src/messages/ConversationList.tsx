@@ -105,7 +105,7 @@ export function ConversationList({
 
   return (
     <div className="flex flex-col gap-3">
-      <label className="flex h-12 items-center gap-2 rounded-full bg-surface-container-high px-4">
+      <label className="cp-search flex h-12 items-center gap-2 rounded-full bg-surface-container-high px-4">
         <Icon name="search" size={20} className="text-on-surface-variant" />
         <input
           type="search"

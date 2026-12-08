@@ -135,7 +135,7 @@ export function ForumView({ cmid, courseId }: { cmid: number; courseId: number |
         )}
         <span className="flex-1" />
         {discussions.length > 5 && (
-          <label className="flex h-10 items-center gap-2 rounded-full bg-surface-container-high px-3">
+          <label className="cp-search flex h-10 items-center gap-2 rounded-full bg-surface-container-high px-3">
             <Icon name="search" size={18} className="text-on-surface-variant" />
             <input
               type="search"

@@ -74,12 +74,15 @@ export function DiscussionView({
   onBack,
   backLabel,
   courseId,
+  titleId,
 }: {
   id: number
   /** Back to the list it was opened from; without one (its own panel) there is no Back. */
   onBack?: () => void
   backLabel?: string
   courseId: number | null
+  /** Its title's id in a phone screen (it names the screen). */
+  titleId?: string
 }) {
   const { t } = useTranslation()
   const discussion = useCvDiscussion(id)
@@ -119,6 +122,7 @@ export function DiscussionView({
           firstNew={firstNew}
           divider={divider}
           courseId={courseId}
+          titleId={titleId}
           onGone={onBack ?? (() => undefined)}
         />
       )}
@@ -131,12 +135,14 @@ function Posts({
   firstNew,
   divider,
   courseId,
+  titleId,
   onGone,
 }: {
   discussion: CvDiscussion
   firstNew: number | null
   divider: RefObject<HTMLHeadingElement | null>
   courseId: number | null
+  titleId?: string
   onGone: () => void
 }) {
   const { t } = useTranslation()
@@ -165,7 +171,13 @@ function Posts({
 
   return (
     <>
-      <h2 className="m-0 text-title-l">{discussion.name}</h2>
+      <h2
+        id={titleId}
+        tabIndex={titleId ? -1 : undefined}
+        className="m-0 text-title-l outline-none"
+      >
+        {discussion.name}
+      </h2>
       {discussion.mustPostToSeeReplies && (
         <p className="m-0 text-body-m text-on-surface-variant">{t('forum.qanda')}</p>
       )}

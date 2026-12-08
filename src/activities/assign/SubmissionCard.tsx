@@ -339,6 +339,8 @@ export function SubmissionCard({ info, frame }: { info: CvInfo; frame: Frame }) 
   const textWords = submission.text.trim() ? countWords(submission.text) : 0
   const editing = actions.edit && !busy && !showReceipt
 
+  // Why the button is off, said under it (and named by it) once there is something to send.
+  const blockedShown = !!blocked && (filesChanged || textChanged)
   const actionsBar = (
     <div className="flex flex-col gap-2">
       {!rules.drafts && (actions.edit || staged.length > 0) && (
@@ -346,7 +348,7 @@ export function SubmissionCard({ info, frame }: { info: CvInfo; frame: Frame }) 
           {until ? t('assign.noDraftsUntil', { date: date(until) }) : t('assign.noDrafts')}
         </p>
       )}
-      {blocked && (filesChanged || textChanged) && (
+      {blockedShown && (
         <p id={describedBy} className="m-0 text-body-s text-on-surface-variant">
           {blocked}
         </p>
@@ -360,7 +362,7 @@ export function SubmissionCard({ info, frame }: { info: CvInfo; frame: Frame }) 
               }
               icon="draft"
               disabled={!!blocked}
-              aria-describedby={blocked ? describedBy : undefined}
+              aria-describedby={blockedShown ? describedBy : undefined}
               onClick={() => setConfirm('draft')}
             >
               {t('assign.saveDraft')}
@@ -375,7 +377,7 @@ export function SubmissionCard({ info, frame }: { info: CvInfo; frame: Frame }) 
           <Button
             icon="upload"
             disabled={!!blocked}
-            aria-describedby={blocked ? describedBy : undefined}
+            aria-describedby={blockedShown ? describedBy : undefined}
             onClick={() => setConfirm('handIn')}
           >
             {staged.length > 0

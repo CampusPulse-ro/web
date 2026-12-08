@@ -245,6 +245,8 @@ function PersonSheet({
               <Button
                 icon="chat"
                 data-autofocus
+                // It has focus when the card opens: the name says whose card this is (#103).
+                aria-label={t('person.messageNamed', { name: person.fullName })}
                 onClick={() => {
                   onClose()
                   ws.open(dmRef(String(person.id)))

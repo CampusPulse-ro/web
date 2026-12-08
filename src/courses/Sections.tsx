@@ -38,12 +38,15 @@ export function SectionBlock({
   section,
   items,
   title,
+  part = 'own',
   level,
   ctx,
 }: {
   section: CvSection
   items: CvItem[]
   title?: string
+  /** Which of its parts this block shows, when the section's items are split between parts. */
+  part?: string
   level: 'h2' | 'h3'
   ctx: SectionContext
 }) {
@@ -75,10 +78,10 @@ export function SectionBlock({
     )
 
   return (
-    <section aria-labelledby={`section-${section.id}-${title ? 'part' : 'own'}`}>
+    <section>
       <div className="flex items-center gap-2">
         <Heading
-          id={`section-${section.id}-${title ? 'part' : 'own'}`}
+          id={`section-${section.id}-${part}`}
           tabIndex={-1}
           className="cp-section-title min-w-0 flex-1 outline-none"
         >

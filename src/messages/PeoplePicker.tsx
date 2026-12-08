@@ -84,7 +84,7 @@ export function PeoplePicker({
   return (
     <Modal open={open} onClose={onClose} title={t('msg.pick.title')} variant="side">
       <div className="flex flex-col gap-4">
-        <label className="flex h-12 items-center gap-2 rounded-full bg-surface-container-high px-4">
+        <label className="cp-search flex h-12 items-center gap-2 rounded-full bg-surface-container-high px-4">
           <Icon name="search" size={20} className="text-on-surface-variant" />
           <input
             type="search"
