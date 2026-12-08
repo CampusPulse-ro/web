@@ -1256,6 +1256,7 @@
     "nothingToSubmit": "Pentru aceasta nu se predă nimic în Campus Virtual.",
     "status": {
       "graded": "Notată",
+      "inMarking": "În curs de corectare",
       "submitted": "Predată",
       "draft": "Ciornă în Campus Virtual",
       "reopened": "Redeschisă",
@@ -1470,6 +1471,8 @@
       "feedbackTitle": "Feedback",
       "previousTitle": "Nota încercării anterioare",
       "graded": "Notată pe {{date}}",
+      "notReleased": "Notată: profesorul nu a publicat încă nota.",
+      "inMarking": "Se corectează: nota apare aici după ce o publică profesorul.",
       "updated": "Actualizată",
       "annotated": "{{name}} (cu adnotările profesorului).pdf",
       "annotatedWork": "Lucrarea ta (cu adnotările profesorului).pdf",

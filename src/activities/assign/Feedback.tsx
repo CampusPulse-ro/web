@@ -18,9 +18,10 @@ type SubmittedFile = components['schemas']['CampusVirtualSubmittedFile']
 /**
  * The teacher's grade and feedback (#141, spec 05 §5.9), first in a graded assignment's panel:
  * the grade, when it was given, the comments, the student's work with the teacher's notes drawn
- * on it (Moodle's annotated PDF) and the feedback files, each opening in the file viewer. Nothing
- * while Campus Virtual shows the student nothing (not graded, or the grade hidden). A reopened
- * assignment's grade is its previous attempt's, and says so.
+ * on it (Moodle's annotated PDF) and the feedback files, each opening in the file viewer. Without
+ * feedback to show, only where the grade is (`gradeState`, #110 on the API): being marked, or graded
+ * and not released yet (a marking workflow, or a grade the teacher hid); nothing when not graded. A
+ * reopened assignment's grade is its previous attempt's, and says so.
  */
 export function GradeCard({ info }: { info: CvInfo }) {
   const { t } = useTranslation()
@@ -28,7 +29,34 @@ export function GradeCard({ info }: { info: CvInfo }) {
   const titleId = useId()
   const feedback = detail?.feedback ?? null
   const updated = useGradeUpdated(info.cmid, feedback)
-  if (!detail || !feedback) return null
+  if (!detail) return null
+  if (!feedback) {
+    // An older saved copy has no `gradeState`: as not graded.
+    const state = detail.gradeState
+    if (detail.assignment.grading === 'none' || (state !== 'notReleased' && state !== 'inMarking'))
+      return null
+    return (
+      <section
+        aria-labelledby={titleId}
+        className="flex items-start gap-3 rounded-xl bg-surface-container p-4"
+      >
+        <Icon
+          name={state === 'inMarking' ? 'rateReview' : 'hourglassTop'}
+          className="flex-none text-on-surface-variant"
+        />
+        <div className="flex min-w-0 flex-col gap-1">
+          <h3 id={titleId} className="m-0 text-title-m">
+            {t('assign.feedback.title')}
+          </h3>
+          <p className="m-0 text-body-m text-on-surface-variant">
+            {state === 'inMarking'
+              ? t('assign.feedback.inMarking')
+              : t('assign.feedback.notReleased')}
+          </p>
+        </div>
+      </section>
+    )
+  }
   const previous = detail.submission.status === 'reopened'
   return (
     <section
@@ -132,13 +160,14 @@ function FeedbackBody({
   const day = useShortDate()
   const grades = useGradeFormat()
   const Heading = level === 3 ? 'h3' : 'h5'
-  // Points in the app's own numbers (the gradebook's values, as the Grades view shows them); a
-  // scale's item, or anything without numbers, as Campus Virtual words it.
-  const numeric =
-    grading === 'points' && feedback.gradeValue?.grade != null
-      ? grades.grade(feedback.gradeValue)
+  // The gradebook's value, as the Grades view shows it: points in the app's own numbers, a scale's
+  // item or a letter in Moodle's words (`text`). Without it, the grade as the assignment words it.
+  const value = feedback.gradeValue
+  const shown =
+    value && (value.text || (grading === 'points' && value.grade != null))
+      ? grades.grade(value)
       : null
-  const grade = grading === 'none' ? null : (numeric ?? feedback.grade)
+  const grade = grading === 'none' ? null : (shown ?? feedback.grade)
   // Named after what was handed in, so the student knows it's their own work, marked up.
   const base = baseOf(handedIn)
   const annotated = feedback.annotatedPdf

@@ -228,15 +228,20 @@ export function SubmissionCard({ info, frame }: { info: CvInfo; frame: Frame }) 
   const offers = canStage ? setOffers(staged, rules) : []
   const converting = stage.converting.length > 0
 
-  const status = submission.graded
-    ? t('assign.status.graded')
-    : submission.status === 'submitted'
-      ? t('assign.status.submitted')
-      : submission.status === 'draft'
-        ? t('assign.status.draft')
-        : submission.status === 'reopened'
-          ? t('assign.status.reopened')
-          : t('assign.status.nothing')
+  // Moodle calls a submission graded while it is still being marked (a marking workflow): the
+  // grade's state says which (an older saved copy has none).
+  const status =
+    detail.gradeState === 'inMarking'
+      ? t('assign.status.inMarking')
+      : submission.graded
+        ? t('assign.status.graded')
+        : submission.status === 'submitted'
+          ? t('assign.status.submitted')
+          : submission.status === 'draft'
+            ? t('assign.status.draft')
+            : submission.status === 'reopened'
+              ? t('assign.status.reopened')
+              : t('assign.status.nothing')
 
   const limits = [
     rules.files &&

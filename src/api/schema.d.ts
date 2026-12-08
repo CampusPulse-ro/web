@@ -1901,6 +1901,7 @@ export interface components {
             submission: components["schemas"]["CampusVirtualSubmission"];
             actions: components["schemas"]["CampusVirtualActions"];
             feedback: null | components["schemas"]["CampusVirtualAssignmentFeedback"];
+            gradeState: components["schemas"]["CampusVirtualGradeState"];
             previousAttempts: components["schemas"]["CampusVirtualPreviousAttempt"][];
         };
         CampusVirtualAssignmentFeedback: {
@@ -2527,6 +2528,8 @@ export interface components {
             /** Format: date-time */
             takenAt: string;
         };
+        /** @enum {unknown} */
+        CampusVirtualGradeState: "notGraded" | "inMarking" | "notReleased" | "graded";
         CampusVirtualGradeValue: {
             /** Format: double */
             grade: null | number;
@@ -2536,6 +2539,7 @@ export interface components {
             max: number;
             /** Format: double */
             percentage: null | number;
+            text: null | string;
         };
         /** @enum {unknown} */
         CampusVirtualGrading: "none" | "points" | "scale";
@@ -3770,8 +3774,8 @@ export interface components {
          *     - `https://tools.ietf.org/html/rfc9110#section-15.5.1` (400): A 400 without a type of its own (a study group, subject offer, reminder time, push token or date range that isn't valid; a list of file ids to link that is empty or too long).
          *     - `https://tools.ietf.org/html/rfc9110#section-15.5.5` (404): A 404 without a type of its own (no such deadline, subject, room or study group; no timetable; no such Campus Virtual assignment, activity, file or kept course, questionnaire or feedback page, submission or database; a file link that isn't one this server signed).
          *     - `https://tools.ietf.org/html/rfc9110#section-15.6.1` (500): An unexpected error (logged with requestId).
-         *     - `https://tools.ietf.org/html/rfc9110#section-15.6.3` (502): The push service couldn't be reached.
-         *     - `https://tools.ietf.org/html/rfc9110#section-15.6.5` (504): The request took too long and was cancelled.
+         *     - `https://tools.ietf.org/html/rfc9110#section-15.6.3` (502): The push service couldn't be reached; or, from nginx in front of the API, the API is restarting (a deploy) or can't be reached: try again after Retry-After seconds.
+         *     - `https://tools.ietf.org/html/rfc9110#section-15.6.5` (504): The request took too long and was cancelled (or nginx in front of the API gave up waiting).
          * @enum {string}
          */
         ProblemType: "invalid-request" | "body-too-large" | "rate-limited" | "account-gone" | "sign-in-unavailable" | "refresh-invalid" | "microsoft-unavailable" | "microsoft-token-invalid" | "upt-previously-linked" | "nothing-to-reconnect" | "account-uses-another-email" | "invalid-email" | "invalid-code" | "code-burned" | "invalid-current-code" | "current-code-burned" | "current-code-required" | "too-many-codes" | "email-unavailable" | "identity-in-use" | "already-linked" | "last-sign-in-method" | "email-already-verified" | "no-email" | "email-unchanged" | "email-in-use" | "email-changed" | "invalid-deadline" | "deadline-limit" | "campus-virtual-not-configured" | "campus-virtual-not-connected" | "campus-virtual-reconnect" | "campus-virtual-token-invalid" | "campus-virtual-needs-upt" | "campus-virtual-wrong-account" | "campus-virtual-unavailable" | "campus-virtual-error" | "campus-virtual-not-allowed" | "campus-virtual-choice-full" | "campus-virtual-review-unavailable" | "campus-virtual-cannot-block-staff" | "campus-virtual-invalid-input" | "campus-virtual-write-refused" | "campus-virtual-no-access" | "campus-virtual-link-expired" | "campus-virtual-quiz-not-in-app" | "campus-virtual-quiz-not-allowed" | "campus-virtual-quiz-password-needed" | "campus-virtual-quiz-password-wrong" | "conversion-unsupported" | "conversion-failed" | "conversion-unavailable" | "campus-virtual-watch-refused" | "conversion-limit" | "campus-virtual-attendance-unsupported" | "campus-virtual-questionnaire-unsupported" | "campus-virtual-feedback-unsupported" | "campus-virtual-quiz-changed" | "https://tools.ietf.org/html/rfc9110#section-15.5.1" | "https://tools.ietf.org/html/rfc9110#section-15.5.5" | "https://tools.ietf.org/html/rfc9110#section-15.6.1" | "https://tools.ietf.org/html/rfc9110#section-15.6.3" | "https://tools.ietf.org/html/rfc9110#section-15.6.5";
