@@ -1,8 +1,9 @@
 /**
- * "Connect Campus Virtual too?" right after a UPT sign-in or link: the Microsoft session is fresh
- * then, so Campus Virtual's launch passes through it without asking anything. The auth code marks
- * the moment (`offerAfterUpt`); `CampusVirtualOffer`, inside the app's frame, asks once it knows
- * Campus Virtual isn't connected. Memory only: it is about this page load's sign-in.
+ * Campus Virtual connects right after a UPT sign-in or link (#133): the student has just said yes
+ * to their UPT account, and the Microsoft session is fresh, so Campus Virtual's launch passes
+ * through it without asking anything. The auth code marks the moment (`offerAfterUpt`);
+ * `CampusVirtualOffer`, inside the app's frame, starts the connect once it knows Campus Virtual
+ * isn't connected. Memory only: it is about this page load's sign-in.
  */
 import { useSyncExternalStore } from 'react'
 

@@ -282,18 +282,35 @@
     "unsupported": "Browserul acesta nu poate conecta Campus Virtual. Conectează-l o dată din aplicația CampusPulse sau din Chrome, Edge ori Firefox pe un calculator, și apoi merge și aici.",
     "connect": {
       "explainTitle": "Conectează Campus Virtual",
-      "explainTitleAfterUpt": "Conectezi și Campus Virtual?",
       "explainBody": "Cursurile, termenele și notele tale vin din Campus Virtual. Conectarea durează o clipă: fila aceasta merge pe Campus Virtual, care verifică cu contul tău UPT că ești tu, și se întoarce imediat.",
-      "explainBodyAfterUpt": "Cursurile, termenele și notele tale vin din Campus Virtual. Durează o clipă: fila aceasta trece prin Campus Virtual cu contul UPT pe care tocmai l-ai folosit și se întoarce imediat.",
       "keptSafe": "CampusPulse păstrează accesul pe serverul său, criptat, și îl folosește doar pentru ce îi ceri. <privacy>Cum îl tratăm</privacy>",
       "notNow": "Nu acum",
       "connect": "Conectează",
+      "lastStepTitle": "Un ultim pas: lasă CampusPulse să primească accesul tău la Campus Virtual",
+      "lastStepIntro": "Campus Virtual predă accesul printr-un link web+campuspulse, așa că browserul te întreabă o singură dată dacă CampusPulse poate deschide astfel de linkuri.",
+      "lastStep": {
+        "ask": {
+          "chrome": "Apasă Permite linkurile, apoi alege Permite în caseta de lângă bara de adrese. Chrome nu te va mai întreba.",
+          "edge": "Apasă Permite linkurile, apoi alege Permite în caseta de lângă bara de adrese. Edge nu te va mai întreba.",
+          "firefox": "Apasă Permite linkurile, apoi alege Adaugă aplicația în bara din partea de sus a paginii."
+        },
+        "openWith": "Când răspunde Campus Virtual, Firefox întreabă înainte să deschidă linkul în CampusPulse: bifează „Permite întotdeauna…” (sau „Folosește întotdeauna această aplicație…”) și alege Deschide linkul, ca să nu te mai întrebe.",
+        "then": "Apoi Continuă: fila aceasta trece prin Campus Virtual cu contul UPT pe care tocmai l-ai folosit și se întoarce imediat.",
+        "asked": {
+          "chrome": "Chrome te întreabă lângă bara de adrese: alege Permite, apoi Continuă.",
+          "edge": "Edge te întreabă lângă bara de adrese: alege Permite, apoi Continuă.",
+          "firefox": "Firefox te întreabă în bara de sus: alege Adaugă aplicația, apoi Continuă."
+        },
+        "allow": "Permite linkurile",
+        "continue": "Continuă"
+      },
+      "connectingBody": "Fila aceasta trece prin Campus Virtual cu contul tău UPT și se întoarce imediat.",
       "allowTitle": "O întrebare de la browser",
       "allowIntro": "Campus Virtual trimite conexiunea înapoi printr-un link web+campuspulse, așa că browserul te întreabă acum dacă CampusPulse poate deschide astfel de linkuri. Răspunzi o singură dată în acest browser.",
       "allow": {
         "chrome": "Alege Permite, în caseta de lângă bara de adrese.",
         "edge": "Alege Permite, în caseta de lângă bara de adrese.",
-        "firefox": "Alege Adaugă aplicația, în bara din partea de sus a paginii. Dacă Firefox te întreabă apoi cu ce aplicație să deschidă linkul, alege CampusPulse."
+        "firefox": "Alege Adaugă aplicația, în bara din partea de sus a paginii. Când răspunde Campus Virtual, Firefox întreabă înainte să deschidă linkul în CampusPulse: bifează „Permite întotdeauna…” (sau „Folosește întotdeauna această aplicație…”) și alege Deschide linkul."
       },
       "allowThen": "Apoi continuă spre Campus Virtual.",
       "go": "Continuă spre Campus Virtual",
@@ -301,7 +318,7 @@
       "notBackTitle": "Conexiunea nu s-a întors",
       "notBackBody": "Te-ai întors de pe Campus Virtual, dar conexiunea nu a ajuns la CampusPulse, așa că nu s-a schimbat nimic.",
       "notBack": {
-        "allow": "Dacă browserul te-a întrebat dacă CampusPulse poate deschide linkuri web+campuspulse, alege Permite (Adaugă aplicația în Firefox) când încerci din nou.",
+        "allow": "Dacă browserul te-a întrebat dacă CampusPulse poate deschide linkuri web+campuspulse, alege Permite când încerci din nou (în Firefox: Adaugă aplicația, apoi „Permite întotdeauna…” și Deschide linkul când te întreabă cum să deschidă linkul).",
         "blocked": {
           "chrome": "Ai ales Blochează mai devreme? Permite din nou în Chrome: Setări → Confidențialitate și securitate → Setări pentru site-uri → Permisiuni suplimentare → Handlere de protocol.",
           "edge": "Ai ales Blochează mai devreme? Permite din nou în Edge: Setări → Cookie-uri și permisiuni pentru site → Handlere de protocol.",

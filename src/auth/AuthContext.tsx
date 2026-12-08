@@ -27,8 +27,8 @@ import { signInWithMicrosoft } from './uptAccount'
  * Signs in with a UPT Entra access token: the API answers with our own tokens, or (the student
  * unlinked this UPT account from an account before) asks whether to reconnect it or start anew.
  * Microsoft's cache is cleared at once either way; only the token itself stays in memory while
- * that question is open. Signed in, the app offers to connect Campus Virtual while the Microsoft
- * session is fresh (`campusVirtual/offer.ts`).
+ * that question is open. Signed in, the app connects Campus Virtual while the Microsoft session
+ * is fresh (`campusVirtual/offer.ts`).
  */
 async function exchange(accessToken: string): Promise<UptChoice | null> {
   void forgetMicrosoft()
@@ -39,7 +39,7 @@ async function exchange(accessToken: string): Promise<UptChoice | null> {
   return null
 }
 
-/** Links the UPT account of an Entra access token to the signed-in account (and offers Campus
+/** Links the UPT account of an Entra access token to the signed-in account (and connects Campus
  * Virtual, as after a UPT sign-in). */
 async function link(accessToken: string): Promise<void> {
   try {

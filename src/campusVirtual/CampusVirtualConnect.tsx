@@ -6,6 +6,7 @@ import { campusVirtualKey, fetchCampusVirtual } from '../api/useCampusVirtual'
 import { useAuth } from '../auth'
 import { Button } from '../components/Button'
 import { Modal, ModalActions } from '../components/Modal'
+import { LoadingIndicator } from '../components/Shape'
 import { useSnackbar } from '../components/snackbarContext'
 import { Steps } from '../components/Steps'
 import { pendingAttempt, startAttempt, takeAttempt } from './attempt'
@@ -21,14 +22,18 @@ import {
   useCampusVirtualConnect,
   type ConnectVia,
 } from './connectContext'
+import { clearConnectProblem } from './connectProblem'
 import { callbackPath, launchUrl } from './launch'
 import { offerStillFresh, settleOffer, useOfferPending } from './offer'
 
-/** Which dialog is open: the explanation, the browser's question, the connect that never came
- * back, or a browser that refused to register us. */
+/** Which dialog is open: the explanation, the browser's question, the one step left after a UPT
+ * sign-in (`asked`: the browser's question was put), the tab on its way, the connect that never
+ * came back, or a browser that refused to register us. */
 type Dialog =
-  | { step: 'explain'; afterUpt: boolean; returnTo: string }
+  | { step: 'explain'; returnTo: string }
   | { step: 'allow'; returnTo: string }
+  | { step: 'lastStep'; returnTo: string; asked: boolean }
+  | { step: 'connecting' }
   | { step: 'notBack'; returnTo: string }
   | { step: 'cannot' }
 
@@ -42,6 +47,10 @@ type Dialog =
  * can't be seen or awaited, and leaving the page dismisses it, so the first time in a browser a
  * dialog explains first, calls `registerProtocolHandler` from the student's click, and waits for
  * them to continue. Later connects skip the dialog (asking again changes nothing once allowed).
+ *
+ * Right after a UPT sign-in or link (`via: 'afterUpt'`) there is no question (#133): the student
+ * has just said yes to their UPT account, so the tab goes on to Campus Virtual at once, saying so.
+ * Only the first time in a browser does one dialog come first, for the browser's question.
  *
  * A tab that comes back without the answer (Back from Campus Virtual, or a browser that had nowhere
  * to send it because the question was refused or missed) still holds its attempt: this says so and
@@ -65,6 +74,7 @@ export function CampusVirtualConnectProvider({ children }: { children: ReactNode
       // Restored from the back/forward cache: the tab isn't leaving any more, and what it showed
       // about the connection may be old (a connect may have finished in it meanwhile).
       setLeaving(false)
+      setDialog((open) => (open?.step === 'connecting' ? null : open))
       if (event?.persisted) void queryClient.invalidateQueries({ queryKey: campusVirtualKey })
       if (window.location.pathname === callbackPath || !pendingAttempt()) return
       const attempt = takeAttempt()
@@ -86,6 +96,7 @@ export function CampusVirtualConnectProvider({ children }: { children: ReactNode
         snack(t('campusVirtual.connect.storageBlocked'))
         return
       }
+      clearConnectProblem()
       setLeaving(true)
       window.location.assign(launchUrl(attempt.passport))
     },
@@ -96,11 +107,28 @@ export function CampusVirtualConnectProvider({ children }: { children: ReactNode
     (via: ConnectVia, returnTo?: string) => {
       if (!supported) return
       const target = returnTo ?? here.current
-      if (via !== 'afterUpt' && handlerOffered()) go(target)
-      else setDialog({ step: 'explain', afterUpt: via === 'afterUpt', returnTo: target })
+      if (via === 'afterUpt') {
+        if (handlerOffered()) {
+          setDialog({ step: 'connecting' })
+          go(target)
+        } else setDialog({ step: 'lastStep', returnTo: target, asked: false })
+      } else if (handlerOffered()) go(target)
+      else setDialog({ step: 'explain', returnTo: target })
     },
     [supported, go],
   )
+
+  /** After a UPT sign-in, the first time in this browser: put the browser's question (from this
+   * click), then, once it's answered, go on. */
+  const lastStep = (returnTo: string, asked: boolean) => {
+    if (asked) {
+      setDialog({ step: 'connecting' })
+      return go(returnTo)
+    }
+    if (!registerHandler()) return setDialog({ step: 'cannot' })
+    setHandlerOffered(true)
+    setDialog({ step: 'lastStep', returnTo, asked: true })
+  }
 
   /** The explanation was read: ask the browser (from this click), unless it asked before. */
   const askBrowser = (returnTo: string) => {
@@ -112,7 +140,7 @@ export function CampusVirtualConnectProvider({ children }: { children: ReactNode
 
   const value = useMemo(() => ({ supported, connect, leaving }), [supported, connect, leaving])
   const close = () => setDialog(null)
-  const kind = dialog && (dialog.step === 'explain' && dialog.afterUpt ? 'afterUpt' : dialog.step)
+  const kind = dialog?.step
 
   return (
     <CampusVirtualConnectContext.Provider value={value}>
@@ -120,9 +148,9 @@ export function CampusVirtualConnectProvider({ children }: { children: ReactNode
       <Modal
         open={dialog !== null}
         onClose={close}
-        busy={leaving}
+        busy={leaving || kind === 'connecting'}
         variant="dialog"
-        icon={kind ? icons[kind] : undefined}
+        icon={kind && kind !== 'connecting' ? icons[kind] : undefined}
         title={kind && t(titles[kind])}
         description={kind && t(descriptions[kind])}
       >
@@ -133,6 +161,7 @@ export function CampusVirtualConnectProvider({ children }: { children: ReactNode
               leaving={leaving}
               close={close}
               askBrowser={askBrowser}
+              lastStep={lastStep}
               go={go}
               tryAgain={(returnTo) => {
                 // Shows the browser's question again if it was dismissed (not if it was blocked).
@@ -150,24 +179,26 @@ export function CampusVirtualConnectProvider({ children }: { children: ReactNode
 
 const icons = {
   explain: 'menuBook',
-  afterUpt: 'menuBook',
   allow: 'link',
+  lastStep: 'link',
   notBack: 'linkOff',
   cannot: 'linkOff',
 } as const
 
 const titles = {
   explain: 'campusVirtual.connect.explainTitle',
-  afterUpt: 'campusVirtual.connect.explainTitleAfterUpt',
   allow: 'campusVirtual.connect.allowTitle',
+  lastStep: 'campusVirtual.connect.lastStepTitle',
+  connecting: 'campusVirtual.callback.connecting',
   notBack: 'campusVirtual.connect.notBackTitle',
   cannot: 'campusVirtual.connect.cannotTitle',
 } as const
 
 const descriptions = {
   explain: 'campusVirtual.connect.explainBody',
-  afterUpt: 'campusVirtual.connect.explainBodyAfterUpt',
   allow: 'campusVirtual.connect.allowIntro',
+  lastStep: 'campusVirtual.connect.lastStepIntro',
+  connecting: 'campusVirtual.connect.connectingBody',
   notBack: 'campusVirtual.connect.notBackBody',
   cannot: 'campusVirtual.unsupported',
 } as const
@@ -178,6 +209,7 @@ function DialogBody({
   leaving,
   close,
   askBrowser,
+  lastStep,
   go,
   tryAgain,
 }: {
@@ -185,6 +217,7 @@ function DialogBody({
   leaving: boolean
   close: () => void
   askBrowser: (returnTo: string) => void
+  lastStep: (returnTo: string, asked: boolean) => void
   go: (returnTo: string) => void
   tryAgain: (returnTo: string) => void
 }) {
@@ -221,6 +254,39 @@ function DialogBody({
             </Button>
           </ModalActions>
         </>
+      )
+    case 'lastStep':
+      return (
+        <>
+          <ol className="m-0 flex list-decimal flex-col gap-2 pl-6 text-body-m text-on-surface">
+            <li>{t(`campusVirtual.connect.lastStep.ask.${family}`)}</li>
+            {family === 'firefox' && <li>{t('campusVirtual.connect.lastStep.openWith')}</li>}
+            <li>{t('campusVirtual.connect.lastStep.then')}</li>
+          </ol>
+          {dialog.asked && (
+            <p role="status" className="m-0 mt-4 text-body-m font-medium text-on-surface">
+              {t(`campusVirtual.connect.lastStep.asked.${family}`)}
+            </p>
+          )}
+          <ModalActions>
+            <Button
+              data-autofocus
+              icon={dialog.asked ? 'arrowForward' : 'link'}
+              loading={leaving}
+              onClick={() => lastStep(dialog.returnTo, dialog.asked)}
+            >
+              {dialog.asked
+                ? t('campusVirtual.connect.lastStep.continue')
+                : t('campusVirtual.connect.lastStep.allow')}
+            </Button>
+          </ModalActions>
+        </>
+      )
+    case 'connecting':
+      return (
+        <div className="flex justify-center" role="status">
+          <LoadingIndicator label={t('campusVirtual.callback.connecting')} />
+        </div>
       )
     case 'allow':
       return (
@@ -271,7 +337,7 @@ function DialogBody({
 
 /**
  * Inside the app's frame: right after a "Continue with UPT" sign-in or a UPT link (`offer.ts`),
- * offers to connect Campus Virtual when it isn't connected, while the Microsoft session is fresh.
+ * connects Campus Virtual when it isn't connected, while the Microsoft session is fresh (#133).
  * Asks the API first (not a saved copy), and stays quiet in a browser that can't connect.
  */
 export function CampusVirtualOffer() {
