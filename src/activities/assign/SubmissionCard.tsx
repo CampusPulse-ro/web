@@ -1,11 +1,23 @@
 import { AnimatePresence, m } from 'motion/react'
-import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { onlineManager } from '@tanstack/react-query'
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from 'react'
 import { useTranslation } from 'react-i18next'
 import { cvProblemOf, useCvAssignment } from '../../api/useCampusVirtualActivities'
 import { Banner } from '../../components/Banner'
 import { Button } from '../../components/Button'
 import { Icon } from '../../components/Icon'
 import { Skeleton } from '../../components/Skeleton'
+import { NothingSaved } from '../../components/LoadStates'
+import { SavedDataNotice } from '../../components/SavedDataNotice'
+import { waitingOffline } from '../../api/queryState'
 import { TextArea } from '../../components/TextField'
 import { VisuallyHidden } from '../../components/VisuallyHidden'
 import { useMedia } from '../../design/media'
@@ -65,6 +77,10 @@ export function SubmissionCard({ info, frame }: { info: CvInfo; frame: Frame }) 
   const touch = coarse || frame === 'screen'
   const cmid = info.cmid
   const assignment = useCvAssignment(info.course?.id ?? null, cmid)
+  const online = useSyncExternalStore(
+    (listener) => onlineManager.subscribe(listener),
+    () => onlineManager.isOnline(),
+  )
   const stage = useStage(cmid)
   const sending = useSending(cmid)
   const [confirm, setConfirm] = useState<HandInMode | null>(null)
@@ -139,9 +155,10 @@ export function SubmissionCard({ info, frame }: { info: CvInfo; frame: Frame }) 
     }
   }, [announce, canStage, cmid, t])
 
+  if (waitingOffline(assignment)) return <NothingSaved />
   if (assignment.isPending)
     return (
-      <div role="status" aria-label={t('activity.loading')}>
+      <div role="status" aria-label={t('assign.loading')}>
         <Skeleton className="h-40 rounded-xl" />
       </div>
     )
@@ -172,7 +189,9 @@ export function SubmissionCard({ info, frame }: { info: CvInfo; frame: Frame }) 
   const due = rules.dueAt ? Date.parse(rules.dueAt) : null
   const effectiveDue = extension !== null && (due === null || extension > due) ? extension : due
   const until = rules.cutoffAt ?? submission.extensionDueAt ?? rules.dueAt
-  const offline = assignment.error !== null
+  // Offline is offline; a refresh that failed is said as such, not as "no connection" (#115).
+  const offline = !online
+  const stale = assignment.error !== null
   const text = stage.text
   const textChanged = text !== null && text !== submission.text
   const staged = stage.files
@@ -262,13 +281,15 @@ export function SubmissionCard({ info, frame }: { info: CvInfo; frame: Frame }) 
   }
   const blocked: string | null = offline
     ? t('assign.needsConnection')
-    : converting
-      ? t('assign.waitConversion')
-      : badFile
-        ? t('assign.fixFirst', { name: badFile.file.name })
-        : problems[0]
-          ? setProblemText(problems[0])
-          : null
+    : stale
+      ? t('assign.notChecked')
+      : converting
+        ? t('assign.waitConversion')
+        : badFile
+          ? t('assign.fixFirst', { name: badFile.file.name })
+          : problems[0]
+            ? setProblemText(problems[0])
+            : null
 
   const runOffer = async (offer: Offer) => {
     if (offer.kind === 'server') return
@@ -368,7 +389,11 @@ export function SubmissionCard({ info, frame }: { info: CvInfo; frame: Frame }) 
               {t('assign.saveDraft')}
             </Button>
             {actions.submitForGrading && !filesChanged && !textChanged && (
-              <Button icon="upload" disabled={offline} onClick={() => setConfirm('submit')}>
+              <Button
+                icon="upload"
+                disabled={offline || stale}
+                onClick={() => setConfirm('submit')}
+              >
                 {t('assign.submitButton')}
               </Button>
             )}
@@ -398,6 +423,26 @@ export function SubmissionCard({ info, frame }: { info: CvInfo; frame: Frame }) 
       className="flex flex-col gap-3 rounded-xl bg-surface-container p-4"
     >
       <VisuallyHidden live>{said}</VisuallyHidden>
+      {offline && (
+        <SavedDataNotice
+          query={{
+            data: detail,
+            dataUpdatedAt: assignment.dataUpdatedAt,
+            isError: false,
+            isFetching: assignment.isFetching,
+            refetch: assignment.refetch,
+          }}
+        />
+      )}
+      {stale && !offline && (
+        <CvNotice
+          problem={cvProblemOf(assignment.error) ?? 'failed'}
+          context="activity"
+          savedAt={assignment.dataUpdatedAt}
+          onRetry={() => void assignment.refetch()}
+          retrying={assignment.isFetching}
+        />
+      )}
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
         <h3 id={`submission-${cmid}`} className="m-0 text-title-m">
           {t('assign.yourSubmission')}

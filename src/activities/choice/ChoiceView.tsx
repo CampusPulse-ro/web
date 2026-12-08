@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { onlineManager } from '@tanstack/react-query'
+import { SavedDataNotice } from '../../components/SavedDataNotice'
 import { ApiError } from '../../api/client'
 import { cvProblemOf } from '../../api/useCampusVirtualActivities'
 import {
@@ -17,6 +19,8 @@ import { LinearProgress } from '../../components/LinearProgress'
 import { Modal, ModalActions } from '../../components/Modal'
 import { radioKeyDown, radioTabIndex } from '../../components/radioKeys'
 import { Skeleton } from '../../components/Skeleton'
+import { NothingSaved } from '../../components/LoadStates'
+import { waitingOffline } from '../../api/queryState'
 import { useSnackbar } from '../../components/snackbarContext'
 import { useRelativeDue } from '../../i18n/due'
 import { useDateTimeFormat } from '../../i18n/format'
@@ -85,6 +89,7 @@ export function ChoiceView({ cmid }: { cmid: number }) {
     return () => window.clearTimeout(timer)
   }, [data?.state, opensAt, choice])
 
+  if (waitingOffline(choice)) return <NothingSaved />
   if (choice.isPending)
     return (
       <div role="status" aria-label={t('choice.loading')} className="flex flex-col gap-2">
@@ -184,11 +189,24 @@ export function ChoiceView({ cmid }: { cmid: number }) {
     <div className="flex flex-col gap-3">
       {data.introHtml && <HtmlContent html={data.introHtml} lines={4} className="text-body-m" />}
       <Window choice={data} now={now} relative={relative} format={format} />
-      {data.state === 'open' && (
-        <p className="m-0 flex items-center gap-2 text-label-m text-on-surface-variant">
-          <span className="cp-live-dot" aria-hidden="true" />
-          {t('choice.live', { time: format.time(choice.dataUpdatedAt) })}
-        </p>
+      {!onlineManager.isOnline() ? (
+        <SavedDataNotice query={choice} />
+      ) : choice.isError ? (
+        // Not "Live" when the last refresh failed: what's shown is the saved copy (#115).
+        <CvNotice
+          problem={cvProblemOf(choice.error) ?? 'failed'}
+          context="activity"
+          savedAt={choice.dataUpdatedAt}
+          onRetry={() => void choice.refetch()}
+          retrying={choice.isFetching}
+        />
+      ) : (
+        data.state === 'open' && (
+          <p className="m-0 flex items-center gap-2 text-label-m text-on-surface-variant">
+            <span className="cp-live-dot" aria-hidden="true" />
+            {t('choice.live', { time: format.time(choice.dataUpdatedAt) })}
+          </p>
+        )
       )}
       {final && data.state !== 'closed' && <p className="m-0 text-body-m">{t('choice.once')}</p>}
 

@@ -10,6 +10,7 @@ import { Button } from '../components/Button'
 import { Icon } from '../components/Icon'
 import { List, ListItem, SectionTitle } from '../components/List'
 import { Modal, ModalActions } from '../components/Modal'
+import { LoadError, NothingSaved } from '../components/LoadStates'
 import { Skeleton } from '../components/Skeleton'
 import { useSnackbar } from '../components/snackbarContext'
 import { useDateTimeFormat } from '../i18n/format'
@@ -63,29 +64,13 @@ export function CampusVirtualSection({ user }: { user: Me }) {
         />
       </List>
     )
+  } else if (status.fetchStatus === 'paused') {
+    content = <NothingSaved />
   } else if (status.isError) {
     content = (
-      <Banner
-        tone="error"
-        role="alert"
-        action={
-          <Button
-            variant="text"
-            size="sm"
-            icon="refresh"
-            loading={status.isFetching}
-            onClick={() => void status.refetch()}
-          >
-            {t('campusVirtual.profile.retry')}
-          </Button>
-        }
-      >
+      <LoadError onRetry={() => void status.refetch()} retrying={status.isFetching}>
         {t('campusVirtual.profile.loadFailed')}
-      </Banner>
-    )
-  } else if (status.fetchStatus === 'paused') {
-    content = (
-      <p className="m-0 px-1 text-body-m text-on-surface-variant">{t('saved.nothingYet')}</p>
+      </LoadError>
     )
   } else {
     content = (

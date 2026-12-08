@@ -73,7 +73,7 @@ export function MessagesPage() {
       />
       <div className={`px-4 ${compact ? 'pb-24' : 'px-2 pb-10'}`}>
         {!user?.uptLinked ? (
-          <CvNotice problem="notLinked" context="activity" />
+          <CvNotice problem="notLinked" context="messages" />
         ) : (
           <ConversationList selected={selected} onOpen={open} onNew={() => setPicking(true)} />
         )}

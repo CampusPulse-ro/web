@@ -8,7 +8,7 @@
     "close": "Close"
   },
   "pageTitle": "{{page}} · CampusPulse",
-  "pageLoading": "Loading the page",
+  "pageLoading": "Loading the page…",
   "language": {
     "label": "Language",
     "en": "English",
@@ -108,7 +108,7 @@
         "accountUsesAnotherEmailOrUpt": "Your account now signs in with {{email}} (or Continue with UPT)."
       },
       "title": "Your email",
-      "body": "We’ll send you a 6-digit code. No password needed.",
+      "body": "We'll send you a 6-digit code. No password needed.",
       "placeholder": "you@example.com",
       "codeTitle": "Check your email"
     },
@@ -128,7 +128,7 @@
     "continueWithEmail": "Continue with email",
     "emailWhy": "With email you get your timetable and your own deadlines; you can link UPT any time.",
     "back": "Back to the ways to sign in",
-    "tagline": "Where to be next, what’s due, and Campus Virtual, in one app."
+    "tagline": "Where to be next, what's due, and Campus Virtual, in one app."
   },
   "account": {
     "methodsTitle": "How you sign in",
@@ -567,7 +567,8 @@
     "notes": "For your year",
     "swipe": "Swipe sideways to change the week.",
     "noGroupTitle": "Your week at a glance",
-    "noGroupBody": "Once you've chosen your group, your whole week shows here: pick a day to see it on the left."
+    "noGroupBody": "Once you've chosen your group, your whole week shows here: pick a day to see it on the left.",
+    "loading": "Loading your week…"
   },
   "setup": {
     "title": "Timetable setup",
@@ -616,6 +617,7 @@
     "saved": "Your timetable is set up",
     "saveFailed": "Couldn't save your choices. Try again.",
     "loadFailed": "Couldn't load this semester's programmes.",
+    "subjectsLoadFailed": "Couldn't load your group's subjects.",
     "loading": "Loading…",
     "prompt": {
       "title": "Choose your group",
@@ -630,7 +632,7 @@
     "title": "Courses",
     "subtitle": "Year {{year}}, semester {{semester}}, {{academicYear}}",
     "subtitleNoYear": "Semester {{semester}}, {{academicYear}}",
-    "loading": "Loading your courses",
+    "loading": "Loading your courses…",
     "empty": {
       "title": "No courses yet",
       "body": "You're not enrolled in any course on Campus Virtual yet. UPT usually enrols students in the first week of the semester."
@@ -695,7 +697,7 @@
       "clear": "Clear the search",
       "results": "Search results",
       "none": "Nothing named “{{q}}” in your courses. Search looks at names of courses, sections, activities and files.",
-      "failed": "Couldn't search right now.",
+      "failed": "Couldn't search your courses.",
       "count_one": "{{count}} result",
       "count_few": "{{count}} results",
       "count_other": "{{count}} results",
@@ -712,6 +714,7 @@
     }
   },
   "course": {
+    "title": "Course",
     "meta": {
       "year": "year {{year}}",
       "semester": "semester {{semester}}",
@@ -722,7 +725,7 @@
     "back": "Back",
     "more": "More for this course",
     "notFound": "There's no course at this address.",
-    "loading": "Loading the course",
+    "loading": "Loading the course…",
     "side": "Classes, staff and grades",
     "resetGrouping": "Reset grouping",
     "groupingReset": "Grouping reset to the section names",
@@ -773,7 +776,7 @@
       "weeks": "Arranged by week, as your teacher does."
     },
     "wrongPlace": "Wrong place?",
-    "wrongPlaceBody": "CampusPulse groups sections by their names. Use a section’s menu to say what it is: only you see the change.",
+    "wrongPlaceBody": "CampusPulse groups sections by their names. Use a section's menu to say what it is: only you see the change.",
     "weeks": {
       "filter": "Show",
       "everything": "Everything",
@@ -885,7 +888,7 @@
     "dash": "–",
     "notYet": "Not graded yet",
     "feedback": "Feedback",
-    "loading": "Loading the grades",
+    "loading": "Loading the grades…",
     "notShown": "This course doesn't show grades."
   },
   "material": {
@@ -900,7 +903,7 @@
   },
   "file": {
     "untitled": "File",
-    "loading": "Opening the file",
+    "loading": "Opening the file…",
     "download": "Download",
     "downloadNamed": "Download {{name}}",
     "downloadFailed": "Couldn't download it. Try again.",
@@ -921,7 +924,7 @@
     "retry": "Try again",
     "cantShow": "CampusPulse can't show .{{ext}} files. Download it to open it.",
     "cantShowAny": "CampusPulse can't show this file. Download it to open it.",
-    "officeLater": "A preview of this {{type}} comes with CampusPulse’s converter. Download it to open it now.",
+    "officeLater": "A preview of this {{type}} comes with CampusPulse's converter. Download it to open it now.",
     "quickView": "Quick view, drawn in your browser: the layout may differ a little.",
     "cantPlay": "This browser can't play this video.",
     "cantPlayAudio": "This browser can't play this recording.",
@@ -1105,7 +1108,7 @@
   "activity": {
     "loading": "Loading…",
     "missing": "This isn't on your Campus Virtual timeline any more: it may be done, or the teacher removed it.",
-    "notFound": "Couldn't find this.",
+    "notFound": "This isn't here any more.",
     "leftTimeline": "It isn't on your Campus Virtual timeline now: handed in, or nothing left to do there.",
     "noCourse": "No course",
     "when": "When",
@@ -1381,7 +1384,9 @@
     "takenOutSaid": "{{name}} taken out",
     "putBackSaid": "{{name}} put back",
     "emptyAfter": "Campus Virtual can't keep an empty submission: keep a file or add one.",
-    "handInChanges": "Hand in changes"
+    "handInChanges": "Hand in changes",
+    "loading": "Loading the assignment…",
+    "notChecked": "Couldn't check Campus Virtual just now. Try again before handing in."
   },
   "comments": {
     "title": "Comments to your teacher",
@@ -1433,7 +1438,9 @@
     "showMore": "Show more",
     "empty": "No discussions yet.",
     "noMatch": "No discussion matches “{{q}}”.",
-    "loading": "Loading the forum",
+    "loading": "Loading the forum…",
+    "loadingDiscussions": "Loading the discussions…",
+    "loadingDiscussion": "Loading the discussion…",
     "back": "Back to {{forum}}",
     "discussions": "Discussions",
     "row_one": "{{author}} · {{count}} reply · {{when}}",
@@ -1515,7 +1522,7 @@
     "all": "All",
     "back": "Back to announcements",
     "filter": "Filter by course",
-    "loading": "Loading announcements",
+    "loading": "Loading announcements…",
     "empty": "No announcements yet.",
     "excerpt": "{{author}}: {{text}}",
     "today": "Today",
@@ -1530,7 +1537,7 @@
     "rowLine": "{{subject}}, {{when}}"
   },
   "choice": {
-    "loading": "Loading the sign-up",
+    "loading": "Loading the sign-up…",
     "live": "Live, updated {{time}}",
     "once": "Once saved, it can't be changed.",
     "youreIn": "You're in {{option}}",
@@ -1653,7 +1660,7 @@
     "textOnly": "Text only.",
     "textOnlyMore": "Campus Virtual messages carry text only: no files, images, GIFs or voice notes. Moodle doesn't say when a message is read or when someone is typing, and it can't start group chats (teachers make those). To send your teacher a file about an assignment, use Comments to your teacher on that assignment.",
     "bytesLeft": "{{left}} left",
-    "tooLong": "{{over}} over Campus Virtual’s limit",
+    "tooLong": "{{over}} over Campus Virtual's limit",
     "needsConnection": "Needs a connection",
     "contactsOnly": "{{name}} accepts messages from contacts only.",
     "requestPending": "Contact request sent. You can write once {{name}} accepts.",
@@ -1698,8 +1705,8 @@
     "deleted": "Conversation deleted",
     "cancel": "Cancel",
     "continue": "Continue",
-    "loading": "Loading messages",
-    "loadingOlder": "Loading older messages",
+    "loading": "Loading messages…",
+    "loadingOlder": "Loading older messages…",
     "start": "The start of this conversation",
     "log": "Messages with {{name}}",
     "incoming": "{{name}}: {{text}}",
@@ -1709,7 +1716,7 @@
     "unreadCount_one": "{{count}} unread",
     "unreadCount_few": "{{count}} unread",
     "unreadCount_other": "{{count}} unread",
-    "gone": "This conversation isn’t on Campus Virtual any more.",
+    "gone": "This conversation isn't on Campus Virtual any more.",
     "empty": {
       "title": "No messages yet",
       "body": "Message your teachers and classmates from Campus Virtual here. Start with New, or from a course's staff."
@@ -1734,8 +1741,8 @@
       "title": "New message",
       "search": "Search people in your courses",
       "hint": "Type at least two letters of a name.",
-      "loading": "Searching",
-      "failed": "Couldn't search. Try again.",
+      "loading": "Searching…",
+      "failed": "Couldn't search.",
       "none": "No one in your courses matches “{{q}}”.",
       "staff": "Teaching staff in your courses",
       "students": "Students",
@@ -1751,7 +1758,7 @@
     "bellUnread_one": "Notifications, {{count}} unread",
     "bellUnread_few": "Notifications, {{count}} unread",
     "bellUnread_other": "Notifications, {{count}} unread",
-    "loading": "Loading notifications",
+    "loading": "Loading notifications…",
     "failed": "Couldn't load your notifications.",
     "tryAgain": "Try again",
     "unread": "unread",
@@ -1766,7 +1773,7 @@
     },
     "settings": {
       "title": "Notifications",
-      "loading": "Loading notification settings",
+      "loading": "Loading notification settings…",
       "loadFailed": "Couldn't load your notification settings.",
       "saveFailed": "Couldn't save that. Try again.",
       "messages": "New messages",
@@ -1797,22 +1804,38 @@
     "notLinked": {
       "deadlines": "Your Campus Virtual deadlines come through your UPT account. Link it and they join yours here.",
       "activity": "This comes from Campus Virtual, which connects through your UPT account. Link it first.",
-      "courses": "Each course’s sections, files and your grades come from Campus Virtual, which connects through your UPT account. Link it first.",
-      "course": "This course comes from Campus Virtual, which connects through your UPT account. Link it first."
+      "courses": "Each course's sections, files and your grades come from Campus Virtual, which connects through your UPT account. Link it first.",
+      "course": "This course comes from Campus Virtual, which connects through your UPT account. Link it first.",
+      "messages": "Messages come from Campus Virtual, which connects through your UPT account. Link it first.",
+      "conversation": "Messages come from Campus Virtual, which connects through your UPT account. Link it first.",
+      "notifications": "Notifications come from Campus Virtual, which connects through your UPT account. Link it first.",
+      "announcements": "Announcements come from Campus Virtual, which connects through your UPT account. Link it first.",
+      "grades": "Grades come from Campus Virtual, which connects through your UPT account. Link it first."
     },
     "notConnected": {
       "deadlines": "Connect Campus Virtual and its deadlines join yours here.",
       "activity": "Connect Campus Virtual to see this here.",
       "courses": "Connect Campus Virtual to see your courses here.",
-      "course": "Connect Campus Virtual to see this course here."
+      "course": "Connect Campus Virtual to see this course here.",
+      "messages": "Connect Campus Virtual to see your messages here.",
+      "conversation": "Connect Campus Virtual to see this conversation here.",
+      "notifications": "Connect Campus Virtual to see its notifications here.",
+      "announcements": "Connect Campus Virtual to see its announcements here.",
+      "grades": "Connect Campus Virtual to see your grades here."
     },
     "unavailable": "Campus Virtual isn't answering right now.",
-    "unavailableSaved": "Campus Virtual isn't answering. Showing what was saved at {{time}}.",
+    "unavailableSaved": "Campus Virtual isn't answering: showing what was saved at {{when}}.",
+    "failedSaved": "Couldn't refresh this: showing what was saved at {{when}}.",
     "failed": {
       "deadlines": "Couldn't load your Campus Virtual deadlines.",
       "activity": "Couldn't load this activity.",
       "courses": "Couldn't load your courses.",
-      "course": "Couldn't load this course."
+      "course": "Couldn't load this course.",
+      "messages": "Couldn't load your messages.",
+      "conversation": "Couldn't load this conversation.",
+      "notifications": "Couldn't load your notifications.",
+      "announcements": "Couldn't load the announcements.",
+      "grades": "Couldn't load your grades."
     },
     "retry": "Try again"
   },
@@ -1884,7 +1907,8 @@
       "degraded": "Online, but its database isn't answering",
       "unreachable": "Can't be reached right now",
       "retry": "Try again",
-      "label": "CampusPulse server"
+      "label": "CampusPulse server",
+      "offline": "Not checked: you're offline"
     },
     "title": "Profile",
     "noEmail": "No email yet",
@@ -1899,11 +1923,11 @@
       "howLong": "How long before",
       "hour": "1 h",
       "minutes": "{{count}} min",
-      "phonesOnly": "They arrive as notifications on the phones where you use the CampusPulse app. The web app doesn’t show them.",
+      "phonesOnly": "They arrive as notifications on the phones where you use the CampusPulse app. The web app doesn't show them.",
       "loading": "Loading your reminder setting…",
-      "loadFailed": "Couldn’t load your reminder setting.",
+      "loadFailed": "Couldn't load your reminder setting.",
       "retry": "Try again",
-      "saveFailed": "Couldn’t save your reminder setting, so it was put back. Try again.",
+      "saveFailed": "Couldn't save your reminder setting, so it was put back. Try again.",
       "onBody_one": "A notification {{count}} minute before each of your classes",
       "onBody_few": "A notification {{count}} minutes before each of your classes",
       "onBody_other": "A notification {{count}} minutes before each of your classes"
@@ -1918,7 +1942,9 @@
       "subjects": "Optional subjects",
       "subjectsChosen_one": "{{count}} chosen",
       "subjectsChosen_few": "{{count}} chosen",
-      "subjectsChosen_other": "{{count}} chosen"
+      "subjectsChosen_other": "{{count}} chosen",
+      "loading": "Loading your group…",
+      "loadFailed": "Couldn't load your group."
     }
   },
   "rooms": {
@@ -1960,7 +1986,7 @@
       }
     },
     "staffEmails": {
-      "title": "Teachers’ email addresses",
+      "title": "Teachers' email addresses",
       "body": "Teachers' work email addresses shown in CampusPulse come from the public staff pages of UPT's Computer and Information Technology and Automation and Applied Informatics departments (cs.upt.ro, aut.upt.ro), refreshed weekly. An address is shown only when a teacher's name matches exactly one entry. To have an address corrected or removed, write to campuspulse@thorsp.net."
     }
   },

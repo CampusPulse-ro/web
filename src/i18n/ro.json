@@ -8,7 +8,7 @@
     "close": "Închide"
   },
   "pageTitle": "{{page}} · CampusPulse",
-  "pageLoading": "Se încarcă pagina",
+  "pageLoading": "Se încarcă pagina…",
   "language": {
     "label": "Limba",
     "en": "English",
@@ -65,7 +65,7 @@
       "unreachable": "CampusPulse nu poate fi contactat. Verifică-ți conexiunea și încearcă din nou.",
       "microsoft-timeout": "Conectarea Microsoft a durat prea mult. Încearcă din nou.",
       "microsoft-error": "Microsoft nu te-a putut conecta.",
-      "unknown": "Ceva n-a mers. Încearcă din nou.",
+      "unknown": "Ceva nu a mers. Încearcă din nou.",
       "microsoft-token-expired": "Conectarea Microsoft a expirat. Închide fereastra și continuă din nou cu UPT."
     },
     "email": {
@@ -164,7 +164,7 @@
       "link": "Asociază contul UPT",
       "unlink": "Elimină asocierea",
       "lastMethod": "Adaugă mai întâi o adresă de email: fără ea, UPT e singurul mod în care te poți conecta.",
-      "unlinkFailed": "Asocierea cu contul UPT nu a putut fi eliminată. Încearcă din nou.",
+      "unlinkFailed": "Asocierea cu contul UPT nu s-a putut elimina. Încearcă din nou.",
       "linked": "Contul tău UPT este asociat.",
       "unlinked": "Asocierea cu contul UPT a fost eliminată.",
       "unlinkTitle": "Elimini asocierea cu contul UPT?",
@@ -189,15 +189,15 @@
     "confirmTitle": "Îți ștergi contul?",
     "confirmBody": "Tot ce conține se șterge definitiv, iar toate dispozitivele sunt deconectate.",
     "typeToConfirm": "Scrie <value>{{value}}</value> ca să confirmi",
-    "failed": "Contul nu a putut fi șters. Încearcă din nou.",
+    "failed": "Contul nu s-a putut șterge. Încearcă din nou.",
     "cancel": "Anulează",
     "confirm": "Șterge contul",
     "row": "Șterge contul meu CampusPulse"
   },
   "draftNotice": "Ciornă: această pagină este provizorie și nu conține textul final.",
   "saved": {
-    "offline": "Ești offline: vezi datele salvate la {{when}}.",
-    "unreachable": "CampusPulse nu răspunde: vezi datele salvate la {{when}}.",
+    "offline": "Ești offline: vezi ce s-a salvat la {{when}}.",
+    "unreachable": "CampusPulse nu răspunde: vezi ce s-a salvat la {{when}}.",
     "retry": "Încearcă din nou",
     "nothingYet": "Ești offline și nu s-a salvat încă nimic aici. Se încarcă atunci când revii online."
   },
@@ -336,7 +336,7 @@
           "body": "Nu s-a salvat nimic. Conectează din nou; dacă se repetă, ieși mai întâi din contul Campus Virtual."
         },
         "malformed": {
-          "title": "Răspunsul de la Campus Virtual nu a putut fi citit",
+          "title": "Răspunsul de la Campus Virtual nu s-a putut citi",
           "body": "Nu s-a salvat nimic. Conectează din nou."
         },
         "site-mismatch": {
@@ -369,7 +369,7 @@
         },
         "unknown": {
           "title": "Campus Virtual nu s-a putut conecta",
-          "body": "Ceva n-a mers și nu s-a salvat nimic. Încearcă din nou."
+          "body": "Ceva nu a mers și nu s-a salvat nimic. Încearcă din nou."
         }
       }
     },
@@ -523,7 +523,7 @@
     "kinds": "Tipuri de oră",
     "legendCourse": "Curs: în relief",
     "legendActivity": "Laborator, seminar sau proiect: plat",
-    "loadFailed": "Orarul nu a putut fi încărcat.",
+    "loadFailed": "Orarul nu s-a putut încărca.",
     "retry": "Încearcă din nou",
     "noSemesterTitle": "Încă nu există orar pentru acest semestru",
     "noSemesterBody": "Orarul semestrului nu a fost încă încărcat. Revino mai târziu.",
@@ -567,7 +567,8 @@
     "notes": "Pentru anul tău",
     "swipe": "Glisează lateral ca să schimbi săptămâna.",
     "noGroupTitle": "Săptămâna ta dintr-o privire",
-    "noGroupBody": "După ce îți alegi grupa, aici apare toată săptămâna: alege o zi ca s-o vezi în stânga."
+    "noGroupBody": "După ce îți alegi grupa, aici apare toată săptămâna: alege o zi ca s-o vezi în stânga.",
+    "loading": "Se încarcă săptămâna…"
   },
   "setup": {
     "title": "Configurarea orarului",
@@ -614,8 +615,9 @@
     "skip": "Sari peste materii",
     "done": "Gata",
     "saved": "Orarul tău e configurat",
-    "saveFailed": "Alegerile nu au putut fi salvate. Încearcă din nou.",
-    "loadFailed": "Specializările semestrului nu au putut fi încărcate.",
+    "saveFailed": "Alegerile nu s-au putut salva. Încearcă din nou.",
+    "loadFailed": "Specializările semestrului nu s-au putut încărca.",
+    "subjectsLoadFailed": "Materiile grupei nu s-au putut încărca.",
     "loading": "Se încarcă…",
     "prompt": {
       "title": "Alege-ți grupa",
@@ -630,7 +632,7 @@
     "title": "Cursuri",
     "subtitle": "Anul {{year}}, semestrul {{semester}}, {{academicYear}}",
     "subtitleNoYear": "Semestrul {{semester}}, {{academicYear}}",
-    "loading": "Se încarcă cursurile tale",
+    "loading": "Se încarcă cursurile tale…",
     "empty": {
       "title": "Încă niciun curs",
       "body": "Încă nu ești înscris la niciun curs pe Campus Virtual. De obicei, UPT face înscrierile în prima săptămână a semestrului."
@@ -695,7 +697,7 @@
       "clear": "Șterge căutarea",
       "results": "Rezultatele căutării",
       "none": "Nimic numit „{{q}}” în cursurile tale. Căutarea se uită la numele cursurilor, secțiunilor, activităților și fișierelor.",
-      "failed": "Căutarea nu merge acum.",
+      "failed": "Căutarea în cursuri nu a mers.",
       "count_one": "{{count}} rezultat",
       "count_few": "{{count}} rezultate",
       "count_other": "{{count}} de rezultate",
@@ -712,6 +714,7 @@
     }
   },
   "course": {
+    "title": "Curs",
     "meta": {
       "year": "anul {{year}}",
       "semester": "semestrul {{semester}}",
@@ -722,7 +725,7 @@
     "back": "Înapoi",
     "more": "Mai multe pentru acest curs",
     "notFound": "Nu e niciun curs la această adresă.",
-    "loading": "Se încarcă cursul",
+    "loading": "Se încarcă cursul…",
     "side": "Ore, cadre didactice și note",
     "resetGrouping": "Resetează gruparea",
     "groupingReset": "Gruparea e din nou după numele secțiunilor",
@@ -748,7 +751,7 @@
       "grades": "Note"
     },
     "emptyTitle": "Încă nimic aici",
-    "empty": "Profesorul încă n-a adăugat nimic la acest curs pe Campus Virtual.",
+    "empty": "Profesorul încă nu a adăugat nimic la acest curs pe Campus Virtual.",
     "upNext": "Urmează",
     "nextClasses": "Următoarele ore",
     "classIn": "{{kind}} în {{room}}",
@@ -885,7 +888,7 @@
     "dash": "–",
     "notYet": "Încă nu e notat",
     "feedback": "Feedback",
-    "loading": "Se încarcă notele",
+    "loading": "Se încarcă notele…",
     "notShown": "Acest curs nu arată note."
   },
   "material": {
@@ -900,7 +903,7 @@
   },
   "file": {
     "untitled": "Fișier",
-    "loading": "Se deschide fișierul",
+    "loading": "Se deschide fișierul…",
     "download": "Descarcă",
     "downloadNamed": "Descarcă {{name}}",
     "downloadFailed": "Nu s-a putut descărca. Încearcă din nou.",
@@ -917,7 +920,7 @@
     "olderVersion": "Aceasta e versiunea din {{old}}. Profesorul a actualizat-o pe {{new}}.",
     "notOnDevice": "Fișierul nu e salvat pe acest dispozitiv. Conectează-te ca să-l deschizi.",
     "gone": "Fișierul nu mai e pe Campus Virtual.",
-    "unreadable": "Fișierul nu a putut fi deschis.",
+    "unreadable": "Fișierul nu s-a putut deschide.",
     "retry": "Încearcă din nou",
     "cantShow": "CampusPulse nu poate afișa fișiere .{{ext}}. Descarcă-l ca să-l deschizi.",
     "cantShowAny": "CampusPulse nu poate afișa acest fișier. Descarcă-l ca să-l deschizi.",
@@ -1017,7 +1020,7 @@
     "savedAll_one": "Am salvat {{count}} fișier pe acest dispozitiv",
     "savedAll_few": "Am salvat {{count}} fișiere pe acest dispozitiv",
     "savedAll_other": "Am salvat {{count}} de fișiere pe acest dispozitiv",
-    "savedSome": "Am salvat {{done}} fișiere; {{failed}} nu au putut fi citite. Încearcă mai târziu.",
+    "savedSome": "Am salvat {{done}} fișiere; {{failed}} nu s-au putut citi. Încearcă mai târziu.",
     "stopped": "Oprit: {{done}} din {{total}} fișiere salvate"
   },
   "due": {
@@ -1042,7 +1045,7 @@
     "add": "Adaugă un termen",
     "loading": "Se încarcă termenele…",
     "retry": "Încearcă din nou",
-    "loadFailed": "Termenele nu au putut fi încărcate.",
+    "loadFailed": "Termenele nu s-au putut încărca.",
     "emptyTitle": "Niciun termen încă",
     "emptyBody": "Adaugă-le pe cele pe care vrei să le urmărești: un referat de laborator, o etapă de proiect, un examen.",
     "allDone": "Ai terminat tot.",
@@ -1105,7 +1108,7 @@
   "activity": {
     "loading": "Se încarcă…",
     "missing": "Nu mai e în cronologia ta din Campus Virtual: poate e gata sau profesorul a scos-o.",
-    "notFound": "Nu am găsit-o.",
+    "notFound": "Asta nu mai e aici.",
     "leftTimeline": "Nu mai e în cronologia ta din Campus Virtual: e predată sau nu mai e nimic de făcut acolo.",
     "noCourse": "Fără materie",
     "when": "Când",
@@ -1234,9 +1237,9 @@
     "undone": "{{name}} e iar cum era",
     "remove": "Elimină {{name}}",
     "converting": "Se convertește în PDF…",
-    "converterMissing": "{{name}} nu a putut fi convertit: convertorul CampusPulse nu merge. Exportă-l ca PDF din Word sau PowerPoint, apoi adaugă-l.",
+    "converterMissing": "{{name}} nu s-a putut converti: convertorul CampusPulse nu merge. Exportă-l ca PDF din Word sau PowerPoint, apoi adaugă-l.",
     "converterSoon": "Conversia fișierelor Word și PowerPoint are nevoie de convertorul CampusPulse, care urmează. Până atunci, exportă-l ca PDF din Word sau PowerPoint, apoi adaugă-l.",
-    "convertFailed": "{{name}} nu a putut fi convertit: nu poate fi citit (un PDF protejat, o imagine pe care browserul n-o poate deschide). Elimină-l sau convertește-l singur.",
+    "convertFailed": "{{name}} nu s-a putut converti: nu se poate citi (un PDF protejat, o imagine pe care browserul nu o poate deschide). Elimină-l sau convertește-l singur.",
     "convertPdf": "Convertește în PDF",
     "serverConvertNote": "Fișierul ajunge la convertorul CampusPulse. Se șterge după 24 de ore.",
     "step": {
@@ -1244,7 +1247,7 @@
       "upload": "Se încarcă",
       "uploadingOf": "Se încarcă, {{done}} din {{total}}",
       "handIn": "Se predă pe Campus Virtual",
-      "check": "Verificăm ce are Campus Virtual"
+      "check": "Se verifică ce are Campus Virtual"
     },
     "stop": "Oprește",
     "receipt": {
@@ -1318,14 +1321,14 @@
     "fixFirst": "Rezolvă sau elimină mai întâi {{name}}.",
     "zipName": "{{name}} fișiere",
     "converted": "Convertit: {{name}}",
-    "refused": "Campus Virtual n-a acceptat: {{message}} Nu s-a schimbat nimic.",
+    "refused": "Campus Virtual nu a acceptat: {{message}} Nu s-a schimbat nimic.",
     "refusedNoReason": "nu a spus de ce.",
     "notAllowedNow": "Campus Virtual nu primește schimbări acum. Nu s-a schimbat nimic.",
     "invalid": "Nu respectă regulile temei, așa că nu s-a trimis nimic:",
     "notHandedIn": "Nu s-a predat. Nu s-a schimbat nimic în Campus Virtual, iar fișierele tale sunt tot aici.",
     "notArrived": "Conexiunea s-a întrerupt și Campus Virtual nu are tema. Fișierele tale sunt tot aici.",
     "unavailable": "Campus Virtual nu răspunde. Nu s-a schimbat nimic: încearcă din nou mai târziu.",
-    "failed": "Ceva n-a mers, așa că poate nu s-a predat. Verifică ce are Campus Virtual, apoi încearcă din nou.",
+    "failed": "Ceva nu a mers, așa că poate nu s-a predat. Verifică ce are Campus Virtual, apoi încearcă din nou.",
     "tryAgain": "Încearcă din nou",
     "sentFromHere": "Predată de pe acest dispozitiv: dovada are SHA-256 al fiecărui fișier.",
     "onCvSince": "În Campus Virtual din {{date}}:",
@@ -1381,7 +1384,9 @@
     "takenOutSaid": "Ai scos {{name}}",
     "putBackSaid": "Ai pus la loc {{name}}",
     "emptyAfter": "Campus Virtual nu păstrează o predare goală: păstrează un fișier sau adaugă unul.",
-    "handInChanges": "Predă modificările"
+    "handInChanges": "Predă modificările",
+    "loading": "Se încarcă tema…",
+    "notChecked": "Campus Virtual nu s-a putut verifica acum. Încearcă din nou înainte să predai."
   },
   "comments": {
     "title": "Comentarii pentru profesor",
@@ -1433,7 +1438,9 @@
     "showMore": "Arată mai multe",
     "empty": "Încă nu sunt discuții.",
     "noMatch": "Nicio discuție nu se potrivește cu „{{q}}”.",
-    "loading": "Se încarcă forumul",
+    "loading": "Se încarcă forumul…",
+    "loadingDiscussions": "Se încarcă discuțiile…",
+    "loadingDiscussion": "Se încarcă discuția…",
     "back": "Înapoi la {{forum}}",
     "discussions": "Discuții",
     "row_one": "{{author}} · {{count}} răspuns · {{when}}",
@@ -1515,7 +1522,7 @@
     "all": "Toate",
     "back": "Înapoi la anunțuri",
     "filter": "Filtrează după curs",
-    "loading": "Se încarcă anunțurile",
+    "loading": "Se încarcă anunțurile…",
     "empty": "Încă nu sunt anunțuri.",
     "excerpt": "{{author}}: {{text}}",
     "today": "Azi",
@@ -1530,7 +1537,7 @@
     "rowLine": "{{subject}}, {{when}}"
   },
   "choice": {
-    "loading": "Se încarcă înscrierea",
+    "loading": "Se încarcă înscrierea…",
     "live": "În direct, actualizat la {{time}}",
     "once": "După salvare, nu se mai poate schimba.",
     "youreIn": "Te-ai înscris la {{option}}",
@@ -1631,7 +1638,7 @@
     "youSaid": "Tu",
     "someone": "Cineva",
     "yourself": "tine",
-    "noMessages": "Încă nu sunt mesaje",
+    "noMessages": "Încă nu ai mesaje",
     "noneYet": "Încă nu ai mesaje cu {{name}}. Scrie primul.",
     "members_one": "{{count}} membru",
     "members_few": "{{count}} membri",
@@ -1698,8 +1705,8 @@
     "deleted": "Conversație ștearsă",
     "cancel": "Anulează",
     "continue": "Continuă",
-    "loading": "Se încarcă mesajele",
-    "loadingOlder": "Se încarcă mesajele mai vechi",
+    "loading": "Se încarcă mesajele…",
+    "loadingOlder": "Se încarcă mesajele mai vechi…",
     "start": "Începutul conversației",
     "log": "Mesaje cu {{name}}",
     "incoming": "{{name}}: {{text}}",
@@ -1734,8 +1741,8 @@
       "title": "Mesaj nou",
       "search": "Caută persoane din cursurile tale",
       "hint": "Scrie cel puțin două litere din nume.",
-      "loading": "Se caută",
-      "failed": "Căutarea nu a mers. Încearcă din nou.",
+      "loading": "Se caută…",
+      "failed": "Căutarea nu a mers.",
       "none": "Nimeni din cursurile tale nu se potrivește cu „{{q}}”.",
       "staff": "Cadre didactice din cursurile tale",
       "students": "Studenți",
@@ -1747,11 +1754,11 @@
   "notif": {
     "title": "Notificări",
     "short": "Alerte",
-    "kind": "Inbox",
+    "kind": "Notificări",
     "bellUnread_one": "Notificări, {{count}} necitită",
     "bellUnread_few": "Notificări, {{count}} necitite",
     "bellUnread_other": "Notificări, {{count}} de necitite",
-    "loading": "Se încarcă notificările",
+    "loading": "Se încarcă notificările…",
     "failed": "Notificările nu s-au putut încărca.",
     "tryAgain": "Încearcă din nou",
     "unread": "necitită",
@@ -1766,7 +1773,7 @@
     },
     "settings": {
       "title": "Notificări",
-      "loading": "Se încarcă setările pentru notificări",
+      "loading": "Se încarcă setările pentru notificări…",
       "loadFailed": "Setările pentru notificări nu s-au putut încărca.",
       "saveFailed": "Nu s-a putut salva. Încearcă din nou.",
       "messages": "Mesaje noi",
@@ -1777,7 +1784,7 @@
       "announcementsBody": "Anunțurile cursurilor tale",
       "campusVirtual": "Campus Virtual",
       "campusVirtualBody": "Notificările Campus Virtual: răspunsuri, înscrieri, mementouri",
-      "where": "Alegi ce primești ca notificare în aplicația CampusPulse de pe telefon. Browserul acesta încă nu primește notificări; inboxul (clopoțelul) le păstrează pe toate."
+      "where": "Alegi ce primești ca notificare în aplicația CampusPulse de pe telefon. Browserul acesta încă nu primește notificări; lista de notificări (clopoțelul) le păstrează pe toate."
     },
     "newMessage": "Ți-a trimis un mesaj"
   },
@@ -1786,7 +1793,7 @@
     "files": "Fișierele profesorului",
     "more": "Mai mult",
     "less": "Mai puțin",
-    "fileFailed": "Fișierul nu a putut fi deschis. Încearcă din nou."
+    "fileFailed": "Fișierul nu s-a putut deschide. Încearcă din nou."
   },
   "cvRow": {
     "kindCourse": "{{kind}}, {{course}}",
@@ -1798,21 +1805,37 @@
       "deadlines": "Termenele din Campus Virtual vin prin contul tău UPT. Asociază-l și apar aici lângă ale tale.",
       "activity": "Asta vine din Campus Virtual, care se conectează prin contul tău UPT. Asociază-l mai întâi.",
       "courses": "Secțiunile, fișierele și notele fiecărui curs vin din Campus Virtual, care se conectează prin contul tău UPT. Asociază-l mai întâi.",
-      "course": "Cursul vine din Campus Virtual, care se conectează prin contul tău UPT. Asociază-l mai întâi."
+      "course": "Cursul vine din Campus Virtual, care se conectează prin contul tău UPT. Asociază-l mai întâi.",
+      "messages": "Mesajele vin din Campus Virtual, care se conectează prin contul tău UPT. Asociază-l mai întâi.",
+      "conversation": "Mesajele vin din Campus Virtual, care se conectează prin contul tău UPT. Asociază-l mai întâi.",
+      "notifications": "Notificările vin din Campus Virtual, care se conectează prin contul tău UPT. Asociază-l mai întâi.",
+      "announcements": "Anunțurile vin din Campus Virtual, care se conectează prin contul tău UPT. Asociază-l mai întâi.",
+      "grades": "Notele vin din Campus Virtual, care se conectează prin contul tău UPT. Asociază-l mai întâi."
     },
     "notConnected": {
       "deadlines": "Conectează Campus Virtual și termenele de acolo apar aici lângă ale tale.",
       "activity": "Conectează Campus Virtual ca să vezi asta aici.",
       "courses": "Conectează Campus Virtual ca să-ți vezi cursurile aici.",
-      "course": "Conectează Campus Virtual ca să vezi acest curs aici."
+      "course": "Conectează Campus Virtual ca să vezi acest curs aici.",
+      "messages": "Conectează Campus Virtual ca să-ți vezi mesajele aici.",
+      "conversation": "Conectează Campus Virtual ca să vezi conversația aici.",
+      "notifications": "Conectează Campus Virtual ca să-i vezi notificările aici.",
+      "announcements": "Conectează Campus Virtual ca să-i vezi anunțurile aici.",
+      "grades": "Conectează Campus Virtual ca să-ți vezi notele aici."
     },
     "unavailable": "Campus Virtual nu răspunde acum.",
-    "unavailableSaved": "Campus Virtual nu răspunde. Îți arătăm ce s-a salvat la {{time}}.",
+    "unavailableSaved": "Campus Virtual nu răspunde: vezi ce s-a salvat la {{when}}.",
+    "failedSaved": "Nu s-a putut actualiza: vezi ce s-a salvat la {{when}}.",
     "failed": {
-      "deadlines": "Termenele din Campus Virtual nu au putut fi încărcate.",
-      "activity": "Activitatea nu a putut fi încărcată.",
-      "courses": "Cursurile tale nu au putut fi încărcate.",
-      "course": "Cursul nu a putut fi încărcat."
+      "deadlines": "Termenele din Campus Virtual nu s-au putut încărca.",
+      "activity": "Activitatea nu s-a putut încărca.",
+      "courses": "Cursurile tale nu s-au putut încărca.",
+      "course": "Cursul nu s-a putut încărca.",
+      "messages": "Mesajele nu s-au putut încărca.",
+      "conversation": "Conversația nu s-a putut încărca.",
+      "notifications": "Notificările nu s-au putut încărca.",
+      "announcements": "Anunțurile nu s-au putut încărca.",
+      "grades": "Notele nu s-au putut încărca."
     },
     "retry": "Încearcă din nou"
   },
@@ -1844,7 +1867,7 @@
     },
     "copyLink": "Copiază linkul",
     "linkCopied": "Link copiat",
-    "linkNotCopied": "Linkul nu a putut fi copiat",
+    "linkNotCopied": "Linkul nu s-a putut copia",
     "menuPanel": "Panou",
     "dockRight": "Fixează în dreapta",
     "dockBeside": "Fixează lângă {{title}}",
@@ -1884,7 +1907,8 @@
       "degraded": "Funcționează, dar baza de date nu răspunde",
       "unreachable": "Nu poate fi accesat acum",
       "retry": "Încearcă din nou",
-      "label": "Serverul CampusPulse"
+      "label": "Serverul CampusPulse",
+      "offline": "Neverificat: ești offline"
     },
     "title": "Profil",
     "noEmail": "Încă fără email",
@@ -1893,20 +1917,20 @@
     "source": "De unde vine orarul",
     "sourceBody": "Din orarul oficial UPT. CampusPulse e un proiect studențesc, nu o aplicație UPT.",
     "reminders": {
-      "title": "Notificări pentru cursuri",
-      "classReminders": "Amintește-mi înainte de fiecare curs",
-      "offBody": "Fără mementouri înainte de cursuri",
+      "title": "Mementouri pentru ore",
+      "classReminders": "Amintește-mi înainte de fiecare oră",
+      "offBody": "Fără mementouri înainte de ore",
       "howLong": "Cu cât timp înainte",
       "hour": "1 oră",
       "minutes": "{{count}} min",
       "phonesOnly": "Vin ca notificări pe telefoanele pe care folosești aplicația CampusPulse. Aplicația web nu le afișează.",
-      "loading": "Se încarcă setarea notificărilor…",
-      "loadFailed": "Setarea notificărilor nu a putut fi încărcată.",
+      "loading": "Se încarcă setarea pentru mementouri…",
+      "loadFailed": "Setarea pentru mementouri nu s-a putut încărca.",
       "retry": "Încearcă din nou",
-      "saveFailed": "Setarea notificărilor nu s-a putut salva, așa că a revenit. Încearcă din nou.",
-      "onBody_one": "O notificare cu un minut înainte de fiecare curs",
-      "onBody_few": "O notificare cu {{count}} minute înainte de fiecare curs",
-      "onBody_other": "O notificare cu {{count}} de minute înainte de fiecare curs"
+      "saveFailed": "Setarea pentru mementouri nu s-a putut salva, așa că a revenit. Încearcă din nou.",
+      "onBody_one": "O notificare cu un minut înainte de fiecare oră",
+      "onBody_few": "O notificare cu {{count}} minute înainte de fiecare oră",
+      "onBody_other": "O notificare cu {{count}} de minute înainte de fiecare oră"
     },
     "timetable": {
       "title": "Orar",
@@ -1918,7 +1942,9 @@
       "subjects": "Materii opționale",
       "subjectsChosen_one": "Alese: {{count}}",
       "subjectsChosen_few": "Alese: {{count}}",
-      "subjectsChosen_other": "Alese: {{count}}"
+      "subjectsChosen_other": "Alese: {{count}}",
+      "loading": "Se încarcă grupa ta…",
+      "loadFailed": "Grupa ta nu s-a putut încărca."
     }
   },
   "rooms": {

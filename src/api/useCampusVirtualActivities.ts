@@ -86,7 +86,17 @@ export function useCvAssignment(courseId: number | null, cmid: number, enabled =
     detail: detail.data ?? null,
     /** The list came and has no such assignment (removed, hidden, or not one). */
     missing: list.isSuccess && rules === null,
-    isPending: list.isPending || (rules !== null && detail.isPending),
+    // A query that isn't asked (no course yet) isn't on its way: not pending for ever.
+    isPending:
+      (list.isPending && list.fetchStatus !== 'idle') ||
+      (rules !== null && detail.isPending && detail.fetchStatus !== 'idle'),
+    /** `paused`: offline, waiting to be asked (`waitingOffline`). */
+    fetchStatus:
+      list.fetchStatus === 'paused' || detail.fetchStatus === 'paused'
+        ? 'paused'
+        : list.isFetching || detail.isFetching
+          ? 'fetching'
+          : 'idle',
     error: list.error ?? detail.error,
     isFetching: list.isFetching || detail.isFetching,
     dataUpdatedAt: detail.dataUpdatedAt || list.dataUpdatedAt,

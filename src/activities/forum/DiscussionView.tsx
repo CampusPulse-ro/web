@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import { useTranslation } from 'react-i18next'
+import { SavedDataNotice } from '../../components/SavedDataNotice'
 import { useCvFileLinks } from '../../api/useCvCourses'
 import {
   deletePost,
@@ -15,6 +16,11 @@ import { MenuButton, type MenuEntry } from '../../components/Menu'
 import { Modal, ModalActions } from '../../components/Modal'
 import { Reveal } from '../../components/Reveal'
 import { Skeleton } from '../../components/Skeleton'
+import { NothingSaved } from '../../components/LoadStates'
+import { waitingOffline } from '../../api/queryState'
+import { ApiError } from '../../api/client'
+import { cvProblemOf } from '../../api/useCampusVirtualActivities'
+import { CvNotice } from '../CvNotice'
 import { useSnackbar } from '../../components/snackbarContext'
 import { FILE_TYPE_ICON, fileTypeOf } from '../../courses/model'
 import { rememberFiles } from '../../files/meta'
@@ -99,9 +105,10 @@ export function DiscussionView({
     if (firstNew !== null) divider.current?.scrollIntoView({ block: 'center' })
   }, [firstNew])
 
+  if (waitingOffline(discussion)) return <NothingSaved />
   if (discussion.isPending)
     return (
-      <div role="status" aria-label={t('forum.loading')} className="flex flex-col gap-2">
+      <div role="status" aria-label={t('forum.loadingDiscussion')} className="flex flex-col gap-2">
         <Skeleton className="h-6 w-2/3" />
         <Skeleton className="h-28 rounded-lg-inc" />
         <Skeleton className="ml-4 h-20 rounded-lg-inc" />
@@ -114,8 +121,19 @@ export function DiscussionView({
           {backLabel}
         </Button>
       )}
+      <SavedDataNotice query={discussion} />
       {!data ? (
-        <p className="m-0 text-body-l text-on-surface-variant">{t('forum.discussionGone')}</p>
+        // Gone only when Campus Virtual says so (404); anything else can be tried again (#115).
+        discussion.error instanceof ApiError && discussion.error.status === 404 ? (
+          <p className="m-0 text-body-l text-on-surface-variant">{t('forum.discussionGone')}</p>
+        ) : (
+          <CvNotice
+            problem={cvProblemOf(discussion.error) ?? 'failed'}
+            context="activity"
+            onRetry={() => void discussion.refetch()}
+            retrying={discussion.isFetching}
+          />
+        )
       ) : (
         <Posts
           discussion={data}

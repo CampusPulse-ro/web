@@ -8,6 +8,8 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
 } from 'react'
 import { useTranslation } from 'react-i18next'
+import { waitingOffline } from '../api/queryState'
+import { LoadError, NothingSaved } from '../components/LoadStates'
 import { useNavigate } from 'react-router-dom'
 import { FILE_ICON, kindOfFile } from '../activities/assign/files'
 import { useCourseLooks } from '../activities/courseLook'
@@ -150,7 +152,9 @@ export function CourseSearch({
   }
 
   const optionId = (index: number) => `${listId}-${index}`
-  const expanded = open && ready && (search.data !== undefined || search.isError)
+  // Open once there's something to say: results, an error, or (offline) that it waits (#115).
+  const expanded =
+    open && ready && (search.data !== undefined || search.isError || waitingOffline(search))
 
   const onKeyDown = (event: ReactKeyboardEvent<HTMLInputElement>) => {
     if (event.key === 'ArrowDown') {
@@ -186,10 +190,16 @@ export function CourseSearch({
           : 'flex max-h-[min(70vh,560px)] flex-col overflow-y-auto rounded-xl bg-surface-container-high py-2 shadow-elevation-2'
       }
     >
-      {search.isError && !search.data ? (
-        <p className="m-0 px-4 py-3 text-body-m text-on-surface-variant">
+      {waitingOffline(search) ? (
+        <NothingSaved className="px-4" />
+      ) : search.isError && !search.data ? (
+        <LoadError
+          className={inline ? '' : 'mx-2'}
+          onRetry={() => void search.refetch()}
+          retrying={search.isFetching}
+        >
           {t('courses.search.failed')}
-        </p>
+        </LoadError>
       ) : flat.length === 0 ? (
         <p className="m-0 px-4 py-3 text-body-m text-on-surface-variant">
           {t('courses.search.none', { q: query.trim() })}

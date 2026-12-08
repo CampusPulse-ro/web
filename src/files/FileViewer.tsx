@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { ApiError } from '../api/client'
 import { Banner } from '../components/Banner'
-import { Button } from '../components/Button'
 import { Icon } from '../components/Icon'
+import { LoadError, NothingSaved } from '../components/LoadStates'
 import { IconButton } from '../components/IconButton'
 import { LoadingIndicator } from '../components/Shape'
 import { useSnackbar } from '../components/snackbarContext'
@@ -174,18 +175,16 @@ export function FileViewer({
             )}
           </div>
         ) : source.state === 'error' ? (
-          <div className="flex flex-col items-start gap-3 p-6">
-            <p className="m-0 text-body-l">
-              {source.reason === 'offline'
-                ? t('file.notOnDevice')
-                : source.reason === 'gone'
-                  ? t('file.gone')
-                  : t('file.unreadable')}
-            </p>
-            {source.reason !== 'gone' && (
-              <Button variant="tonal" icon="refresh" onClick={() => setAttempt((n) => n + 1)}>
-                {t('file.retry')}
-              </Button>
+          // The app's own forms (#115): offline, an error to try again, or gone for good.
+          <div className="p-4">
+            {source.reason === 'offline' ? (
+              <NothingSaved onRetry={() => setAttempt((n) => n + 1)}>
+                {t('file.notOnDevice')}
+              </NothingSaved>
+            ) : source.reason === 'gone' ? (
+              <p className="m-0 text-body-l text-on-surface-variant">{t('file.gone')}</p>
+            ) : (
+              <LoadError onRetry={() => setAttempt((n) => n + 1)}>{t('file.unreadable')}</LoadError>
             )}
           </div>
         ) : (
@@ -220,7 +219,8 @@ export function UnnamedFile({
   titleId?: string
 }) {
   const { t } = useTranslation()
-  const [info, setInfo] = useState<FileInfo | 'failed' | null>(null)
+  const [info, setInfo] = useState<FileInfo | 'failed' | 'gone' | 'offline' | null>(null)
+  const [attempt, setAttempt] = useState(0)
   useEffect(() => {
     let cancelled = false
     void fetchFileInfo(fileId)
@@ -228,15 +228,30 @@ export function UnnamedFile({
         rememberFiles([found])
         if (!cancelled) setInfo(found)
       })
-      .catch(() => {
-        if (!cancelled) setInfo('failed')
+      .catch((error: unknown) => {
+        if (cancelled) return
+        // Gone only when Campus Virtual says so; offline and other failures can be tried again.
+        setInfo(
+          navigator.onLine === false
+            ? 'offline'
+            : (error instanceof ApiError && error.status === 404) ||
+                (error instanceof Error && /HTTP 404/.test(error.message))
+              ? 'gone'
+              : 'failed',
+        )
       })
     return () => {
       cancelled = true
     }
-  }, [fileId])
-  if (info === 'failed')
+  }, [fileId, attempt])
+  const again = () => {
+    setInfo(null)
+    setAttempt((n) => n + 1)
+  }
+  if (info === 'gone')
     return <p className="m-0 py-2 text-body-l text-on-surface-variant">{t('file.gone')}</p>
+  if (info === 'offline') return <NothingSaved onRetry={again} />
+  if (info === 'failed') return <LoadError onRetry={again}>{t('file.unreadable')}</LoadError>
   if (!info)
     return (
       <div

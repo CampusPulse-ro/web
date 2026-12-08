@@ -1,4 +1,7 @@
-import { useEffect, useRef, useState } from 'react'
+import { onlineManager } from '@tanstack/react-query'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { LoadError, NothingSaved } from '../components/LoadStates'
+import { waitingOffline } from '../api/queryState'
 import { useTranslation } from 'react-i18next'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { ApiError, type Me } from '../api/client'
@@ -384,10 +387,17 @@ function TimetableSettings() {
   return (
     <section aria-labelledby="profile-timetable">
       <SectionTitle id="profile-timetable">{t('profile.timetable.title')}</SectionTitle>
-      {settings.isPending ? (
-        <div role="status" aria-label={t('setup.loading')}>
+      {waitingOffline(settings) ? (
+        <NothingSaved />
+      ) : settings.isPending ? (
+        <div role="status" aria-label={t('profile.timetable.loading')}>
           <Skeleton className="h-18 rounded-lg-inc" />
         </div>
+      ) : settings.isError && !settings.data ? (
+        // Not "No group yet": it may well have one.
+        <LoadError onRetry={() => void settings.refetch()} retrying={settings.isFetching}>
+          {t('profile.timetable.loadFailed')}
+        </LoadError>
       ) : (
         <List>
           <ListItem
@@ -461,7 +471,7 @@ function Reminders() {
       <SectionTitle id="profile-reminders">{t('profile.reminders.title')}</SectionTitle>
       {reminders.isPending ? (
         reminders.fetchStatus === 'paused' ? (
-          <p className="m-0 px-1 text-body-m text-on-surface-variant">{t('saved.nothingYet')}</p>
+          <NothingSaved />
         ) : (
           <div role="status" aria-label={t('profile.reminders.loading')}>
             <Skeleton className="h-18 rounded-lg-inc" />
@@ -535,13 +545,19 @@ function About() {
   const { t } = useTranslation()
   const status = useApiStatus()
   const checking = status.isPending || (status.isError && status.isFetching)
-  const statusText = checking
-    ? t('profile.server.checking')
-    : status.isError
-      ? t('profile.server.unreachable')
-      : status.data === 'online'
-        ? t('profile.server.online')
-        : t('profile.server.degraded')
+  const online = useSyncExternalStore(
+    (listener) => onlineManager.subscribe(listener),
+    () => onlineManager.isOnline(),
+  )
+  const statusText = !online
+    ? t('profile.server.offline')
+    : checking
+      ? t('profile.server.checking')
+      : status.isError
+        ? t('profile.server.unreachable')
+        : status.data === 'online'
+          ? t('profile.server.online')
+          : t('profile.server.degraded')
 
   return (
     <section aria-labelledby="profile-about">

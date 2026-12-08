@@ -18,7 +18,8 @@ import { Icon } from '../components/Icon'
 import { Modal, ModalActions } from '../components/Modal'
 import { SavedDataNotice } from '../components/SavedDataNotice'
 import { Segmented } from '../components/Segmented'
-import { Skeleton } from '../components/Skeleton'
+import { ListRowsSkeleton, NothingSaved } from '../components/LoadStates'
+import { waitingOffline } from '../api/queryState'
 import { useSnackbar } from '../components/snackbarContext'
 import { useMinute } from '../i18n/format'
 import { ChatAvatar } from './ChatAvatar'
@@ -134,7 +135,7 @@ export function ConversationList({
       {problem ? (
         <CvNotice
           problem={problem}
-          context="activity"
+          context="messages"
           savedAt={pages.data ? pages.dataUpdatedAt : null}
           onRetry={() => void pages.refetch()}
           retrying={pages.isFetching}
@@ -145,12 +146,10 @@ export function ConversationList({
       {filter === 'all' && !q && (requests.data?.length ?? 0) > 0 && (
         <Requests requests={requests.data ?? []} />
       )}
-      {problem && !pages.data ? null : pages.isPending ? (
-        <div role="status" aria-label={t('msg.loading')} className="flex flex-col gap-0.5">
-          {[0, 1, 2, 3, 4, 5].map((i) => (
-            <Skeleton key={i} className="h-18 rounded-xs" />
-          ))}
-        </div>
+      {problem && !pages.data ? null : waitingOffline(pages) ? (
+        <NothingSaved />
+      ) : pages.isPending ? (
+        <ListRowsSkeleton label={t('msg.loading')} rows={5} />
       ) : conversations.length === 0 && !q ? (
         filter === 'all' ? (
           <EmptyState

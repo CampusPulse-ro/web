@@ -1,3 +1,5 @@
+import { LoadError, NothingSaved } from '../components/LoadStates'
+import { waitingOffline } from '../api/queryState'
 import { AnimatePresence, m } from 'motion/react'
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -5,7 +7,6 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../auth'
 import { PersonalEmailPrompt } from '../auth/PersonalEmailPrompt'
 import { AccountButton } from '../components/AccountButton'
-import { Banner } from '../components/Banner'
 import { Button } from '../components/Button'
 import { DueSoon } from '../components/DueSoon'
 import { NewestAnnouncement } from '../activities/forum/NewestAnnouncement'
@@ -102,6 +103,8 @@ export function TodayPage() {
       compact={compact}
       settingsReady={settings.data !== undefined}
       settingsFailed={settings.isError && !settings.data}
+      settingsOffline={waitingOffline(settings)}
+      settingsRetrying={settings.isFetching}
       retrySettings={() => void settings.refetch()}
       semester={semester.data}
       classes={classes}
@@ -152,6 +155,8 @@ function TodayPane({
   compact,
   settingsReady,
   settingsFailed,
+  settingsOffline,
+  settingsRetrying,
   retrySettings,
   semester,
   classes,
@@ -165,6 +170,8 @@ function TodayPane({
   compact: boolean
   settingsReady: boolean
   settingsFailed: boolean
+  settingsOffline: boolean
+  settingsRetrying: boolean
   retrySettings: () => void
   semester: Semester | null | undefined
   classes: Cls[]
@@ -197,18 +204,19 @@ function TodayPane({
 
   let body
   if (!settingsReady) {
-    body = settingsFailed ? <LoadFailed onRetry={retrySettings} /> : <DaySkeleton />
+    body = settingsFailed ? (
+      <LoadFailed onRetry={retrySettings} busy={settingsRetrying} />
+    ) : settingsOffline ? (
+      <NothingSaved />
+    ) : (
+      <DaySkeleton />
+    )
   } else if (settings.data && !settings.data.studyGroup) {
     body = <SetupPrompt settings={settings.data} />
   } else if (semester === null) {
     body = <NoSemester />
   } else if (timetable.isPending && !timetable.data) {
-    body =
-      timetable.fetchStatus === 'paused' ? (
-        <p className="m-0 px-1 text-body-l text-on-surface-variant">{t('saved.nothingYet')}</p>
-      ) : (
-        <DaySkeleton />
-      )
+    body = timetable.fetchStatus === 'paused' ? <NothingSaved /> : <DaySkeleton />
   } else if (timetable.isError && !timetable.data) {
     body = <LoadFailed onRetry={() => void timetable.refetch()} busy={timetable.isFetching} />
   } else {
@@ -274,7 +282,7 @@ function TodayPane({
         )}
         {isToday && user && <LinkUptNudge user={user} />}
         {settings.data?.studyGroup && <SetupPrompt settings={settings.data} />}
-        <SavedDataNotice query={timetable} />
+        <SavedDataNotice query={timetable.data ? timetable : settings} />
         <div className="relative overflow-x-clip">
           <AnimatePresence mode="popLayout" initial={false} custom={direction}>
             <m.div
@@ -657,17 +665,9 @@ function DaySkeleton() {
 function LoadFailed({ onRetry, busy = false }: { onRetry: () => void; busy?: boolean }) {
   const { t } = useTranslation()
   return (
-    <Banner
-      tone="error"
-      role="alert"
-      action={
-        <Button variant="text" size="sm" icon="refresh" loading={busy} onClick={onRetry}>
-          {t('timetable.retry')}
-        </Button>
-      }
-    >
+    <LoadError onRetry={onRetry} retrying={busy}>
       {t('timetable.loadFailed')}
-    </Banner>
+    </LoadError>
   )
 }
 

@@ -4,7 +4,8 @@ import { usePeople, type ChatPerson } from '../api/useCvChat'
 import { useCvFileLinks } from '../api/useCvCourses'
 import { Icon } from '../components/Icon'
 import { Modal } from '../components/Modal'
-import { Skeleton } from '../components/Skeleton'
+import { LoadError, ListRowsSkeleton, NothingSaved } from '../components/LoadStates'
+import { waitingOffline } from '../api/queryState'
 import { ChatAvatar } from './ChatAvatar'
 import { usePersonLine } from './model'
 
@@ -98,14 +99,14 @@ export function PeoplePicker({
         </label>
         {q.trim().length < 2 ? (
           <p className="m-0 text-body-m text-on-surface-variant">{t('msg.pick.hint')}</p>
+        ) : waitingOffline(people) ? (
+          <NothingSaved />
         ) : people.isPending ? (
-          <div role="status" aria-label={t('msg.pick.loading')} className="flex flex-col gap-0.5">
-            {[0, 1, 2].map((i) => (
-              <Skeleton key={i} className="h-16 rounded-xs" />
-            ))}
-          </div>
+          <ListRowsSkeleton label={t('msg.pick.loading')} height="h-16" />
         ) : people.isError ? (
-          <p className="m-0 text-body-m text-error">{t('msg.pick.failed')}</p>
+          <LoadError onRetry={() => void people.refetch()} retrying={people.isFetching}>
+            {t('msg.pick.failed')}
+          </LoadError>
         ) : list.length === 0 ? (
           <p className="m-0 text-body-m text-on-surface-variant">{t('msg.pick.none', { q })}</p>
         ) : (

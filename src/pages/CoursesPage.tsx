@@ -16,6 +16,7 @@ import {
 import { useAuth } from '../auth'
 import { AccountButton } from '../components/AccountButton'
 import { EmptyState } from '../components/EmptyState'
+import { NothingSaved } from '../components/LoadStates'
 import { Icon } from '../components/Icon'
 import { List } from '../components/List'
 import { rememberOrigin } from '../components/origin'
@@ -126,9 +127,7 @@ export function CoursesPage() {
 
         {searching && compact ? null : !usable ? null : list.isPending ? (
           list.fetchStatus === 'paused' ? (
-            <p role="status" className="m-0 py-6 text-body-l text-on-surface-variant">
-              {t('saved.nothingYet')}
-            </p>
+            <NothingSaved />
           ) : (
             <ListSkeleton rows={rows} label={t('courses.loading')} />
           )

@@ -11,10 +11,12 @@ import { Modal, ModalActions } from '../components/Modal'
 import { Segmented } from '../components/Segmented'
 import { Skeleton } from '../components/Skeleton'
 import { useSnackbar } from '../components/snackbarContext'
+import { LoadError, NothingSaved } from '../components/LoadStates'
 import { Steps } from '../components/Steps'
 import { SwitchRow } from '../components/Switch'
 import { TopAppBar } from '../components/TopAppBar'
 import { useWaitMessage } from '../auth/codeFlow'
+import { waitingOffline } from '../api/queryState'
 import { radioFocusKeyDown, radioKeyDown, radioTabIndex } from '../components/radioKeys'
 import { haptic } from '../design/haptics'
 import { useWindowClass } from '../design/media'
@@ -86,29 +88,21 @@ export function SetupPage() {
   const back = () => (step === 'programme' ? leave() : go(ORDER[ORDER.indexOf(step) - 1]))
 
   let body
-  if (settings.isPending || programmes.isPending) {
+  if (waitingOffline(settings) || waitingOffline(programmes)) {
+    body = <NothingSaved />
+  } else if (settings.isPending || programmes.isPending) {
     body = <ListSkeleton />
   } else if ((programmes.isError && !programmes.data) || (settings.isError && !settings.data)) {
     body = (
-      <Banner
-        tone="error"
-        role="alert"
-        action={
-          <Button
-            variant="text"
-            size="sm"
-            icon="refresh"
-            onClick={() => {
-              void programmes.refetch()
-              void settings.refetch()
-            }}
-          >
-            {t('timetable.retry')}
-          </Button>
-        }
+      <LoadError
+        retrying={programmes.isFetching || settings.isFetching}
+        onRetry={() => {
+          void programmes.refetch()
+          void settings.refetch()
+        }}
       >
         {t('setup.loadFailed')}
-      </Banner>
+      </LoadError>
     )
   } else if (!programmes.data || programmes.data.length === 0) {
     body = (
@@ -496,21 +490,21 @@ function SubjectsStep({ groupId, onSaved }: { groupId: string; onSaved: () => vo
   }
 
   let body
-  if (choices.isPending || mine.isPending) {
+  if (waitingOffline(choices) || waitingOffline(mine)) {
+    body = <NothingSaved />
+  } else if (choices.isPending || mine.isPending) {
     body = <ListSkeleton />
-  } else if (choices.isError && !choices.data) {
+  } else if ((choices.isError && !choices.data) || (mine.isError && !mine.data)) {
     body = (
-      <Banner
-        tone="error"
-        role="alert"
-        action={
-          <Button variant="text" size="sm" icon="refresh" onClick={() => void choices.refetch()}>
-            {t('timetable.retry')}
-          </Button>
-        }
+      <LoadError
+        retrying={choices.isFetching || mine.isFetching}
+        onRetry={() => {
+          void choices.refetch()
+          void mine.refetch()
+        }}
       >
-        {t('setup.loadFailed')}
-      </Banner>
+        {t('setup.subjectsLoadFailed')}
+      </LoadError>
     )
   } else if (subjects.length === 0) {
     body = (

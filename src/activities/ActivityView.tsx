@@ -1,8 +1,9 @@
 import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Icon } from '../components/Icon'
-import { SavedDataNotice } from '../components/SavedDataNotice'
 import { Skeleton } from '../components/Skeleton'
+import { NothingSaved } from '../components/LoadStates'
+import { waitingOffline } from '../api/queryState'
 import { useRelativeDue } from '../i18n/due'
 import { useDateTimeFormat, useMinute } from '../i18n/format'
 import { AssignmentDates } from './AssignmentDates'
@@ -138,6 +139,7 @@ export function ActivityView({
       </div>
     )
 
+  if (pending && waitingOffline(query)) return <NothingSaved />
   if (pending)
     return (
       <div role="status" aria-label={t('activity.loading')} className="flex flex-col gap-3 py-2">
@@ -179,16 +181,10 @@ export function ActivityView({
   return (
     <div className="flex flex-col gap-4">
       {frame !== 'panel' && <ActivityHeading info={info} titleId={titleId} />}
-      {problem ? (
-        <CvNotice
-          problem={problem}
-          context="activity"
-          savedAt={query.dataUpdatedAt || null}
-          onRetry={() => void query.refetch()}
-          retrying={query.isFetching}
-        />
-      ) : (
-        <SavedDataNotice query={query} />
+      {/* Linking or connecting is the panel's to say; how fresh the data is, each view says for
+          its own (one line, not two that disagree: #115). */}
+      {(problem === 'notLinked' || problem === 'notConnected' || problem === 'reconnect') && (
+        <CvNotice problem={problem} context="activity" />
       )}
       {info.gone && !material && (
         <p className="m-0 flex items-start gap-2 text-body-m text-on-surface-variant">
