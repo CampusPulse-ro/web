@@ -1252,6 +1252,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/me/campus-virtual/questionnaires/{cmid}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetCampusVirtualQuestionnaire"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/campus-virtual/questionnaires/{cmid}/pages/{page}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetCampusVirtualQuestionnairePage"];
+        put?: never;
+        post: operations["SaveCampusVirtualQuestionnairePage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/campus-virtual/questionnaires/{cmid}/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["SubmitCampusVirtualQuestionnaire"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/campus-virtual/questionnaires/{cmid}/submissions/{submissionId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetCampusVirtualQuestionnaireSubmission"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/me/campus-virtual/files/{fileId}/preview": {
         parameters: {
             query?: never;
@@ -2124,7 +2188,7 @@ export interface components {
              * @description What is wrong.
              * @enum {string}
              */
-            kind: "empty" | "tooManyWords" | "typesUnknown" | "tooMany" | "tooBig" | "wrongType" | "statement" | "embeddedFiles" | "sizeMismatch" | "subject" | "noAttachments" | "group" | "option" | "unknownFile" | "duplicate" | "tooLong" | "answer" | "confirm";
+            kind: "empty" | "tooManyWords" | "typesUnknown" | "tooMany" | "tooBig" | "wrongType" | "statement" | "embeddedFiles" | "sizeMismatch" | "subject" | "noAttachments" | "group" | "option" | "unknownFile" | "duplicate" | "tooLong" | "answer" | "confirm" | "required";
             /** @description The file it is about. */
             name?: string;
             /**
@@ -2288,6 +2352,111 @@ export interface components {
             text: string;
             files: components["schemas"]["CampusVirtualSubmittedFile"][];
             feedback: null | components["schemas"]["CampusVirtualAssignmentFeedback"];
+        };
+        CampusVirtualQuestionnaire: {
+            /** Format: int64 */
+            cmid: number;
+            /** Format: int64 */
+            courseId: number;
+            name: string;
+            introHtml: string;
+            canAnswer: boolean;
+            notice: null | string;
+            inProgress: boolean;
+            submissions: components["schemas"]["CampusVirtualQuestionnaireSubmission"][];
+            cvUrl: string;
+        };
+        CampusVirtualQuestionnaireAnswer: {
+            /** Format: int64 */
+            questionId: number;
+            value?: null | string;
+            values?: null | string[];
+            rows?: null | {
+                [key: string]: string;
+            };
+            other?: null | string;
+        };
+        CampusVirtualQuestionnaireColumn: {
+            value: string;
+            label: string;
+            notApplicable: boolean;
+        };
+        /** @enum {unknown} */
+        CampusVirtualQuestionnaireKind: "label" | "yesNo" | "oneChoice" | "severalChoices" | "dropdown" | "rate" | "text" | "essay" | "number" | "date" | "slider";
+        /** @enum {unknown} */
+        CampusVirtualQuestionnaireMove: "next" | "previous";
+        CampusVirtualQuestionnaireOption: {
+            value: string;
+            html: string;
+            other: boolean;
+        };
+        CampusVirtualQuestionnairePage: {
+            /** Format: int64 */
+            cmid: number;
+            /** Format: int32 */
+            page: number;
+            hasPrevious: boolean;
+            hasNext: boolean;
+            notice: null | string;
+            questions: components["schemas"]["CampusVirtualQuestionnaireQuestion"][];
+        };
+        CampusVirtualQuestionnairePageSave: {
+            answers: null | components["schemas"]["CampusVirtualQuestionnaireAnswer"][];
+            move: components["schemas"]["CampusVirtualQuestionnaireMove"];
+        };
+        CampusVirtualQuestionnaireQuestion: {
+            /** Format: int64 */
+            id: null | number;
+            number: null | string;
+            kind: components["schemas"]["CampusVirtualQuestionnaireKind"];
+            html: string;
+            required: boolean;
+            options: components["schemas"]["CampusVirtualQuestionnaireOption"][];
+            rows: components["schemas"]["CampusVirtualQuestionnaireRow"][];
+            columns: components["schemas"]["CampusVirtualQuestionnaireColumn"][];
+            slider: null | components["schemas"]["CampusVirtualQuestionnaireSlider"];
+            answer: null | components["schemas"]["CampusVirtualQuestionnaireAnswer"];
+        };
+        CampusVirtualQuestionnaireReview: {
+            /** Format: int64 */
+            cmid: number;
+            /** Format: int64 */
+            submissionId: number;
+            submitted: string;
+            /** Format: date-time */
+            submittedAt: null | string;
+            questions: components["schemas"]["CampusVirtualQuestionnaireQuestion"][];
+        };
+        CampusVirtualQuestionnaireRow: {
+            id: string;
+            html: string;
+            leftLabel: null | string;
+            rightLabel: null | string;
+        };
+        CampusVirtualQuestionnaireSlider: {
+            /** Format: double */
+            min: number;
+            /** Format: double */
+            max: number;
+            /** Format: double */
+            step: number;
+            leftLabel: null | string;
+            rightLabel: null | string;
+            centerLabel: null | string;
+        };
+        CampusVirtualQuestionnaireSubmission: {
+            /** Format: int64 */
+            id: number;
+            submitted: string;
+            /** Format: date-time */
+            submittedAt: null | string;
+        };
+        CampusVirtualQuestionnaireSubmit: {
+            /** Format: int32 */
+            page: number;
+            answers: null | components["schemas"]["CampusVirtualQuestionnaireAnswer"][];
+            /** @default false */
+            confirm: boolean;
         };
         /** @enum {unknown} */
         CampusVirtualQuestionState: "correct" | "partial" | "incorrect" | "needsGrading" | "answered" | "notAnswered" | "info";
@@ -3230,15 +3399,16 @@ export interface components {
          *     - `conversion-unavailable` (503): The converter can't be used right now: reason off (not running), busy (it stayed busy too long), source (Campus Virtual didn't give the file), error (ours) or full (no room for students' own files). Offer the download; asking again later starts afresh.
          *     - `campus-virtual-watch-refused` (409): POST /me/campus-virtual/watches: nothing to watch: reason open (it is open already), closed, or limit (as many watches as allowed).
          *     - `conversion-limit` (429): The student has as many files waiting (reason pending) or of their own kept (kept) as allowed: wait Retry-After seconds.
+         *     - `campus-virtual-questionnaire-unsupported` (409): A questionnaire page CampusPulse can't show (a question type or layout it doesn't know): open the questionnaire on Campus Virtual.
          *     - `campus-virtual-quiz-changed` (409): These questions (slots) changed since the read the answers were given on (another device or Campus Virtual in a browser saved them): read them again; nothing was sent.
          *     - `https://tools.ietf.org/html/rfc9110#section-15.5.1` (400): A 400 without a type of its own (a study group, subject offer, reminder time, push token or date range that isn't valid; a list of file ids to link that is empty or too long).
-         *     - `https://tools.ietf.org/html/rfc9110#section-15.5.5` (404): A 404 without a type of its own (no such deadline, subject, room or study group; no timetable; no such Campus Virtual assignment, activity, file or kept course; a file link that isn't one this server signed).
+         *     - `https://tools.ietf.org/html/rfc9110#section-15.5.5` (404): A 404 without a type of its own (no such deadline, subject, room or study group; no timetable; no such Campus Virtual assignment, activity, file or kept course, questionnaire page or submission; a file link that isn't one this server signed).
          *     - `https://tools.ietf.org/html/rfc9110#section-15.6.1` (500): An unexpected error (logged with requestId).
          *     - `https://tools.ietf.org/html/rfc9110#section-15.6.3` (502): The push service couldn't be reached.
          *     - `https://tools.ietf.org/html/rfc9110#section-15.6.5` (504): The request took too long and was cancelled.
          * @enum {string}
          */
-        ProblemType: "invalid-request" | "body-too-large" | "rate-limited" | "account-gone" | "sign-in-unavailable" | "refresh-invalid" | "microsoft-unavailable" | "microsoft-token-invalid" | "upt-previously-linked" | "nothing-to-reconnect" | "account-uses-another-email" | "invalid-email" | "invalid-code" | "code-burned" | "invalid-current-code" | "current-code-burned" | "current-code-required" | "too-many-codes" | "email-unavailable" | "identity-in-use" | "already-linked" | "last-sign-in-method" | "email-already-verified" | "no-email" | "email-unchanged" | "email-in-use" | "email-changed" | "invalid-deadline" | "deadline-limit" | "campus-virtual-not-configured" | "campus-virtual-not-connected" | "campus-virtual-reconnect" | "campus-virtual-token-invalid" | "campus-virtual-needs-upt" | "campus-virtual-wrong-account" | "campus-virtual-unavailable" | "campus-virtual-error" | "campus-virtual-not-allowed" | "campus-virtual-choice-full" | "campus-virtual-review-unavailable" | "campus-virtual-cannot-block-staff" | "campus-virtual-invalid-input" | "campus-virtual-write-refused" | "campus-virtual-no-access" | "campus-virtual-link-expired" | "campus-virtual-quiz-not-in-app" | "campus-virtual-quiz-not-allowed" | "campus-virtual-quiz-password-needed" | "campus-virtual-quiz-password-wrong" | "conversion-unsupported" | "conversion-failed" | "conversion-unavailable" | "campus-virtual-watch-refused" | "conversion-limit" | "campus-virtual-quiz-changed" | "https://tools.ietf.org/html/rfc9110#section-15.5.1" | "https://tools.ietf.org/html/rfc9110#section-15.5.5" | "https://tools.ietf.org/html/rfc9110#section-15.6.1" | "https://tools.ietf.org/html/rfc9110#section-15.6.3" | "https://tools.ietf.org/html/rfc9110#section-15.6.5";
+        ProblemType: "invalid-request" | "body-too-large" | "rate-limited" | "account-gone" | "sign-in-unavailable" | "refresh-invalid" | "microsoft-unavailable" | "microsoft-token-invalid" | "upt-previously-linked" | "nothing-to-reconnect" | "account-uses-another-email" | "invalid-email" | "invalid-code" | "code-burned" | "invalid-current-code" | "current-code-burned" | "current-code-required" | "too-many-codes" | "email-unavailable" | "identity-in-use" | "already-linked" | "last-sign-in-method" | "email-already-verified" | "no-email" | "email-unchanged" | "email-in-use" | "email-changed" | "invalid-deadline" | "deadline-limit" | "campus-virtual-not-configured" | "campus-virtual-not-connected" | "campus-virtual-reconnect" | "campus-virtual-token-invalid" | "campus-virtual-needs-upt" | "campus-virtual-wrong-account" | "campus-virtual-unavailable" | "campus-virtual-error" | "campus-virtual-not-allowed" | "campus-virtual-choice-full" | "campus-virtual-review-unavailable" | "campus-virtual-cannot-block-staff" | "campus-virtual-invalid-input" | "campus-virtual-write-refused" | "campus-virtual-no-access" | "campus-virtual-link-expired" | "campus-virtual-quiz-not-in-app" | "campus-virtual-quiz-not-allowed" | "campus-virtual-quiz-password-needed" | "campus-virtual-quiz-password-wrong" | "conversion-unsupported" | "conversion-failed" | "conversion-unavailable" | "campus-virtual-watch-refused" | "conversion-limit" | "campus-virtual-questionnaire-unsupported" | "campus-virtual-quiz-changed" | "https://tools.ietf.org/html/rfc9110#section-15.5.1" | "https://tools.ietf.org/html/rfc9110#section-15.5.5" | "https://tools.ietf.org/html/rfc9110#section-15.6.1" | "https://tools.ietf.org/html/rfc9110#section-15.6.3" | "https://tools.ietf.org/html/rfc9110#section-15.6.5";
         ProgrammeResponse: {
             code: string;
             name: string;
@@ -12728,6 +12898,555 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["CampusVirtualWriteRefusedProblem"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before trying again. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["CampusVirtualErrorProblem"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Gateway Timeout */
+            504: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    GetCampusVirtualQuestionnaire: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cmid: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CampusVirtualQuestionnaire"];
+                };
+            };
+            /** @description Not Modified */
+            304: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before trying again. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["CampusVirtualErrorProblem"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Gateway Timeout */
+            504: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    GetCampusVirtualQuestionnairePage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cmid: number;
+                page: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CampusVirtualQuestionnairePage"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before trying again. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["CampusVirtualErrorProblem"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Gateway Timeout */
+            504: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    SaveCampusVirtualQuestionnairePage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cmid: number;
+                page: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CampusVirtualQuestionnairePageSave"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CampusVirtualQuestionnairePage"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["CampusVirtualInvalidInputProblem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["CampusVirtualNotAllowedProblem"];
+                };
+            };
+            /** @description Payload Too Large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["CampusVirtualWriteRefusedProblem"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before trying again. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["CampusVirtualErrorProblem"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Gateway Timeout */
+            504: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    SubmitCampusVirtualQuestionnaire: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cmid: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CampusVirtualQuestionnaireSubmit"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CampusVirtualQuestionnaire"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["CampusVirtualInvalidInputProblem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["CampusVirtualNotAllowedProblem"];
+                };
+            };
+            /** @description Payload Too Large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["CampusVirtualWriteRefusedProblem"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before trying again. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["CampusVirtualErrorProblem"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Gateway Timeout */
+            504: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    GetCampusVirtualQuestionnaireSubmission: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cmid: number;
+                submissionId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CampusVirtualQuestionnaireReview"];
+                };
+            };
+            /** @description Not Modified */
+            304: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
             /** @description Too Many Requests */

@@ -2389,5 +2389,59 @@
       "limit": "Ai deja câte mementouri păstrează CampusPulse. Oprește unul mai întâi."
     },
     "failed": "Mementoul nu s-a putut schimba. Încearcă din nou."
+  },
+  "questionnaire": {
+    "loading": "Se încarcă chestionarul…",
+    "answer": "Răspunde",
+    "continue": "Continuă",
+    "inProgress": "Ai început să răspunzi: continuă de unde ai rămas.",
+    "again": "Poți răspunde din nou.",
+    "closed": "Campus Virtual nu primește răspunsuri aici acum.",
+    "unsupported": "Chestionarul are o întrebare pe care CampusPulse nu o poate afișa încă. Răspunde pe Campus Virtual.",
+    "openFailed": "Chestionarul nu s-a putut deschide. Încearcă din nou.",
+    "notAllowed": "Campus Virtual nu mai primește răspunsuri aici.",
+    "yourAnswers": "Răspunsurile tale",
+    "sentOn": "Trimis {{date}}",
+    "page": "Pagina {{page}}",
+    "number": "{{number}}.",
+    "backToOverview": "Înapoi la chestionar",
+    "previous": "Pagina anterioară",
+    "next": "Pagina următoare",
+    "send": "Trimite răspunsurile",
+    "required": "Obligatoriu",
+    "choose": "Alege…",
+    "otherText": "Răspunsul tău pentru „{{option}}”",
+    "sliderValue": "Răspunsul tău: {{value}}",
+    "savedOnMove": "Răspunsurile de pe această pagină se salvează pe Campus Virtual când treci la pagina următoare sau anterioară.",
+    "problem": {
+      "required": "Răspunde la această întrebare.",
+      "answer": "Verifică acest răspuns.",
+      "tooLong": "Răspunsul este prea lung."
+    },
+    "problems_one": "O întrebare are nevoie de atenția ta.",
+    "problems_few": "{{count}} întrebări au nevoie de atenția ta.",
+    "problems_other": "{{count}} de întrebări au nevoie de atenția ta.",
+    "refused": "Campus Virtual nu a salvat această pagină: {{reason}}",
+    "saveFailed": "Pagina nu s-a putut salva. Răspunsurile tale sunt încă aici: încearcă din nou.",
+    "leave": {
+      "title": "Părăsești pagina?",
+      "body": "Ce ai schimbat pe această pagină nu e salvat încă: se salvează când treci la pagina următoare sau anterioară.",
+      "stay": "Rămâi",
+      "leave": "Pleacă"
+    },
+    "sendStep": {
+      "title": "Trimiți răspunsurile?",
+      "body": "Ajung la profesorul tău pe Campus Virtual.",
+      "finalTitle": "Le trimiți definitiv?",
+      "final": "După trimitere, nu mai poți schimba aceste răspunsuri.",
+      "back": "Înapoi",
+      "continue": "Continuă"
+    },
+    "sent": "Răspunsurile au fost trimise.",
+    "review": {
+      "title": "Răspunsurile tale, trimise {{date}}",
+      "loading": "Se încarcă răspunsurile…",
+      "none": "Fără răspuns"
+    }
   }
 }

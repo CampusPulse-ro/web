@@ -9,6 +9,7 @@ import { useDateTimeFormat, useMinute } from '../i18n/format'
 import { AssignmentDates } from './AssignmentDates'
 import { GradeCard, PreviousAttempts } from './assign/Feedback'
 import { Intro } from './assign/Intro'
+import { QuestionnaireView } from './questionnaire/QuestionnaireView'
 import { SubmissionCard } from './assign/SubmissionCard'
 import { SubmissionComments } from './assign/Comments'
 import { CourseAvatar } from './CourseAvatar'
@@ -225,6 +226,8 @@ export function ActivityView({
               <ChoiceView cmid={info.cmid} />
             ) : info.activity === 'quiz' ? (
               <QuizView cmid={info.cmid} frame={frame} onAttempting={setAttempting} />
+            ) : info.activity === 'questionnaire' ? (
+              <QuestionnaireView cmid={info.cmid} onAnswering={setAttempting} />
             ) : material ? (
               <MaterialView info={info} />
             ) : (

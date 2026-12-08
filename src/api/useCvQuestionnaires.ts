@@ -1,0 +1,89 @@
+import { useQuery } from '@tanstack/react-query'
+import { api, unwrap } from './client'
+import { queryClient } from './queryClient'
+import type { components } from './schema'
+
+type Schemas = components['schemas']
+export type CvQuestionnaire = Schemas['CampusVirtualQuestionnaire']
+export type CvQuestionnairePage = Schemas['CampusVirtualQuestionnairePage']
+export type CvQuestionnaireQuestion = Schemas['CampusVirtualQuestionnaireQuestion']
+export type CvQuestionnaireAnswer = Schemas['CampusVirtualQuestionnaireAnswer']
+export type CvQuestionnaireReview = Schemas['CampusVirtualQuestionnaireReview']
+export type CvQuestionnaireMove = Schemas['CampusVirtualQuestionnaireMove']
+
+const root = 'campusVirtual'
+export const cvQuestionnaireKey = (cmid: number) => [root, 'questionnaire', cmid] as const
+
+/**
+ * `GET /me/campus-virtual/questionnaires/{cmid}` (api #105): name, intro, whether the student can
+ * answer (Moodle's notice when not), a response in progress, the submitted ones. Read again when
+ * the window comes back (it may have been answered on Campus Virtual meanwhile).
+ */
+export function useCvQuestionnaire(cmid: number, enabled = true) {
+  return useQuery({
+    queryKey: cvQuestionnaireKey(cmid),
+    enabled,
+    refetchOnWindowFocus: 'always',
+    queryFn: async ({ signal }) =>
+      unwrap(
+        await api.GET('/me/campus-virtual/questionnaires/{cmid}', {
+          params: { path: { cmid } },
+          signal,
+        }),
+      ),
+  })
+}
+
+/** A page's typed questions with what was saved so far (no saved copy: it's being answered). */
+export async function questionnairePage(cmid: number, page: number) {
+  return unwrap(
+    await api.GET('/me/campus-virtual/questionnaires/{cmid}/pages/{page}', {
+      params: { path: { cmid, page } },
+    }),
+  )
+}
+
+/** Saves a page (its answers become exactly these) and moves on or back: the page moved to. */
+export async function saveQuestionnairePage(
+  cmid: number,
+  page: number,
+  answers: CvQuestionnaireAnswer[],
+  move: CvQuestionnaireMove,
+) {
+  return unwrap(
+    await api.POST('/me/campus-virtual/questionnaires/{cmid}/pages/{page}', {
+      params: { path: { cmid, page } },
+      body: { answers, move },
+    }),
+  )
+}
+
+/** Saves the last page and submits the response (can't be undone): the questionnaire read again. */
+export async function submitQuestionnaire(
+  cmid: number,
+  page: number,
+  answers: CvQuestionnaireAnswer[],
+) {
+  const questionnaire = unwrap(
+    await api.POST('/me/campus-virtual/questionnaires/{cmid}/submit', {
+      params: { path: { cmid } },
+      body: { page, answers, confirm: true },
+    }),
+  )
+  queryClient.setQueryData(cvQuestionnaireKey(cmid), questionnaire)
+  return questionnaire
+}
+
+/** A submitted response read back, every answer. */
+export function useCvQuestionnaireReview(cmid: number, submissionId: number) {
+  return useQuery({
+    queryKey: [root, 'questionnaire', cmid, 'submission', submissionId],
+    queryFn: async ({ signal }) =>
+      unwrap(
+        await api.GET('/me/campus-virtual/questionnaires/{cmid}/submissions/{submissionId}', {
+          params: { path: { cmid, submissionId } },
+          signal,
+        }),
+      ),
+  })
+}
