@@ -26,6 +26,8 @@ const KIND_ICON: Record<NotificationKind, IconName> = {
   grade: 'grade',
   announcement: 'campaign',
   campusVirtual: 'notifications',
+  quizOpens: 'quiz',
+  signupOpens: 'ballot',
 }
 
 type Bucket = 'today' | 'week' | 'earlier'

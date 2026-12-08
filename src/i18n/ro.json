@@ -1796,6 +1796,8 @@
       "announcementsBody": "Anunțurile cursurilor tale",
       "campusVirtual": "Campus Virtual",
       "campusVirtualBody": "Notificările Campus Virtual: răspunsuri, înscrieri, mementouri",
+      "reminders": "Mementouri pentru teste și înscrieri",
+      "remindersBody": "Când se deschide un test sau o înscriere pentru care ai cerut un memento",
       "where": "Alegi ce primești ca notificare în aplicația CampusPulse de pe telefon. Browserul acesta încă nu primește notificări; lista de notificări (clopoțelul) le păstrează pe toate."
     },
     "newMessage": "Ți-a trimis un mesaj"
@@ -2280,5 +2282,20 @@
       "ddimageortext": "trage și plasează pe o imagine",
       "ddmarker": "marcaje așezate pe o imagine"
     }
+  },
+  "remind": {
+    "quiz": "Amintește-mi cu 10 minute înainte și când se deschide",
+    "signup": "Amintește-mi când se deschide",
+    "where": "În Notificări aici și pe telefon, dacă ai CampusPulse acolo",
+    "pushOff": "În Notificări aici. Mementourile pe telefon sunt oprite din Profil.",
+    "toggle": "Amintește-mi când se deschide {{name}}",
+    "onSnack": "Îți amintim când se deschide {{name}}",
+    "offSnack": "Memento oprit pentru {{name}}",
+    "refused": {
+      "open": "S-a deschis deja.",
+      "closed": "S-a închis.",
+      "limit": "Ai deja câte mementouri păstrează CampusPulse. Oprește unul mai întâi."
+    },
+    "failed": "Mementoul nu s-a putut schimba. Încearcă din nou."
   }
 }

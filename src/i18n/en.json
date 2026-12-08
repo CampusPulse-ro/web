@@ -1796,6 +1796,8 @@
       "announcementsBody": "Your courses' announcements",
       "campusVirtual": "Campus Virtual",
       "campusVirtualBody": "Campus Virtual's own notifications: replies, sign-ups, reminders",
+      "reminders": "Quiz and sign-up reminders",
+      "remindersBody": "When a quiz or a sign-up you asked about opens",
       "where": "These choose what is pushed to the CampusPulse app on your phone. This browser gets no pushes yet; the inbox (the bell) keeps everything."
     },
     "newMessage": "Sent you a message"
@@ -2280,5 +2282,20 @@
       "ddimageortext": "drag and drop onto an image",
       "ddmarker": "markers placed on an image"
     }
+  },
+  "remind": {
+    "quiz": "Remind me 10 min before and when it opens",
+    "signup": "Remind me when it opens",
+    "where": "In Notifications here, and on your phone if CampusPulse is installed there",
+    "pushOff": "In Notifications here. Reminders to your phone are off in Profile.",
+    "toggle": "Remind me when {{name}} opens",
+    "onSnack": "We'll remind you when {{name}} opens",
+    "offSnack": "Reminder for {{name}} turned off",
+    "refused": {
+      "open": "It's open already.",
+      "closed": "It has closed.",
+      "limit": "You have as many reminders as CampusPulse keeps. Turn one off first."
+    },
+    "failed": "Couldn't change the reminder. Try again."
   }
 }

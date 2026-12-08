@@ -22,6 +22,7 @@ import { forgetFileLinks } from '../files/links'
 import { forgetDrafts } from '../messages/drafts'
 import { forgetStaging, restoreStaging } from '../activities/assign/staging'
 import { forgetQuizPending } from '../activities/quiz/useAttempt'
+import { forgetRemindOff } from '../activities/remind'
 
 /** Why the student was signed out; the sign-in card says so. */
 export type SignedOutReason = 'sessionExpired' | 'accountGone' | 'accountDeleted'
@@ -198,6 +199,7 @@ function endHere(reason: SignedOutReason | null) {
   forgetDrafts()
   forgetStaging()
   forgetQuizPending()
+  forgetRemindOff()
   setState({ status: 'signedOut', reason })
 }
 

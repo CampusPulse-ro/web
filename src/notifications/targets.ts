@@ -8,8 +8,8 @@ export type Destination =
 
 /**
  * An inbox item's `target` (api #93): `conversation:<id>`, `grades:<courseId>`,
- * `discussion:<id>`, or a Campus Virtual address, which opens here when it names an activity, a
- * course or the messages.
+ * `discussion:<id>`, `quiz:<cmid>` / `choice:<cmid>` (a reminder that it opens, api #100), or a
+ * Campus Virtual address, which opens here when it names an activity, a course or the messages.
  */
 export function destinationOf(target: string | null): Destination | null {
   if (!target) return null
@@ -19,6 +19,8 @@ export function destinationOf(target: string | null): Destination | null {
   if (grades) return { kind: 'panel', ref: gradesRef(Number(grades[1])) }
   const discussion = /^discussion:(\d{1,12})$/.exec(target)
   if (discussion) return { kind: 'panel', ref: discussionRef(Number(discussion[1])) }
+  const activity = /^(?:quiz|choice):(\d{1,12})$/.exec(target)
+  if (activity) return { kind: 'panel', ref: cmRef(Number(activity[1])) }
   let url: URL
   try {
     url = new URL(target)

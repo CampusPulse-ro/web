@@ -29,6 +29,7 @@ import { useTimetableText } from '../../timetable/hooks'
 import { HtmlContent } from '../assign/Intro'
 import { CvNotice } from '../CvNotice'
 import { dateTimeOptions } from '../dates'
+import { RemindSwitch } from '../RemindMe'
 
 const DAYS: DayOfWeek[] = [
   'sunday',
@@ -189,6 +190,14 @@ export function ChoiceView({ cmid }: { cmid: number }) {
     <div className="flex flex-col gap-3">
       {data.introHtml && <HtmlContent html={data.introHtml} lines={4} className="text-body-m" />}
       <Window choice={data} now={now} relative={relative} format={format} />
+      {data.state === 'notOpen' && opensAt !== null && opensAt > now && (
+        <RemindSwitch
+          cmid={cmid}
+          kind="signupOpens"
+          onOpen={() => void choice.refetch()}
+          className="cp-list"
+        />
+      )}
       {!onlineManager.isOnline() ? (
         <SavedDataNotice query={choice} />
       ) : choice.isError ? (

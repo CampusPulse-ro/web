@@ -2,8 +2,10 @@ import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { waitingOffline } from '../../api/queryState'
 import { cvProblemOf } from '../../api/useCampusVirtualActivities'
+import { useWatched, watchActivity } from '../../api/useCvWatches'
 import {
   quizProblemOf,
+  refreshQuiz,
   startQuizAttempt,
   useCvQuiz,
   type CvQuiz,
@@ -26,6 +28,8 @@ import { CvLink } from '../CvLink'
 import { CvNotice } from '../CvNotice'
 import { dateTimeOptions } from '../dates'
 import { cmRef } from '../refs'
+import { turnedOff } from '../remind'
+import { RemindSwitch } from '../RemindMe'
 import { AttemptSurface } from './AttemptSurface'
 import { QuizReview } from './QuizReview'
 import { clock, num } from './time'
@@ -223,6 +227,18 @@ function AttemptCard({ quiz, onBegin }: { quiz: CvQuiz; onBegin: (page: CvQuizPa
   const closes = quiz.closesAt ? Date.parse(quiz.closesAt) : null
   const inApp = quiz.attemptMode === 'inApp'
   const date = (at: number) => format.custom(at, dateTimeOptions)
+  const later = quiz.state === 'notOpen' && opens !== null && opens > now
+
+  // Less than a day before it opens, the reminder is on by itself, unless the student turned it
+  // off for this quiz (§6.2).
+  const watched = useWatched(quiz.cmid, 'quizOpens', later)
+  const soon = later && opens !== null && opens - now < 86_400_000
+  useEffect(() => {
+    if (!soon || watched !== false || turnedOff(quiz.cmid)) return
+    watchActivity(quiz.cmid, 'quizOpens').catch(() => {
+      // The switch shows it off; the student can try.
+    })
+  }, [soon, watched, quiz.cmid])
 
   const resume = async () => {
     setContinuing(true)
@@ -360,6 +376,14 @@ function AttemptCard({ quiz, onBegin }: { quiz: CvQuiz; onBegin: (page: CvQuizPa
   return (
     <section className="flex flex-col gap-3 rounded-xl bg-surface-container p-4">
       {body}
+      {later && (
+        <RemindSwitch
+          cmid={quiz.cmid}
+          kind="quizOpens"
+          onOpen={() => refreshQuiz(quiz.cmid)}
+          className="-mx-4 -mb-2"
+        />
+      )}
       <StartDialog
         quiz={quiz}
         open={starting}
