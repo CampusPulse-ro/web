@@ -63,10 +63,17 @@ i18n.on('languageChanged', (language) => {
   document.documentElement.lang = language
 })
 
-/** The texts of the language the app starts in (App.tsx renders once they're here). */
-export const languageReady: Promise<void> = loadLanguage(
-  isLanguage(i18n.language) ? i18n.language : defaultLanguage,
-)
+/** The language the app starts in. */
+const startLanguage = isLanguage(i18n.language) ? i18n.language : defaultLanguage
+
+/**
+ * The texts of the language the app starts in (App.tsx renders once they're here). Set again once
+ * they are: i18next works out `resolvedLanguage` (what dates are formatted in) from the languages
+ * that have texts, and at `init` none had yet, so it would stay English (#135).
+ */
+export const languageReady: Promise<void> = loadLanguage(startLanguage).then(async () => {
+  await i18n.changeLanguage(startLanguage)
+})
 
 /** The language currently shown. */
 export function currentLanguage(): Language {
