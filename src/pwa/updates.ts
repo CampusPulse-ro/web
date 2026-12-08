@@ -1,8 +1,10 @@
+import { afterStartup } from '../startup'
+
 /**
  * The app as an installed, offline-capable web app (`/sw.js`, built from `serviceWorker.js`), and
  * how a new version reaches an open tab without ever leaving it on a broken mix of two builds.
  *
- * - The service worker is registered after the page has loaded (it then downloads the whole app
+ * - The service worker is registered once the first screen is up (it then downloads the whole app
  *   in the background, so it never competes with the first screen). Built apps only.
  * - A new build installs in the background and waits. `onUpdate` hears it once it's ready, with
  *   `apply`: it tells the new build to take over and reloads the page when it has.
@@ -68,11 +70,9 @@ export function watchForUpdates(onUpdate: (apply: () => void) => void): () => vo
     })
   }
 
-  if (document.readyState === 'complete') void start()
-  else {
-    const onLoad = () => void start()
-    window.addEventListener('load', onLoad, { once: true })
-    stops.push(() => window.removeEventListener('load', onLoad))
-  }
+  // After the first screen is up: the whole app downloading in the background stays out of its way.
+  afterStartup(() => {
+    if (!stopped) void start()
+  }, 5000)
   return stop
 }
