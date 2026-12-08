@@ -16,16 +16,31 @@
 const VERSION = /* VERSION */ 'dev'
 const ASSETS = /* ASSETS */ []
 const SHELL = `campuspulse-app-${VERSION}`
+/** The page every address of the app is (the hosting answers /index.html with a redirect to /). */
+const PAGE = '/'
+
+/**
+ * A response the browser takes for a page: one that came through a redirect can't answer a
+ * navigation (Chrome refuses it), so it's kept as a plain copy of its body and headers.
+ */
+async function plain(response) {
+  if (!response.redirected) return response
+  return new Response(await response.blob(), {
+    status: response.status,
+    statusText: response.statusText,
+    headers: response.headers,
+  })
+}
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches
-      .open(SHELL)
-      .then((cache) =>
-        cache.addAll(
-          ['/index.html', ...ASSETS].map((url) => new Request(url, { cache: 'reload' })),
-        ),
-      ),
+    (async () => {
+      const cache = await caches.open(SHELL)
+      const page = await fetch(PAGE, { cache: 'reload' })
+      if (!page.ok) throw new Error(`The page answered ${page.status}`)
+      await cache.put(PAGE, await plain(page))
+      await cache.addAll(ASSETS.map((url) => new Request(url, { cache: 'reload' })))
+    })(),
   )
 })
 
@@ -52,7 +67,8 @@ self.addEventListener('fetch', (event) => {
   if (request.mode === 'navigate') {
     event.respondWith(
       fetch(request).catch(async () => {
-        const kept = await caches.open(SHELL).then((cache) => cache.match('/index.html'))
+        // Offline: the kept page, for this very address (its query and hash stay as they are).
+        const kept = await caches.open(SHELL).then((cache) => cache.match(PAGE))
         return kept || Response.error()
       }),
     )

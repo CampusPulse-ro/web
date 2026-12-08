@@ -36,8 +36,14 @@ function serviceWorker(): Plugin {
         .sort()
         .map((name) => `/${name}`)
       const assets = [...files, ...PUBLIC_SHELL]
-      const version = createHash('sha256').update(assets.join('\n')).digest('hex').slice(0, 12)
-      const source = readFileSync('src/pwa/serviceWorker.js', 'utf8')
+      const template = readFileSync('src/pwa/serviceWorker.js', 'utf8')
+      // A new worker (its own code changed) is a new version too.
+      const version = createHash('sha256')
+        .update(assets.join('\n'))
+        .update(template)
+        .digest('hex')
+        .slice(0, 12)
+      const source = template
         .replace("/* VERSION */ 'dev'", JSON.stringify(version))
         .replace('/* ASSETS */ []', JSON.stringify(assets))
       this.emitFile({ type: 'asset', fileName: 'sw.js', source })
