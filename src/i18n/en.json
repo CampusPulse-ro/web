@@ -2389,5 +2389,59 @@
       "limit": "You have as many reminders as CampusPulse keeps. Turn one off first."
     },
     "failed": "Couldn't change the reminder. Try again."
+  },
+  "questionnaire": {
+    "loading": "Loading the questionnaire…",
+    "answer": "Answer",
+    "continue": "Continue",
+    "inProgress": "You've started answering it: carry on where you left off.",
+    "again": "You can answer it again.",
+    "closed": "Campus Virtual doesn't take answers here now.",
+    "unsupported": "This questionnaire has a question CampusPulse can't show yet. Answer it on Campus Virtual.",
+    "openFailed": "Couldn't open the questionnaire. Try again.",
+    "notAllowed": "Campus Virtual doesn't take answers here any more.",
+    "yourAnswers": "Your answers",
+    "sentOn": "Sent {{date}}",
+    "page": "Page {{page}}",
+    "number": "{{number}}.",
+    "backToOverview": "Back to the questionnaire",
+    "previous": "Previous page",
+    "next": "Next page",
+    "send": "Send answers",
+    "required": "Required",
+    "choose": "Choose…",
+    "otherText": "Your answer for “{{option}}”",
+    "sliderValue": "Your answer: {{value}}",
+    "savedOnMove": "Your answers on this page are saved on Campus Virtual when you go to the next or previous page.",
+    "problem": {
+      "required": "Answer this question.",
+      "answer": "Check this answer.",
+      "tooLong": "This answer is too long."
+    },
+    "problems_one": "1 question needs your attention.",
+    "problems_few": "{{count}} questions need your attention.",
+    "problems_other": "{{count}} questions need your attention.",
+    "refused": "Campus Virtual didn't save this page: {{reason}}",
+    "saveFailed": "Couldn't save this page. Your answers are still here: try again.",
+    "leave": {
+      "title": "Leave this page?",
+      "body": "What you changed on this page isn't saved yet: it's saved when you go to the next or previous page.",
+      "stay": "Stay",
+      "leave": "Leave"
+    },
+    "sendStep": {
+      "title": "Send your answers?",
+      "body": "They go to your teacher on Campus Virtual.",
+      "finalTitle": "Send them for good?",
+      "final": "Once sent, you can't change these answers.",
+      "back": "Back",
+      "continue": "Continue"
+    },
+    "sent": "Your answers were sent.",
+    "review": {
+      "title": "Your answers, sent {{date}}",
+      "loading": "Loading your answers…",
+      "none": "No answer"
+    }
   }
 }
