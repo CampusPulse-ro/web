@@ -39,11 +39,14 @@ export function AttemptSurface({
   start,
   onLeave,
   onReview,
+  under = false,
 }: {
   quiz: CvQuiz
   start: CvQuizPage
   onLeave: () => void
   onReview: (attemptId: number) => void
+  /** On the phone's screen: its app bar stays on top, so the attempt's header sticks under it. */
+  under?: boolean
 }) {
   const { t } = useTranslation()
   const snack = useSnackbar()
@@ -206,6 +209,7 @@ export function AttemptSurface({
   return (
     <div className="@container flex flex-col gap-4">
       <Header
+        under={under}
         state={state}
         ended={ended}
         showTimer={showTimer}
@@ -264,7 +268,7 @@ export function AttemptSurface({
               <p
                 ref={pageLine}
                 tabIndex={-1}
-                className="m-0 flex-1 scroll-mt-28 text-label-l text-on-surface-variant outline-none"
+                className={`m-0 flex-1 text-label-l text-on-surface-variant outline-none ${under ? 'scroll-mt-40' : 'scroll-mt-28'}`}
               >
                 {t('quiz.pageOf', { page: state.page + 1, count: attempt.pageCount })}
               </p>
@@ -467,6 +471,7 @@ function Header({
   left,
   limit,
   onLeave,
+  under,
 }: {
   state: AttemptState
   ended: boolean
@@ -474,6 +479,7 @@ function Header({
   left: number | null
   limit: number | null
   onLeave: () => void
+  under: boolean
 }) {
   const { t } = useTranslation()
   const format = useDateTimeFormat()
@@ -511,7 +517,9 @@ function Header({
                 })
               : t('quiz.savedOnCv')
   return (
-    <div className="sticky top-0 z-[2] -mx-1 flex flex-col gap-2 rounded-xl bg-surface-container-high px-3 py-2">
+    <div
+      className={`sticky z-[2] -mx-1 flex flex-col gap-2 rounded-xl bg-surface-container-high px-3 py-2 ${under ? 'top-16' : 'top-0'}`}
+    >
       {said && <VisuallyHidden live={said.urgent ? 'assertive' : true}>{said.text}</VisuallyHidden>}
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <IconButton icon="close" label={t('quiz.leave')} onClick={onLeave} />

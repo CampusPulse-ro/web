@@ -1,3 +1,4 @@
+import DOMPurify from 'dompurify'
 import type { CvQuizAnswer, CvQuizQuestion } from '../../api/useCvQuizzes'
 
 /**
@@ -26,11 +27,11 @@ export function draftOf(question: CvQuizQuestion): Draft {
     case 'text':
       return { text: input.text ?? '', unit: input.unit ?? null }
     case 'essay':
-      // The editor's HTML is edited as text (paragraphs and line breaks) and sent back as HTML.
+      // The editor's answer stays HTML (the small editor's formatting), cleaned.
       return {
         text:
           input.essay?.format === 'editor'
-            ? htmlToPlain(input.essay.text)
+            ? cleanEssayHtml(input.essay.text)
             : (input.essay?.text ?? ''),
       }
     case 'matching':
@@ -67,7 +68,7 @@ export function answerOf(question: CvQuizQuestion, draft: Draft): CvQuizAnswer {
         ...base,
         text:
           question.input.essay?.format === 'editor'
-            ? plainToHtml(draft.text ?? '')
+            ? cleanEssayHtml(draft.text ?? '')
             : (draft.text ?? ''),
       }
     case 'matching':
@@ -88,8 +89,12 @@ export function answered(question: CvQuizQuestion, draft: Draft): boolean {
     case 'severalChoices':
       return (draft.choices?.length ?? 0) > 0
     case 'text':
+      return !!draft.text?.trim()
     case 'essay':
-      return !!draft.text?.trim() || (question.input.essay?.files.length ?? 0) > 0
+      return (
+        !!essayText(question, draft.text ?? '').trim() ||
+        (question.input.essay?.files.length ?? 0) > 0
+      )
     case 'matching':
     case 'gaps':
       return Object.values(draft.parts ?? {}).some((values) => values.some((v) => v !== ''))
@@ -98,6 +103,27 @@ export function answered(question: CvQuizQuestion, draft: Draft): boolean {
     default:
       return question.state !== 'notAnswered'
   }
+}
+
+/** What the essay editor may keep: paragraphs, bold, italic, lists, code and links (http, mail). */
+const ESSAY_TAGS = ['p', 'br', 'strong', 'b', 'em', 'i', 'ul', 'ol', 'li', 'code', 'pre', 'a']
+
+/**
+ * An editor essay's HTML as it is kept and sent: only the editor's own formatting, links to web
+ * and mail addresses; anything else (scripts, styles, other tags) goes, its text stays.
+ */
+export function cleanEssayHtml(html: string): string {
+  if (!html) return ''
+  return DOMPurify.sanitize(html, {
+    ALLOWED_TAGS: ESSAY_TAGS,
+    ALLOWED_ATTR: ['href'],
+    ALLOWED_URI_REGEXP: /^(?:https?:|mailto:)/i,
+  })
+}
+
+/** The essay's words as text (the editor's HTML read as text), for counting and "answered". */
+export function essayText(question: CvQuizQuestion, text: string): string {
+  return question.input?.essay?.format === 'editor' ? htmlToPlain(text) : text
 }
 
 /** Plain text written in the essay's editor, as the HTML Moodle stores: paragraphs, line breaks. */

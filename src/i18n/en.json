@@ -2307,7 +2307,20 @@
     "qtype": {
       "ddimageortext": "drag and drop onto an image",
       "ddmarker": "markers placed on an image"
-    }
+    },
+    "editor": {
+      "toolbar": "Formatting",
+      "bold": "Bold",
+      "italic": "Italic",
+      "bullets": "Bulleted list",
+      "numbers": "Numbered list",
+      "code": "Code",
+      "link": "Link",
+      "linkTitle": "Add a link",
+      "address": "Address",
+      "addLink": "Add link"
+    },
+    "dragHint": "Drag a word into a blank, or pick it from the blank's menu."
   },
   "remind": {
     "quiz": "Remind me 10 min before and when it opens",

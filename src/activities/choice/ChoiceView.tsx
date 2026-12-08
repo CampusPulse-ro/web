@@ -194,6 +194,7 @@ export function ChoiceView({ cmid }: { cmid: number }) {
         <RemindSwitch
           cmid={cmid}
           kind="signupOpens"
+          watched={data.watched}
           onOpen={() => void choice.refetch()}
           className="cp-list"
         />

@@ -1,53 +1,49 @@
-import { useQuery } from '@tanstack/react-query'
 import { ApiError, api, unwrap } from './client'
 import { queryClient } from './queryClient'
 import type { components } from './schema'
+import { cvChoiceKey } from './useCvForums'
+import { cvQuizKey } from './useCvQuizzes'
 
 type Schemas = components['schemas']
 export type CvWatch = Schemas['CampusVirtualWatchItem']
 export type CvWatchKind = Schemas['CampusVirtualWatchKind']
-type CvWatchList = Schemas['CampusVirtualWatchList']
-
-export const cvWatchesKey = ['campusVirtual', 'watches'] as const
 
 /**
- * The openings the student asked to be reminded of (`GET /me/campus-virtual/watches`, api #100):
- * CampusPulse's own list, no call to Campus Virtual.
+ * The reads that say whether an opening is watched (`watched`, api #102): the quiz, the choice,
+ * and the sign-ups lists. A change here is written into them at once.
  */
-export function useCvWatches(enabled = true) {
-  return useQuery({
-    queryKey: cvWatchesKey,
-    enabled,
-    staleTime: 60_000,
-    queryFn: async ({ signal }) => unwrap(await api.GET('/me/campus-virtual/watches', { signal })),
-  })
+function markWatched(cmid: number, kind: CvWatchKind, watched: boolean) {
+  if (kind === 'quizOpens')
+    queryClient.setQueryData<{ watched: boolean }>(cvQuizKey(cmid), (quiz) =>
+      quiz ? { ...quiz, watched } : quiz,
+    )
+  else
+    queryClient.setQueryData<{ watched: boolean }>(cvChoiceKey(cmid), (choice) =>
+      choice ? { ...choice, watched } : choice,
+    )
+  queryClient.setQueriesData<{ items: { cmid: number; watched: boolean }[] }>(
+    { queryKey: ['campusVirtual', 'signups'] },
+    (list) =>
+      list
+        ? {
+            ...list,
+            items: list.items.map((item) => (item.cmid === cmid ? { ...item, watched } : item)),
+          }
+        : list,
+  )
 }
-
-/** Whether this activity's opening is watched (null while the list isn't known). */
-export function useWatched(cmid: number, kind: CvWatchKind, enabled = true): boolean | null {
-  const watches = useCvWatches(enabled)
-  if (!watches.data) return null
-  return watches.data.items.some((watch) => watch.cmid === cmid && watch.kind === kind)
-}
-
-const same = (watch: CvWatch, cmid: number, kind: CvWatchKind) =>
-  watch.cmid === cmid && watch.kind === kind
 
 /** Remind me: the API checks it against a fresh read (409 with a reason when there's nothing to wait for). */
 export async function watchActivity(cmid: number, kind: CvWatchKind) {
   const watch = unwrap(await api.POST('/me/campus-virtual/watches', { body: { cmid, kind } }))
-  queryClient.setQueryData<CvWatchList>(cvWatchesKey, (list) =>
-    list ? { items: [...list.items.filter((w) => !same(w, cmid, kind)), watch] } : list,
-  )
+  markWatched(cmid, kind, true)
   return watch
 }
 
 /** Don't remind me (204 also when it wasn't watched). */
 export async function unwatchActivity(cmid: number, kind: CvWatchKind) {
   unwrap(await api.DELETE('/me/campus-virtual/watches', { params: { query: { cmid, kind } } }))
-  queryClient.setQueryData<CvWatchList>(cvWatchesKey, (list) =>
-    list ? { items: list.items.filter((w) => !same(w, cmid, kind)) } : list,
-  )
+  markWatched(cmid, kind, false)
 }
 
 /** Why a watch was refused: open already (or no opening time), closed, or too many watches. */

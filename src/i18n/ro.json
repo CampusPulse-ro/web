@@ -2307,7 +2307,20 @@
     "qtype": {
       "ddimageortext": "trage și plasează pe o imagine",
       "ddmarker": "marcaje așezate pe o imagine"
-    }
+    },
+    "editor": {
+      "toolbar": "Formatare",
+      "bold": "Aldin",
+      "italic": "Cursiv",
+      "bullets": "Listă cu puncte",
+      "numbers": "Listă numerotată",
+      "code": "Cod",
+      "link": "Link",
+      "linkTitle": "Adaugă un link",
+      "address": "Adresă",
+      "addLink": "Adaugă linkul"
+    },
+    "dragHint": "Trage un cuvânt într-un spațiu liber sau alege-l din meniul spațiului."
   },
   "remind": {
     "quiz": "Amintește-mi cu 10 minute înainte și când se deschide",

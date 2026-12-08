@@ -1230,6 +1230,38 @@
   .cp-docx .docx-wrapper > section.docx {
     margin-bottom: 16px !important;
   }
+
+  /* The essay editor's text: paragraphs, lists, code and links as they'll read on Campus Virtual. */
+  .cp-essay p,
+  .cp-essay ul,
+  .cp-essay ol,
+  .cp-essay pre {
+    margin: 0 0 0.6em;
+  }
+  .cp-essay ul,
+  .cp-essay ol {
+    padding-left: 1.5em;
+  }
+  .cp-essay ul {
+    list-style: disc;
+  }
+  .cp-essay ol {
+    list-style: decimal;
+  }
+  .cp-essay code {
+    font-family: var(--font-mono, ui-monospace, monospace);
+    font-size: 0.92em;
+    padding: 0.05em 0.3em;
+    border-radius: 4px;
+    background: var(--color-surface-container-high);
+  }
+  .cp-essay a {
+    color: var(--color-primary);
+    text-decoration: underline;
+  }
+  .cp-essay[aria-disabled='true'] {
+    color: var(--color-on-surface-variant);
+  }
 }
 
 /* "Late" stays red on a selected row: the lighter error tone keeps 4.5:1 there (#103). Outside the
