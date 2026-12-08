@@ -8,7 +8,6 @@ import { AccountButton } from '../components/AccountButton'
 import { Button } from '../components/Button'
 import { EmptyState } from '../components/EmptyState'
 import { IconButton } from '../components/IconButton'
-import { MenuButton } from '../components/Menu'
 import { TwoPanes } from '../components/Pane'
 import { TopAppBar } from '../components/TopAppBar'
 import { useWindowClass } from '../design/media'
@@ -100,21 +99,6 @@ export function MessagesPage() {
             <h2 className="m-0 min-w-0 flex-1 truncate px-2 text-title-m text-on-surface-variant">
               {t('msg.conversation')}
             </h2>
-            <div className="flex flex-none items-center gap-1 pr-1">
-              <MenuButton
-                label={t('msg.paneMore')}
-                entries={[
-                  {
-                    label: t('panel.openBeside'),
-                    icon: 'dockToLeft',
-                    onSelect: () => {
-                      select(null)
-                      ws.open(selected)
-                    },
-                  },
-                ]}
-              />
-            </div>
           </div>
           <div className="mx-auto flex w-full max-w-200 flex-1 flex-col px-8 pt-2 pb-10">
             <ConversationView
@@ -123,6 +107,11 @@ export function MessagesPage() {
               userId={parsed.kind === 'dm' ? parsed.userId : undefined}
               frame="pane"
               onGone={() => select(null)}
+              // One menu for the conversation: Open beside joins the header's.
+              onOpenBeside={() => {
+                select(null)
+                ws.open(selected)
+              }}
             />
           </div>
         </div>

@@ -20,6 +20,7 @@ import { forgetSavedCache, keepCacheFor, savedCacheOwner, stopSavingCache } from
 import { deviceFilesFor, forgetDeviceFiles } from '../files/device'
 import { forgetFileLinks } from '../files/links'
 import { forgetDrafts } from '../messages/drafts'
+import { forgetStaging, restoreStaging } from '../activities/assign/staging'
 
 /** Why the student was signed out; the sign-in card says so. */
 export type SignedOutReason = 'sessionExpired' | 'accountGone' | 'accountDeleted'
@@ -122,6 +123,7 @@ const meKey = ['me'] as const
  * copies of Campus Virtual files). */
 function keepCache(userId: string): Promise<void> {
   void deviceFilesFor(userId)
+  void restoreStaging(userId)
   return keepCacheFor(userId, () => readStored()?.userId === userId)
 }
 
@@ -191,8 +193,9 @@ function endHere(reason: SignedOutReason | null) {
   // The copies of Campus Virtual files, and the links that name the account.
   void forgetDeviceFiles()
   forgetFileLinks()
-  // Message drafts name people and say things: they go too.
+  // Message drafts name people and say things: they go too, with staged hand-ins.
   forgetDrafts()
+  forgetStaging()
   setState({ status: 'signedOut', reason })
 }
 

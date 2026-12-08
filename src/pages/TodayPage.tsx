@@ -8,6 +8,7 @@ import { AccountButton } from '../components/AccountButton'
 import { Banner } from '../components/Banner'
 import { Button } from '../components/Button'
 import { DueSoon } from '../components/DueSoon'
+import { NewestAnnouncement } from '../activities/forum/NewestAnnouncement'
 import { EmptyState } from '../components/EmptyState'
 import { Icon } from '../components/Icon'
 import { IconButton } from '../components/IconButton'
@@ -303,6 +304,7 @@ function TodayPane({
           </AnimatePresence>
         </div>
         {isToday && <DueSoon />}
+        {isToday && <NewestAnnouncement />}
         {timetable.data && <UpdatedLine timetable={timetable} compact={compact} />}
       </div>
     </>
