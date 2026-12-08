@@ -85,3 +85,38 @@ export function eventWordOf(eventType: string): EventWord {
     ? eventType
     : 'other'
 }
+
+/** What a Campus Virtual date (its `kind`: Moodle's `dataid`) means, as the event words name it. */
+const DATE_EVENT: Record<string, EventWord> = {
+  timeopen: 'open',
+  allowsubmissionsfromdate: 'open',
+  opendate: 'open',
+  timeavailablefrom: 'open',
+  timeclose: 'close',
+  cutoffdate: 'close',
+  closedate: 'close',
+  timeavailableto: 'close',
+  duedate: 'due',
+  timedue: 'due',
+  deadline: 'due',
+  completionexpected: 'expectcompletionon',
+}
+
+/**
+ * The date an activity's panel shows for it, from its own dates (off the timeline), and what it
+ * means: an opening still ahead first (nothing can be done before it), else the due date, else the
+ * closing, else the opening that passed. "Opens in 14 days", never "Due" for an opening.
+ */
+export function mainDate(
+  dates: { at: string; kind?: string | null }[],
+  now = Date.now(),
+): { at: string; eventType: EventWord } | null {
+  const of = (event: EventWord) =>
+    dates
+      .filter((date) => (DATE_EVENT[date.kind ?? ''] ?? 'other') === event)
+      .sort((a, b) => Date.parse(b.at) - Date.parse(a.at))[0]
+  const opens = of('open')
+  const ahead = opens && Date.parse(opens.at) > now ? opens : undefined
+  const date = ahead ?? of('due') ?? of('close') ?? opens ?? of('expectcompletionon') ?? of('other')
+  return date ? { at: date.at, eventType: DATE_EVENT[date.kind ?? ''] ?? 'other' } : null
+}
