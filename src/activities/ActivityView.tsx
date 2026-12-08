@@ -10,6 +10,7 @@ import { AssignmentDates } from './AssignmentDates'
 import { GradeCard, PreviousAttempts } from './assign/Feedback'
 import { Intro } from './assign/Intro'
 import { QuestionnaireView } from './questionnaire/QuestionnaireView'
+import { AttendanceView } from './attendance/AttendanceView'
 import { SubmissionCard } from './assign/SubmissionCard'
 import { SubmissionComments } from './assign/Comments'
 import { CourseAvatar } from './CourseAvatar'
@@ -228,6 +229,8 @@ export function ActivityView({
               <QuizView cmid={info.cmid} frame={frame} onAttempting={setAttempting} />
             ) : info.activity === 'questionnaire' ? (
               <QuestionnaireView cmid={info.cmid} onAnswering={setAttempting} />
+            ) : info.activity === 'attendance' ? (
+              <AttendanceView cmid={info.cmid} />
             ) : material ? (
               <MaterialView info={info} />
             ) : (

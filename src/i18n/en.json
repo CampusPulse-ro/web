@@ -2443,5 +2443,53 @@
       "loading": "Loading your answers…",
       "none": "No answer"
     }
+  },
+  "attendance": {
+    "loading": "Loading the attendance…",
+    "grade": "Attendance grade",
+    "noGrade": "Nothing recorded yet",
+    "openIntro": "See the sessions around now and mark your attendance where your teacher allows it.",
+    "open": "Show sessions",
+    "openConfirm": {
+      "title": "Show the sessions?",
+      "body": "This works as in the Moodle app: a session your teacher set to mark you when you open it will mark you present."
+    },
+    "cancel": "Cancel",
+    "unsupported": "This attendance has something CampusPulse can't show yet: see it on Campus Virtual.",
+    "openFailed": "Couldn't open the attendance. Try again.",
+    "recordedWhileOpening": "Campus Virtual marked you present for a session in progress.",
+    "sessions": "Sessions",
+    "window": "Only the sessions from 6 hours ago to 24 hours ahead: Campus Virtual shows apps no more. All of them are on Campus Virtual.",
+    "noSessions": "No sessions in that time.",
+    "summary": {
+      "soFar": "So far",
+      "taken": "Sessions taken",
+      "ofAll": "{{taken}} of {{all}}",
+      "points": "Points",
+      "atMost": "At most possible"
+    },
+    "notice": {
+      "passwordWrong": "The password isn't right.",
+      "statusUnavailable": "That status isn't offered now.",
+      "noStatus": "Choose a status.",
+      "sharedAddress": "One mark per network address here, and CampusPulse marks everyone from its own server: mark it on Campus Virtual.",
+      "network": "Only from the campus network: CampusPulse marks from its own server, so mark it on Campus Virtual from the campus network.",
+      "closed": "Marking has closed.",
+      "unexplained": "Campus Virtual said something CampusPulse can't read: see it on Campus Virtual."
+    },
+    "hiddenByTime": "Some statuses are offered only at certain times in the session.",
+    "password": "Session password",
+    "chooseStatus": "Choose a status.",
+    "needPassword": "Enter the session's password from your teacher.",
+    "mark": "Mark attendance",
+    "markConfirm": {
+      "title": "Mark yourself “{{status}}”?",
+      "body": "For the session on {{when}}. It's recorded on Campus Virtual."
+    },
+    "marked": "Marked: {{status}}.",
+    "refused": "Campus Virtual didn't record it.",
+    "notMarkable": "This session can't be marked now.",
+    "markFailed": "Couldn't mark it. Try again.",
+    "notHere": "This session can't be marked from CampusPulse: it may be closed, or limited to the campus network (CampusPulse marks from its own server). Mark it on Campus Virtual from the campus network."
   }
 }

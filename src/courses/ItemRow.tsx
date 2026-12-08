@@ -26,6 +26,7 @@ const SHOWN = new Set([
   'choicegroup',
   'quiz',
   'questionnaire',
+  'attendance',
 ])
 
 const MICROSOFT_NOTE_KEY = 'campuspulse.links.microsoftNote'
