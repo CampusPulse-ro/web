@@ -1463,6 +1463,20 @@
       "passwordProtected": "{{name}} e protejat cu parolă, așa că nu se poate converti. Exportă-l tu ca PDF, apoi adaugă-l.",
       "tooBig": "{{name}} are peste 50 MB, prea mult ca să fie convertit. Exportă-l tu ca PDF, apoi adaugă-l.",
       "limit": "Prea multe conversii deodată. Încearcă din nou peste un minut."
+    },
+    "feedback": {
+      "title": "Notă",
+      "feedbackTitle": "Feedback",
+      "previousTitle": "Nota încercării anterioare",
+      "graded": "Notată pe {{date}}",
+      "updated": "Actualizată",
+      "annotated": "{{name}} (cu adnotările profesorului).pdf",
+      "annotatedWork": "Lucrarea ta (cu adnotările profesorului).pdf",
+      "files": "Fișierele de feedback",
+      "earlier": "Încercări anterioare",
+      "attempt": "Încercarea {{number}}",
+      "handedIn": "Predată pe {{date}}",
+      "handedInFiles": "Ce ai predat"
     }
   },
   "comments": {

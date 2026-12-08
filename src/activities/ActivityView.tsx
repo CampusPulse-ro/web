@@ -7,6 +7,7 @@ import { waitingOffline } from '../api/queryState'
 import { useRelativeDue } from '../i18n/due'
 import { useDateTimeFormat, useMinute } from '../i18n/format'
 import { AssignmentDates } from './AssignmentDates'
+import { GradeCard, PreviousAttempts } from './assign/Feedback'
 import { Intro } from './assign/Intro'
 import { SubmissionCard } from './assign/SubmissionCard'
 import { SubmissionComments } from './assign/Comments'
@@ -207,8 +208,11 @@ export function ActivityView({
             {frame === 'panel' && info.dated && <DueLine info={info} />}
             {info.activity === 'assign' ? (
               <>
+                {/* Graded: the grade and the teacher's feedback first (spec 05 §5.9). */}
+                <GradeCard info={info} />
                 <Intro cmid={info.cmid} />
                 <SubmissionCard info={info} frame={frame} />
+                <PreviousAttempts info={info} />
                 <SubmissionComments
                   courseId={info.course?.id ?? null}
                   cmid={info.cmid}
