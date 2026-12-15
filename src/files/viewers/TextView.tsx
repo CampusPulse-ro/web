@@ -5,6 +5,7 @@ import { MenuButton } from '../../components/Menu'
 import { useSnackbar } from '../../components/snackbarContext'
 import { highlight, languageOf } from './highlight'
 import { ENCODINGS, useDecodedText } from './text'
+import { useCssZoom } from '../zoom'
 
 /** Past this size, no highlighting (it would freeze the page). */
 const HIGHLIGHT_MAX = 2 * 1024 * 1024
@@ -18,6 +19,7 @@ export function TextView({ blob, name }: { blob: Blob; name: string }) {
   const snack = useSnackbar()
   const { decoded, choose } = useDecodedText(blob)
   const [wrap, setWrap] = useState(false)
+  const zoom = useCssZoom()
   const [html, setHtml] = useState<{ for: string; html: string } | null>(null)
   const text = decoded?.text ?? ''
   const language = languageOf(name)
@@ -76,7 +78,7 @@ export function TextView({ blob, name }: { blob: Blob; name: string }) {
         />
       </div>
       <div className="cp-code min-h-0 flex-1 overflow-auto" tabIndex={0} aria-label={name}>
-        <div className={wrap ? 'flex w-full' : 'flex min-w-max'}>
+        <div className={wrap ? 'flex w-full' : 'flex min-w-max'} style={{ zoom }}>
           {!wrap && (
             <pre
               aria-hidden="true"

@@ -4,6 +4,7 @@ import { Segmented } from '../../components/Segmented'
 import { MAX_COLS, MAX_ROWS, parseCsv, readOds, readXlsx, type Sheet } from './sheets'
 import { useDecodedText } from './text'
 import { TextView } from './TextView'
+import { useCssZoom } from '../zoom'
 
 /** `A`, `B`, … `AA`: a column's letters. */
 function letters(index: number): string {
@@ -20,10 +21,16 @@ function letters(index: number): string {
 /** One sheet as a real table: column letters and row numbers as headers. */
 function SheetTable({ sheet, label }: { sheet: Sheet; label: string }) {
   const { t } = useTranslation()
+  const zoom = useCssZoom()
   const columns = Math.max(0, ...sheet.rows.map((row) => row.length))
   return (
     <div className="min-h-0 flex-1 overflow-auto" tabIndex={0}>
-      <table className="cp-table" aria-label={label} aria-rowcount={sheet.rows.length}>
+      <table
+        className="cp-table"
+        aria-label={label}
+        aria-rowcount={sheet.rows.length}
+        style={{ zoom }}
+      >
         <thead>
           <tr>
             <th scope="col">

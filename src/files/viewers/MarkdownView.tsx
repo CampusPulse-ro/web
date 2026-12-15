@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Segmented } from '../../components/Segmented'
 import { useDecodedText } from './text'
 import { TextView } from './TextView'
+import { useCssZoom } from '../zoom'
 
 /**
  * A Markdown file rendered (sanitised: a teacher's file may carry any HTML), or its source. Links
@@ -11,6 +12,7 @@ import { TextView } from './TextView'
 export function MarkdownView({ blob, name }: { blob: Blob; name: string }) {
   const { t } = useTranslation()
   const [view, setView] = useState<'rendered' | 'source'>('rendered')
+  const zoom = useCssZoom()
   const { decoded } = useDecodedText(blob)
   const [html, setHtml] = useState<string | null>(null)
   useEffect(() => {
@@ -45,10 +47,8 @@ export function MarkdownView({ blob, name }: { blob: Blob; name: string }) {
         </div>
       ) : (
         <div
-          className="cp-html min-h-0 flex-1 overflow-auto p-5 text-body-l"
+          className="min-h-0 flex-1 overflow-auto p-5 text-body-l"
           tabIndex={0}
-          // Sanitised by DOMPurify above.
-          dangerouslySetInnerHTML={{ __html: html ?? '' }}
           onClick={(event) => {
             const link = (event.target as Element).closest('a')
             const href = link?.getAttribute('href') ?? ''
@@ -56,7 +56,14 @@ export function MarkdownView({ blob, name }: { blob: Blob; name: string }) {
             event.preventDefault()
             if (/^(https?:|mailto:)/i.test(href)) window.open(href, '_blank', 'noopener,noreferrer')
           }}
-        />
+        >
+          {/* Sanitised by DOMPurify above. */}
+          <div
+            className="cp-html"
+            style={{ zoom }}
+            dangerouslySetInnerHTML={{ __html: html ?? '' }}
+          />
+        </div>
       )}
     </div>
   )
