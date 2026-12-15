@@ -21,6 +21,11 @@ export type DueItem =
       /** An assignment past its cut-off: nothing can be done there any more. */
       closed: boolean
       extended: boolean
+      /**
+       * Past its due date and gone from Campus Virtual's timeline (handed in, or nothing left to
+       * do): known only from the assignments list, which doesn't say which (#185).
+       */
+      ended?: boolean
       deadline: CvDeadline
     }
   | {
@@ -84,6 +89,49 @@ export function mergeDue(
     }),
   ]
   return items.sort((a, b) => a.dueAt - b.dueAt || a.key.localeCompare(b.key))
+}
+
+/**
+ * Assignments whose due date has passed and that Campus Virtual's timeline no longer lists
+ * (handed in, or nothing left to do there), from the assignments list alone (#185): never their
+ * detail, which Campus Virtual logs as a view. `listed`: course module ids already shown.
+ */
+export function pastAssignments(
+  assignments: CvAssignment[] | undefined,
+  listed: Set<number>,
+  now: number,
+): DueItem[] {
+  return (assignments ?? []).flatMap((assignment): DueItem[] => {
+    const dueAt = assignment.dueAt ? Date.parse(assignment.dueAt) : NaN
+    if (!(dueAt < now) || listed.has(assignment.cmid)) return []
+    const deadline: CvDeadline = {
+      id: -assignment.cmid,
+      name: assignment.name,
+      activityName: assignment.name,
+      module: 'assign',
+      cmid: assignment.cmid,
+      eventType: 'due',
+      dueAt: assignment.dueAt as string,
+      overdue: false,
+      url: null,
+      course: { id: assignment.courseId, shortName: '', fullName: assignment.courseName },
+      actionName: null,
+    }
+    return [
+      {
+        source: 'cv',
+        key: `cvpast:${assignment.cmid}`,
+        ref: cmRef(assignment.cmid),
+        title: assignment.name,
+        dueAt,
+        done: false,
+        closed: false,
+        extended: false,
+        ended: true,
+        deadline,
+      },
+    ]
+  })
 }
 
 export type Bucket = 'overdue' | 'today' | 'tomorrow' | 'thisWeek' | 'later'

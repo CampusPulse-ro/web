@@ -1131,9 +1131,9 @@
       "doneCount_one": "Terminate ({{count}})",
       "doneCount_few": "Terminate ({{count}})",
       "doneCount_other": "Terminate ({{count}})",
-      "closedCount_one": "Închise ({{count}})",
-      "closedCount_few": "Închise ({{count}})",
-      "closedCount_other": "Închise ({{count}})"
+      "pastCount_one": "Trecute ({{count}})",
+      "pastCount_few": "Trecute ({{count}})",
+      "pastCount_other": "Trecute ({{count}})"
     },
     "saveFailed": "Nu s-a putut salva. Încearcă din nou.",
     "doneFailed": "Modificarea nu s-a putut salva, așa că a fost anulată. Încearcă din nou.",

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Link } from 'react-router-dom'
 import { Icon } from '../components/Icon'
 import { Skeleton } from '../components/Skeleton'
 import { NothingSaved } from '../components/LoadStates'
@@ -16,7 +17,7 @@ import { FeedbackView } from './feedback/FeedbackView'
 import { SubmissionCard } from './assign/SubmissionCard'
 import { SubmissionComments } from './assign/Comments'
 import { CourseAvatar } from './CourseAvatar'
-import { shortCodeOf, useCourseLooks } from './courseLook'
+import { shortCodeOf, useCourseLooks, type CourseLook, type CourseRef } from './courseLook'
 import { CvLink } from './CvLink'
 import { CvNotice } from './CvNotice'
 import { dateTimeOptions } from './dates'
@@ -33,6 +34,7 @@ import { ConversationView } from '../messages/ConversationView'
 import { NotificationsView } from '../notifications/NotificationsView'
 import { FileViewer, UnnamedFile } from '../files/FileViewer'
 import { GradesView } from '../courses/Grades'
+import { coursePath } from '../courses/model'
 import { OwnDeadlineView } from './OwnDeadlineView'
 import type { PanelRef } from './refs'
 import { WhenRow } from './WhenRow'
@@ -86,7 +88,9 @@ export function ActivityView({
   if (info?.kind === 'grades')
     return (
       <div className="flex flex-col gap-4">
-        {frame !== 'panel' && <GradesHeading info={info} titleId={titleId} />}
+        {frame !== 'panel' && (
+          <GradesHeading info={info} titleId={titleId} linkCourse={frame === 'pane'} />
+        )}
         <GradesView courseId={info.courseId} />
       </div>
     )
@@ -188,7 +192,9 @@ export function ActivityView({
   const material = materialKinds.has(info.activity)
   return (
     <div className="flex flex-col gap-4">
-      {frame !== 'panel' && <ActivityHeading info={info} titleId={titleId} />}
+      {frame !== 'panel' && (
+        <ActivityHeading info={info} titleId={titleId} linkCourse={frame === 'pane'} />
+      )}
       {/* Linking or connecting is the panel's to say; how fresh the data is, each view says for
           its own (one line, not two that disagree: #115). */}
       {(problem === 'notLinked' || problem === 'notConnected' || problem === 'reconnect') && (
@@ -254,20 +260,21 @@ export function ActivityView({
 export function ActivityHeading({
   info,
   titleId,
+  linkCourse = false,
 }: {
   info: Extract<PanelInfo, { kind: 'cv' }>
   titleId?: string
+  /** The course's avatar and name open its page (the detail pane, #185). */
+  linkCourse?: boolean
 }) {
   const { t } = useTranslation()
   const looks = useCourseLooks()
   return (
     <div className="flex flex-col gap-1">
       <div className="mb-2 flex items-center gap-3">
-        <CourseAvatar look={looks(info.course)} size={52} />
+        <CourseMark course={info.course} link={linkCourse} look={looks(info.course)} />
         <div className="min-w-0">
-          <p className="m-0 truncate text-body-m text-on-surface-variant">
-            {info.course?.fullName ?? t('activity.noCourse')}
-          </p>
+          <CourseName course={info.course} link={linkCourse} />
           <p className="m-0 flex items-center gap-1 text-label-m text-on-surface-variant">
             <Icon name={KIND_ICON[info.activity]} size={14} />
             {t(`activity.kind.${info.activity}`)}
@@ -286,23 +293,66 @@ export function ActivityHeading({
   )
 }
 
+/** A heading's course avatar: in the detail pane it opens the course page (#185). */
+function CourseMark({
+  course,
+  link,
+  look,
+}: {
+  course: CourseRef | null
+  link: boolean
+  look: CourseLook | null
+}) {
+  const avatar = <CourseAvatar look={look} size={52} />
+  if (!link || !course) return avatar
+  // The name beside it is the link for the keyboard and screen readers; this one is for the pointer.
+  return (
+    <Link
+      to={coursePath(course.id)}
+      tabIndex={-1}
+      aria-hidden="true"
+      className="flex-none rounded-full transition-opacity hover:opacity-85"
+    >
+      {avatar}
+    </Link>
+  )
+}
+
+/** A heading's course name: in the detail pane, a link to the course page (#185). */
+function CourseName({ course, link }: { course: CourseRef | null; link: boolean }) {
+  const { t } = useTranslation()
+  const name = course?.fullName ?? t('activity.noCourse')
+  if (!link || !course)
+    return <p className="m-0 truncate text-body-m text-on-surface-variant">{name}</p>
+  return (
+    <p className="m-0 truncate text-body-m">
+      <Link
+        to={coursePath(course.id)}
+        className="text-on-surface-variant underline-offset-2 hover:text-on-surface hover:underline focus-visible:underline"
+      >
+        {name}
+      </Link>
+    </p>
+  )
+}
+
 /** The grades view's own heading in the pane and screen frames: the course and "Grades". */
 function GradesHeading({
   info,
   titleId,
+  linkCourse = false,
 }: {
   info: Extract<PanelInfo, { kind: 'grades' }>
   titleId?: string
+  linkCourse?: boolean
 }) {
   const { t } = useTranslation()
   const looks = useCourseLooks()
   return (
     <div className="flex items-center gap-3">
-      <CourseAvatar look={looks(info.course)} size={52} />
+      <CourseMark course={info.course} link={linkCourse} look={looks(info.course)} />
       <div className="min-w-0">
-        <p className="m-0 truncate text-body-m text-on-surface-variant">
-          {info.course?.fullName ?? t('activity.noCourse')}
-        </p>
+        <CourseName course={info.course} link={linkCourse} />
         <h2
           id={titleId}
           tabIndex={titleId ? -1 : undefined}

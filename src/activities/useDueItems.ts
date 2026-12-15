@@ -4,7 +4,7 @@ import { useDeadlines } from '../api/useDeadlines'
 import { useAuth } from '../auth'
 import { useMinute } from '../i18n/format'
 import type { InfoProblem } from './info'
-import { mergeDue } from './items'
+import { mergeDue, pastAssignments } from './items'
 
 /**
  * Deadlines' and Today's rows: the student's own and Campus Virtual's. For Campus Virtual's
@@ -15,7 +15,7 @@ import { mergeDue } from './items'
  * student's own opens); the assignment's panel always shows it. Nothing saved from Campus Virtual
  * shows once it isn't connected.
  */
-export function useDueItems() {
+export function useDueItems({ past = false }: { past?: boolean } = {}) {
   const { user } = useAuth()
   const linked = user?.uptLinked ?? false
   const now = useMinute()
@@ -25,7 +25,8 @@ export function useDueItems() {
   const usable = linked && cvProblem !== 'notConnected'
   const cvData = usable ? cv.data : undefined
   const anyAssignment = cvData?.some((deadline) => deadline.module === 'assign') ?? false
-  const list = useCvAssignmentList(usable && anyAssignment)
+  // Deadlines' Past needs the list even when no assignment is on the timeline any more.
+  const list = useCvAssignmentList(usable && (anyAssignment || past))
   const byCmid = useMemo(
     () => new Map((list.data ?? []).map((assignment) => [assignment.cmid, assignment])),
     [list.data],
@@ -40,5 +41,11 @@ export function useDueItems() {
     return known
   }, [list.data])
   const items = mergeDue(own.data, cvData, { assignments: byCmid, extensions, now })
-  return { items, own, cv, cvProblem, linked, now }
+  const listed = new Set(
+    items.flatMap((item) =>
+      item.source === 'cv' && item.deadline.cmid !== null ? [item.deadline.cmid] : [],
+    ),
+  )
+  const ended = past && usable ? pastAssignments(list.data, listed, now) : []
+  return { items, ended, own, cv, cvProblem, linked, now }
 }
