@@ -113,6 +113,10 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
   const [flashes, setFlashes] = useState<Record<string, number>>({})
   const [announcement, setAnnouncement] = useState('')
   const [snap, setSnap] = useState<L.Box | null>(null)
+  // Opening in a slot (the inbox's) reuses the panel the slot opened last (#175): the panel each
+  // slot opened last, and per panel the frame it is shown in and the panels it replaced (Back).
+  const slots = useRef(new Map<string, PanelRef>())
+  const [swaps, setSwaps] = useState<Record<string, { frame: string; back: PanelRef[] }>>({})
   const pendingSearch = useRef<string | null>(null)
   const lastPath = useRef(location.pathname)
 
@@ -220,11 +224,60 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     setLayout(next)
   }
 
-  const open = (asked: PanelRef, from?: HTMLElement | null) => {
+  /** Shows `to` in `from`'s panel, where it is; `back` is what that panel's Back returns to. */
+  const swap = (from: PanelRef, to: PanelRef, back: PanelRef[]) => {
+    let next = L.rename(current.current, from, to)
+    // Minimised meanwhile: it comes back, showing the new one.
+    if (L.placeOf(next, to) === 'min') next = fitNow(L.restore(next, to), to).layout
+    moveTracking(from, to)
+    focusTimes.current.set(to, performance.now())
+    setSwaps((all) => {
+      const { [from]: was, ...rest } = all
+      return { ...rest, [to]: { frame: was?.frame ?? from, back } }
+    })
+    for (const [slot, ref] of slots.current) if (ref === from) slots.current.set(slot, to)
+    setLayout(next)
+    writeUrl(L.refsOf(next))
+    flash(to)
+    focusTitle(to)
+  }
+
+  /** The per-panel bookkeeping follows a panel to its new ref. */
+  const moveTracking = (from: PanelRef, to: PanelRef) => {
+    for (const map of [focusTimes.current, origins.current, openers.current] as Map<
+      PanelRef,
+      unknown
+    >[]) {
+      if (map.has(from) && !map.has(to)) map.set(to, map.get(from))
+      map.delete(from)
+    }
+  }
+
+  const open = (asked: PanelRef, from?: HTMLElement | null, options?: { slot?: string }) => {
     // One panel per thing: a private conversation opens as its person (#101).
     const ref = canonicalRef(asked)
     const before = current.current
     const place = L.placeOf(before, ref)
+    // In a slot: the panel it opened last shows this one instead, if it is still open and isn't
+    // sending anything (its Back returns), rather than a new panel pushing another to the shelf.
+    const slot = options?.slot
+    const previous = slot ? slots.current.get(slot) : undefined
+    if (slot) slots.current.set(slot, ref)
+    const busy = (panel: PanelRef) => {
+      const parsed = parseRef(panel)
+      return parsed?.kind === 'cm' && isSending(parsed.cmid)
+    }
+    if (
+      previous &&
+      previous !== ref &&
+      !place &&
+      L.placeOf(before, previous) &&
+      !busy(previous) &&
+      windowClass !== 'compact'
+    ) {
+      swap(previous, ref, [...(swaps[previous]?.back ?? []), previous])
+      return
+    }
     if (place && place !== 'min' && windowClass !== 'compact') {
       focus(ref)
       return
@@ -264,6 +317,11 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     const row = originRow(ref)
     exits.current.set(ref, row ? { to: 'row', box: row } : null)
     origins.current.delete(ref)
+    setSwaps((all) => {
+      if (!(ref in all)) return all
+      const { [ref]: _gone, ...rest } = all
+      return rest
+    })
     const next = L.close(current.current, ref)
     setLayout(next)
     focusTimes.current.delete(ref)
@@ -306,16 +364,28 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     rename: (from, to) => {
       const next = L.rename(current.current, from, to)
       if (next === current.current) return
-      for (const map of [focusTimes.current, origins.current, openers.current] as Map<
-        PanelRef,
-        unknown
-      >[]) {
-        if (map.has(from) && !map.has(to)) map.set(to, map.get(from))
-        map.delete(from)
-      }
+      moveTracking(from, to)
+      setSwaps((all) => {
+        const { [from]: was, ...rest } = all
+        return was && L.placeOf(next, to) ? { ...rest, [to]: was } : rest
+      })
       setLayout(next)
       writeUrl(L.refsOf(next))
     },
+    backOf: (ref) => swaps[ref]?.back.at(-1) ?? null,
+    back: (ref) => {
+      const back = swaps[ref]?.back ?? []
+      const previous = back.at(-1)
+      if (!previous) return
+      // Opened on its own meanwhile: that panel is the one to go back to.
+      if (L.placeOf(current.current, previous)) {
+        closeNow(ref)
+        focus(previous)
+        return
+      }
+      swap(ref, previous, back.slice(0, -1))
+    },
+    frameKey: (ref) => swaps[ref]?.frame ?? ref,
     focus,
     minimise: (ref) => {
       // It shrinks into the shelf, at the page area's bottom right.

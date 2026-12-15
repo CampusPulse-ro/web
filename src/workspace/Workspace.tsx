@@ -45,7 +45,7 @@ function Dock() {
       <AnimatePresence>
         {placed.map((panel) => (
           <PanelFrame
-            key={panel.ref}
+            key={ws.frameKey(panel.ref)}
             panelRef={panel.ref}
             box={panel.box}
             mode={panel.mode}

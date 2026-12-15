@@ -1948,6 +1948,7 @@
   },
   "panel": {
     "untitled": "Fără titlu",
+    "backTo": "Înapoi la {{title}}",
     "activity": "Activitate din Campus Virtual",
     "gaveWay": "Am minimizat {{title}} ca să fie loc",
     "undo": "Anulează",

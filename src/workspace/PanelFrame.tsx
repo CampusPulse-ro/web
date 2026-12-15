@@ -92,6 +92,9 @@ export function PanelFrame({
   const [flyingIn, setFlyingIn] = useState(origin !== null)
   const [drag, setDrag] = useState<{ dx: number; dy: number } | null>(null)
   const [keyboard, setKeyboard] = useState<'move' | 'resize' | null>(null)
+  // The ref it opened with: another one later is the same panel showing something else (#175).
+  const [firstRef] = useState(panelRef)
+  const previous = ws.backOf(panelRef)
 
   const title =
     info?.title ?? (panelRef.startsWith('cm:') ? t('panel.activity') : t('panel.untitled'))
@@ -436,6 +439,14 @@ export function PanelFrame({
                 toggleMaximise()
               }}
             >
+              {previous && (
+                <IconButton
+                  icon="arrowBack"
+                  label={t('panel.backTo', { title: titleOf(previous) })}
+                  className="-ml-3"
+                  onClick={() => ws.back(panelRef)}
+                />
+              )}
               {look ? (
                 <span
                   className={`flex items-center gap-1.5 rounded-full bg-surface-container-high py-0.5 pr-2.5 text-label-m ${
@@ -477,8 +488,9 @@ export function PanelFrame({
             </h2>
           </div>
           <m.div
+            key={panelRef}
             className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 pt-1 pb-6"
-            initial={{ opacity: origin ? 0 : 1 }}
+            initial={{ opacity: origin || panelRef !== firstRef ? 0 : 1 }}
             animate={{ opacity: landed ? 1 : 0 }}
             transition={landed ? springs.effectsFast : { duration: 0 }}
           >
