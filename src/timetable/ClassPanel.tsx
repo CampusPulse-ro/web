@@ -104,7 +104,8 @@ const HEADER_PADDING = '16px 18px 16px 22px'
  * `<dialog>`. One moving element carries the cell's fill, edge and text from its place in the grid
  * to the panel's header, the cell's small text crossfading into the header's larger text as it
  * grows; the panel opens downwards from the header, and the rest fades in once the header has
- * landed. Closing flies back, and the cell reappears in the frame the flight lands. Reduced
+ * landed. Closing flies back while the panel folds up and fades, and the cell reappears in the
+ * frame the flight lands. Reduced
  * motion: no flight, the panel just appears.
  */
 function CellPanel({
@@ -192,9 +193,15 @@ function CellPanel({
         {head && frame && (
           <m.div
             className="absolute inset-0 rounded-xl bg-surface-container-low"
-            initial={{ clipPath: reduced ? full : headClip }}
-            animate={{ clipPath: leaving ? headClip : full }}
-            transition={springs.spatialDefault}
+            initial={{ clipPath: reduced ? full : headClip, opacity: 1 }}
+            // Closing: the surface folds up and fades at once while the cell flies home, so no
+            // dark rectangle is left at the top right waiting for the flight to land.
+            animate={leaving ? { clipPath: headClip, opacity: 0 } : { clipPath: full, opacity: 1 }}
+            transition={
+              leaving
+                ? { clipPath: springs.spatialDefault, opacity: springs.effectsFast }
+                : springs.spatialDefault
+            }
           />
         )}
         <div className="relative flex min-h-0 flex-1 flex-col">
