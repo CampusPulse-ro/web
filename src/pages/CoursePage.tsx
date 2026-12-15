@@ -610,46 +610,43 @@ function Body({
   )
 
   // What was kept reads as one column: no classes or staff, its grades behind the switch.
-  if (twoColumns && !history)
-    return (
-      <div className="grid grid-cols-[minmax(0,1fr)_360px] gap-8">
-        <div className="flex min-w-0 flex-col gap-4">
-          {upNext}
-          <AnnouncementsRow courseId={courseId} enabled />
-          {content}
-        </div>
+  const side = twoColumns && !history
+  // One tree for both layouts (#191): only the grid and the side column change, so a panel docking
+  // (which can narrow the page past two columns) keeps the content as it is instead of building it
+  // all again.
+  return (
+    <div className={side ? 'grid grid-cols-[minmax(0,1fr)_360px] gap-8' : 'flex flex-col gap-4'}>
+      <div className="flex min-w-0 flex-col gap-4">
+        {upNext}
+        {!history && <AnnouncementsRow courseId={courseId} enabled />}
+        {!side && !history && !phoneLike && <SignupsCard courseId={courseId} enabled />}
+        {!side && gradesShown && grades && (
+          <Segmented
+            label={t('course.view.label')}
+            value={view}
+            onChange={setView}
+            options={[
+              { value: 'content', label: t('course.view.content') },
+              { value: 'grades', label: t('course.view.grades') },
+            ]}
+          />
+        )}
+        {!side && view === 'grades' && grades && gradesShown ? (
+          <GradeList grades={grades} readOnly={history} />
+        ) : (
+          content
+        )}
+        {/* On the phone the sign-ups come after the content (courses-ux/02 §2.2). */}
+        {!history && phoneLike && <SignupsCard courseId={courseId} enabled />}
+      </div>
+      {side && (
         <aside className="flex flex-col gap-6" aria-label={t('course.side')}>
-          {!history && <NextClasses classes={coming} campusNow={classes.now} />}
-          {!history && <SignupsCard courseId={courseId} enabled />}
-          {detail && !history && <StaffCard course={detail} />}
+          <NextClasses classes={coming} campusNow={classes.now} />
+          <SignupsCard courseId={courseId} enabled />
+          {detail && <StaffCard course={detail} />}
           {gradesShown && grades && <GradesCard grades={grades} courseId={courseId} />}
         </aside>
-      </div>
-    )
-
-  return (
-    <div className="flex flex-col gap-4">
-      {upNext}
-      {!history && <AnnouncementsRow courseId={courseId} enabled />}
-      {!history && !phoneLike && <SignupsCard courseId={courseId} enabled />}
-      {gradesShown && grades && (
-        <Segmented
-          label={t('course.view.label')}
-          value={view}
-          onChange={setView}
-          options={[
-            { value: 'content', label: t('course.view.content') },
-            { value: 'grades', label: t('course.view.grades') },
-          ]}
-        />
       )}
-      {view === 'grades' && grades && gradesShown ? (
-        <GradeList grades={grades} readOnly={history} />
-      ) : (
-        content
-      )}
-      {/* On the phone the sign-ups come after the content (courses-ux/02 §2.2). */}
-      {!history && phoneLike && <SignupsCard courseId={courseId} enabled />}
     </div>
   )
 }

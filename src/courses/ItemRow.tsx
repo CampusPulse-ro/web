@@ -1,4 +1,4 @@
-import { useId, useState } from 'react'
+import { memo, useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { KIND_ICON, kindOf, materialKinds } from '../activities/kinds'
 import { cmRef } from '../activities/refs'
@@ -10,7 +10,7 @@ import { useBytes } from '../i18n/bytes'
 import { useDueLabel, useRelativeDue } from '../i18n/due'
 import { useDeviceFile } from '../files/device'
 import { SaveButton } from '../files/SaveButton'
-import { useWorkspace } from '../workspace/context'
+import { useOpenPanel } from '../workspace/context'
 import { FILE_TYPE_ICON, fileTypeOf, linkPlace } from './model'
 import type { CvDue } from './due'
 
@@ -60,7 +60,7 @@ function dueDateOf(item: CvItem): number | null {
  * their names say where they are on Campus Virtual. A row opens its activity in a panel (a link
  * leaves for its site); in history mode (`readOnly`) nothing opens.
  */
-export function ItemRow({
+export const ItemRow = memo(function ItemRow({
   item,
   courseId,
   due,
@@ -75,7 +75,8 @@ export function ItemRow({
   readOnly?: boolean
 }) {
   const { t } = useTranslation()
-  const ws = useWorkspace()
+  // The stable `open`, not the workspace: a panel opening doesn't render every row again (#191).
+  const openPanel = useOpenPanel()
   const bytes = useBytes()
   const dueLabel = useDueLabel()
   const relative = useRelativeDue()
@@ -223,7 +224,7 @@ export function ItemRow({
       id={`item-${item.cmid}`}
       data-panel-origin={ref}
       className={`${classes} cp-state`}
-      onClick={(event) => ws.open(ref, event.currentTarget)}
+      onClick={(event) => openPanel(ref, event.currentTarget)}
     >
       {content}
     </button>
@@ -238,4 +239,4 @@ export function ItemRow({
       </span>
     </div>
   )
-}
+})
