@@ -1,6 +1,8 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Segmented } from '../../components/Segmented'
+import { localeOf } from '../../i18n/format'
+import { drawnColors, type CellLook } from './sheetLooks'
 import { MAX_COLS, MAX_ROWS, parseCsv, readOds, readXlsx, type Sheet } from './sheets'
 import { useDecodedText } from './text'
 import { TextView } from './TextView'
@@ -18,11 +20,57 @@ function letters(index: number): string {
   return out
 }
 
-/** One sheet as a real table: column letters and row numbers as headers. */
+/**
+ * A cell drawn as the file has it (#193): bold, italic, underlined, its colours (kept readable on
+ * the dark view: `drawnColors`), its alignment (numbers and dates to the right, as spreadsheets
+ * do), and its column's width (wider text is cut, as in the spreadsheet).
+ */
+function cellStyle(
+  look: CellLook | undefined,
+  width: number | undefined,
+  merged: boolean,
+): CSSProperties | undefined {
+  const style: CSSProperties = {}
+  if (merged) style.maxWidth = 'none'
+  else if (width) Object.assign(style, { width, minWidth: width, maxWidth: width })
+  if (look) {
+    Object.assign(style, drawnColors(look))
+    if (look.bold) style.fontWeight = 700
+    if (look.italic) style.fontStyle = 'italic'
+    if (look.underline) style.textDecoration = 'underline'
+    const align = look.align ?? (look.numeric ? 'right' : undefined)
+    if (align) style.textAlign = align
+  }
+  return Object.keys(style).length ? style : undefined
+}
+
+/**
+ * One sheet as a real table: column letters and row numbers as headers, merged cells as one cell,
+ * the file's column widths and cell looks.
+ */
 function SheetTable({ sheet, label }: { sheet: Sheet; label: string }) {
   const { t } = useTranslation()
   const zoom = useCssZoom()
-  const columns = Math.max(0, ...sheet.rows.map((row) => row.length))
+  const merges = sheet.merges ?? []
+  const columns = Math.max(
+    0,
+    ...sheet.rows.map((row) => row.length),
+    ...merges
+      .filter((m) => m.row < sheet.rows.length)
+      .map((m) => Math.min(m.col + m.cols, MAX_COLS)),
+  )
+  // A merge's top-left cell spans it; the cells it covers aren't drawn.
+  const spans = new Map<string, { rowSpan: number; colSpan: number }>()
+  const covered = new Set<string>()
+  for (const m of merges) {
+    const rowSpan = Math.min(m.rows, sheet.rows.length - m.row)
+    const colSpan = Math.min(m.cols, columns - m.col)
+    if (rowSpan < 1 || colSpan < 1 || covered.has(`${m.row},${m.col}`)) continue
+    spans.set(`${m.row},${m.col}`, { rowSpan, colSpan })
+    for (let r = m.row; r < m.row + rowSpan; r++)
+      for (let c = m.col; c < m.col + colSpan; c++)
+        if (r !== m.row || c !== m.col) covered.add(`${r},${c}`)
+  }
   return (
     <div className="min-h-0 flex-1 overflow-auto" tabIndex={0}>
       <table
@@ -47,9 +95,20 @@ function SheetTable({ sheet, label }: { sheet: Sheet; label: string }) {
           {sheet.rows.map((row, r) => (
             <tr key={r}>
               <th scope="row">{r + 1}</th>
-              {Array.from({ length: columns }, (_, c) => (
-                <td key={c}>{row[c] ?? ''}</td>
-              ))}
+              {Array.from({ length: columns }, (_, c) => {
+                if (covered.has(`${r},${c}`)) return null
+                const span = spans.get(`${r},${c}`)
+                return (
+                  <td
+                    key={c}
+                    rowSpan={span && span.rowSpan > 1 ? span.rowSpan : undefined}
+                    colSpan={span && span.colSpan > 1 ? span.colSpan : undefined}
+                    style={cellStyle(sheet.looks?.[r]?.[c], sheet.widths?.[c], !!span)}
+                  >
+                    {row[c] ?? ''}
+                  </td>
+                )
+              })}
             </tr>
           ))}
         </tbody>
@@ -63,11 +122,18 @@ function SheetTable({ sheet, label }: { sheet: Sheet; label: string }) {
   )
 }
 
-/** Reads a workbook; the XLS reader loads only when an XLS file is opened. */
-function readBook(bytes: Uint8Array, format: 'xlsx' | 'xls' | 'ods'): Promise<Sheet[]> {
-  if (format === 'xlsx') return readXlsx(bytes)
-  if (format === 'ods') return readOds(bytes)
-  return import('./xls').then(({ readXls }) => readXls(bytes))
+/**
+ * Reads a workbook, numbers and dates in `locale`; the XLS reader loads only when an XLS file is
+ * opened.
+ */
+function readBook(
+  bytes: Uint8Array,
+  format: 'xlsx' | 'xls' | 'ods',
+  locale: string,
+): Promise<Sheet[]> {
+  if (format === 'xlsx') return readXlsx(bytes, locale)
+  if (format === 'ods') return readOds(bytes, locale)
+  return import('./xls').then(({ readXls }) => readXls(bytes, locale))
 }
 
 /**
@@ -87,7 +153,9 @@ export function SheetView({
   format: 'csv' | 'xlsx' | 'xls' | 'ods'
   onFailed?: () => void
 }) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
+  // Numbers and dates as the student reads them: the app's language (#193).
+  const locale = localeOf(i18n.language)
   const { decoded } = useDecodedText(blob)
   const [book, setBook] = useState<Sheet[] | 'failed' | null>(null)
   const [index, setIndex] = useState('0')
@@ -98,7 +166,7 @@ export function SheetView({
     let cancelled = false
     void blob
       .arrayBuffer()
-      .then((buffer) => readBook(new Uint8Array(buffer), format))
+      .then((buffer) => readBook(new Uint8Array(buffer), format, locale))
       .then((sheets) => {
         if (!cancelled) setBook(sheets.length ? sheets : 'failed')
       })
@@ -108,7 +176,7 @@ export function SheetView({
     return () => {
       cancelled = true
     }
-  }, [blob, format])
+  }, [blob, format, locale])
 
   // The latest callback, for the effect below (a parent's new function doesn't re-run it).
   const failed = useRef(onFailed)

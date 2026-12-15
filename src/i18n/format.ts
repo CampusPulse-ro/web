@@ -5,6 +5,9 @@ import { currentLanguage, isLanguage, type Language } from './index'
 /** The locale each UI language formats dates and times with. */
 const locales: Record<Language, string> = { en: 'en-GB', ro: 'ro-RO' }
 
+/** The locale for a UI language code ("ro" → "ro-RO"); English for anything else. */
+export const localeOf = (language: string) => locales[isLanguage(language) ? language : 'en']
+
 /**
  * Campus time. Classes happen in Timișoara, so times are shown in its zone whatever the device is
  * set to (a phone still on another country's time would otherwise show every class at the wrong

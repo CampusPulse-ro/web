@@ -1,11 +1,14 @@
 /**
  * Excel 97–2003 workbooks (XLS, #127) as text cells, the values last saved in them, like `readXlsx`
- * (no formulas worked out, no number formats applied). An XLS file is a compound file (the OLE2
- * container: sectors, an allocation table, a directory) holding a `Workbook` stream of BIFF8
- * records. Only what the sheet view needs is read: the sheets' names, the shared strings and the
- * cell records. Older Excel (BIFF5, a `Book` stream) and encrypted workbooks throw: the viewer then
- * offers the print layout. Loaded only when an XLS file is opened.
+ * (no formulas worked out), numbers by their cells' formats and how the cells look (#193). An XLS
+ * file is a compound file (the OLE2 container: sectors, an allocation table, a directory) holding a
+ * `Workbook` stream of BIFF8 records. Only what the sheet view needs is read: the sheets' names, the
+ * shared strings, the number formats, fonts, cell formats and palette, the cell records, merged
+ * cells and column widths. Older Excel (BIFF5, a `Book` stream) and encrypted workbooks throw: the
+ * viewer then offers the print layout. Loaded only when an XLS file is opened.
  */
+import { formatCode, formatValue } from './numberFormat'
+import { INDEXED, isPlain, widthToPx, type CellLook, type Merge } from './sheetLooks'
 import { MAX_COLS, MAX_ROWS, type Sheet } from './sheets'
 
 const SIGNATURE = [0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1]
@@ -213,6 +216,15 @@ const MULRK = 0x00bd
 const BOOLERR = 0x0205
 const FORMULA = 0x0006
 const STRING = 0x0207
+const FORMAT = 0x041e
+const FONT = 0x0031
+const XF = 0x00e0
+const PALETTE = 0x0092
+const DATEMODE = 0x0022
+const MERGEDCELLS = 0x00e5
+const COLINFO = 0x007d
+const BLANK = 0x0201
+const MULBLANK = 0x00be
 /** What may come between a FORMULA and its STRING: shared and array formulas, data tables. */
 const KEEPS_PENDING = new Set([FORMULA, STRING, 0x04bc, 0x0221, 0x0236])
 
@@ -238,10 +250,30 @@ function rk(value: number): number {
   return value & 1 ? n / 100 : n
 }
 
-const numberText = (n: number) => (Number.isFinite(n) ? String(n) : '')
+interface Font {
+  bold: boolean
+  italic: boolean
+  underline: boolean
+  /** Its colour's index in the palette (64 and up: the system's, i.e. the default). */
+  icv: number
+}
 
-/** An XLS workbook's worksheets (charts and macro sheets aren't), as text cells. */
-export function readXls(bytes: Uint8Array): Sheet[] {
+interface CellFormat {
+  ifnt: number
+  ifmt: number
+  /** Horizontal alignment: 1 left, 2 centre, 3 right, 6 centre across the selection. */
+  alc: number
+  /** The fill pattern (0 none) and its foreground colour. */
+  fls: number
+  icvFore: number
+}
+
+/**
+ * An XLS workbook's worksheets (charts and macro sheets aren't): numbers by their cells' formats in
+ * `locale` ("en-GB", "ro-RO"), and how the cells look (bold, italic, underlined, colours,
+ * alignment), merged cells, column widths.
+ */
+export function readXls(bytes: Uint8Array, locale = 'en-GB'): Sheet[] {
   const stream = streamOf(bytes, ['Workbook', 'WORKBOOK', 'workbook'])
   if (!stream) {
     throw new Error(streamOf(bytes, ['Book', 'BOOK']) ? 'Excel 5 or older' : 'Not a workbook')
@@ -254,9 +286,53 @@ export function readXls(bytes: Uint8Array): Sheet[] {
 
   const sheets: { name: string; at: number }[] = []
   let shared: string[] = []
+  const own = new Map<number, string>()
+  const fonts: Font[] = []
+  const formats: CellFormat[] = []
+  const palette = [...INDEXED]
+  let date1904 = false
   for (const rec of all) {
     if (rec.type === EOF) break
     if (rec.type === FILEPASS) throw new Error('Encrypted')
+    if (rec.type === FORMAT) {
+      const r = new Reader(rec.pieces)
+      const id = r.u16()
+      own.set(id, r.richString(2))
+    } else if (rec.type === FONT) {
+      const r = new Reader(rec.pieces)
+      r.u16() // height
+      const flags = r.u16()
+      const icv = r.u16()
+      const weight = r.u16()
+      r.u16() // super/subscript
+      const underline = r.u8()
+      fonts.push({
+        bold: weight >= 700,
+        italic: (flags & 2) !== 0,
+        underline: underline !== 0,
+        icv,
+      })
+    } else if (rec.type === XF) {
+      const data = rec.pieces[0]
+      if (data.length < 20) continue
+      const view = new DataView(data.buffer, data.byteOffset, data.length)
+      formats.push({
+        ifnt: view.getUint16(0, true),
+        ifmt: view.getUint16(2, true),
+        alc: data[6] & 7,
+        fls: (view.getUint32(14, true) >>> 26) & 0x3f,
+        icvFore: view.getUint16(18, true) & 0x7f,
+      })
+    } else if (rec.type === PALETTE) {
+      const r = new Reader(rec.pieces)
+      const count = r.u16()
+      for (let i = 0; i < count && 8 + i < 64; i++) {
+        const [red, green, blue] = [r.u8(), r.u8(), r.u8()]
+        r.u8()
+        palette[8 + i] =
+          `#${[red, green, blue].map((c) => c.toString(16).padStart(2, '0')).join('')}`
+      }
+    } else if (rec.type === DATEMODE) date1904 = new Reader(rec.pieces).u16() === 1
     if (rec.type === BOUNDSHEET) {
       const r = new Reader(rec.pieces)
       const at = r.u32()
@@ -273,24 +349,87 @@ export function readXls(bytes: Uint8Array): Sheet[] {
     }
   }
 
+  // Each cell format's number format and look, worked out once.
+  const styles = new Map<number, { code: string; look: CellLook | undefined }>()
+  const styleOf = (ixfe: number) => {
+    const known = styles.get(ixfe)
+    if (known) return known
+    const xf = formats[ixfe]
+    let style: { code: string; look: CellLook | undefined } = { code: 'General', look: undefined }
+    if (xf) {
+      // Font 4 doesn't exist in BIFF: the fonts after it are numbered one higher.
+      const font = fonts[xf.ifnt >= 4 ? xf.ifnt - 1 : xf.ifnt]
+      const look: CellLook = {
+        bold: font?.bold || undefined,
+        italic: font?.italic || undefined,
+        underline: font?.underline || undefined,
+        color: font && font.icv < 64 ? palette[font.icv] : undefined,
+        fill: xf.fls && xf.icvFore < 64 ? palette[xf.icvFore] : undefined,
+        align:
+          xf.alc === 1
+            ? 'left'
+            : xf.alc === 2 || xf.alc === 6
+              ? 'center'
+              : xf.alc === 3
+                ? 'right'
+                : undefined,
+      }
+      style = { code: formatCode(xf.ifmt, own), look: isPlain(look) ? undefined : look }
+    }
+    styles.set(ixfe, style)
+    return style
+  }
+
   const byOffset = new Map(all.map((rec, i) => [rec.at, i]))
   return sheets.map(({ name, at }) => {
     const rows: string[][] = []
+    const looks: (CellLook | undefined)[][] = []
+    const merges: Merge[] = []
+    const widths: (number | undefined)[] = []
+    let anyLook = false
     let cut = false
-    const put = (row: number, col: number, text: string) => {
+    const put = (row: number, col: number, text: string, look?: CellLook) => {
       if (row >= MAX_ROWS || col >= MAX_COLS) {
         cut = true
         return
       }
-      while (rows.length <= row) rows.push([])
+      while (rows.length <= row) {
+        rows.push([])
+        looks.push([])
+      }
       const cells = rows[row]
       while (cells.length < col) cells.push('')
       cells[col] = text
+      if (look) {
+        looks[row][col] = look
+        anyLook = true
+      }
     }
+    /** A cell's text as its format shows it, with its look. */
+    const putText = (row: number, col: number, ixfe: number, text: string) =>
+      put(row, col, text, styleOf(ixfe).look)
+    const putNumber = (row: number, col: number, ixfe: number, value: number) => {
+      const { code, look } = styleOf(ixfe)
+      if (!Number.isFinite(value)) return put(row, col, '', look)
+      const shown = formatValue(value, code, locale, date1904)
+      put(row, col, shown.text, {
+        ...look,
+        numeric: true,
+        ...(shown.color ? { color: shown.color } : {}),
+      })
+    }
+    const result = (): Sheet => ({
+      name,
+      rows,
+      cut,
+      ...(anyLook ? { looks } : {}),
+      ...(merges.length ? { merges } : {}),
+      ...(widths.some((w) => w !== undefined) ? { widths } : {}),
+    })
     const start = byOffset.get(at)
-    if (start === undefined) return { name, rows, cut }
+    if (start === undefined) return result()
     // A formula's text result comes in the STRING record after it.
-    let pending: [number, number] | null = null
+    let pending: [number, number, number] | null = null
     // A chart drawn on the sheet is a BOF…EOF of its own inside the sheet's.
     let nested = 0
     for (let i = start + 1; i < all.length; i++) {
@@ -307,35 +446,36 @@ export function readXls(bytes: Uint8Array): Sheet[] {
         case LABELSST: {
           const row = r.u16()
           const col = r.u16()
-          r.u16()
-          put(row, col, shared[r.u32()] ?? '')
+          const ixfe = r.u16()
+          putText(row, col, ixfe, shared[r.u32()] ?? '')
           break
         }
         case LABEL:
         case RSTRING: {
           const row = r.u16()
           const col = r.u16()
-          r.u16()
-          put(row, col, r.richString(2))
+          const ixfe = r.u16()
+          putText(row, col, ixfe, r.richString(2))
           break
         }
         case NUMBER: {
           const row = r.u16()
           const col = r.u16()
-          r.u16()
+          const ixfe = r.u16()
           const data = rec.pieces[0]
-          put(
+          putNumber(
             row,
             col,
-            numberText(new DataView(data.buffer, data.byteOffset + 6, 8).getFloat64(0, true)),
+            ixfe,
+            new DataView(data.buffer, data.byteOffset + 6, 8).getFloat64(0, true),
           )
           break
         }
         case RK: {
           const row = r.u16()
           const col = r.u16()
-          r.u16()
-          put(row, col, numberText(rk(r.u32())))
+          const ixfe = r.u16()
+          putNumber(row, col, ixfe, rk(r.u32()))
           break
         }
         case MULRK: {
@@ -343,48 +483,98 @@ export function readXls(bytes: Uint8Array): Sheet[] {
           const first = r.u16()
           const count = (rec.pieces[0].length - 6) / 6
           for (let c = 0; c < count; c++) {
-            r.u16()
-            put(row, first + c, numberText(rk(r.u32())))
+            const ixfe = r.u16()
+            putNumber(row, first + c, ixfe, rk(r.u32()))
+          }
+          break
+        }
+        case BLANK: {
+          // An empty cell matters only for its fill.
+          const row = r.u16()
+          const col = r.u16()
+          const look = styleOf(r.u16()).look
+          if (look?.fill) put(row, col, '', look)
+          break
+        }
+        case MULBLANK: {
+          const row = r.u16()
+          const first = r.u16()
+          const count = (rec.pieces[0].length - 6) / 2
+          for (let c = 0; c < count; c++) {
+            const look = styleOf(r.u16()).look
+            if (look?.fill) put(row, first + c, '', look)
           }
           break
         }
         case BOOLERR: {
           const row = r.u16()
           const col = r.u16()
-          r.u16()
+          const ixfe = r.u16()
           const value = r.u8()
-          put(row, col, r.u8() ? (ERRORS[value] ?? '#ERROR') : value ? 'TRUE' : 'FALSE')
+          putText(row, col, ixfe, r.u8() ? (ERRORS[value] ?? '#ERROR') : value ? 'TRUE' : 'FALSE')
           break
         }
         case FORMULA: {
           const row = r.u16()
           const col = r.u16()
-          r.u16()
+          const ixfe = r.u16()
           const data = rec.pieces[0]
           const value = data.subarray(6, 14)
           if (value.length < 8) break
           if (value[6] === 0xff && value[7] === 0xff) {
             // Not a number: 0 a string (next record), 1 a boolean, 2 an error, 3 an empty string.
-            if (value[0] === 0) pending = [row, col]
-            else if (value[0] === 1) put(row, col, value[2] ? 'TRUE' : 'FALSE')
-            else if (value[0] === 2) put(row, col, ERRORS[value[2]] ?? '#ERROR')
-            else put(row, col, '')
+            if (value[0] === 0) pending = [row, col, ixfe]
+            else if (value[0] === 1) putText(row, col, ixfe, value[2] ? 'TRUE' : 'FALSE')
+            else if (value[0] === 2) putText(row, col, ixfe, ERRORS[value[2]] ?? '#ERROR')
+            else putText(row, col, ixfe, '')
           } else
-            put(
+            putNumber(
               row,
               col,
-              numberText(new DataView(value.buffer, value.byteOffset, 8).getFloat64(0, true)),
+              ixfe,
+              new DataView(value.buffer, value.byteOffset, 8).getFloat64(0, true),
             )
           break
         }
         case STRING: {
-          if (pending) put(pending[0], pending[1], r.richString(2))
+          if (pending) putText(pending[0], pending[1], pending[2], r.richString(2))
           pending = null
+          break
+        }
+        case MERGEDCELLS: {
+          const count = r.u16()
+          for (let m = 0; m < count && !r.done; m++) {
+            const firstRow = r.u16()
+            const lastRow = r.u16()
+            const firstCol = r.u16()
+            const lastCol = r.u16()
+            if (
+              firstRow < MAX_ROWS &&
+              firstCol < MAX_COLS &&
+              lastRow >= firstRow &&
+              lastCol >= firstCol
+            )
+              merges.push({
+                row: firstRow,
+                col: firstCol,
+                rows: lastRow - firstRow + 1,
+                cols: lastCol - firstCol + 1,
+              })
+          }
+          break
+        }
+        case COLINFO: {
+          const first = r.u16()
+          const last = Math.min(r.u16(), MAX_COLS - 1)
+          const width = r.u16() / 256
+          r.u16() // its cell format
+          const hidden = (r.u16() & 1) === 1
+          if (!hidden && width > 0) for (let c = first; c <= last; c++) widths[c] = widthToPx(width)
           break
         }
       }
       if (!KEEPS_PENDING.has(rec.type)) pending = null
     }
-    return { name, rows, cut }
+    return result()
   })
 }
