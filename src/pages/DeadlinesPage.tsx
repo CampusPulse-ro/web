@@ -104,10 +104,11 @@ export function DeadlinesPage() {
       twoPanes={twoPanes}
     />
   )
-  if (!twoPanes) return list
+  // One tree whether or not the detail pane fits (#197): "Open beside" docks a panel, which can take
+  // the room for two panes, and the list stays as it is.
   return (
-    <TwoPanes side={list}>
-      {selectedRef ? (
+    <TwoPanes side={list} single={!twoPanes}>
+      {!twoPanes ? null : selectedRef ? (
         <DetailPane
           key={selectedRef}
           panelRef={selectedRef}

@@ -97,11 +97,12 @@ export function MessagesPage() {
       />
     </div>
   )
-  if (!twoPanes) return list
   const parsed = selected ? parseRef(selected) : null
+  // One tree whether or not the conversation pane fits (#197): "Open beside" docks a panel, which can
+  // take the room for two panes, and the list stays as it is.
   return (
-    <TwoPanes side={list}>
-      {selected && parsed && (parsed.kind === 'conv' || parsed.kind === 'dm') ? (
+    <TwoPanes side={list} single={!twoPanes}>
+      {!twoPanes ? null : selected && parsed && (parsed.kind === 'conv' || parsed.kind === 'dm') ? (
         <div data-activity-frame="" className="flex min-h-full flex-col">
           <div className="cp-appbar">
             <span className="w-2" />
