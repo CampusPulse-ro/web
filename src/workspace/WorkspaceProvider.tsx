@@ -552,17 +552,6 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
   const dock = windowClass === 'expanded' ? L.dockWidth(layout) : 0
   const pageWidth = windowClass === 'compact' ? viewport.w : Math.max(0, viewport.w - L.RAIL - dock)
   const page = useMemo(() => ({ width: pageWidth, wide: pageWidth >= 1024 - L.RAIL }), [pageWidth])
-  // The snackbar and other page-wide bits centre in the page area.
-  useEffect(() => {
-    const root = document.documentElement.style
-    root.setProperty('--cp-dock', `${windowClass === 'expanded' ? L.dockWidth(layout) : 0}px`)
-    root.setProperty('--cp-rail', `${windowClass === 'compact' ? 0 : L.RAIL}px`)
-    return () => {
-      root.removeProperty('--cp-dock')
-      root.removeProperty('--cp-rail')
-    }
-  }, [layout, windowClass])
-
   return (
     <WorkspaceContext.Provider value={api}>
       <PageAreaContext.Provider value={page}>

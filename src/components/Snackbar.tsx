@@ -30,7 +30,7 @@ export function SnackbarProvider({ children }: { children: ReactNode }) {
     <SnackbarContext.Provider value={show}>
       {children}
       <div
-        className="cp-snackbar-host pointer-events-none fixed z-40 flex justify-center px-4"
+        className="cp-snackbar-host pointer-events-none fixed z-50 flex justify-center px-4"
         role="status"
         aria-live="polite"
       >
@@ -38,7 +38,7 @@ export function SnackbarProvider({ children }: { children: ReactNode }) {
           {snack && (
             <m.div
               key={snack.id}
-              className="cp-snackbar pointer-events-auto w-full max-w-120"
+              className="cp-snackbar pointer-events-auto w-120 max-w-full"
               initial={{ opacity: 0, y: 16 }}
               animate={{ opacity: 1, y: 0, transition: springs.spatialFast }}
               exit={{ opacity: 0, transition: springs.effectsFast }}
