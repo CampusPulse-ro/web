@@ -2392,7 +2392,10 @@
       "labelLeft": "Back to the quiz attempt: {{name}}, {{time}} left",
       "short": "Quiz",
       "chip": "Quiz in progress",
-      "chipLeft": "Quiz · {{time}} left"
+      "chipLeft": "Quiz · {{time}} left",
+      "labelTimeUp": "Time's up on the quiz attempt: {{name}}. Open the quiz to see it.",
+      "timeUpShort": "Time's up",
+      "chipTimeUp": "Quiz · time's up"
     }
   },
   "remind": {
