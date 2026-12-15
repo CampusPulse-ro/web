@@ -615,6 +615,7 @@
     "subjects": {
       "heading": "Your subjects",
       "about": "Turn on the optional subjects you take, and pick a time where there's a choice. You can skip this step.",
+      "aboutEdit": "Turn on the optional subjects you take, and pick a time where there's a choice.",
       "everyonePicks": "Everyone picks a time",
       "optional": "Optional subjects",
       "pickTime": "Pick a time",
@@ -639,6 +640,9 @@
     "current": "Yours",
     "continue": "Continue",
     "skip": "Skip subjects",
+    "subjectsSaved": "Your subjects are saved",
+    "save": "Save",
+    "backToProfile": "Back to Profile",
     "done": "Done",
     "saved": "Your timetable is set up",
     "saveFailed": "Couldn't save your choices. Try again.",

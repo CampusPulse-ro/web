@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
+import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { Banner } from '../components/Banner'
 import { Button } from '../components/Button'
 import { EmptyState } from '../components/EmptyState'
@@ -55,8 +55,8 @@ const FROM_MONDAY: Record<DayOfWeek, number> = {
 /**
  * Timetable setup (#32): the programme, then the year and the group, then the subjects the group
  * chooses: optional ones turned on or off, and a lab time where there is a choice. Saved at the
- * end (group first, then the subjects). Opened from Today's prompt or from Profile; `?step=subjects`
- * goes straight to the subjects of the current group.
+ * end (group first, then the subjects). Opened from Today's prompt or from Profile's group; it
+ * goes back there when done. Changing only the subjects is Profile's own page (`SubjectsPage`).
  */
 export function SetupPage() {
   const { t } = useTranslation()
@@ -69,9 +69,7 @@ export function SetupPage() {
   const current = settings.data?.studyGroup ?? null
   const [programmeCode, setProgrammeCode] = useState<string | null>(null)
   const [groupId, setGroupId] = useState<string | null>(null)
-  const [step, setStep] = useState<Step>(() =>
-    params.get('step') === 'subjects' ? 'subjects' : 'programme',
-  )
+  const [step, setStep] = useState<Step>('programme')
   const [direction, setDirection] = useState<1 | -1>(1)
 
   const programme = programmes.data?.find(
@@ -137,7 +135,7 @@ export function SetupPage() {
       />
     )
   } else if (chosenGroup) {
-    body = <SubjectsStep groupId={chosenGroup} onSaved={() => navigate('/today')} />
+    body = <SubjectsStep groupId={chosenGroup} onSaved={leave} />
   } else {
     body = (
       <ProgrammeStep
@@ -151,6 +149,9 @@ export function SetupPage() {
       />
     )
   }
+
+  // An old link to the subjects alone: Profile's page for them now (#189).
+  if (params.get('step') === 'subjects') return <Navigate to="/profile/subjects" replace />
 
   const stepNumber = ORDER.indexOf(step) + 1
   return (
@@ -175,6 +176,53 @@ export function SetupPage() {
             {body}
           </Steps>
         </div>
+      </div>
+    </div>
+  )
+}
+
+/**
+ * The optional subjects and lab times alone, from Profile (#189): not the setup flow (no steps,
+ * no Skip). Back and Save go straight back to Profile. Without a group yet, setup it is.
+ */
+export function SubjectsPage() {
+  const { t } = useTranslation()
+  const { compact } = useWindowClass()
+  const navigate = useNavigate()
+  const location = useLocation()
+  const settings = useSettings()
+  const group = settings.data?.studyGroup ?? null
+  const back = () => (location.key === 'default' ? navigate('/profile') : navigate(-1))
+
+  let body
+  if (waitingOffline(settings)) body = <NothingSaved />
+  else if (settings.isPending) body = <ListSkeleton />
+  else if (settings.isError && !settings.data)
+    body = (
+      <LoadError retrying={settings.isFetching} onRetry={() => void settings.refetch()}>
+        {t('setup.loadFailed')}
+      </LoadError>
+    )
+  else if (!group) return <Navigate to="/setup" replace />
+  else body = <SubjectsStep groupId={group.id} onSaved={back} edit />
+
+  return (
+    <div className={compact ? '' : 'px-6'}>
+      <title>{t('pageTitle', { page: t('profile.timetable.subjects') })}</title>
+      <div className="mx-auto max-w-170">
+        <TopAppBar
+          large={compact}
+          title={t('profile.timetable.subjects')}
+          leading={
+            <IconButton
+              icon="arrowBack"
+              label={t('setup.backToProfile')}
+              className="ml-1"
+              onClick={back}
+            />
+          }
+        />
+        <div className="px-4 pb-12">{body}</div>
       </div>
     </div>
   )
@@ -334,7 +382,16 @@ function GroupStep({
  * takes at a time they pick (`pickSlot`) needs one of its offered times. "Skip" saves only the
  * group (and keeps the choices the group still has).
  */
-function SubjectsStep({ groupId, onSaved }: { groupId: string; onSaved: () => void }) {
+function SubjectsStep({
+  groupId,
+  onSaved,
+  edit = false,
+}: {
+  groupId: string
+  onSaved: () => void
+  /** Profile's page for the subjects alone: no Skip, Save (#189). */
+  edit?: boolean
+}) {
   const { t } = useTranslation()
   const text = useTimetableText()
   const snack = useSnackbar()
@@ -419,7 +476,7 @@ function SubjectsStep({ groupId, onSaved }: { groupId: string; onSaved: () => vo
       {
         onSuccess: () => {
           haptic('success')
-          snack(t('setup.saved'))
+          snack(edit ? t('setup.subjectsSaved') : t('setup.saved'))
           onSaved()
         },
       },
@@ -536,7 +593,9 @@ function SubjectsStep({ groupId, onSaved }: { groupId: string; onSaved: () => vo
 
   return (
     <div className="flex flex-col">
-      <p className="m-0 px-1 text-body-l text-on-surface-variant">{t('setup.subjects.about')}</p>
+      <p className="m-0 px-1 text-body-l text-on-surface-variant">
+        {edit ? t('setup.subjects.aboutEdit') : t('setup.subjects.about')}
+      </p>
       {gone.length > 0 && (
         <Banner tone="info" role="status" className="mt-4">
           {t('setup.subjects.noLongerOffered', {
@@ -566,11 +625,13 @@ function SubjectsStep({ groupId, onSaved }: { groupId: string; onSaved: () => vo
         </Banner>
       )}
       <div className="mt-8 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-        <Button variant="text" disabled={save.isPending} onClick={() => finish(false)}>
-          {t('setup.skip')}
-        </Button>
+        {!edit && (
+          <Button variant="text" disabled={save.isPending} onClick={() => finish(false)}>
+            {t('setup.skip')}
+          </Button>
+        )}
         <Button size="lg" icon="check" loading={save.isPending} onClick={() => finish(true)}>
-          {t('setup.done')}
+          {edit ? t('setup.save') : t('setup.done')}
         </Button>
       </div>
 
