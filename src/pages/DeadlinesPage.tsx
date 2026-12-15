@@ -58,10 +58,10 @@ export function DeadlinesPage() {
   const { items, own, cv } = useDueItems()
   const twoPanes = page.wide && !compact
   const wanted = selectedParam && isRef(selectedParam) ? selectedParam : null
-  // The detail pane shows the chosen one, else the most pressing (D: the first not done).
-  const fallback = items.find(
-    (item) => !item.done && !(item.source === 'cv' && item.closed) && item.ref,
-  )
+  // The detail pane shows the chosen one, else the most pressing of the student's own (D: the first
+  // not done). Never a Campus Virtual one the student didn't choose: opening its panel reads it there,
+  // and Campus Virtual logs that as the student viewing it (an assignment's feedback, say).
+  const fallback = items.find((item) => !item.done && item.source === 'own' && item.ref)
   // A chosen one stays even when it leaves the list (just handed in: its receipt shows).
   const selectedRef: PanelRef | null = twoPanes ? (wanted ?? fallback?.ref ?? null) : null
 

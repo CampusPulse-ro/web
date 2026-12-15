@@ -1,10 +1,5 @@
 import { useMemo } from 'react'
-import {
-  cvProblemOf,
-  useCvAssignmentDetails,
-  useCvAssignmentList,
-  useCvDeadlines,
-} from '../api/useCampusVirtualActivities'
+import { cvProblemOf, useCvAssignmentList, useCvDeadlines } from '../api/useCampusVirtualActivities'
 import { useDeadlines } from '../api/useDeadlines'
 import { useAuth } from '../auth'
 import { useMinute } from '../i18n/format'
@@ -13,9 +8,12 @@ import { mergeDue } from './items'
 
 /**
  * Deadlines' and Today's rows: the student's own and Campus Virtual's. For Campus Virtual's
- * assignments it also reads their rules (the cut-off: past it, an assignment is closed) and, for
- * the overdue ones, whether the student has an extension (the row then counts to it). Nothing
- * saved from Campus Virtual shows once it isn't connected.
+ * assignments it reads their rules from the list (the cut-off: past it, an assignment is closed).
+ * It never reads an assignment's detail: behind it Campus Virtual logs "feedback viewed" when the
+ * assignment has feedback, and a list mustn't log views of assignments the student didn't open.
+ * An extension counts when the list knows it (`extensionDue`, remembered by the server from the
+ * student's own opens); the assignment's panel always shows it. Nothing saved from Campus Virtual
+ * shows once it isn't connected.
  */
 export function useDueItems() {
   const { user } = useAuth()
@@ -32,19 +30,15 @@ export function useDueItems() {
     () => new Map((list.data ?? []).map((assignment) => [assignment.cmid, assignment])),
     [list.data],
   )
-  const overdue = (cvData ?? []).flatMap((deadline) => {
-    const rules = deadline.cmid !== null ? byCmid.get(deadline.cmid) : undefined
-    return deadline.module === 'assign' && rules && Date.parse(deadline.dueAt) < now
-      ? [{ courseId: rules.courseId, id: rules.id }]
-      : []
-  })
-  const details = useCvAssignmentDetails(overdue)
-  const extensions = new Map<number, number>()
-  for (const detail of details) {
-    const data = detail.data
-    if (data?.submission.extensionDueAt)
-      extensions.set(data.assignment.cmid, Date.parse(data.submission.extensionDueAt))
-  }
+  const extensions = useMemo(() => {
+    const known = new Map<number, number>()
+    for (const assignment of list.data ?? []) {
+      // Not in the contract yet: the API adds it to the list items when it knows it.
+      const extension = (assignment as { extensionDue?: string | null }).extensionDue
+      if (extension) known.set(assignment.cmid, Date.parse(extension))
+    }
+    return known
+  }, [list.data])
   const items = mergeDue(own.data, cvData, { assignments: byCmid, extensions, now })
   return { items, own, cv, cvProblem, linked, now }
 }
