@@ -5,6 +5,7 @@ import { Banner } from '../components/Banner'
 import { Icon } from '../components/Icon'
 import { LoadError, NothingSaved } from '../components/LoadStates'
 import { IconButton } from '../components/IconButton'
+import { MenuButton } from '../components/Menu'
 import { LoadingIndicator } from '../components/Shape'
 import { useSnackbar } from '../components/snackbarContext'
 import { fileTypeOf } from '../courses/model'
@@ -15,7 +16,6 @@ import { useDeviceFile } from './device'
 import { viewerOf } from './kinds'
 import { downloadFile, fetchFileInfo, fileLink, saveBlob } from './links'
 import { rememberFiles, type FileInfo } from './meta'
-import { SaveButton } from './SaveButton'
 import { useFileSource } from './useFileSource'
 import type { ConvertedPdf } from './usePreview'
 import { ZoomContext, type ZoomControl } from './zoom'
@@ -162,19 +162,33 @@ export function FileViewer({
             <IconButton icon="zoomIn" label={t('file.zoomIn')} onClick={zoom.zoomIn} />
           </>
         )}
-        <IconButton
-          icon="download"
-          label={t('file.downloadNamed', { name: info.name })}
-          onClick={download}
-        />
-        {converted && (
+        {/* One Download (#181): to the device; a converted file offers its PDF beside it. Keeping
+            files offline is the course's ⋮ menu. */}
+        {converted ? (
+          <MenuButton
+            icon="download"
+            label={t('file.download')}
+            entries={[
+              {
+                label: t('file.downloadNamed', { name: info.name }),
+                icon: 'download',
+                onSelect: download,
+              },
+              {
+                label: t('file.downloadPdf'),
+                icon: 'pictureAsPdf',
+                onSelect: () =>
+                  void converted.download().catch(() => snack(t('file.downloadFailed'))),
+              },
+            ]}
+          />
+        ) : (
           <IconButton
-            icon="pictureAsPdf"
-            label={t('file.downloadPdf')}
-            onClick={() => void converted.download().catch(() => snack(t('file.downloadFailed')))}
+            icon="download"
+            label={t('file.downloadNamed', { name: info.name })}
+            onClick={download}
           />
         )}
-        <SaveButton info={info} />
       </div>
 
       {source.state === 'ready' && source.older && info.modifiedAt && source.older.modifiedAt && (
