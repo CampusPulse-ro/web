@@ -32,7 +32,10 @@ export function MessagesPage() {
   const navigate = useNavigate()
   const { user } = useAuth()
   const [picking, setPicking] = useState(false)
-  const twoPanes = page.wide && !compact
+  // Without a linked UPT account there is nothing to list or write to: one column with the notice,
+  // no New, no empty conversation pane.
+  const linked = user?.uptLinked ?? false
+  const twoPanes = page.wide && !compact && linked
   const param = new URLSearchParams(location.search).get('c')
   const selected: PanelRef | null =
     twoPanes && param && isRef(param) && /^(conv|dm):/.test(param) ? canonicalRef(param) : null
@@ -63,16 +66,22 @@ export function MessagesPage() {
         actions={
           compact ? (
             <>
-              <IconButton icon="editSquare" label={t('msg.new')} onClick={() => setPicking(true)} />
+              {linked && (
+                <IconButton
+                  icon="editSquare"
+                  label={t('msg.new')}
+                  onClick={() => setPicking(true)}
+                />
+              )}
               <AccountButton />
             </>
-          ) : (
+          ) : linked ? (
             newButton
-          )
+          ) : undefined
         }
       />
       <div className={`px-4 ${compact ? 'pb-24' : 'px-2 pb-10'}`}>
-        {!user?.uptLinked ? (
+        {!linked ? (
           <CvNotice problem="notLinked" context="messages" />
         ) : (
           <ConversationList selected={selected} onOpen={open} onNew={() => setPicking(true)} />
