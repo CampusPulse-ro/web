@@ -321,6 +321,17 @@
   }
 
   /* ── Lists: grouped ("segmented") lists, no borders; 2 px gaps, big outer corners ───────── */
+  /* A quiz attempt under the teacher's secure window (quiz/secureWindow.ts): nothing can be selected
+     but in the answer fields, and no long-press menu on the phone. */
+  .cp-secure-attempt {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+  .cp-secure-attempt :is(input, textarea, [contenteditable='true']) {
+    -webkit-user-select: text;
+    user-select: text;
+  }
   .cp-list {
     display: flex;
     flex-direction: column;
@@ -1268,4 +1279,12 @@
    layers on purpose: it has to win over the `text-error` utility. */
 .cp-item--selected .text-error {
   color: var(--color-on-error-container);
+}
+
+/* Printing while a secure-window attempt is open shows nothing, as Moodle hides the page
+   (quiz/secureWindow.ts). */
+@media print {
+  html.cp-secure-print body {
+    display: none !important;
+  }
 }

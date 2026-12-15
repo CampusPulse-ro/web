@@ -2184,7 +2184,7 @@
       "left_few": "You have {{count}} attempts left.",
       "left_other": "You have {{count}} attempts left.",
       "lastWriter": "Your answers save to Campus Virtual as you go. Don't open this attempt on Campus Virtual at the same time: the last one to save wins.",
-      "onlyConfirm": "This uses your only attempt. Start now?",
+      "onlyConfirm": "This uses your only attempt: it counts as soon as it starts, even if you close it. Start now?",
       "lastConfirm": "This uses your last attempt. Start now?",
       "confirmTitle": "Start attempt {{number}}?",
       "confirmLeft_one": "This uses your {{count}} attempt left. Start now?",
@@ -2194,7 +2194,9 @@
       "cancel": "Cancel",
       "next": "Continue",
       "go": "Start",
-      "back": "Back"
+      "back": "Back",
+      "onlyTitle": "Start your only attempt?",
+      "secure": "Your teacher set a secure window: copying, pasting, the right-click menu and printing are off during the attempt. You can still use the rest of the app while it runs."
     },
     "password": {
       "label": "Quiz password",
@@ -2379,7 +2381,19 @@
       "address": "Address",
       "addLink": "Add link"
     },
-    "dragHint": "Drag a word into a blank, or pick it from the blank's menu."
+    "dragHint": "Drag a word into a blank, or pick it from the blank's menu.",
+    "secure": {
+      "line": "Secure window: copying, pasting, the right-click menu and printing are off in this attempt. You can still go elsewhere in the app; the timer keeps running.",
+      "off": "That's off in this quiz: your teacher set a secure window.",
+      "card": "Your teacher set a secure window: in the attempt, copying, pasting, the right-click menu and printing are off."
+    },
+    "running": {
+      "label": "Back to the quiz attempt: {{name}}",
+      "labelLeft": "Back to the quiz attempt: {{name}}, {{time}} left",
+      "short": "Quiz",
+      "chip": "Quiz in progress",
+      "chipLeft": "Quiz · {{time}} left"
+    }
   },
   "remind": {
     "quiz": "Remind me 10 min before and when it opens",

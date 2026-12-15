@@ -31,6 +31,7 @@ import { cmRef } from '../refs'
 import { turnedOff } from '../remind'
 import { RemindSwitch } from '../RemindMe'
 import { AttemptSurface } from './AttemptSurface'
+import { clearRunningQuiz, takeResume } from './running'
 import { QuizReview } from './QuizReview'
 import { clock, num } from './time'
 
@@ -70,6 +71,15 @@ export function QuizView({
   useEffect(() => {
     modeNow.current = mode
   }, [mode])
+
+  // The way back from elsewhere (`RunningQuizChip`) goes once a fresh read shows no attempt running.
+  const runningNow = quiz.data?.attempts.some(
+    (a) => a.state === 'inProgress' || a.state === 'overdue',
+  )
+  const fresh = quiz.data !== undefined && !quiz.isFetching
+  useEffect(() => {
+    if (fresh && !runningNow) clearRunningQuiz(cmid)
+  }, [fresh, runningNow, cmid])
 
   const begin = (page: CvQuizPage) => {
     if (modeNow.current.kind !== 'overview') return
@@ -255,6 +265,18 @@ function AttemptCard({ quiz, onBegin }: { quiz: CvQuiz; onBegin: (page: CvQuizPa
     }
   }
 
+  // The running-quiz chip's tap: continue the attempt at once.
+  const shouldResume = !!running && inApp
+  const resumeNow = useRef(resume)
+  useEffect(() => {
+    resumeNow.current = resume
+  })
+  useEffect(() => {
+    if (shouldResume && takeResume(quiz.cmid)) void resumeNow.current()
+  }, [shouldResume, quiz.cmid])
+
+  const secure = quiz.restrictions?.secureWindow === true && quiz.restrictions.openBook !== true
+
   let body
   if (running && inApp) {
     const limit = quiz.rules.timeLimitSeconds ? quiz.rules.timeLimitSeconds * 1000 : 0
@@ -367,6 +389,9 @@ function AttemptCard({ quiz, onBegin }: { quiz: CvQuiz; onBegin: (page: CvQuizPa
             {t('quiz.closes', { date: date(closes) })}
           </p>
         )}
+        {secure && (
+          <p className="m-0 text-body-m text-on-surface-variant">{t('quiz.secure.card')}</p>
+        )}
         <Button icon="arrowForward" className="self-start" onClick={() => setStarting(true)}>
           {t('quiz.start.button')}
         </Button>
@@ -462,7 +487,9 @@ function StartDialog({
             ? t('quiz.start.continueTitle')
             : t('quiz.start.title')
           : lastOne
-            ? t('quiz.start.lastTitle')
+            ? allowed === 1
+              ? t('quiz.start.onlyTitle')
+              : t('quiz.start.lastTitle')
             : t('quiz.start.confirmTitle', { number: used(quiz) + 1 })
       }
       icon={step === 1 ? 'schedule' : 'warning'}
@@ -482,6 +509,9 @@ function StartDialog({
                   : t('quiz.start.last')
                 : t('quiz.start.left', { count: left })}
             </p>
+          )}
+          {quiz.restrictions?.secureWindow && !quiz.restrictions.openBook && (
+            <p className="m-0 text-body-m">{t('quiz.start.secure')}</p>
           )}
           <p className="m-0 text-body-m text-on-surface-variant">{t('quiz.start.lastWriter')}</p>
           {quiz.rules.password && (
