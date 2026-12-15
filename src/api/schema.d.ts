@@ -1895,6 +1895,8 @@ export interface components {
             grading: components["schemas"]["CampusVirtualGrading"];
             /** Format: double */
             maxGrade: null | number;
+            /** Format: date-time */
+            extensionDue: null | string;
         };
         CampusVirtualAssignmentDetail: {
             assignment: components["schemas"]["CampusVirtualAssignment"];
@@ -2273,6 +2275,8 @@ export interface components {
             url: null | string;
             course: null | components["schemas"]["CampusVirtualCourseRef"];
             actionName: null | string;
+            /** Format: date-time */
+            extensionDue: null | string;
         };
         CampusVirtualDiscussion: {
             /** Format: int64 */

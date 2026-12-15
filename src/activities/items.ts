@@ -70,7 +70,12 @@ export function mergeDue(
     ...(cv ?? []).map((deadline): DueItem => {
       const timeline = Date.parse(deadline.dueAt)
       const cmid = deadline.cmid
-      const extension = cmid !== null ? extensions?.get(cmid) : undefined
+      // The student's extension, when the API knows it (#195): on the timeline's entry, else the list's.
+      const extension = deadline.extensionDue
+        ? Date.parse(deadline.extensionDue)
+        : cmid !== null
+          ? extensions?.get(cmid)
+          : undefined
       const extended = extension !== undefined && extension > timeline
       const rules =
         deadline.module === 'assign' && cmid !== null ? assignments?.get(cmid) : undefined
@@ -103,7 +108,9 @@ export function pastAssignments(
 ): DueItem[] {
   return (assignments ?? []).flatMap((assignment): DueItem[] => {
     const dueAt = assignment.dueAt ? Date.parse(assignment.dueAt) : NaN
-    if (!(dueAt < now) || listed.has(assignment.cmid)) return []
+    // An extension still running means it isn't past yet (#195).
+    const extension = assignment.extensionDue ? Date.parse(assignment.extensionDue) : NaN
+    if (!(dueAt < now) || extension >= now || listed.has(assignment.cmid)) return []
     const deadline: CvDeadline = {
       id: -assignment.cmid,
       name: assignment.name,
@@ -116,6 +123,7 @@ export function pastAssignments(
       url: null,
       course: { id: assignment.courseId, shortName: '', fullName: assignment.courseName },
       actionName: null,
+      extensionDue: assignment.extensionDue,
     }
     return [
       {

@@ -207,6 +207,8 @@ function fromContents(cmid: number): { deadline: CvDeadline; item: CvItem } | nu
         url: item.cvUrl,
         course: course ?? { id: contents.courseId, shortName: '', fullName: '' },
         actionName: null,
+        // Not known here: the assignment's panel reads it.
+        extensionDue: null,
       },
     }
   }
@@ -291,6 +293,7 @@ function fromActivity(activity: CvActivity, courses: CvCourseSummary[] | undefin
       fullName: course?.fullName ?? '',
     },
     actionName: null,
+    extensionDue: null,
   }
 }
 
