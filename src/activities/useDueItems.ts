@@ -11,8 +11,9 @@ import { mergeDue, pastAssignments } from './items'
  * assignments it reads their rules from the list (the cut-off: past it, an assignment is closed).
  * It never reads an assignment's detail: behind it Campus Virtual logs "feedback viewed" when the
  * assignment has feedback, and a list mustn't log views of assignments the student didn't open.
- * An extension counts when the list knows it (`extensionDue`, remembered by the server from the
- * student's own opens); the assignment's panel always shows it. Nothing saved from Campus Virtual
+ * An extension counts when the API knows it (`extensionDue` on the timeline's entry or the list's,
+ * remembered by the server from the student's own opens, #195); the assignment's panel always
+ * shows it. Nothing saved from Campus Virtual
  * shows once it isn't connected.
  */
 export function useDueItems({ past = false }: { past?: boolean } = {}) {
@@ -33,11 +34,8 @@ export function useDueItems({ past = false }: { past?: boolean } = {}) {
   )
   const extensions = useMemo(() => {
     const known = new Map<number, number>()
-    for (const assignment of list.data ?? []) {
-      // Not in the contract yet: the API adds it to the list items when it knows it.
-      const extension = (assignment as { extensionDue?: string | null }).extensionDue
-      if (extension) known.set(assignment.cmid, Date.parse(extension))
-    }
+    for (const assignment of list.data ?? [])
+      if (assignment.extensionDue) known.set(assignment.cmid, Date.parse(assignment.extensionDue))
     return known
   }, [list.data])
   // The same rows (the same objects) until the data or the minute changes: rows down the tree
