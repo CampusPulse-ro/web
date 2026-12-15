@@ -19,8 +19,12 @@ import {
   type WindowClass,
   type WorkspaceApi,
 } from './context'
+import { placePanels, type Zone } from './geometry'
 import * as L from './layout'
 import { useViewport } from './viewport'
+
+const sameBox = (a: L.Box | null, b: L.Box | null) =>
+  a === b || (!!a && !!b && a.x === b.x && a.y === b.y && a.w === b.w && a.h === b.h)
 
 /** The row a panel opened from, if it is on screen now (the flight back lands there). */
 function originRow(ref: PanelRef): L.Box | null {
@@ -185,6 +189,23 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     [lastFocus, viewport.w, windowClass],
   )
 
+  /** The layout a drop of `ref` in `zone` makes: the drop and its preview both come from here,
+   * so the preview shows exactly where the panel lands (#173). */
+  const afterDrop = (layout: L.Layout, ref: PanelRef, zone: Zone): L.Layout => {
+    switch (zone.action) {
+      case 'max':
+        return L.maximise(layout, ref)
+      case 'dockRight':
+        return fitNow(L.dockRight(layout, ref), ref).layout
+      case 'beside':
+        return fitNow(L.dockBeside(layout, ref, zone.target), ref).layout
+      case 'stack':
+        return L.stackBelow(layout, ref, zone.target)
+      case 'float':
+        return layout
+    }
+  }
+
   const titleOf = (ref: PanelRef) => cachedPanelInfo(ref)?.title ?? t('panel.untitled')
 
   const focus = useCallback(
@@ -333,15 +354,15 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       focusTitle(ref)
     },
     dockRight: (ref) => {
-      setLayout(fitNow(L.dockRight(current.current, ref), ref).layout)
+      setLayout(afterDrop(current.current, ref, { action: 'dockRight' }))
       focusTitle(ref)
     },
     dockBeside: (ref, target) => {
-      setLayout(fitNow(L.dockBeside(current.current, ref, target), ref).layout)
+      setLayout(afterDrop(current.current, ref, { action: 'beside', target }))
       focusTitle(ref)
     },
     stackBelow: (ref, target) => {
-      setLayout(L.stackBelow(current.current, ref, target))
+      setLayout(afterDrop(current.current, ref, { action: 'stack', target }))
       focusTitle(ref)
     },
     maximise: (ref) => setLayout(L.maximise(current.current, ref)),
@@ -362,7 +383,15 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     flashes,
     announce: (text) => announce(text),
     snap,
-    setSnap,
+    previewDrop: (ref, zone) => {
+      const landing =
+        zone && zone.action !== 'float'
+          ? (placePanels(afterDrop(current.current, ref, zone), viewport).find(
+              (panel) => panel.ref === ref,
+            )?.box ?? null)
+          : null
+      setSnap((shown) => (sameBox(shown, landing) ? shown : landing))
+    },
   }
   function announce(text: string) {
     // A repeat of the same words is still read out.
