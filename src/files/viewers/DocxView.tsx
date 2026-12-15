@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Icon } from '../../components/Icon'
+import { stepZoom, useViewerZoom } from '../zoom'
 
 /**
  * A Word document's quick view, drawn in the browser (`docx-preview`): close to the layout, not
- * exact; the exact one comes with CampusPulse's converter. Its styles stay inside the view.
+ * exact; the exact one comes with CampusPulse's converter. Its styles stay inside the view. The
+ * pages fill the canvas's width, kept as it changes size, until the student zooms (#179).
  * `note` replaces the line above it (the converter's progress); `onScroll`: the student scrolled.
  */
 export function DocxView({
@@ -20,6 +22,9 @@ export function DocxView({
   const body = useRef<HTMLDivElement>(null)
   const styles = useRef<HTMLDivElement>(null)
   const [state, setState] = useState<'loading' | 'ready' | 'failed'>('loading')
+  /** null: fitted to the width; else the zoom the student chose. */
+  const [chosen, setChosen] = useState<number | null>(null)
+  const shown = useRef(1)
   useEffect(() => {
     let cancelled = false
     const target = body.current
@@ -47,6 +52,37 @@ export function DocxView({
       style.replaceChildren()
     }
   }, [blob])
+  // The pages are drawn at their real size (A4: 21 cm); CSS zoom fits them, or sizes them.
+  useEffect(() => {
+    const target = body.current
+    if (!target || state !== 'ready') return
+    const wrapper = target.querySelector<HTMLElement>('.docx-wrapper')
+    if (!wrapper) return
+    wrapper.style.zoom = ''
+    // A page with its size set (Word's usual 21 cm) is fitted; one without flows to the width.
+    const pages = [...wrapper.querySelectorAll<HTMLElement>('section.docx')]
+    const sized = pages.some((page) => page.style.width)
+    const natural = Math.max(1, ...pages.map((page) => page.offsetWidth))
+    const apply = () => {
+      const fitted = sized ? Math.min(3, Math.max(0.25, (target.clientWidth - 16) / natural)) : 1
+      shown.current = chosen ?? fitted
+      wrapper.style.zoom = String(shown.current)
+    }
+    apply()
+    if (chosen !== null) return
+    const observer = new ResizeObserver(apply)
+    observer.observe(target)
+    return () => observer.disconnect()
+  }, [state, chosen])
+  useViewerZoom(
+    {
+      zoomIn: () => setChosen(stepZoom(shown.current, 1)),
+      zoomOut: () => setChosen(stepZoom(shown.current, -1)),
+      reset: () => setChosen(null),
+    },
+    state === 'ready',
+  )
+
   return (
     <div className="flex h-full flex-col">
       {note ?? (

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, type RefObject } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ApiError } from '../api/client'
 import { Banner } from '../components/Banner'
@@ -18,6 +18,7 @@ import { rememberFiles, type FileInfo } from './meta'
 import { SaveButton } from './SaveButton'
 import { useFileSource } from './useFileSource'
 import type { ConvertedPdf } from './usePreview'
+import { ZoomContext, type ZoomControl } from './zoom'
 
 /** What a converted preview was made from, by the original's extension ("converted from Word"). */
 const FROM_APP: Record<string, 'word' | 'powerpoint' | 'excel' | 'opendocument' | 'rtf'> = {
@@ -83,6 +84,18 @@ export function FileViewer({
   const [converted, setConverted] = useState<ConvertedPdf | null>(null)
   const from = FROM_APP[info.name.split('.').pop()?.toLowerCase() ?? '']
 
+  // The viewer's zoom, if it has one (#179): the top bar's buttons, and Ctrl + / − / 0 and
+  // Ctrl + wheel over the document zoom it instead of the browser's page.
+  // The newest viewer that offers one has it (the Markdown view's source is a text view in it).
+  const [zooms, setZooms] = useState<ZoomControl[]>([])
+  const zoom = zooms.at(-1) ?? null
+  const registerZoom = useCallback((control: ZoomControl) => {
+    setZooms((all) => [...all, control])
+    return () => setZooms((all) => all.filter((item) => item !== control))
+  }, [])
+  const canvas = useRef<HTMLDivElement>(null)
+  useCanvasZoom(canvas, zoom)
+
   // The loading indicator only once a wait is noticeable.
   useEffect(() => {
     if (source.state !== 'loading') return
@@ -143,6 +156,12 @@ export function FileViewer({
             </p>
           )}
         </div>
+        {zoom && (
+          <>
+            <IconButton icon="zoomOut" label={t('file.zoomOut')} onClick={zoom.zoomOut} />
+            <IconButton icon="zoomIn" label={t('file.zoomIn')} onClick={zoom.zoomIn} />
+          </>
+        )}
         <IconButton
           icon="download"
           label={t('file.downloadNamed', { name: info.name })}
@@ -171,67 +190,73 @@ export function FileViewer({
       )}
 
       <div
+        ref={canvas}
+        data-file-canvas=""
         className={`relative overflow-hidden rounded-lg bg-surface-container-lowest ${
           TALL.has(kind) && (shows || kind === 'office') ? 'h-[max(22rem,calc(100dvh-15rem))]' : ''
         }`}
       >
-        {!shows ? (
-          // Office files go to CampusPulse's converter; anything else gets its card.
-          <FileBody
-            kind={kind}
-            name={info.name}
-            fileId={info.fileId}
-            info={info}
-            blob={null}
-            url={null}
-            onDownload={download}
-            onConverted={setConverted}
-          />
-        ) : source.state === 'loading' ? (
-          <div
-            role="status"
-            aria-label={t('file.loading')}
-            className="grid h-full min-h-40 place-items-center"
-          >
-            {slow && (
-              <div className="flex flex-col items-center gap-2">
-                <LoadingIndicator />
-                {source.progress !== null && (
-                  <span className="text-label-m text-on-surface-variant tabular-nums">
-                    {`${Math.round(source.progress * 100)} %`}
-                  </span>
-                )}
-              </div>
-            )}
-          </div>
-        ) : source.state === 'error' ? (
-          // The app's own forms (#115): offline, an error to try again, or gone for good.
-          <div className="p-4">
-            {source.reason === 'offline' ? (
-              <NothingSaved onRetry={() => setAttempt((n) => n + 1)}>
-                {t('file.notOnDevice')}
-              </NothingSaved>
-            ) : source.reason === 'gone' ? (
-              <p className="m-0 text-body-l text-on-surface-variant">{t('file.gone')}</p>
-            ) : (
-              <LoadError onRetry={() => setAttempt((n) => n + 1)}>{t('file.unreadable')}</LoadError>
-            )}
-          </div>
-        ) : (
-          <FileBody
-            kind={kind}
-            name={info.name}
-            fileId={info.fileId}
-            blob={source.blob}
-            url={source.url}
-            freshUrl={freshUrl}
-            link={link}
-            onBytes={keep}
-            onDownload={download}
-            info={info}
-            onConverted={setConverted}
-          />
-        )}
+        <ZoomContext.Provider value={registerZoom}>
+          {!shows ? (
+            // Office files go to CampusPulse's converter; anything else gets its card.
+            <FileBody
+              kind={kind}
+              name={info.name}
+              fileId={info.fileId}
+              info={info}
+              blob={null}
+              url={null}
+              onDownload={download}
+              onConverted={setConverted}
+            />
+          ) : source.state === 'loading' ? (
+            <div
+              role="status"
+              aria-label={t('file.loading')}
+              className="grid h-full min-h-40 place-items-center"
+            >
+              {slow && (
+                <div className="flex flex-col items-center gap-2">
+                  <LoadingIndicator />
+                  {source.progress !== null && (
+                    <span className="text-label-m text-on-surface-variant tabular-nums">
+                      {`${Math.round(source.progress * 100)} %`}
+                    </span>
+                  )}
+                </div>
+              )}
+            </div>
+          ) : source.state === 'error' ? (
+            // The app's own forms (#115): offline, an error to try again, or gone for good.
+            <div className="p-4">
+              {source.reason === 'offline' ? (
+                <NothingSaved onRetry={() => setAttempt((n) => n + 1)}>
+                  {t('file.notOnDevice')}
+                </NothingSaved>
+              ) : source.reason === 'gone' ? (
+                <p className="m-0 text-body-l text-on-surface-variant">{t('file.gone')}</p>
+              ) : (
+                <LoadError onRetry={() => setAttempt((n) => n + 1)}>
+                  {t('file.unreadable')}
+                </LoadError>
+              )}
+            </div>
+          ) : (
+            <FileBody
+              kind={kind}
+              name={info.name}
+              fileId={info.fileId}
+              blob={source.blob}
+              url={source.url}
+              freshUrl={freshUrl}
+              link={link}
+              onBytes={keep}
+              onDownload={download}
+              info={info}
+              onConverted={setConverted}
+            />
+          )}
+        </ZoomContext.Provider>
       </div>
     </div>
   )
@@ -295,4 +320,52 @@ export function UnnamedFile({
       </div>
     )
   return <FileViewer info={info} heading={heading} titleId={titleId} />
+}
+
+/**
+ * Ctrl (⌘) + / − / 0 and Ctrl + wheel (a trackpad's pinch too) zoom the document, not the page,
+ * while focus is in the canvas or the pointer is over it (#179). With focus in another file's
+ * canvas, that one gets the keys.
+ */
+function useCanvasZoom(canvas: RefObject<HTMLDivElement | null>, zoom: ZoomControl | null) {
+  useEffect(() => {
+    const element = canvas.current
+    if (!element || !zoom) return
+    let over = false
+    let wheel = 0
+    const enter = () => (over = true)
+    const leave = () => (over = false)
+    const onWheel = (event: WheelEvent) => {
+      if (!event.ctrlKey && !event.metaKey) return
+      event.preventDefault()
+      // A mouse notch is about 100 px; a pinch sends many small ones: a step per 50.
+      wheel += event.deltaMode === 1 ? event.deltaY * 16 : event.deltaY
+      if (Math.abs(wheel) < 50) return
+      if (wheel < 0) zoom.zoomIn()
+      else zoom.zoomOut()
+      wheel = 0
+    }
+    const onKey = (event: KeyboardEvent) => {
+      if (!(event.ctrlKey || event.metaKey) || event.altKey) return
+      const active = document.activeElement
+      const focusedHere = !!active && element.contains(active)
+      const focusedOther = !focusedHere && !!active?.closest('[data-file-canvas]')
+      if (!focusedHere && (!over || focusedOther)) return
+      if (event.key === '+' || event.key === '=') zoom.zoomIn()
+      else if (event.key === '-' || event.key === '_') zoom.zoomOut()
+      else if (event.key === '0') zoom.reset()
+      else return
+      event.preventDefault()
+    }
+    element.addEventListener('pointerenter', enter)
+    element.addEventListener('pointerleave', leave)
+    element.addEventListener('wheel', onWheel, { passive: false })
+    window.addEventListener('keydown', onKey, true)
+    return () => {
+      element.removeEventListener('pointerenter', enter)
+      element.removeEventListener('pointerleave', leave)
+      element.removeEventListener('wheel', onWheel)
+      window.removeEventListener('keydown', onKey, true)
+    }
+  }, [canvas, zoom])
 }

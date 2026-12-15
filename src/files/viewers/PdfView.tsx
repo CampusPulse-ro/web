@@ -6,6 +6,7 @@ import { Button } from '../../components/Button'
 import { Icon } from '../../components/Icon'
 import { IconButton } from '../../components/IconButton'
 import { MenuButton } from '../../components/Menu'
+import { useViewerZoom } from '../zoom'
 import { LoadingIndicator } from '../../components/Shape'
 import { loadPdfJs } from './pdfjs'
 
@@ -239,6 +240,35 @@ export function PdfView({
     if (direction > 0) viewer.increaseScale()
     else viewer.decreaseScale()
   }
+  useViewerZoom(
+    {
+      zoomIn: () => step(1),
+      zoomOut: () => step(-1),
+      reset: () => zoom(slides ? 'page-fit' : 'page-width'),
+    },
+    state === 'ready',
+  )
+
+  // Fitted (width, page) it stays fitted as the canvas changes size: a panel docked, floated,
+  // maximised or resized, the window too (#179). A chosen size stays as it is.
+  useEffect(() => {
+    const element = container.current
+    if (!element || state !== 'ready') return
+    let width = element.clientWidth
+    let height = element.clientHeight
+    const observer = new ResizeObserver(() => {
+      const viewer = viewerRef.current
+      if (!viewer || (element.clientWidth === width && element.clientHeight === height)) return
+      width = element.clientWidth
+      height = element.clientHeight
+      const fit = viewer.currentScaleValue
+      if (fit === 'page-width' || fit === 'page-fit' || fit === 'auto')
+        viewer.currentScaleValue = fit
+    })
+    observer.observe(element)
+    return () => observer.disconnect()
+  }, [state])
+
   const goTo = (n: number) => {
     const viewer = viewerRef.current
     if (viewer && n >= 1 && n <= viewer.pagesCount) viewer.currentPageNumber = n
@@ -480,13 +510,7 @@ export function PdfView({
             onClick={() => goTo(page + 1)}
           />
           <span className="mx-1 h-6 w-px bg-outline-variant" />
-          {/* On a narrow canvas pinch and the zoom menu do it: the steps make room. */}
-          <IconButton
-            icon="zoomOut"
-            label={t('file.zoomOut')}
-            className="hidden @md:inline-flex"
-            onClick={() => step(-1)}
-          />
+          {/* The steps are in the file's top bar (#179); the fits and sizes here. */}
           <MenuButton
             label={t('file.zoomMenu', { percent: Math.round(scale * 100) })}
             icon="aspectRatio"
@@ -497,12 +521,6 @@ export function PdfView({
               { label: '150 %', onSelect: () => zoom(1.5) },
               { label: '200 %', onSelect: () => zoom(2) },
             ]}
-          />
-          <IconButton
-            icon="zoomIn"
-            label={t('file.zoomIn')}
-            className="hidden @md:inline-flex"
-            onClick={() => step(1)}
           />
           <span className="mx-1 h-6 w-px bg-outline-variant" />
           <IconButton icon="search" label={t('file.find')} onClick={openFind} />
