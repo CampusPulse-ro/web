@@ -115,13 +115,19 @@ function CourseScreen({ courseId }: { courseId: number }) {
   const usable = linked && problem !== 'notConnected'
   const history = noAccess !== null
 
-  const query = location.search
+  // The same object while `at` and `section` stay (a panel opening rewrites the address's `open`):
+  // the course's contents don't render again for it (#199).
+  const search = new URLSearchParams(location.search)
+  const atParam = search.get('at')
+  const sectionParam = search.get('section')
   const focus = useMemo<ContentsFocus | null>(() => {
-    const search = new URLSearchParams(query)
-    const at = Number(search.get('at'))
-    const section = search.get('section')
-    return Number.isInteger(at) && at > 0 ? { cmid: at } : section ? { section } : null
-  }, [query])
+    const at = Number(atParam)
+    return Number.isInteger(at) && at > 0
+      ? { cmid: at }
+      : sectionParam
+        ? { section: sectionParam }
+        : null
+  }, [atParam, sectionParam])
 
   // Back can shrink this page into the card it came from (a layout cleanup: it runs before the
   // list's layout effects read it).
