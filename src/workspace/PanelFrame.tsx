@@ -1,5 +1,12 @@
 import { m, usePresence } from 'motion/react'
-import { useRef, useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react'
+import {
+  startTransition,
+  useEffect,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type PointerEvent as ReactPointerEvent,
+} from 'react'
 import { useTranslation } from 'react-i18next'
 import { ActivityView } from '../activities/ActivityViewLazy'
 import { CourseAvatar } from '../activities/CourseAvatar'
@@ -95,6 +102,11 @@ export function PanelFrame({
   const [keyboard, setKeyboard] = useState<'move' | 'resize' | null>(null)
   // The ref it opened with: another one later is the same panel showing something else (#175).
   const [firstRef] = useState(panelRef)
+  // The frame first, its content just after (#191): building an activity's view took the first
+  // 250–300 ms after the tap, before the flight's first frame. As a transition React builds it in
+  // slices between the flight's frames; the content is hidden under the flight until it lands.
+  const [content, setContent] = useState(false)
+  useEffect(() => startTransition(() => setContent(true)), [])
   const previous = ws.backOf(panelRef)
 
   const title =
@@ -498,7 +510,9 @@ export function PanelFrame({
             animate={{ opacity: landed ? 1 : 0 }}
             transition={landed ? springs.effectsFast : { duration: 0 }}
           >
-            <ActivityView panelRef={panelRef} frame="panel" onGone={() => ws.close(panelRef)} />
+            {content && (
+              <ActivityView panelRef={panelRef} frame="panel" onGone={() => ws.close(panelRef)} />
+            )}
           </m.div>
         </m.div>
         {keyboard && (

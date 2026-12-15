@@ -40,12 +40,20 @@ export function useDueItems({ past = false }: { past?: boolean } = {}) {
     }
     return known
   }, [list.data])
-  const items = mergeDue(own.data, cvData, { assignments: byCmid, extensions, now })
-  const listed = new Set(
-    items.flatMap((item) =>
-      item.source === 'cv' && item.deadline.cmid !== null ? [item.deadline.cmid] : [],
-    ),
+  // The same rows (the same objects) until the data or the minute changes: rows down the tree
+  // that take one compare it, and skip rendering again when it is unchanged (#191).
+  const items = useMemo(
+    () => mergeDue(own.data, cvData, { assignments: byCmid, extensions, now }),
+    [own.data, cvData, byCmid, extensions, now],
   )
-  const ended = past && usable ? pastAssignments(list.data, listed, now) : []
+  const ended = useMemo(() => {
+    if (!past || !usable) return []
+    const listed = new Set(
+      items.flatMap((item) =>
+        item.source === 'cv' && item.deadline.cmid !== null ? [item.deadline.cmid] : [],
+      ),
+    )
+    return pastAssignments(list.data, listed, now)
+  }, [past, usable, items, list.data, now])
   return { items, ended, own, cv, cvProblem, linked, now }
 }

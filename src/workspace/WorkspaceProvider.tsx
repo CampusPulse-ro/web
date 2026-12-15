@@ -13,6 +13,7 @@ import { useWindowClass } from '../design/media'
 import {
   PageAreaContext,
   panelTitleId,
+  OpenPanelContext,
   WorkspaceContext,
   type Exit,
   type Origin,
@@ -552,48 +553,60 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
   const dock = windowClass === 'expanded' ? L.dockWidth(layout) : 0
   const pageWidth = windowClass === 'compact' ? viewport.w : Math.max(0, viewport.w - L.RAIL - dock)
   const page = useMemo(() => ({ width: pageWidth, wide: pageWidth >= 1024 - L.RAIL }), [pageWidth])
+  // `open` for the rows of lists, the same function for the provider's life (#191): it calls the
+  // newest one, so the rows never render again because the workspace changed.
+  const latestOpen = useRef(open)
+  useEffect(() => {
+    latestOpen.current = open
+  })
+  const openPanel = useCallback<WorkspaceApi['open']>(
+    (ref, from, options) => latestOpen.current(ref, from, options),
+    [],
+  )
   return (
     <WorkspaceContext.Provider value={api}>
-      <PageAreaContext.Provider value={page}>
-        {children}
-        <div className="sr-only" role="status" aria-live="polite">
-          {announcement}
-        </div>
-        <Modal
-          open={asking !== null}
-          onClose={() => setAsking(null)}
-          variant="dialog"
-          icon="upload"
-          title={t('panel.sendingTitle')}
-          description={t('panel.sendingBody')}
-        >
-          <ModalActions>
-            <Button variant="text" onClick={() => setAsking(null)}>
-              {t('panel.keepOpen')}
-            </Button>
-            <Button
-              variant="text"
-              onClick={() => {
-                const ref = asking
-                setAsking(null)
-                if (ref) closeNow(ref)
-              }}
-            >
-              {t('panel.closeAnyway')}
-            </Button>
-            <Button
-              data-autofocus
-              onClick={() => {
-                const ref = asking
-                setAsking(null)
-                if (ref) api.minimise(ref)
-              }}
-            >
-              {t('panel.minimise')}
-            </Button>
-          </ModalActions>
-        </Modal>
-      </PageAreaContext.Provider>
+      <OpenPanelContext.Provider value={openPanel}>
+        <PageAreaContext.Provider value={page}>
+          {children}
+          <div className="sr-only" role="status" aria-live="polite">
+            {announcement}
+          </div>
+          <Modal
+            open={asking !== null}
+            onClose={() => setAsking(null)}
+            variant="dialog"
+            icon="upload"
+            title={t('panel.sendingTitle')}
+            description={t('panel.sendingBody')}
+          >
+            <ModalActions>
+              <Button variant="text" onClick={() => setAsking(null)}>
+                {t('panel.keepOpen')}
+              </Button>
+              <Button
+                variant="text"
+                onClick={() => {
+                  const ref = asking
+                  setAsking(null)
+                  if (ref) closeNow(ref)
+                }}
+              >
+                {t('panel.closeAnyway')}
+              </Button>
+              <Button
+                data-autofocus
+                onClick={() => {
+                  const ref = asking
+                  setAsking(null)
+                  if (ref) api.minimise(ref)
+                }}
+              >
+                {t('panel.minimise')}
+              </Button>
+            </ModalActions>
+          </Modal>
+        </PageAreaContext.Provider>
+      </OpenPanelContext.Provider>
     </WorkspaceContext.Provider>
   )
 }

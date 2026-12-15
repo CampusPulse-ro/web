@@ -95,6 +95,17 @@ export const WorkspaceContext = createContext<WorkspaceApi>({
   previewDrop: noop,
 })
 
+/**
+ * Opening a panel, as one function that never changes (#191): a list's rows take it from here
+ * instead of the whole workspace, so a panel opening, closing or moving doesn't render every row
+ * again (a course page has dozens).
+ */
+export const OpenPanelContext = createContext<WorkspaceApi['open']>(noop)
+
+export function useOpenPanel(): WorkspaceApi['open'] {
+  return useContext(OpenPanelContext)
+}
+
 /** The app-wide workspace (`courses-ux/03`): open, arrange and close panels. */
 export function useWorkspace(): WorkspaceApi {
   return useContext(WorkspaceContext)
