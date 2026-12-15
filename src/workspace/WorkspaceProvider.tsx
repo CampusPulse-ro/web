@@ -21,10 +21,40 @@ import {
 } from './context'
 import { placePanels, type Zone } from './geometry'
 import * as L from './layout'
+import { kindOf, loadMemory, saveMemory, type KindMemory, type PanelMemory } from './memory'
 import { useViewport } from './viewport'
 
 const sameBox = (a: L.Box | null, b: L.Box | null) =>
   a === b || (!!a && !!b && a.x === b.x && a.y === b.y && a.w === b.w && a.h === b.h)
+
+/**
+ * Where a new panel of a kind goes (#177): floating where the last one floated (32 px on, if
+ * another floating panel is there), or docked at the width the student gave the last one.
+ */
+function openAsFor(
+  memory: KindMemory | undefined,
+  layout: L.Layout,
+  viewport: { w: number; h: number },
+  expanded: boolean,
+): L.OpenAs {
+  if (expanded && memory?.mode === 'float') {
+    let box = memory.box ? L.keepInside(memory.box, viewport) : L.nextFloatBox(layout, viewport)
+    for (
+      let guard = 0;
+      guard < 8 && layout.floating.some((item) => item.box.x === box.x && item.box.y === box.y);
+      guard++
+    )
+      box = L.keepInside({ ...box, x: box.x + 32, y: box.y + 32 }, viewport)
+    return { mode: 'float', box }
+  }
+  return { mode: 'dock', width: widthFor(memory, viewport) }
+}
+
+/** A remembered docked width, within what this window allows. */
+const widthFor = (memory: KindMemory | undefined, viewport: { w: number }) =>
+  memory?.width
+    ? Math.max(L.COLUMN_MIN, Math.min(memory.width, L.columnMax(viewport.w)))
+    : L.COLUMN_DEFAULT
 
 /** The row a panel opened from, if it is on screen now (the flight back lands there). */
 function originRow(ref: PanelRef): L.Box | null {
@@ -94,10 +124,38 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
   const navigate = useNavigate()
   const snack = useSnackbar()
 
+  // How the student last arranged each kind of panel (#177), for the account signed in.
+  const memory = useRef<{ userId: string | undefined; value: PanelMemory } | null>(null)
+  const memoryNow = () => {
+    const held = memory.current
+    if (held && held.userId === userId) return held.value
+    const value = loadMemory(userId)
+    memory.current = { userId, value }
+    return value
+  }
+  const rememberOf = (ref: PanelRef) => {
+    const kind = kindOf(ref)
+    return kind ? memoryNow()[kind] : undefined
+  }
+  const remember = (ref: PanelRef, patch: KindMemory) => {
+    const kind = kindOf(ref)
+    if (!kind || windowClass !== 'expanded') return
+    const all = memoryNow()
+    const value = { ...all, [kind]: { ...all[kind], ...patch } }
+    memory.current = { userId, value }
+    saveMemory(userId, value)
+  }
+  const openAs = (ref: PanelRef, at: L.Layout) =>
+    openAsFor(rememberOf(ref), at, viewport, windowClass === 'expanded')
+
+  const openAsRef = useRef(openAs)
+  useEffect(() => {
+    openAsRef.current = openAs
+  })
   const [layout, setLayoutState] = useState<L.Layout>(() => {
     const refs = refsFromSearch(window.location.search)
     const saved = loadLayout(userId)
-    return L.reconcile(saved ?? L.emptyLayout, refs)
+    return L.reconcile(saved ?? L.emptyLayout, refs, openAs)
   })
   const current = useRef(layout)
   const setLayout = useCallback(
@@ -157,7 +215,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       writeUrl(refs)
       return
     }
-    setLayout(L.reconcile(current.current, urlRefs))
+    setLayout(L.reconcile(current.current, urlRefs, openAsRef.current))
   }, [location, setLayout, writeUrl])
 
   const touch = useCallback((ref: PanelRef) => {
@@ -200,9 +258,12 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       case 'max':
         return L.maximise(layout, ref)
       case 'dockRight':
-        return fitNow(L.dockRight(layout, ref), ref).layout
+        return fitNow(L.dockRight(layout, ref, widthFor(rememberOf(ref), viewport)), ref).layout
       case 'beside':
-        return fitNow(L.dockBeside(layout, ref, zone.target), ref).layout
+        return fitNow(
+          L.dockBeside(layout, ref, zone.target, widthFor(rememberOf(ref), viewport)),
+          ref,
+        ).layout
       case 'stack':
         return L.stackBelow(layout, ref, zone.target)
       case 'float':
@@ -309,7 +370,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       origins.current.set(ref, { rect: from.getBoundingClientRect(), at: performance.now() })
       openers.current.set(ref, from)
     }
-    const { layout: next, minimised } = fitNow(L.openRef(before, ref), ref)
+    const { layout: next, minimised } = fitNow(L.openRef(before, ref, openAs(ref, before)), ref)
     setLayout(next)
     if (!place) writeUrl(L.refsOf(next), windowClass === 'compact', { panel: ref })
     if (place === 'min') flash(ref)
@@ -419,29 +480,47 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       announce(t('panel.said.minimised', { title: titleOf(ref) }))
       window.requestAnimationFrame(() => document.getElementById('main')?.focus())
     },
-    float: (ref, box) => {
-      setLayout(L.float(current.current, ref, box ?? L.nextFloatBox(current.current, viewport)))
+    float: (ref, asked) => {
+      // Without a box (the menu's Float), where this kind last floated.
+      const remembered = rememberOf(ref)?.box
+      const box =
+        asked ??
+        (remembered
+          ? L.keepInside(remembered, viewport)
+          : L.nextFloatBox(current.current, viewport))
+      setLayout(L.float(current.current, ref, box))
+      remember(ref, { mode: 'float', box })
       focusTitle(ref)
     },
     dockRight: (ref) => {
       setLayout(afterDrop(current.current, ref, { action: 'dockRight' }))
+      remember(ref, { mode: 'dock' })
       focusTitle(ref)
     },
     dockBeside: (ref, target) => {
       setLayout(afterDrop(current.current, ref, { action: 'beside', target }))
+      remember(ref, { mode: 'dock' })
       focusTitle(ref)
     },
     stackBelow: (ref, target) => {
       setLayout(afterDrop(current.current, ref, { action: 'stack', target }))
+      remember(ref, { mode: 'dock' })
       focusTitle(ref)
     },
     maximise: (ref) => setLayout(L.maximise(current.current, ref)),
-    resizeColumn: (index, width) =>
-      setLayout(L.resizeColumn(current.current, index, width, viewport.w)),
+    resizeColumn: (index, width) => {
+      const next = L.resizeColumn(current.current, index, width, viewport.w)
+      setLayout(next)
+      const column = next.columns[index]
+      if (column) for (const ref of column.refs) remember(ref, { width: column.width })
+    },
     setSplit: (index, split, height) =>
       setLayout(L.setSplit(current.current, index, split, height)),
-    moveFloat: (ref, box) =>
-      setLayout(L.moveFloat(current.current, ref, L.keepInside(box, viewport))),
+    moveFloat: (ref, asked) => {
+      const box = L.keepInside(asked, viewport)
+      setLayout(L.moveFloat(current.current, ref, box))
+      remember(ref, { box })
+    },
     touch,
     lastFocus,
     // Not cleared on read: StrictMode runs state initialisers twice.

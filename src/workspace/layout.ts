@@ -123,13 +123,22 @@ function withoutShelf(layout: Layout, ref: PanelRef): Layout {
  * A new panel docks as the rightmost column; then `fit` makes room (§3.3 "automatic
  * placement"). A panel already open is restored if minimised, and otherwise left where it is.
  */
-export function openRef(layout: Layout, ref: PanelRef): Layout {
+/** How a panel that isn't open yet is placed: docked at a width, or floating in a box. */
+export type OpenAs = { mode: 'dock'; width: number } | { mode: 'float'; box: Box }
+
+export function openRef(
+  layout: Layout,
+  ref: PanelRef,
+  as: OpenAs = { mode: 'dock', width: COLUMN_DEFAULT },
+): Layout {
   const place = placeOf(layout, ref)
   if (place === 'min') return restore(layout, ref)
   if (place) return layout
+  if (as.mode === 'float')
+    return { ...layout, floating: [...layout.floating, { ref, box: as.box }] }
   return {
     ...layout,
-    columns: [...layout.columns, { refs: [ref], width: COLUMN_DEFAULT, split: 0.5 }],
+    columns: [...layout.columns, { refs: [ref], width: as.width, split: 0.5 }],
   }
 }
 
@@ -220,21 +229,26 @@ export function bringToFront(layout: Layout, ref: PanelRef): Layout {
   return { ...layout, floating: [...layout.floating.filter((entry) => entry !== item), item] }
 }
 
-/** Docks as the rightmost column. */
-export function dockRight(layout: Layout, ref: PanelRef): Layout {
+/** Docks as the rightmost column; `fresh` is its width if it wasn't docked. */
+export function dockRight(layout: Layout, ref: PanelRef, fresh = COLUMN_DEFAULT): Layout {
   const { layout: next, was } = detach(withoutShelf(layout, ref), ref)
-  const width = was?.kind === 'dock' ? was.width : COLUMN_DEFAULT
+  const width = was?.kind === 'dock' ? was.width : fresh
   return { ...next, columns: [...next.columns, { refs: [ref], width, split: 0.5 }] }
 }
 
 /** Docks as a new column to the left of `target`'s column. */
-export function dockBeside(layout: Layout, ref: PanelRef, target: PanelRef): Layout {
+export function dockBeside(
+  layout: Layout,
+  ref: PanelRef,
+  target: PanelRef,
+  width = COLUMN_DEFAULT,
+): Layout {
   if (ref === target) return layout
   const { layout: next } = detach(withoutShelf(layout, ref), ref)
   const at = next.columns.findIndex((column) => column.refs.includes(target))
-  if (at < 0) return dockRight(layout, ref)
+  if (at < 0) return dockRight(layout, ref, width)
   const columns = [...next.columns]
-  columns.splice(at, 0, { refs: [ref], width: COLUMN_DEFAULT, split: 0.5 })
+  columns.splice(at, 0, { refs: [ref], width, split: 0.5 })
   return { ...next, columns }
 }
 
@@ -350,10 +364,14 @@ export function fit(
 }
 
 /** Keeps only the panels in `refs` (the address), adding the ones missing with automatic placement. */
-export function reconcile(layout: Layout, refs: PanelRef[]): Layout {
+export function reconcile(
+  layout: Layout,
+  refs: PanelRef[],
+  openAs?: (ref: PanelRef, layout: Layout) => OpenAs,
+): Layout {
   const wanted = new Set(refs)
   let next = layout
   for (const ref of refsOf(layout)) if (!wanted.has(ref)) next = close(next, ref)
-  for (const ref of refs) if (!placeOf(next, ref)) next = openRef(next, ref)
+  for (const ref of refs) if (!placeOf(next, ref)) next = openRef(next, ref, openAs?.(ref, next))
   return next
 }
