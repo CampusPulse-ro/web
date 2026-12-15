@@ -1102,9 +1102,10 @@
   /* ── Snackbar: above the navigation bar on the phone, and above the FAB when there is one ── */
   .cp-snackbar-host {
     bottom: 24px;
-    /* Centred in the page area: beside the rail, and left of docked panels (workspace). */
-    left: var(--cp-rail, 0px);
-    right: var(--cp-dock, 0px);
+    /* Centred on the screen whatever panels are open, at one width (#183): its place and its
+       lines never follow the dock. */
+    left: 0;
+    right: 0;
   }
   /* Above the workspace's shelf of minimised panels. */
   body:has([data-shelf]) .cp-snackbar-host {
