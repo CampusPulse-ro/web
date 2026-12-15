@@ -1103,14 +1103,14 @@
     "on": "{{day}}, {{time}}",
     "inMinutes": "în {{count}} min",
     "inHours": "în {{count}} h",
-    "minutesLate": "acum {{count}} min",
-    "hoursLate": "acum {{count}} h",
+    "minutesLate": "cu {{count}} min întârziere",
+    "hoursLate": "cu {{count}} h întârziere",
     "inDays_one": "într-o zi",
     "inDays_few": "în {{count}} zile",
     "inDays_other": "în {{count}} de zile",
-    "daysLate_one": "acum o zi",
-    "daysLate_few": "acum {{count}} zile",
-    "daysLate_other": "acum {{count}} de zile"
+    "daysLate_one": "cu o zi întârziere",
+    "daysLate_few": "cu {{count}} zile întârziere",
+    "daysLate_other": "cu {{count}} de zile întârziere"
   },
   "deadlines": {
     "title": "Termene",
