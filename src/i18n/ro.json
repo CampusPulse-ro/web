@@ -615,6 +615,7 @@
     "subjects": {
       "heading": "Materiile tale",
       "about": "Activează materiile opționale pe care le urmezi și alege ora acolo unde ai de ales. Poți sări peste acest pas.",
+      "aboutEdit": "Activează materiile opționale pe care le urmezi și alege ora acolo unde ai de ales.",
       "everyonePicks": "Toți aleg o oră",
       "optional": "Materii opționale",
       "pickTime": "Alege o oră",
@@ -639,6 +640,9 @@
     "current": "A ta",
     "continue": "Continuă",
     "skip": "Sari peste materii",
+    "subjectsSaved": "Materiile tale au fost salvate",
+    "save": "Salvează",
+    "backToProfile": "Înapoi la profil",
     "done": "Gata",
     "saved": "Orarul tău e configurat",
     "saveFailed": "Alegerile nu s-au putut salva. Încearcă din nou.",

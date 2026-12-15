@@ -372,7 +372,7 @@ function SignInMethods({ user, startLinkingUpt }: { user: Me; startLinkingUpt: (
   )
 }
 
-/** The study group and the optional subjects, each leading to timetable setup. */
+/** The study group (leading to timetable setup) and the optional subjects (their own page). */
 function TimetableSettings() {
   const { t } = useTranslation()
   const navigate = useNavigate()
@@ -432,7 +432,7 @@ function TimetableSettings() {
           {group && (
             <ListItem
               icon="school"
-              to="/setup?step=subjects"
+              to="/profile/subjects"
               headline={t('profile.timetable.subjects')}
               supporting={
                 subjects.data

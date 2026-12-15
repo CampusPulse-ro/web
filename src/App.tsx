@@ -28,6 +28,7 @@ import {
   PrivacyPage,
   ProfilePage,
   SetupPage,
+  SubjectsPage,
   WeekPage,
 } from './pages/lazy'
 import { warmPages } from './pages/loaders'
@@ -82,6 +83,7 @@ export async function renderApp() {
                           <Route path="courses/:courseId" element={<CoursePage />} />
                           <Route path="messages" element={<MessagesPage />} />
                           <Route path="profile" element={<ProfilePage />} />
+                          <Route path="profile/subjects" element={<SubjectsPage />} />
                           <Route path="setup" element={<SetupPage />} />
                         </Route>
                         {/* Addresses from before the app's navigation (#80). */}

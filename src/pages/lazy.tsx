@@ -11,6 +11,7 @@ export const MessagesPage = lazy(() => pages.messages().then((m) => ({ default: 
 export const CoursePage = lazy(() => pages.course().then((m) => ({ default: m.CoursePage })))
 export const ProfilePage = lazy(() => pages.profile().then((m) => ({ default: m.ProfilePage })))
 export const SetupPage = lazy(() => pages.setup().then((m) => ({ default: m.SetupPage })))
+export const SubjectsPage = lazy(() => pages.setup().then((m) => ({ default: m.SubjectsPage })))
 export const PrivacyPage = lazy(() => pages.privacy().then((m) => ({ default: m.PrivacyPage })))
 export const AccountDeletionPage = lazy(() =>
   pages.accountDeletion().then((m) => ({ default: m.AccountDeletionPage })),
