@@ -19,7 +19,8 @@ export function useRelativeDue() {
 export function useDueLabel() {
   const { t } = useTranslation()
   const format = useDateTimeFormat()
-  return (dueAt: number, now: number) => {
+  // `dated`: always with its date, never a bare weekday (a row with no "in 3 days" above it).
+  return (dueAt: number, now: number, dated = false) => {
     const days = daysBetween(campusDate(now), campusDate(dueAt))
     const time = format.time(dueAt)
     if (days === 0) return t('due.today', { time })
@@ -27,7 +28,7 @@ export function useDueLabel() {
     if (days === -1) return t('due.yesterday', { time })
     const sameYear = campusDate(dueAt).slice(0, 4) === campusDate(now).slice(0, 4)
     const day =
-      Math.abs(days) < 7
+      Math.abs(days) < 7 && !dated
         ? format.custom(dueAt, { weekday: 'short' })
         : format.custom(dueAt, {
             weekday: 'short',

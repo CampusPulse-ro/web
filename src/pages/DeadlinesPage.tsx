@@ -55,7 +55,7 @@ export function DeadlinesPage() {
   const page = usePageArea()
   const ws = useWorkspace()
   const navigate = useNavigate()
-  const { items, own, cv } = useDueItems()
+  const { items, ended, own, cv } = useDueItems({ past: true })
   const twoPanes = page.wide && !compact
   const wanted = selectedParam && isRef(selectedParam) ? selectedParam : null
   // The detail pane shows the chosen one, else the most pressing of the student's own (D: the first
@@ -96,6 +96,7 @@ export function DeadlinesPage() {
   const list = (
     <DeadlinesList
       items={items}
+      ended={ended}
       own={own}
       cv={cv}
       selected={selectedRef}
@@ -127,6 +128,7 @@ export function DeadlinesPage() {
 
 function DeadlinesList({
   items,
+  ended,
   own,
   cv,
   selected,
@@ -134,6 +136,8 @@ function DeadlinesList({
   twoPanes,
 }: {
   items: DueItem[]
+  /** Past assignments gone from the timeline (Past only). */
+  ended: DueItem[]
   own: ReturnType<typeof useDueItems>['own']
   cv: ReturnType<typeof useDueItems>['cv']
   selected: PanelRef | null
@@ -169,8 +173,16 @@ function DeadlinesList({
   const cvShown = linked && cv.data !== undefined && cvProblem !== 'notConnected'
   const isClosed = (item: DueItem) => item.source === 'cv' && item.closed
   const open = items.filter((item) => !item.done && !isClosed(item))
-  const done = items.filter((item) => item.done).sort((a, b) => b.dueAt - a.dueAt)
-  const closed = items.filter(isClosed).sort((a, b) => b.dueAt - a.dueAt)
+  // Done: ticked off ahead of the date. Past (#185): every deadline whose date has gone that
+  // needs nothing more here: done ones, closed assignments, and assignments the timeline has
+  // dropped (handed in, or over). Overdue ones that can still be done stay in Overdue.
+  const done = items
+    .filter((item) => item.done && item.dueAt >= now)
+    .sort((a, b) => a.dueAt - b.dueAt)
+  const past = [
+    ...items.filter((item) => (item.done && item.dueAt < now) || isClosed(item)),
+    ...ended,
+  ].sort((a, b) => b.dueAt - a.dueAt)
   const grouped = new Map<Bucket, DueItem[]>()
   for (const item of open) {
     const bucket = bucketOf(item.dueAt, now)
@@ -237,10 +249,10 @@ function DeadlinesList({
           <LoadError className="mt-2" onRetry={() => void own.refetch()} retrying={own.isFetching}>
             {t('deadlines.loadFailed')}
           </LoadError>
-        ) : items.length === 0 && linked && waitingOffline(cv) ? (
+        ) : items.length === 0 && ended.length === 0 && linked && waitingOffline(cv) ? (
           // Campus Virtual's part waits for a connection: not "No deadlines yet" before it's in.
           <NothingSaved />
-        ) : items.length === 0 && !(linked && cv.isPending) ? (
+        ) : items.length === 0 && ended.length === 0 && !(linked && cv.isPending) ? (
           <EmptyState
             icon="checklist"
             title={t('deadlines.emptyTitle')}
@@ -289,9 +301,9 @@ function DeadlinesList({
               row={row}
             />
             <Collapsed
-              icon="block"
-              label={t('deadlines.groups.closedCount', { count: closed.length })}
-              items={closed}
+              icon="history"
+              label={t('deadlines.groups.pastCount', { count: past.length })}
+              items={past}
               row={row}
             />
           </>
@@ -316,7 +328,7 @@ function DeadlinesList({
 }
 
 /**
- * A group that stays folded until opened (Done, and Closed: assignments past their cut-off),
+ * A group that stays folded until opened (Done, and Past: deadlines gone by, #185),
  * its count in its header; rows come in on height and opacity.
  */
 function Collapsed({
@@ -325,7 +337,7 @@ function Collapsed({
   items,
   row,
 }: {
-  icon: 'doneAll' | 'block'
+  icon: 'doneAll' | 'history'
   label: string
   items: DueItem[]
   row: (item: DueItem) => ReactNode

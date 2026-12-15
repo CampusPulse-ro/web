@@ -1131,9 +1131,9 @@
       "doneCount_one": "Done ({{count}})",
       "doneCount_few": "Done ({{count}})",
       "doneCount_other": "Done ({{count}})",
-      "closedCount_one": "Closed ({{count}})",
-      "closedCount_few": "Closed ({{count}})",
-      "closedCount_other": "Closed ({{count}})"
+      "pastCount_one": "Past ({{count}})",
+      "pastCount_few": "Past ({{count}})",
+      "pastCount_other": "Past ({{count}})"
     },
     "saveFailed": "Couldn't save. Try again.",
     "doneFailed": "Couldn't save that change, so it was put back. Try again.",
