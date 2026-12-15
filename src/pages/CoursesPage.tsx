@@ -38,7 +38,6 @@ import {
 import { coursePath } from '../courses/model'
 import { AnnouncementsChip } from '../courses/Announcements'
 import { CourseSearch } from '../courses/CourseSearch'
-import { SignupsStrip } from '../courses/Signups'
 import { useCourseDue, useDueLine } from '../courses/due'
 import { academicYear } from '../courses/format'
 import { usePageArea } from '../workspace/context'
@@ -118,12 +117,7 @@ export function CoursesPage() {
           />
         )}
         {data && !problem && <SavedDataNotice query={list} className="mb-3" />}
-        {!(searching && compact) && (
-          <>
-            <AnnouncementsChip enabled={usable} />
-            <SignupsStrip enabled={usable} />
-          </>
-        )}
+        {!(searching && compact) && <AnnouncementsChip enabled={usable} />}
 
         {searching && compact ? null : !usable ? null : list.isPending ? (
           list.fetchStatus === 'paused' ? (

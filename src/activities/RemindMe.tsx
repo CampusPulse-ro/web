@@ -42,7 +42,7 @@ export function RemindSwitch({
   )
 }
 
-/** The bell beside a list row that opens later (the sign-ups strip and card): pressed = watched. */
+/** The bell beside a list row that opens later (a course's sign-ups card): pressed = watched. */
 export function RemindToggle({
   cmid,
   kind,
