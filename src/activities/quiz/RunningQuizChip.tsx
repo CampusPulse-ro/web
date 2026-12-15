@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Icon } from '../../components/Icon'
 import { useWorkspace } from '../../workspace/context'
 import { cmRef } from '../refs'
-import { requestResume, useRunningQuiz } from './running'
+import { clearRunningQuiz, requestResume, useRunningQuiz } from './running'
 import { clock } from './time'
 
 /**
@@ -14,6 +14,9 @@ import { clock } from './time'
  * left (a page's main button sits at the right), over an opened activity too. A tap opens the quiz
  * and continues the attempt.
  */
+/** How long "time's up" stays before the way back goes. */
+const TIME_UP_SHOWN_MS = 120_000
+
 export function RunningQuizChip({ rail = false }: { rail?: boolean }) {
   const { t } = useTranslation()
   const ws = useWorkspace()
@@ -24,14 +27,22 @@ export function RunningQuizChip({ rail = false }: { rail?: boolean }) {
     const timer = window.setInterval(() => setNow(Date.now()), 1000)
     return () => window.clearInterval(timer)
   }, [running?.endsAt])
-  if (!running) return null
+  // Time's up: said for two minutes (Campus Virtual hands it in, or gives the grace period the quiz
+  // allows; the quiz shows which), then the way back goes.
+  const over = running?.endsAt != null && now > running.endsAt + TIME_UP_SHOWN_MS
+  useEffect(() => {
+    if (over && running) clearRunningQuiz(running.cmid)
+  }, [over, running])
+  if (!running || over) return null
   const left = running.endsAt !== null ? Math.max(0, running.endsAt - now) : null
+  const timeUp = left === 0
   const open = () => {
     requestResume(running.cmid)
     ws.open(cmRef(running.cmid))
   }
-  const label =
-    left !== null
+  const label = timeUp
+    ? t('quiz.running.labelTimeUp', { name: running.name })
+    : left !== null
       ? t('quiz.running.labelLeft', { name: running.name, time: clock(left) })
       : t('quiz.running.label', { name: running.name })
   if (rail)
@@ -42,7 +53,11 @@ export function RunningQuizChip({ rail = false }: { rail?: boolean }) {
           <span aria-hidden="true" className="cp-live-dot absolute top-0.5 right-3" />
         </span>
         <span className="cp-nav-label text-label-m text-live tabular-nums">
-          {left !== null ? clock(left) : t('quiz.running.short')}
+          {timeUp
+            ? t('quiz.running.timeUpShort')
+            : left !== null
+              ? clock(left)
+              : t('quiz.running.short')}
         </span>
       </button>
     )
@@ -56,7 +71,11 @@ export function RunningQuizChip({ rail = false }: { rail?: boolean }) {
       <span aria-hidden="true" className="cp-live-dot" />
       <Icon name="quiz" size={20} />
       <span aria-hidden="true" className="tabular-nums">
-        {left !== null ? t('quiz.running.chipLeft', { time: clock(left) }) : t('quiz.running.chip')}
+        {timeUp
+          ? t('quiz.running.chipTimeUp')
+          : left !== null
+            ? t('quiz.running.chipLeft', { time: clock(left) })
+            : t('quiz.running.chip')}
       </span>
     </button>
   )

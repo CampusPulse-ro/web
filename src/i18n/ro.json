@@ -2392,7 +2392,10 @@
       "labelLeft": "Înapoi la încercarea testului: {{name}}, mai sunt {{time}}",
       "short": "Test",
       "chip": "Test în desfășurare",
-      "chipLeft": "Test · mai sunt {{time}}"
+      "chipLeft": "Test · mai sunt {{time}}",
+      "labelTimeUp": "S-a terminat timpul încercării: {{name}}. Deschide testul ca să o vezi.",
+      "timeUpShort": "Timp expirat",
+      "chipTimeUp": "Test · timp expirat"
     }
   },
   "remind": {
