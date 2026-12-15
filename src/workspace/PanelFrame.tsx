@@ -1,11 +1,5 @@
 import { m, usePresence } from 'motion/react'
-import {
-  useLayoutEffect,
-  useRef,
-  useState,
-  type KeyboardEvent,
-  type PointerEvent as ReactPointerEvent,
-} from 'react'
+import { useRef, useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ActivityView } from '../activities/ActivityViewLazy'
 import { CourseAvatar } from '../activities/CourseAvatar'
@@ -43,12 +37,30 @@ const rectBox = (rect: DOMRect): Box => ({
   h: rect.height,
 })
 
+/** The rectangle of the row a panel came from, when it is on screen. */
+function rowBoxOf(ref: PanelRef): Box | null {
+  const row = document.querySelector(`[data-panel-origin="${CSS.escape(ref)}"]`)
+  const rect = row?.getBoundingClientRect()
+  return rect && rect.width > 0 && rect.bottom > 0 && rect.top < window.innerHeight
+    ? rectBox(rect)
+    : null
+}
+
+/** The panel's flight to and from its row: quicker than the page's springs, no overshoot. */
+const PANEL_FLIGHT = {
+  type: 'spring',
+  stiffness: 620,
+  damping: 2 * 0.92 * Math.sqrt(620),
+  mass: 1,
+} as const
+
 /**
  * A workspace panel (`courses-ux/03` §3.4): a labelled region with a 56 px header (course chip,
  * kind, ⋮, maximise, minimise, close) that is also its drag handle, the activity's name as its
  * title, and the activity view scrolling below. Non-modal: the page and the other panels stay
- * usable. Opened from a row, the row flies into the header while the panel opens downwards from
- * it; without one it slides in from the right. Closing flies back to the row when it is on screen.
+ * usable. Opened from a row, the row's rectangle grows into the whole panel in one motion and the
+ * content fades in as it lands; without one it slides in from the right. Closing shrinks the whole
+ * panel back into its row (where the row is once the page has its new width) when it is on screen.
  * Reduced motion: it fades.
  */
 export function PanelFrame({
@@ -74,12 +86,10 @@ export function PanelFrame({
   const [isPresent, safeToRemove] = usePresence()
   const titleId = panelTitleId(panelRef)
   const section = useRef<HTMLElement>(null)
-  const head = useRef<HTMLDivElement>(null)
 
   // Opened from a row (or a shelf chip): that rectangle flies into the header.
   const [origin] = useState(() => (mode === 'side' || reduced ? null : ws.takeOrigin(panelRef)))
   const [flyingIn, setFlyingIn] = useState(origin !== null)
-  const [headH, setHeadH] = useState<number | null>(null)
   const [drag, setDrag] = useState<{ dx: number; dy: number } | null>(null)
   const [keyboard, setKeyboard] = useState<'move' | 'resize' | null>(null)
 
@@ -90,18 +100,16 @@ export function PanelFrame({
   const cvUrl = info?.kind === 'cv' ? info.cvUrl : null
   const where = ws.layout
 
-  useLayoutEffect(() => {
-    if (head.current) setHeadH(head.current.offsetHeight)
-  }, [title])
-
   // Leaving: back to its row, into the shelf, or out to the right (a fade under reduced motion).
   const exit = !isPresent && !reduced && mode !== 'side' ? ws.exitTo(panelRef) : null
-  const headBox = { x: box.x, y: box.y, w: box.w, h: headH ?? 112 }
+  const fullBox = { x: box.x + (drag?.dx ?? 0), y: box.y + (drag?.dy ?? 0), w: box.w, h: box.h }
+  // One object both ways: the row's rectangle grows into the whole panel, and the whole panel
+  // shrinks back into its row (the panel's own surface and content hide under it meanwhile).
   const flight =
     exit?.to === 'row'
-      ? { from: headBox, to: exit.box, back: true }
-      : flyingIn && origin && headH !== null
-        ? { from: rectBox(origin.rect), to: headBox, back: false }
+      ? { from: fullBox, to: exit.box, back: true }
+      : flyingIn && origin
+        ? { from: rectBox(origin.rect), to: fullBox, back: false }
         : null
   const landed = !flyingIn && !(exit?.to === 'row')
 
@@ -346,8 +354,6 @@ export function PanelFrame({
     { label: t('common.close'), icon: 'close', onSelect: () => ws.close(panelRef) },
   ]
 
-  const full = 'inset(0px 0px 0px 0px round 28px)'
-  const headClip = `inset(0px 0px ${Math.max(0, box.h - (headH ?? 112))}px 0px round 28px)`
   const place = { left: box.x, top: box.y, width: box.w, height: box.h }
   const slideFrom = { ...place, left: viewport.w + 16 }
   const exitTarget =
@@ -395,21 +401,19 @@ export function PanelFrame({
           if (!isPresent && exit?.to !== 'row') safeToRemove?.()
         }}
       >
-        {/* the surface: opens downwards from the header after a flight */}
-        <m.div
+        {/* the surface: under the flight while it flies (the same colour where they meet) */}
+        <div
           aria-hidden="true"
           className="absolute inset-0 rounded-xl bg-surface-container-low"
-          initial={{ clipPath: origin ? headClip : full }}
-          animate={{ clipPath: landed ? full : headClip }}
-          transition={springs.spatialDefault}
+          style={{ opacity: landed ? 1 : 0 }}
         />
         <m.div
           className="relative flex min-h-0 flex-1 flex-col"
           initial={{ opacity: origin ? 0 : 1 }}
           animate={{ opacity: landed && exit?.to !== 'shelf' ? 1 : 0 }}
-          transition={landed ? springs.effectsDefault : { duration: 0.08 }}
+          transition={landed ? springs.effectsFast : { duration: 0 }}
         >
-          <div ref={head} className="relative flex flex-none flex-col rounded-t-xl">
+          <div className="relative flex flex-none flex-col rounded-t-xl">
             <m.div
               key={ws.flashes[panelRef] ?? 0}
               aria-hidden="true"
@@ -476,7 +480,7 @@ export function PanelFrame({
             className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 pt-1 pb-6"
             initial={{ opacity: origin ? 0 : 1 }}
             animate={{ opacity: landed ? 1 : 0 }}
-            transition={springs.effectsDefault}
+            transition={landed ? springs.effectsFast : { duration: 0 }}
           >
             <ActivityView panelRef={panelRef} frame="panel" onGone={() => ws.close(panelRef)} />
           </m.div>
@@ -505,17 +509,34 @@ export function PanelFrame({
               ? 'var(--color-surface-container-low)'
               : 'var(--color-surface-container)',
           }}
-          animate={{
-            left: flight.to.x,
-            top: flight.to.y,
-            width: flight.to.w,
-            height: flight.to.h,
-            borderRadius: flight.back ? 20 : 28,
-            backgroundColor: flight.back
-              ? 'var(--color-surface-container)'
-              : 'var(--color-surface-container-low)',
+          // Back to its row: where the row is when the flight starts, measured after this commit
+          // (closing a docked panel widens the page in it; measured at the tap it would be stale).
+          variants={{
+            land: () => {
+              const to = rowBoxOf(panelRef) ?? flight.to
+              return {
+                left: to.x,
+                top: to.y,
+                width: to.w,
+                height: to.h,
+                borderRadius: 20,
+                backgroundColor: 'var(--color-surface-container)',
+              }
+            },
           }}
-          transition={springs.spatialDefault}
+          animate={
+            flight.back
+              ? 'land'
+              : {
+                  left: flight.to.x,
+                  top: flight.to.y,
+                  width: flight.to.w,
+                  height: flight.to.h,
+                  borderRadius: 28,
+                  backgroundColor: 'var(--color-surface-container-low)',
+                }
+          }
+          transition={PANEL_FLIGHT}
           onAnimationComplete={() => {
             if (flight.back) safeToRemove?.()
             else setFlyingIn(false)
@@ -526,7 +547,7 @@ export function PanelFrame({
             style={{ width: flight.back ? flight.to.w : flight.from.w }}
             initial={{ opacity: flight.back ? 0 : 1 }}
             animate={{ opacity: flight.back ? 1 : 0 }}
-            transition={flight.back ? { duration: 0.2, delay: 0.14 } : { duration: 0.14 }}
+            transition={flight.back ? { duration: 0.14, delay: 0.1 } : { duration: 0.1 }}
           >
             {title}
           </m.span>
@@ -535,7 +556,7 @@ export function PanelFrame({
             style={{ width: flight.back ? flight.from.w : flight.to.w }}
             initial={{ opacity: flight.back ? 1 : 0 }}
             animate={{ opacity: flight.back ? 0 : 1 }}
-            transition={flight.back ? { duration: 0.12 } : { duration: 0.2, delay: 0.12 }}
+            transition={flight.back ? { duration: 0.08 } : { duration: 0.14, delay: 0.08 }}
           >
             {title}
           </m.span>
