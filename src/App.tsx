@@ -12,6 +12,7 @@ import { AuthProvider } from './auth'
 import { restoreSavedSession } from './auth/session'
 import { CampusVirtualConnectProvider } from './campusVirtual/CampusVirtualConnect'
 import { ErrorBoundary } from './components/ErrorBoundary'
+import { IconTooltips } from './components/IconTooltips'
 import { SnackbarProvider } from './components/Snackbar'
 import { UpdateNotice } from './pwa/UpdateNotice'
 import { Layout } from './Layout'
@@ -58,6 +59,7 @@ export async function renderApp() {
                 <BrowserRouter>
                   <SnackbarProvider>
                     <UpdateNotice />
+                    <IconTooltips />
                     <CampusVirtualConnectProvider>
                       <Routes>
                         <Route element={<Layout />}>
