@@ -90,7 +90,8 @@ export function PanelFrame({
   // Opened from a row (or a shelf chip): that rectangle flies into the header.
   const [origin] = useState(() => (mode === 'side' || reduced ? null : ws.takeOrigin(panelRef)))
   const [flyingIn, setFlyingIn] = useState(origin !== null)
-  const [drag, setDrag] = useState<{ dx: number; dy: number } | null>(null)
+  // While dragged by its header: the panel's box under the pointer.
+  const [drag, setDrag] = useState<Box | null>(null)
   const [keyboard, setKeyboard] = useState<'move' | 'resize' | null>(null)
 
   const title =
@@ -102,7 +103,7 @@ export function PanelFrame({
 
   // Leaving: back to its row, into the shelf, or out to the right (a fade under reduced motion).
   const exit = !isPresent && !reduced && mode !== 'side' ? ws.exitTo(panelRef) : null
-  const fullBox = { x: box.x + (drag?.dx ?? 0), y: box.y + (drag?.dy ?? 0), w: box.w, h: box.h }
+  const fullBox = drag ?? box
   // One object both ways: the row's rectangle grows into the whole panel, and the whole panel
   // shrinks back into its row (the panel's own surface and content hide under it meanwhile).
   const flight =
@@ -113,10 +114,7 @@ export function PanelFrame({
         : null
   const landed = !flyingIn && !(exit?.to === 'row')
 
-  const offset = drag ?? { dx: 0, dy: 0 }
-
   const finishDrag = (zone: Zone, dropped: Box) => {
-    ws.setSnap(null)
     switch (zone.action) {
       case 'max':
         ws.maximise(panelRef)
@@ -135,7 +133,7 @@ export function PanelFrame({
         break
       case 'float':
         if (mode === 'max') ws.maximise(null)
-        ws.float(panelRef, keepInside(dropped, viewport))
+        ws.float(panelRef, dropped)
         break
     }
   }
@@ -147,33 +145,32 @@ export function PanelFrame({
     const startY = event.clientY
     let started = false
     let zone: Zone = { action: 'float' }
-    const startBox = box
+    // Out of the dock (or out of maximised) it takes its floating size at once, the pointer
+    // keeping its place along the header: what is under the pointer is what a floating drop
+    // leaves, and a drop in a zone lands on the preview, which shows the real result.
+    const size = mode === 'float' ? box : { w: Math.min(560, box.w), h: Math.min(640, box.h) }
+    const along = box.w > 0 ? (startX - box.x) / box.w : 0
+    const startBox = { x: startX - along * size.w, y: box.y, w: size.w, h: size.h }
+    let shown = startBox
     const onMove = (move: PointerEvent) => {
       const dx = move.clientX - startX
       const dy = move.clientY - startY
       if (!started && Math.hypot(dx, dy) < DRAG_START) return
       started = true
-      setDrag({ dx, dy })
+      shown = keepInside({ ...startBox, x: startBox.x + dx, y: startBox.y + dy }, viewport)
+      setDrag(shown)
       zone = zoneAt(ws.layout, viewport, panelRef, move.clientX, move.clientY)
-      ws.setSnap(zone.action === 'float' ? null : zone.preview)
+      ws.previewDrop(panelRef, zone)
     }
-    const end = (apply: boolean, up?: PointerEvent) => {
+    const end = (apply: boolean) => {
       window.removeEventListener('pointermove', onMove)
       window.removeEventListener('pointerup', onUp)
       window.removeEventListener('keydown', onKey, true)
+      ws.previewDrop(panelRef, null)
+      if (started && apply) finishDrag(zone, shown)
       setDrag(null)
-      ws.setSnap(null)
-      if (!started || !apply || !up) return
-      const dropped = {
-        ...startBox,
-        x: startBox.x + up.clientX - startX,
-        y: startBox.y + up.clientY - startY,
-        w: mode === 'float' ? startBox.w : Math.min(560, startBox.w),
-        h: mode === 'float' ? startBox.h : Math.min(640, startBox.h),
-      }
-      finishDrag(zone, dropped)
     }
-    const onUp = (up: PointerEvent) => end(true, up)
+    const onUp = () => end(true)
     // Esc during a drag puts it back.
     const onKey = (key: globalThis.KeyboardEvent) => {
       if (key.key !== 'Escape') return
@@ -354,7 +351,7 @@ export function PanelFrame({
     { label: t('common.close'), icon: 'close', onSelect: () => ws.close(panelRef) },
   ]
 
-  const place = { left: box.x, top: box.y, width: box.w, height: box.h }
+  const place = { left: fullBox.x, top: fullBox.y, width: fullBox.w, height: fullBox.h }
   const slideFrom = { ...place, left: viewport.w + 16 }
   const exitTarget =
     exit?.to === 'row'
@@ -383,13 +380,20 @@ export function PanelFrame({
         className={`fixed flex flex-col rounded-xl outline-none ${
           mode === 'float' || mode === 'max' ? 'cp-panel--raised' : ''
         } ${keyboard ? 'cp-panel--keyboard' : ''}`}
-        style={{ zIndex: drag ? 40 : z, x: offset.dx, y: offset.dy }}
+        style={{ zIndex: drag ? 40 : z }}
         initial={origin ? place : reduced || mode === 'side' ? { ...place, opacity: 0 } : slideFrom}
         animate={{ ...place, opacity: 1 }}
         exit={exitTarget}
         transition={
           drag
-            ? { duration: 0 }
+            ? // It follows the pointer; leaving the dock, it eases to its floating size.
+              reduced
+              ? { duration: 0 }
+              : {
+                  default: { duration: 0 },
+                  width: springs.spatialFast,
+                  height: springs.spatialFast,
+                }
             : reduced
               ? { default: { duration: 0 }, opacity: { duration: 0.15 } }
               : springs.spatialDefault

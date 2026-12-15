@@ -81,10 +81,10 @@ export function placePanels(layout: Layout, viewport: { w: number; h: number }):
 }
 
 export type Zone =
-  | { action: 'dockRight'; preview: Box }
-  | { action: 'beside'; target: PanelRef; preview: Box }
-  | { action: 'stack'; target: PanelRef; preview: Box }
-  | { action: 'max'; preview: Box }
+  | { action: 'dockRight' }
+  | { action: 'beside'; target: PanelRef }
+  | { action: 'stack'; target: PanelRef }
+  | { action: 'max' }
   | { action: 'float' }
 
 const inside = (box: Box, x: number, y: number) =>
@@ -103,36 +103,16 @@ export function zoneAt(
   x: number,
   y: number,
 ): Zone {
-  if (y <= 24) return { action: 'max', preview: maximisedBox(viewport) }
+  if (y <= 24) return { action: 'max' }
   const right = pageRight(layout, viewport)
-  if (x >= right - 64 && x <= right) {
-    const width = 480
-    return {
-      action: 'dockRight',
-      preview: {
-        x: Math.max(RAIL, right - width - GUTTER),
-        y: GUTTER,
-        w: width,
-        h: viewport.h - 2 * GUTTER,
-      },
-    }
-  }
+  if (x >= right - 64 && x <= right) return { action: 'dockRight' }
   for (const panel of placePanels(layout, viewport)) {
     if (panel.mode !== 'dock' || panel.ref === dragged || !inside(panel.box, x, y)) continue
     const column = layout.columns[panel.column ?? -1]
     const box = panel.box
     if (y > box.y + box.h / 2 && column && column.refs.length === 1)
-      return {
-        action: 'stack',
-        target: panel.ref,
-        preview: { x: box.x, y: box.y + box.h / 2, w: box.w, h: box.h / 2 },
-      }
-    if (x < box.x + box.w / 2)
-      return {
-        action: 'beside',
-        target: panel.ref,
-        preview: { x: box.x, y: box.y, w: box.w / 2, h: box.h },
-      }
+      return { action: 'stack', target: panel.ref }
+    if (x < box.x + box.w / 2) return { action: 'beside', target: panel.ref }
   }
   return { action: 'float' }
 }

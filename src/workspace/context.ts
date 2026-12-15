@@ -1,5 +1,6 @@
 import { createContext, useContext } from 'react'
 import type { PanelRef } from '../activities/refs'
+import type { Zone } from './geometry'
 import { emptyLayout, type Box, type Layout } from './layout'
 
 /** The id of a panel's title (its heading, focused when it opens). */
@@ -51,7 +52,8 @@ export interface WorkspaceApi {
   announce: (text: string) => void
   /** Where a dragged panel would land, shown while dragging. */
   snap: Box | null
-  setSnap: (box: Box | null) => void
+  /** Shows where `ref` lands if dropped in `zone` (null: nothing shown). */
+  previewDrop: (ref: PanelRef, zone: Zone | null) => void
 }
 
 const noop = () => {}
@@ -79,7 +81,7 @@ export const WorkspaceContext = createContext<WorkspaceApi>({
   flashes: {},
   announce: noop,
   snap: null,
-  setSnap: noop,
+  previewDrop: noop,
 })
 
 /** The app-wide workspace (`courses-ux/03`): open, arrange and close panels. */
