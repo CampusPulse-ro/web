@@ -1,5 +1,5 @@
 import { AnimatePresence, LayoutGroup, m } from 'motion/react'
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { memo, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   useSetSectionParts,
@@ -61,7 +61,7 @@ function store(key: string, value: unknown) {
  * week (kind filter chips, This week), or as on Campus Virtual. The choice of part and which
  * subsections are open are remembered per course on this device.
  */
-export function Contents({
+export const Contents = memo(function Contents({
   contents,
   courseId,
   dueByCmid,
@@ -355,7 +355,7 @@ export function Contents({
       </div>
     </div>
   )
-}
+})
 
 function countOf(counts: { part: CvPart; count: number }[], value: Choice): number | null {
   return value === 'all' ? null : (counts.find((c) => c.part === value)?.count ?? 0)
