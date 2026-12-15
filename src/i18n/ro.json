@@ -2184,7 +2184,7 @@
       "left_few": "Mai ai {{count}} încercări.",
       "left_other": "Mai ai {{count}} de încercări.",
       "lastWriter": "Răspunsurile se salvează pe Campus Virtual pe parcurs. Nu deschide încercarea și pe Campus Virtual în același timp: rămâne ce s-a salvat ultima dată.",
-      "onlyConfirm": "Așa folosești singura încercare. Începi acum?",
+      "onlyConfirm": "Așa folosești singura încercare: contează din momentul în care începe, chiar dacă o închizi. Începi acum?",
       "lastConfirm": "Așa folosești ultima încercare. Începi acum?",
       "confirmTitle": "Începi încercarea {{number}}?",
       "confirmLeft_one": "Așa folosești încercarea rămasă. Începi acum?",
@@ -2194,7 +2194,9 @@
       "cancel": "Anulează",
       "next": "Continuă",
       "go": "Începe",
-      "back": "Înapoi"
+      "back": "Înapoi",
+      "onlyTitle": "Începi singura ta încercare?",
+      "secure": "Profesorul a setat o fereastră securizată: în timpul încercării, copierea, lipirea, meniul de clic dreapta și tipărirea sunt oprite. Poți folosi restul aplicației cât timp rulează."
     },
     "password": {
       "label": "Parola testului",
@@ -2379,7 +2381,19 @@
       "address": "Adresă",
       "addLink": "Adaugă linkul"
     },
-    "dragHint": "Trage un cuvânt într-un spațiu liber sau alege-l din meniul spațiului."
+    "dragHint": "Trage un cuvânt într-un spațiu liber sau alege-l din meniul spațiului.",
+    "secure": {
+      "line": "Fereastră securizată: copierea, lipirea, meniul de clic dreapta și tipărirea sunt oprite în această încercare. Poți merge în altă parte a aplicației; cronometrul merge mai departe.",
+      "off": "Asta e oprit la acest test: profesorul a setat o fereastră securizată.",
+      "card": "Profesorul a setat o fereastră securizată: în încercare, copierea, lipirea, meniul de clic dreapta și tipărirea sunt oprite."
+    },
+    "running": {
+      "label": "Înapoi la încercarea testului: {{name}}",
+      "labelLeft": "Înapoi la încercarea testului: {{name}}, mai sunt {{time}}",
+      "short": "Test",
+      "chip": "Test în desfășurare",
+      "chipLeft": "Test · mai sunt {{time}}"
+    }
   },
   "remind": {
     "quiz": "Amintește-mi cu 10 minute înainte și când se deschide",

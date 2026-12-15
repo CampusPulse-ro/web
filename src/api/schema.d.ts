@@ -2856,6 +2856,7 @@ export interface components {
             bestGrade: null | number;
             overallFeedbackHtml: null | string;
             cvUrl: string;
+            restrictions: components["schemas"]["CampusVirtualQuizRestrictions"];
             /** @default false */
             watched: boolean;
         };
@@ -3104,6 +3105,10 @@ export interface components {
         };
         /** @enum {unknown} */
         CampusVirtualQuizResponseKind: "none" | "oneChoice" | "severalChoices" | "text" | "essay" | "matching" | "ordering" | "html";
+        CampusVirtualQuizRestrictions: {
+            secureWindow: boolean;
+            openBook: boolean;
+        };
         CampusVirtualQuizReview: {
             /** Format: int64 */
             cmid: number;
@@ -3758,7 +3763,7 @@ export interface components {
          *     - `campus-virtual-write-refused` (422): Campus Virtual answered the write but didn't make it: its reasons in reasons.
          *     - `campus-virtual-no-access` (410): Campus Virtual no longer gives this student access to the course (UPT unenrols past years); historyAvailable: CampusPulse kept it (GET /me/campus-virtual/history/{courseId}).
          *     - `campus-virtual-link-expired` (403): A file link (GET /campus-virtual/files/{fileId}?exp=&sig=, or …/preview?…) is past its expiry: ask for a new one (POST /me/campus-virtual/files/{fileId}/link, or …/preview/link).
-         *     - `campus-virtual-quiz-not-in-app` (409): The quiz's attempt is taken on Campus Virtual (attemptReason: the secure window, Safe Exam Browser, a question type the app doesn't draw (unsupportedTypes) or a rule it doesn't handle); nothing was sent.
+         *     - `campus-virtual-quiz-not-in-app` (409): The quiz's attempt is taken on Campus Virtual (attemptReason: Safe Exam Browser, a question type the app doesn't draw (unsupportedTypes), a rule it doesn't handle, or the secure window where this server keeps those on Campus Virtual); nothing was sent.
          *     - `campus-virtual-quiz-not-allowed` (409): A fresh read says Moodle wouldn't take this in the attempt now, so nothing was sent: refusal says why (preventReasons: Moodle's own sentences when an attempt can't start).
          *     - `campus-virtual-quiz-password-needed` (409): The quiz has a password and none is kept for this attempt: ask the student, then POST /me/campus-virtual/quizzes/{cmid}/attempts with it (it continues the attempt).
          *     - `campus-virtual-quiz-password-wrong` (422): Moodle didn't accept the quiz password; nothing was started.

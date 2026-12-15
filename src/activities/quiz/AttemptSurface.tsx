@@ -12,6 +12,7 @@ import {
 import { Banner } from '../../components/Banner'
 import { Button } from '../../components/Button'
 import { DrawnCheck } from '../../components/DrawnCheck'
+import { Icon } from '../../components/Icon'
 import { IconButton } from '../../components/IconButton'
 import { Modal, ModalActions } from '../../components/Modal'
 import { LoadingIndicator } from '../../components/Shape'
@@ -21,6 +22,8 @@ import { WavyProgress } from '../../components/WavyProgress'
 import { springs } from '../../design/motion'
 import { useDateTimeFormat } from '../../i18n/format'
 import { answered } from './answers'
+import { clearRunningQuiz, markAttemptOnScreen, setRunningQuiz } from './running'
+import { useSecureWindow } from './secureWindow'
 import { STATE_LOOK } from './looks'
 import { QuestionFrame } from './Question'
 import { clock, num } from './time'
@@ -64,6 +67,11 @@ export function AttemptSurface({
   const [mapOpen, setMapOpen] = useState(false)
   const [timeUpState, setTimeUp] = useState<'auto' | 'grace' | 'abandon' | 'offline' | null>(null)
 
+  // The teacher's secure window (every UPT quiz), unless the server's open-book mode lifts it:
+  // Moodle's rules inside this view only. The rest of the app stays open.
+  const secure = quiz.restrictions?.secureWindow === true && quiz.restrictions.openBook !== true
+  const guard = useSecureWindow(secure)
+
   const now = useServerNow(state.offset)
   const endsAt =
     attempt.state === 'overdue' && attempt.graceEndsAt
@@ -83,6 +91,19 @@ export function AttemptSurface({
   const graceOver = !ended && attempt.state === 'overdue' && left !== null && left <= 0
   const timeUp = graceOver ? 'abandon' : timeUpState
   const locked = timeUp !== null || attempt.state !== 'inProgress' || ended
+
+  // The way back from elsewhere in the app (`RunningQuizChip`): kept while the attempt runs,
+  // cleared once it's handed in or over. Leaving this view doesn't end the attempt.
+  const running = attempt.state === 'inProgress' || attempt.state === 'overdue'
+  const localEndsAt = endsAt !== null ? endsAt - state.offset : null
+  useEffect(() => {
+    if (running && !ended) setRunningQuiz({ cmid: quiz.cmid, name: quiz.name, endsAt: localEndsAt })
+    else clearRunningQuiz(quiz.cmid)
+  }, [running, ended, quiz.cmid, quiz.name, localEndsAt])
+  useEffect(() => {
+    markAttemptOnScreen(quiz.cmid, true)
+    return () => markAttemptOnScreen(quiz.cmid, false)
+  }, [quiz.cmid])
 
   // Summary for the map: read once, then after each page change.
   const readSummary = useCallback(async () => {
@@ -207,7 +228,17 @@ export function AttemptSurface({
   const unanswered = summary?.notAnswered ?? 0
 
   return (
-    <div className="@container flex flex-col gap-4">
+    <div
+      className={`@container flex flex-col gap-4 ${secure ? 'cp-secure-attempt' : ''}`}
+      data-secure-attempt={secure || undefined}
+      {...guard}
+    >
+      {secure && !ended && (
+        <p className="m-0 flex items-start gap-2 text-body-s text-on-surface-variant">
+          <Icon name="lock" size={18} className="mt-px flex-none" />
+          {t('quiz.secure.line')}
+        </p>
+      )}
       <Header
         under={under}
         state={state}

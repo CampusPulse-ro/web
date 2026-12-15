@@ -1,6 +1,7 @@
 import { Suspense, useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, Outlet, useLocation } from 'react-router-dom'
+import { RunningQuizChip } from './activities/quiz/RunningQuizChip'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import { PageLoading } from './components/PageLoading'
 import { ProtectedRoute, useAuth } from './auth'
@@ -94,6 +95,7 @@ function Shell() {
           }
           bottom={
             <>
+              <RunningQuizChip rail />
               <NotificationBell rail />
               <Link
                 to="/profile"
@@ -124,6 +126,7 @@ function Shell() {
       </main>
       {compact && !detail && <NavBar />}
       <Workspace />
+      {compact && <RunningQuizChip />}
       <CampusVirtualOffer />
     </>
   )

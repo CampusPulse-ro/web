@@ -391,8 +391,20 @@ export function useAttempt(cmid: number, start: CvQuizPage) {
     [cmid, attemptId, take],
   )
 
-  // Leaving the attempt view: the quiz panel reads its attempts again.
-  useEffect(() => () => refreshQuiz(cmid), [cmid])
+  // Leaving the attempt view: the quiz panel reads its attempts again, and what waits is sent now
+  // (the attempt keeps running while the student is elsewhere in the app; it's kept on the device
+  // too, if this send fails).
+  const flushNow = useRef(flush)
+  useEffect(() => {
+    flushNow.current = flush
+  })
+  useEffect(
+    () => () => {
+      if (latest.current.dirty.size) void flushNow.current()
+      refreshQuiz(cmid)
+    },
+    [cmid],
+  )
 
   const slotsOnPage = pageSlots.get(page) ?? []
   return {
