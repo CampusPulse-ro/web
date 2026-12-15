@@ -1948,6 +1948,7 @@
   },
   "panel": {
     "untitled": "Untitled",
+    "backTo": "Back to {{title}}",
     "activity": "Campus Virtual activity",
     "gaveWay": "Minimised {{title}} to make room",
     "undo": "Undo",

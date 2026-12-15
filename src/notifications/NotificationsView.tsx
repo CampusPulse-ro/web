@@ -60,7 +60,8 @@ export function NotificationsView({ onLeave }: { onLeave?: () => void }) {
     if (!item.read) void markNotificationsRead({ ids: [item.id] }).catch(() => undefined)
     const destination = destinationOf(item.target)
     if (!destination) return
-    if (destination.kind === 'panel') ws.open(destination.ref, from)
+    // A second item shows in the panel the first opened (its Back returns), not a new one (#175).
+    if (destination.kind === 'panel') ws.open(destination.ref, from, { slot: 'inbox' })
     else if (destination.kind === 'page') {
       onLeave?.()
       navigate(destination.path)

@@ -22,8 +22,16 @@ export interface Exit {
 export interface WorkspaceApi {
   layout: Layout
   windowClass: WindowClass
-  /** Opens (or focuses, if open) a panel; `from` is the row it opens from (the flight's start). */
-  open: (ref: PanelRef, from?: HTMLElement | null) => void
+  /**
+   * Opens (or focuses, if open) a panel; `from` is the row it opens from (the flight's start).
+   * With a `slot`, the panel that slot opened last shows it instead, if still open (#175).
+   */
+  open: (ref: PanelRef, from?: HTMLElement | null, options?: { slot?: string }) => void
+  /** What a panel's Back returns to: the panel it replaced in its slot, if any. */
+  backOf: (ref: PanelRef) => PanelRef | null
+  back: (ref: PanelRef) => void
+  /** The panel's frame: the same while it shows another ref in its slot (and Back). */
+  frameKey: (ref: PanelRef) => string
   close: (ref: PanelRef) => void
   /** The same panel under another ref (one identity per conversation, #101). */
   rename: (from: PanelRef, to: PanelRef) => void
@@ -64,6 +72,9 @@ export const WorkspaceContext = createContext<WorkspaceApi>({
   open: noop,
   close: noop,
   rename: noop,
+  backOf: () => null,
+  back: noop,
+  frameKey: (ref) => ref,
   focus: noop,
   minimise: noop,
   float: noop,
