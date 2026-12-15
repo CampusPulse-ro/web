@@ -1,4 +1,4 @@
-import { useQueries, useQuery } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import { api, ApiError, unwrap } from './client'
 import type { components } from './schema'
 import { cvCourseListKey, fetchCvCourseList, type CvCourseList } from './useCvCourses'
@@ -170,21 +170,5 @@ export function useCvAssignmentList(enabled: boolean) {
     enabled,
     queryFn: async ({ signal }) =>
       unwrap(await api.GET('/me/campus-virtual/assignments', { signal })),
-  })
-}
-
-/** Several assignments' details at once (the overdue ones on Deadlines: is there an extension?). */
-export function useCvAssignmentDetails(which: { courseId: number; id: number }[]) {
-  return useQueries({
-    queries: which.map(({ courseId, id }) => ({
-      queryKey: cvAssignmentKey(courseId, id),
-      queryFn: async ({ signal }: { signal: AbortSignal }) =>
-        unwrap(
-          await api.GET('/me/campus-virtual/courses/{courseId}/assignments/{assignmentId}', {
-            params: { path: { courseId, assignmentId: id } },
-            signal,
-          }),
-        ),
-    })),
   })
 }
