@@ -61,7 +61,8 @@ export function ConversationList({
     ? conversations.filter((c) => plain(`${nameOf(c)} ${c.lastMessage?.text ?? ''}`).includes(q))
     : conversations
   const counts = pages.data?.pages[0]?.unread
-  const unreadCount = counts ? counts.private + counts.group + counts.self : 0
+  // Campus Virtual counts a starred conversation as starred alone, whatever else it is.
+  const unreadCount = counts ? counts.starred + counts.private + counts.group + counts.self : 0
   const problem = cvProblemOf(pages.error)
 
   const sections: { key: string; title: string; items: ChatConversation[] }[] =

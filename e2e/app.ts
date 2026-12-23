@@ -159,8 +159,15 @@ export class MadeUpApi {
       takenAt: data.NOW.toISOString(),
     }),
     'POST /me/campus-virtual/courses/:id/visits': () => null,
-    'GET /me/campus-virtual/announcements': () => ({ items: [], courses: [] }),
-    'GET /me/campus-virtual/signups': () => ({ items: this.signups }),
+    'GET /me/campus-virtual/announcements': () => ({
+      items: [],
+      courses: [],
+      asOf: data.NOW.toISOString(),
+    }),
+    'GET /me/campus-virtual/signups': () => ({
+      items: this.signups,
+      asOf: data.NOW.toISOString(),
+    }),
     'GET /me/campus-virtual/conversations': () => ({
       conversations: [data.chat(this.chat).conversation],
       more: false,

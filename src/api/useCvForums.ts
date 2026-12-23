@@ -5,6 +5,7 @@ import { api, sendForm, unwrap } from './client'
 import { ONLY_WHEN_OPENED } from './comingBack'
 import { afterWrite, sameWords } from './once'
 import { useOnShow } from './onShow'
+import { keptOnMount, readFresh, readKept } from './kept'
 import { queryClient } from './queryClient'
 import type { components } from './schema'
 
@@ -100,19 +101,37 @@ export function afterRead(forumCmid: number) {
   void queryClient.invalidateQueries({ queryKey: [root, 'courseList'] })
 }
 
+/** The API's copy of the announcements is mostly its poller's: one older than this is shown, and read
+ * again behind it. */
+const OLD_NEWS_MS = 15 * 60_000
+
 /** `GET /me/campus-virtual/announcements?course=`: the news forums, newest first. */
 export function useCvAnnouncements(courseId: number | null, enabled = true) {
+  const queryKey = cvAnnouncementsKey(courseId)
+  const list = `announcements ${courseId}`
   return useQuery({
-    queryKey: cvAnnouncementsKey(courseId),
+    queryKey,
     enabled,
     staleTime: 60_000,
-    queryFn: async ({ signal }) =>
-      unwrap(
-        await api.GET('/me/campus-virtual/announcements', {
-          params: { query: { course: courseId ?? undefined } },
-          signal,
-        }),
-      ),
+    refetchOnMount: keptOnMount(list),
+    queryFn: async ({ signal }) => {
+      let isCopy = false
+      const feed = await readKept(list, signal, async (query) => {
+        isCopy = query.fresh === false
+        return unwrap(
+          await api.GET('/me/campus-virtual/announcements', {
+            params: { query: { course: courseId ?? undefined, ...query } },
+            signal,
+          }),
+        )
+      })
+      if (isCopy && Date.now() - Date.parse(feed.asOf) > OLD_NEWS_MS)
+        window.setTimeout(() => {
+          readFresh(list)
+          void queryClient.refetchQueries({ queryKey, exact: true })
+        })
+      return feed
+    },
   })
 }
 
@@ -329,16 +348,20 @@ export async function withdrawChoice(cmid: number) {
 
 /** `GET /me/campus-virtual/signups?course=`: open sign-ups first, then the upcoming ones. */
 export function useCvSignups(courseId: number | null, enabled = true) {
+  const list = `signups ${courseId}`
   return useQuery({
     queryKey: cvSignupsKey(courseId),
     enabled,
     staleTime: 60_000,
-    queryFn: async ({ signal }) =>
-      unwrap(
-        await api.GET('/me/campus-virtual/signups', {
-          params: { query: { course: courseId ?? undefined } },
-          signal,
-        }),
+    refetchOnMount: keptOnMount(list),
+    queryFn: ({ signal }) =>
+      readKept(list, signal, async (query) =>
+        unwrap(
+          await api.GET('/me/campus-virtual/signups', {
+            params: { query: { course: courseId ?? undefined, ...query } },
+            signal,
+          }),
+        ),
       ),
   })
 }

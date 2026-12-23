@@ -1,7 +1,7 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { api, unwrap, type CampusVirtualStatus } from './client'
 import { queryClient } from './queryClient'
-import { readCoursesFresh } from './useCvCourses'
+import { readAllFresh } from './kept'
 
 export const campusVirtualKey = ['campusVirtual'] as const
 
@@ -44,7 +44,7 @@ export function fetchCampusVirtual(): Promise<CampusVirtualStatus> {
 export async function connectCampusVirtual(token: string): Promise<CampusVirtualStatus> {
   const status = unwrap(await api.PUT('/me/campus-virtual', { body: { token } }))
   queryClient.setQueryData(campusVirtualKey, status)
-  readCoursesFresh()
+  readAllFresh()
   return status
 }
 

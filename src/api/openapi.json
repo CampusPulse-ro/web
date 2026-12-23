@@ -3859,6 +3859,16 @@
           "Timetable"
         ],
         "operationId": "GetProgrammes",
+        "parameters": [
+          {
+            "name": "semesterId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "OK",
@@ -3875,6 +3885,16 @@
           },
           "304": {
             "description": "Not Modified"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -4277,6 +4297,87 @@
           },
           "413": {
             "description": "Payload Too Large",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before trying again.",
+                "schema": {
+                  "type": "integer",
+                  "format": "int32"
+                }
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "Gateway Timeout",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/me/semesters/{semesterId}/subjects-answered": {
+      "put": {
+        "tags": [
+          "Timetable"
+        ],
+        "operationId": "AnswerStudentSubjects",
+        "parameters": [
+          {
+            "name": "semesterId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Not Found",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -8990,6 +9091,13 @@
               "type": "integer",
               "format": "int64"
             }
+          },
+          {
+            "name": "fresh",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
           }
         ],
         "responses": {
@@ -9661,6 +9769,13 @@
             "schema": {
               "type": "integer",
               "format": "int64"
+            }
+          },
+          {
+            "name": "fresh",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
             }
           }
         ],
@@ -18075,7 +18190,8 @@
       "CampusVirtualAnnouncements": {
         "required": [
           "items",
-          "courses"
+          "courses",
+          "asOf"
         ],
         "type": "object",
         "properties": {
@@ -18090,6 +18206,10 @@
             "items": {
               "$ref": "#/components/schemas/CampusVirtualAnnouncementCourse"
             }
+          },
+          "asOf": {
+            "type": "string",
+            "format": "date-time"
           }
         }
       },
@@ -23820,7 +23940,8 @@
       },
       "CampusVirtualSignups": {
         "required": [
-          "items"
+          "items",
+          "asOf"
         ],
         "type": "object",
         "properties": {
@@ -23829,6 +23950,10 @@
             "items": {
               "$ref": "#/components/schemas/CampusVirtualSignup"
             }
+          },
+          "asOf": {
+            "type": "string",
+            "format": "date-time"
           }
         }
       },
@@ -25378,6 +25503,62 @@
           }
         }
       },
+      "NextSemesterResponse": {
+        "required": [
+          "semesterId",
+          "academicYear",
+          "number",
+          "startsOn",
+          "studyGroup",
+          "pickGroupAgain",
+          "suggestedGroup",
+          "chooseSubjects"
+        ],
+        "type": "object",
+        "properties": {
+          "semesterId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "academicYear": {
+            "type": "string"
+          },
+          "number": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "startsOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "studyGroup": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/StudyGroupResponse"
+              }
+            ]
+          },
+          "pickGroupAgain": {
+            "type": "boolean"
+          },
+          "suggestedGroup": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/StudyGroupResponse"
+              }
+            ]
+          },
+          "chooseSubjects": {
+            "type": "boolean"
+          }
+        }
+      },
       "NonTeachingDayResponse": {
         "required": [
           "date",
@@ -26294,6 +26475,37 @@
           },
           "fromAnotherSemester": {
             "type": "boolean"
+          },
+          "suggestedGroup": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/StudyGroupResponse"
+              }
+            ]
+          },
+          "chooseSubjects": {
+            "type": "boolean",
+            "default": false
+          },
+          "semesterId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "nextSemester": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/NextSemesterResponse"
+              }
+            ]
           }
         }
       },
@@ -26340,6 +26552,10 @@
           },
           "noLongerOffered": {
             "type": "boolean"
+          },
+          "fromAnotherSemester": {
+            "type": "boolean",
+            "default": false
           }
         }
       },
@@ -26484,6 +26700,21 @@
             "items": {
               "$ref": "#/components/schemas/TimetableNoteResponse"
             }
+          },
+          "pickGroupAgain": {
+            "type": "boolean",
+            "default": false
+          },
+          "chooseSubjects": {
+            "type": "boolean",
+            "default": false
+          },
+          "semesterId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
           }
         }
       },

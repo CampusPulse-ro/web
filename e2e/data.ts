@@ -42,6 +42,7 @@ export const settings: Schemas['StudentSettingsResponse'] = {
   studyGroup,
   noLongerOffered: false,
   fromAnotherSemester: false,
+  chooseSubjects: false,
 }
 
 /** Before setup: no group yet. */
@@ -118,6 +119,8 @@ export const timetable = (from: string, to: string): Schemas['TimetableResponse'
   from,
   to,
   studyGroup,
+  pickGroupAgain: false,
+  chooseSubjects: false,
   occurrences: classes.filter(({ date }) => date >= from && date <= to),
   notes: [],
 })
