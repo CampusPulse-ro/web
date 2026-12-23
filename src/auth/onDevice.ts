@@ -10,6 +10,7 @@
  * By the names' start and not by a list of names: a new one is forgotten without anyone thinking of it.
  */
 import { forgetStaging } from '../activities/assign/staging'
+import { forgetKept } from '../activities/quiz/waiting'
 import { forgetDeviceFiles } from '../files/device'
 
 const PREFIX = 'campuspulse.'
@@ -50,6 +51,7 @@ function sweep(store: () => Storage, goes: (key: string) => boolean): boolean {
 export async function forgetAccount(): Promise<void> {
   // First these: they write that there's nothing any more.
   const done = Promise.all([forgetStaging(), forgetDeviceFiles()])
+  forgetKept() // an attempt still open on the page keeps nothing any more
   sweep(
     () => localStorage,
     () => true,

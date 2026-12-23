@@ -225,8 +225,3 @@ export function htmlToPlain(html: string): string {
   )
   return (document.body.textContent ?? '').replace(/\n{3,}/g, '\n\n').trim()
 }
-
-/** Words in a text, as Moodle counts them for an essay's limits. */
-export function wordCount(text: string): number {
-  return text.trim() ? text.trim().split(/\s+/).length : 0
-}

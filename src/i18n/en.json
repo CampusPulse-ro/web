@@ -2402,6 +2402,7 @@
     "choose": "Choose…",
     "clearChoice": "Clear my choice",
     "essay": {
+      "embedded": "This text has images added on Campus Virtual, and CampusPulse would lose them. Change it on Campus Virtual.",
       "label": "Your answer",
       "min_one": "at least {{count}} word",
       "min_few": "at least {{count}} words",
@@ -2441,9 +2442,15 @@
     "saved": "Saved {{time}}",
     "savedOnCv": "Answers save to Campus Virtual as you go",
     "notSavedYet": "Not saved yet",
-    "offlineSave": "Not saved yet: you're offline. Your answers are kept on this device and sent when you're back.",
-    "saveFailed": "Couldn't save.",
+    "offlineSave": "Not saved yet: you're offline. Your answers are kept in this browser and sent once you're back online with this attempt open.",
+    "saveFailed": "Couldn't save. Your answers are kept in this browser and sent only while this attempt is open.",
     "changedElsewhere": "This attempt was changed somewhere else, perhaps on Campus Virtual in a browser. Showing the latest answers.",
+    "aside": "You had another answer in this browser when this question was answered somewhere else.",
+    "takeBack": "Use the answer from this browser",
+    "refused": "Campus Virtual doesn't take this answer as it is. Change it, or it won't be sent.",
+    "unsent_one": "Campus Virtual may not have your last answer to question {{numbers}}. It's kept here until you close this quiz.",
+    "unsent_few": "Campus Virtual may not have your last answers to questions {{numbers}}. They're kept here until you close this quiz.",
+    "unsent_other": "Campus Virtual may not have your last answers to questions {{numbers}}. They're kept here until you close this quiz.",
     "pageOf": "Page {{page}} of {{count}}",
     "previous": "Previous",
     "next": "Next",
@@ -2455,6 +2462,7 @@
     "mapFlagged": "flagged",
     "mapAnswered": "answered",
     "mapItem": "Question {{number}}, {{state}}",
+    "lastSeconds": "Last seconds: what you answer now is handed in when the time ends.",
     "pageFailed": "Couldn't open that page. Try again.",
     "summaryFailed": "Couldn't read the attempt's summary. Try again.",
     "actionFailed": "That didn't go through. Try again.",
@@ -2480,6 +2488,9 @@
     },
     "submitAll": "Submit all and finish",
     "submit": {
+      "refused_one": "Your answer to question {{numbers}} won't be part of it: Campus Virtual doesn't take it as it is.",
+      "refused_few": "Your answers to questions {{numbers}} won't be part of it: Campus Virtual doesn't take them as they are.",
+      "refused_other": "Your answers to questions {{numbers}} won't be part of it: Campus Virtual doesn't take them as they are.",
       "title": "Submit your answers?",
       "unanswered_one": "{{count}} question isn't answered.",
       "unanswered_few": "{{count}} questions aren't answered.",
@@ -2494,12 +2505,16 @@
     },
     "submitFailed": "Couldn't submit. Your answers are still here: try again.",
     "timeUp": {
+      "ending": "Time's up. Submitting your answers…",
       "auto": "Time's up. Your answers were submitted.",
+      "autoSome": "Time's up. Your attempt was submitted.",
       "grace_one": "Time's up. You have {{count}} minute to submit.",
       "grace_few": "Time's up. You have {{count}} minutes to submit.",
       "grace_other": "Time's up. You have {{count}} minutes to submit.",
       "abandon": "Time's up. This attempt can't be submitted any more.",
-      "offline": "You're offline. When time runs out, Campus Virtual submits what it last saved."
+      "offline": "Time ran out while you were offline. When you're back, we send the answers that weren't saved, but Campus Virtual may no longer take them.",
+      "sending": "Submitting your answers…",
+      "reconnect": "Time's up, but Campus Virtual takes your answers only after you connect again."
     },
     "result": {
       "pending": "Submitted. Your grade appears when your teacher releases it.",
@@ -2537,7 +2552,13 @@
       "labelTimeUp": "Time's up on the quiz attempt: {{name}}. Open the quiz to see it.",
       "timeUpShort": "Time's up",
       "chipTimeUp": "Quiz · time's up"
-    }
+    },
+    "tooLate": "There's no time left for that. What you answered is handed in when the time ends.",
+    "uploading_one": "Your file is still uploading. You can go on once it's in.",
+    "uploading_few": "Your files are still uploading. You can go on once they're in.",
+    "uploading_other": "Your files are still uploading. You can go on once they're in.",
+    "stopUpload": "Stop uploading",
+    "unsentFile": "Question {{number}}: {{name}} wasn't uploaded in time."
   },
   "remind": {
     "quiz": "Remind me 10 min before and when it opens",

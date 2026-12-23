@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import { m, useDragControls } from 'motion/react'
 import { useTranslation } from 'react-i18next'
 import type { CvQuizGap, CvQuizInput, CvQuizQuestion } from '../../api/useCvQuizzes'
+import { Banner } from '../../components/Banner'
 import { Button } from '../../components/Button'
 import { Icon } from '../../components/Icon'
 import { IconButton } from '../../components/IconButton'
@@ -11,7 +12,8 @@ import { VisuallyHidden } from '../../components/VisuallyHidden'
 import { springs } from '../../design/motion'
 import { useBytes } from '../../i18n/bytes'
 import { HtmlContent } from '../assign/Intro'
-import { hasMoreFormatting, htmlToPlain, wordCount, type Draft } from './answers'
+import { countWords } from '../assign/checks'
+import { hasMoreFormatting, htmlToPlain, type Draft } from './answers'
 import { STATE_LOOK } from './looks'
 import { RichText } from './RichText'
 import { num } from './time'
@@ -43,8 +45,13 @@ function useMarks() {
 export function QuestionFrame({
   question,
   draft,
+  aside,
+  refused,
+  onTakeBack,
+  onDropAside,
   onDraft,
   locked,
+  still,
   onFlag,
   onCheck,
   onTryAgain,
@@ -53,9 +60,17 @@ export function QuestionFrame({
 }: {
   question: CvQuizQuestion
   draft: Draft
+  /** This browser had another answer, put aside for a newer one from elsewhere. */
+  aside: boolean
+  /** Campus Virtual doesn't take the answer as it is. */
+  refused: boolean
+  onTakeBack: () => void
+  onDropAside: () => void
   onDraft: (draft: Draft) => void
   /** Time's up, or the attempt can't take answers: nothing changes. */
   locked: boolean
+  /** Its answer is on its way with the whole page: nothing changes meanwhile. */
+  still: boolean
   onFlag: (flagged: boolean) => void
   onCheck: () => void
   onTryAgain: () => void
@@ -68,7 +83,7 @@ export function QuestionFrame({
   const [element, setElement] = useState<HTMLDivElement | null>(null)
   const onElement = useCallback((el: HTMLDivElement | null) => setElement(el), [])
   const input = question.input
-  const disabled = locked || !input || input.readOnly
+  const disabled = locked || still || !input || input.readOnly
   const description = question.type === 'description'
   const look = STATE_LOOK[question.state]
   const checked = question.feedbackHtml !== null || question.rightAnswerHtml !== null
@@ -122,7 +137,7 @@ export function QuestionFrame({
           label={question.flagged ? t('quiz.unflag') : t('quiz.flag')}
           aria-pressed={question.flagged}
           className={question.flagged ? 'text-tertiary' : ''}
-          disabled={locked}
+          disabled={locked || still}
           onClick={() => onFlag(!question.flagged)}
         />
       </div>
@@ -133,6 +148,21 @@ export function QuestionFrame({
           className="text-body-l"
           onElement={onElement}
         />
+      )}
+      {aside && !disabled && (
+        <Banner
+          tone="info"
+          icon="history"
+          action={
+            <Button variant="text" size="sm" onClick={onTakeBack}>
+              {t('quiz.takeBack')}
+            </Button>
+          }
+          dismissLabel={t('common.dismiss')}
+          onDismiss={onDropAside}
+        >
+          {t('quiz.aside')}
+        </Banner>
       )}
       {input && (
         <Control
@@ -145,6 +175,11 @@ export function QuestionFrame({
           onAttach={onAttach}
           busy={busy}
         />
+      )}
+      {refused && (
+        <p role="alert" className="m-0 text-body-m text-error">
+          {t('quiz.refused')}
+        </p>
       )}
       {question.validationError && (
         <p role="alert" className="m-0 text-body-m text-error">
@@ -178,6 +213,7 @@ export function QuestionFrame({
               variant="tonal"
               icon="check"
               loading={busy}
+              disabled={still}
               onClick={() => {
                 acted.current = 'check'
                 onCheck()
@@ -191,6 +227,7 @@ export function QuestionFrame({
               variant="tonal"
               icon="restartAlt"
               loading={busy}
+              disabled={still}
               data-try-again
               onClick={() => {
                 acted.current = 'tryAgain'
@@ -445,15 +482,16 @@ function Essay({
   if (!essay) return null
   const editor = essay.format === 'editor'
   // What the editor here can't hold stays on Campus Virtual until the student changes the answer.
-  const note =
-    !editor || disabled
-      ? null
-      : essay.textHasEmbeddedFiles
-        ? t('assign.embedded')
-        : hasMoreFormatting(essay.text)
-          ? t('quiz.essay.moreFormatting')
-          : null
-  const words = wordCount(editor ? htmlToPlain(draft.text ?? '') : (draft.text ?? ''))
+  // Pictures added on the website: this editor would lose them, so the text is changed there.
+  const fixed = disabled || essay.textHasEmbeddedFiles
+  const note = disabled
+    ? null
+    : essay.textHasEmbeddedFiles
+      ? t('quiz.essay.embedded')
+      : editor && hasMoreFormatting(essay.text)
+        ? t('quiz.essay.moreFormatting')
+        : null
+  const words = countWords(editor ? htmlToPlain(draft.text ?? '') : (draft.text ?? ''))
   const limits = [
     essay.minWords ? t('quiz.essay.min', { count: essay.minWords }) : null,
     essay.maxWords ? t('quiz.essay.max', { count: essay.maxWords }) : null,
@@ -479,15 +517,16 @@ function Essay({
               onChange={(html) => onDraft({ text: html })}
               label={t('quiz.essay.label')}
               describedBy={note ? noteId : undefined}
-              disabled={disabled || essay.textHasEmbeddedFiles}
+              disabled={fixed}
               lines={essay.lines}
             />
           ) : (
             <textarea
               aria-label={t('quiz.essay.label')}
+              aria-describedby={note ? noteId : undefined}
               rows={Math.max(4, Math.min(essay.lines, 20))}
               value={draft.text ?? ''}
-              disabled={disabled}
+              disabled={fixed}
               onChange={(event) => onDraft({ text: event.target.value })}
               className={`cp-field resize-y ${essay.format === 'monospaced' ? 'font-mono' : ''}`}
             />

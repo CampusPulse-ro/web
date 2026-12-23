@@ -34,6 +34,7 @@ import { AttemptSurface } from './AttemptSurface'
 import { clearRunningQuiz, takeResume } from './running'
 import { QuizReview } from './QuizReview'
 import { clock, num } from './time'
+import { useFinalStep } from './useFinalStep'
 
 type Mode =
   | { kind: 'overview' }
@@ -59,9 +60,11 @@ export function QuizView({
 }) {
   const { t } = useTranslation()
   const ws = useWorkspace()
-  const quiz = useCvQuiz(cmid)
   const [mode, setMode] = useState<Mode>({ kind: 'overview' })
   const attempting = mode.kind === 'attempt'
+  // Not while an attempt is open: the quiz would be read again when the window or the connection comes
+  // back, and a read after the attempt's time ends it without its last answers.
+  const quiz = useCvQuiz(cmid, !attempting)
   useEffect(() => {
     onAttempting(attempting)
   }, [attempting, onAttempting])
@@ -236,7 +239,9 @@ function AttemptCard({ quiz, onBegin }: { quiz: CvQuiz; onBegin: (page: CvQuizPa
   const running = quiz.attempts.find((a) => a.state === 'inProgress' || a.state === 'overdue')
   const opens = quiz.opensAt ? Date.parse(quiz.opensAt) : null
   const closes = quiz.closesAt ? Date.parse(quiz.closesAt) : null
-  const inApp = quiz.attemptMode === 'inApp'
+  // An API from before #146, which doesn't send `attemptEnds`, could end an attempt without its last
+  // answers: with it, an attempt is taken on Campus Virtual.
+  const inApp = quiz.attemptMode === 'inApp' && quiz.attemptEnds === true
   const date = (at: number) => format.custom(at, dateTimeOptions)
   const later = quiz.state === 'notOpen' && opens !== null && opens > now
 
@@ -254,12 +259,16 @@ function AttemptCard({ quiz, onBegin }: { quiz: CvQuiz; onBegin: (page: CvQuizPa
   const resume = async () => {
     setContinuing(true)
     try {
-      const started = await startQuizAttempt(quiz.cmid, null)
+      const started = await startQuizAttempt(quiz.cmid, null, false)
       onBegin(started.page)
     } catch (error) {
       // The password isn't kept any more: ask for it (it continues the attempt).
       if (quizProblemOf(error)?.type === 'campus-virtual-quiz-password-needed') setStarting(true)
-      else snack(t('quiz.startFailed'))
+      else {
+        snack(t('quiz.startFailed'))
+        // It may have ended somewhere else: the card says so then.
+        refreshQuiz(quiz.cmid)
+      }
     } finally {
       setContinuing(false)
     }
@@ -466,7 +475,11 @@ function StartDialog({
     setBusy(true)
     setWrong(false)
     try {
-      const started = await startQuizAttempt(quiz.cmid, quiz.rules.password ? password : null)
+      const started = await startQuizAttempt(
+        quiz.cmid,
+        quiz.rules.password ? password : null,
+        !running,
+      )
       setBusy(false)
       setStep(1)
       setPassword('')
@@ -483,6 +496,7 @@ function StartDialog({
       } else snack(t('quiz.startFailed'))
     }
   }
+  const confirmStart = useFinalStep(open && step === 2, () => void start())
 
   return (
     <Modal
@@ -568,7 +582,7 @@ function StartDialog({
             <Button variant="text" data-autofocus disabled={busy} onClick={() => setStep(1)}>
               {t('quiz.start.back')}
             </Button>
-            <Button icon="arrowForward" loading={busy} onClick={() => void start()}>
+            <Button icon="arrowForward" loading={busy} onClick={confirmStart}>
               {t('quiz.start.go')}
             </Button>
           </>
