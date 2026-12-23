@@ -535,7 +535,18 @@ export function PanelFrame({
           className="relative flex flex-col"
           style={{ width: fullBox.w, height: fullBox.h, y: around }}
         >
-          <div className="relative flex flex-none flex-col rounded-t-xl">
+          {/* The handle is the whole top, the title too: it looks like a title bar, and dragging it used
+              to select the page's text instead. */}
+          <div
+            className={`relative flex flex-none flex-col rounded-t-xl ${
+              mode === 'side' ? '' : 'cursor-grab touch-none select-none active:cursor-grabbing'
+            }`}
+            onPointerDown={onHeaderPointerDown}
+            onDoubleClick={(event) => {
+              if (mode === 'side' || (event.target as Element).closest('button, a')) return
+              toggleMaximise()
+            }}
+          >
             <m.div
               key={ws.flashes[panelRef] ?? 0}
               aria-hidden="true"
@@ -551,14 +562,7 @@ export function PanelFrame({
             <m.div
               // As wide as the box is now: its buttons stay at the edge as it moves.
               style={{ opacity: shown, width }}
-              className={`relative flex h-14 items-center gap-1 pr-1 pl-4 ${
-                mode === 'side' ? '' : 'cursor-grab touch-none select-none active:cursor-grabbing'
-              }`}
-              onPointerDown={onHeaderPointerDown}
-              onDoubleClick={(event) => {
-                if (mode === 'side' || (event.target as Element).closest('button, a')) return
-                toggleMaximise()
-              }}
+              className="relative flex h-14 items-center gap-1 pr-1 pl-4"
             >
               {previous && (
                 <IconButton
