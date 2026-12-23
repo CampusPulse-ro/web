@@ -1,3 +1,4 @@
+// @ts-nocheck
 // Temporary (#155, #156): the class sheet's first open at 390, CPU slowed 4x, with one thing changed at a time.
 import { chromium, type Page } from '@playwright/test'
 import * as data from './data.ts'
