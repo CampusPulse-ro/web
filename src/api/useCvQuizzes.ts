@@ -15,10 +15,21 @@ export type CvQuizAttemptInfo = Schemas['CampusVirtualQuizAttemptInfo']
 export type CvQuizQuestion = Schemas['CampusVirtualQuizQuestion']
 export type CvQuizInput = Schemas['CampusVirtualQuizInput']
 export type CvQuizGap = Schemas['CampusVirtualQuizGap']
+/** `typedAt`: when the student gave it, on the clock of `serverTime`; the last one given counts. */
 export type CvQuizAnswer = Schemas['CampusVirtualQuizAnswer']
 export type CvQuizUpdate = Schemas['CampusVirtualQuizAttemptUpdate']
 export type CvQuizSummary = Schemas['CampusVirtualQuizAttemptSummary']
+/** `leftOut`: the questions whose last answers or files didn't get in (given later elsewhere, closed, or
+ * too late). */
 export type CvQuizFinish = Schemas['CampusVirtualQuizAttemptFinish']
+/** A finish: `confirm`, the student said so twice; `timeUp`, its time is up; the answers that may not be
+ * saved, and the questions whose files arrived too late to be saved (`filesKept`). */
+export type CvQuizFinishRequest = {
+  confirm: boolean
+  timeUp: boolean
+  answers: CvQuizAnswer[]
+  filesKept?: number[]
+}
 export type CvQuestionState = Schemas['CampusVirtualQuestionState']
 
 const root = 'campusVirtual'
@@ -75,11 +86,11 @@ export async function startQuizAttempt(cmid: number, password: string | null) {
   )
 }
 
-/** A page of the attempt (free navigation reads any; sequential, the current one). */
+/** A page of the attempt (free navigation reads any; sequential, the current one; none: where it is). */
 export async function readQuizPage(
   cmid: number,
   attemptId: number,
-  page: number,
+  page?: number,
   signal?: AbortSignal,
 ) {
   return unwrap(
@@ -166,13 +177,24 @@ export async function saveQuizAttachments(
   {
     sequenceCheck,
     text,
+    typedAt,
     keep,
     files,
-  }: { sequenceCheck: number; text?: string; keep: string[]; files: File[] },
+    signal,
+  }: {
+    sequenceCheck: number
+    text?: string
+    /** When `text` was typed. */
+    typedAt?: string
+    keep: string[]
+    files: File[]
+    signal?: AbortSignal
+  },
 ) {
   const form = new FormData()
   form.append('sequenceCheck', String(sequenceCheck))
   if (text !== undefined) form.append('text', text)
+  if (typedAt !== undefined) form.append('typedAt', typedAt)
   form.append('keep', JSON.stringify(keep))
   form.append('files', JSON.stringify(files.map((file) => ({ name: file.name, bytes: file.size }))))
   for (const file of files) form.append('file', file, file.name)
@@ -180,6 +202,7 @@ export async function saveQuizAttachments(
     'PUT',
     `/me/campus-virtual/quizzes/${cmid}/attempts/${attemptId}/attachments/${slot}`,
     form,
+    { signal },
   )
 }
 
@@ -194,23 +217,32 @@ export async function readQuizSummary(cmid: number, attemptId: number) {
 
 /**
  * Finish (§6.4, after the two-step confirmation: `confirm`), or the timer ran out (`timeUp`): the
- * quiz's overdue rule decides. The last answers go with it. The quiz comes back read again.
+ * quiz's overdue rule decides. The quiz comes back read again.
  */
 export async function finishQuizAttempt(
   cmid: number,
   attemptId: number,
-  { confirm, timeUp, answers }: { confirm: boolean; timeUp: boolean; answers: CvQuizAnswer[] },
+  body: CvQuizFinishRequest,
 ) {
   const finished = unwrap(
     await api.POST('/me/campus-virtual/quizzes/{cmid}/attempts/{attemptId}/finish', {
       params: { path: { cmid, attemptId } },
-      body: { confirm, timeUp, answers },
+      body,
     }),
   )
   queryClient.setQueryData(cvQuizKey(cmid), finished.quiz)
   void queryClient.invalidateQueries({ queryKey: [root, 'courseList'] })
   void queryClient.invalidateQueries({ queryKey: [root, 'deadlines'] })
   return finished
+}
+
+/** The quiz as Campus Virtual has it now, with how its attempts ended. */
+export async function readQuiz(cmid: number) {
+  const quiz = unwrap(
+    await api.GET('/me/campus-virtual/quizzes/{cmid}', { params: { path: { cmid } } }),
+  )
+  queryClient.setQueryData(cvQuizKey(cmid), quiz)
+  return quiz
 }
 
 /** The quiz read again after the attempt changed (started, saved, left). */
@@ -223,18 +255,30 @@ export function quizProblemOf(error: unknown): {
   type: string | null
   refusal: string | null
   slots: number[]
+  /** The questions whose answers don't fit them. */
+  unfit: number[]
   preventReasons: string[]
+  /** When the attempt ends: with `campus-virtual-quiz-hand-in` and `timeNotUp`. */
+  endsAt: string | null
+  /** The files of the refused call have arrived all the same, and go in with the finish. */
+  filesKept: boolean
 } | null {
   if (!(error instanceof ApiError)) return null
   const body = (error.body ?? {}) as {
     refusal?: string
     slots?: number[]
+    inputProblems?: { slot?: number }[]
     preventReasons?: string[]
+    endsAt?: string
+    filesKept?: boolean
   }
   return {
     type: error.type,
     refusal: body.refusal ?? null,
     slots: body.slots ?? [],
+    unfit: (body.inputProblems ?? []).flatMap(({ slot }) => slot ?? []),
     preventReasons: body.preventReasons ?? [],
+    endsAt: body.endsAt ?? null,
+    filesKept: body.filesKept === true,
   }
 }

@@ -2,21 +2,11 @@ import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ApiError } from '../../api/client'
-import {
-  saveQuizAnswers,
-  type CvQuizAnswer,
-  type CvQuizPage,
-  type CvQuizQuestion,
-} from '../../api/useCvQuizzes'
+import { type CvQuizAnswer, type CvQuizPage, type CvQuizQuestion } from '../../api/useCvQuizzes'
 import { answerOf, cleanEssayHtml, draftOf, hasMoreFormatting } from './answers'
 import { RichText } from './RichText'
-import { useAttempt } from './useAttempt'
-
-vi.mock('../../api/useCvQuizzes', async (original) => ({
-  ...(await original<typeof import('../../api/useCvQuizzes')>()),
-  saveQuizAnswers: vi.fn(),
-  refreshQuiz: () => undefined,
-}))
+import type { AttemptApi } from './attemptApi'
+import { AttemptSession } from './session'
 
 const PLAN =
   '<h4>Plan</h4><table><tbody><tr><td>a</td><td>b</td></tr><tr><td>c</td></tr></tbody></table><p>One <u>two</u></p>'
@@ -35,6 +25,10 @@ describe('an essay written on Campus Virtual', () => {
     expect(answerOf(question, { text: '<p>Another</p>' }).text).toBe('<p>Another</p>')
     expect(answerOf(question, { text: '' }).text).toBe('')
     expect(answerOf(essay('int a;', 'monospaced'), { text: 'int a;' }).text).toBe('int a;')
+  })
+
+  it('that takes files only never gets a text, not even an empty one', () => {
+    expect(answerOf(essay('', 'none'), { text: '' }).text).toBeNull()
   })
 
   it('keeps its lines and words apart in the editor', () => {
@@ -56,31 +50,25 @@ describe('an essay changed back to what it was', () => {
   const attempt = { id: 7, state: 'inProgress', serverTime: '2026-12-15T10:00:00Z' }
   /** Changes the essay to X and back, 4 s apart; what was sent. `first`: what becomes of X. */
   async function there(first: (sent: CvQuizAnswer) => Promise<unknown>) {
-    vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
     vi.useFakeTimers()
     const texts: unknown[] = []
-    vi.mocked(saveQuizAnswers).mockImplementation((_cmid, _attempt, [answer]) => {
+    const save = ([answer]: CvQuizAnswer[]) => {
       texts.push(answer.text)
       return texts.length === 1
-        ? (first(answer) as never)
-        : Promise.resolve({ attempt, questions: [essay('<p>O</p>')] } as never)
-    })
-    let now!: ReturnType<typeof useAttempt>
+        ? first(answer)
+        : Promise.resolve({ attempt, questions: [essay('<p>O</p>')] })
+    }
     const start = { attempt, page: 0, nextPage: null, questions: [essay('<p>O</p>')] }
-    const Attempt = () => {
-      // eslint-disable-next-line react-hooks/globals -- the test's view of it
-      now = useAttempt(1, start as unknown as CvQuizPage)
-      return null
-    }
-    const root = createRoot(document.body.appendChild(document.createElement('div')))
-    await act(() => root.render(<Attempt />))
+    const session = new AttemptSession(
+      start as unknown as CvQuizPage,
+      { save } as unknown as AttemptApi,
+    )
+    session.start()
     for (const text of ['<p>X</p>', '<p>O</p>']) {
-      act(() => now.setDraft(1, { text }))
-      await act(() => vi.advanceTimersByTimeAsync(4000))
+      session.setDraft(1, { text })
+      await vi.advanceTimersByTimeAsync(4000)
     }
-    await act(() => root.unmount())
     vi.useRealTimers()
-    vi.unstubAllGlobals()
     localStorage.clear()
     return texts
   }

@@ -2944,6 +2944,8 @@ export interface components {
             restrictions: components["schemas"]["CampusVirtualQuizRestrictions"];
             /** @default false */
             watched: boolean;
+            /** @default true */
+            attemptEnds: boolean;
         };
         CampusVirtualQuizAnswer: {
             /** Format: int32 */
@@ -2960,6 +2962,8 @@ export interface components {
             order?: null | string[];
             /** Format: date-time */
             savedAt?: null | string;
+            /** Format: date-time */
+            typedAt?: null | string;
         };
         CampusVirtualQuizAttachmentRules: {
             /** Format: int32 */
@@ -2986,12 +2990,17 @@ export interface components {
             reviewAvailable: null | boolean;
             /** Format: date-time */
             reviewOpensAt: null | string;
+            /** Format: date-time */
+            endsAt?: null | string;
+            /** @default false */
+            handIn: boolean;
         };
         CampusVirtualQuizAttemptFinish: {
             /** Format: int64 */
             attemptId: number;
             state: components["schemas"]["CampusVirtualQuizAttemptState"];
             quiz: components["schemas"]["CampusVirtualQuiz"];
+            leftOut: number[];
         };
         CampusVirtualQuizAttemptInfo: {
             /** Format: int64 */
@@ -3131,7 +3140,7 @@ export interface components {
         };
         /** @enum {unknown} */
         CampusVirtualQuizOverdue: "autoSubmit" | "gracePeriod" | "autoAbandon" | null;
-        /** @description The 409 of a quiz attempt's calls: campus-virtual-quiz-not-in-app (attemptReason, unsupportedTypes), campus-virtual-quiz-not-allowed (refusal; preventReasons when an attempt can't start), campus-virtual-quiz-changed (slots); campus-virtual-quiz-password-needed, campus-virtual-not-connected and campus-virtual-reconnect have none. */
+        /** @description The 409 of a quiz attempt's calls: campus-virtual-quiz-not-in-app (attemptReason, unsupportedTypes), campus-virtual-quiz-not-allowed (refusal; preventReasons when an attempt can't start; endsAt with timeNotUp), campus-virtual-quiz-hand-in (endsAt, filesKept), campus-virtual-quiz-changed (slots); campus-virtual-quiz-password-needed, campus-virtual-not-connected and campus-virtual-reconnect have none. */
         CampusVirtualQuizProblem: components["schemas"]["ProblemDetails"] & {
             /**
              * @description Why the attempt is taken on Campus Virtual.
@@ -3145,6 +3154,13 @@ export interface components {
              * @enum {string}
              */
             refusal?: "cannotStart" | "notInProgress" | "overdue" | "notThisPage" | "notSequential" | "noCheck" | "noTryAgain" | "questionClosed" | "timeNotUp";
+            /**
+             * Format: date-time
+             * @description When the attempt ends. campus-virtual-quiz-hand-in: hand it in then, finish with timeUp: true and the answers not saved yet. timeNotUp: it goes on until then.
+             */
+            endsAt?: string;
+            /** @description campus-virtual-quiz-hand-in, for an essay's files: they have arrived and go in with that finish. */
+            filesKept?: boolean;
             /** @description cannotStart: Moodle's own reasons. */
             preventReasons?: string[];
             /** @description campus-virtual-quiz-changed: the questions saved elsewhere since they were read. */
@@ -3660,6 +3676,7 @@ export interface components {
             /** @default false */
             timeUp: boolean;
             answers?: null | components["schemas"]["CampusVirtualQuizAnswer"][];
+            filesKept?: null | number[];
         };
         /** @description A forum post, multipart/form-data: the fields, then one file part per entry of files, in its order. Checked against the forum (and a fresh read of what Moodle allows) before anything is written: 400 campus-virtual-invalid-input, 409 campus-virtual-not-allowed. Any other content type: 400 invalid-request. */
         ForumPostForm: {
@@ -3883,6 +3900,7 @@ export interface components {
          *     - `campus-virtual-questionnaire-unsupported` (409): A questionnaire page CampusPulse can't show (a question type or layout it doesn't know): open the questionnaire on Campus Virtual.
          *     - `campus-virtual-feedback-unsupported` (409): A feedback activity page with an item CampusPulse doesn't know (a captcha, another plugin's item): answer it on Campus Virtual.
          *     - `campus-virtual-submission-changed` (409): The submission isn't the version the client showed (modifiedAt), or changed while its files were uploaded: read it again. Nothing was sent.
+         *     - `campus-virtual-quiz-hand-in` (409): The attempt ends at endsAt, seconds away or already past, and any other request would end it without its last answers. Nothing was saved. Keep the answers, wait for endsAt, then finish with timeUp: true and the answers not known to be saved (in a grace period: with confirm). filesKept: these files go in with it.
          *     - `campus-virtual-quiz-changed` (409): These questions (slots) changed since the read the answers were given on (another device or Campus Virtual in a browser saved them): read them again; nothing was sent.
          *     - `https://tools.ietf.org/html/rfc9110#section-15.5.1` (400): A 400 without a type of its own (a study group, subject offer, reminder time, push token or date range that isn't valid; a list of file ids to link that is empty or too long).
          *     - `https://tools.ietf.org/html/rfc9110#section-15.5.5` (404): A 404 without a type of its own (no such deadline, subject, room or study group; no timetable; no such Campus Virtual assignment, activity, file or kept course, questionnaire or feedback page, submission or database; a file link that isn't one this server signed).
@@ -3891,7 +3909,7 @@ export interface components {
          *     - `https://tools.ietf.org/html/rfc9110#section-15.6.5` (504): The request took too long and was cancelled (or nginx in front of the API gave up waiting).
          * @enum {string}
          */
-        ProblemType: "invalid-request" | "body-too-large" | "rate-limited" | "account-gone" | "sign-in-unavailable" | "refresh-invalid" | "microsoft-unavailable" | "microsoft-token-invalid" | "upt-previously-linked" | "nothing-to-reconnect" | "account-uses-another-email" | "invalid-email" | "invalid-code" | "code-burned" | "invalid-current-code" | "current-code-burned" | "current-code-required" | "too-many-codes" | "email-unavailable" | "identity-in-use" | "already-linked" | "last-sign-in-method" | "session-unknown" | "unlink-code-required" | "unlink-code-not-needed" | "unlink-too-soon" | "email-already-verified" | "no-email" | "email-unchanged" | "email-in-use" | "email-changed" | "invalid-deadline" | "deadline-limit" | "campus-virtual-not-configured" | "campus-virtual-not-connected" | "campus-virtual-reconnect" | "campus-virtual-token-invalid" | "campus-virtual-needs-upt" | "campus-virtual-wrong-account" | "campus-virtual-unavailable" | "campus-virtual-written" | "campus-virtual-error" | "campus-virtual-not-allowed" | "campus-virtual-choice-full" | "campus-virtual-review-unavailable" | "campus-virtual-cannot-block-staff" | "campus-virtual-invalid-input" | "campus-virtual-write-refused" | "campus-virtual-no-access" | "campus-virtual-link-expired" | "campus-virtual-quiz-not-in-app" | "campus-virtual-quiz-not-allowed" | "campus-virtual-quiz-password-needed" | "campus-virtual-quiz-password-wrong" | "conversion-unsupported" | "conversion-failed" | "conversion-unavailable" | "campus-virtual-watch-refused" | "conversion-limit" | "campus-virtual-attendance-unsupported" | "campus-virtual-questionnaire-unsupported" | "campus-virtual-feedback-unsupported" | "campus-virtual-submission-changed" | "campus-virtual-quiz-changed" | "https://tools.ietf.org/html/rfc9110#section-15.5.1" | "https://tools.ietf.org/html/rfc9110#section-15.5.5" | "https://tools.ietf.org/html/rfc9110#section-15.6.1" | "https://tools.ietf.org/html/rfc9110#section-15.6.3" | "https://tools.ietf.org/html/rfc9110#section-15.6.5";
+        ProblemType: "invalid-request" | "body-too-large" | "rate-limited" | "account-gone" | "sign-in-unavailable" | "refresh-invalid" | "microsoft-unavailable" | "microsoft-token-invalid" | "upt-previously-linked" | "nothing-to-reconnect" | "account-uses-another-email" | "invalid-email" | "invalid-code" | "code-burned" | "invalid-current-code" | "current-code-burned" | "current-code-required" | "too-many-codes" | "email-unavailable" | "identity-in-use" | "already-linked" | "last-sign-in-method" | "session-unknown" | "unlink-code-required" | "unlink-code-not-needed" | "unlink-too-soon" | "email-already-verified" | "no-email" | "email-unchanged" | "email-in-use" | "email-changed" | "invalid-deadline" | "deadline-limit" | "campus-virtual-not-configured" | "campus-virtual-not-connected" | "campus-virtual-reconnect" | "campus-virtual-token-invalid" | "campus-virtual-needs-upt" | "campus-virtual-wrong-account" | "campus-virtual-unavailable" | "campus-virtual-written" | "campus-virtual-error" | "campus-virtual-not-allowed" | "campus-virtual-choice-full" | "campus-virtual-review-unavailable" | "campus-virtual-cannot-block-staff" | "campus-virtual-invalid-input" | "campus-virtual-write-refused" | "campus-virtual-no-access" | "campus-virtual-link-expired" | "campus-virtual-quiz-not-in-app" | "campus-virtual-quiz-not-allowed" | "campus-virtual-quiz-password-needed" | "campus-virtual-quiz-password-wrong" | "conversion-unsupported" | "conversion-failed" | "conversion-unavailable" | "campus-virtual-watch-refused" | "conversion-limit" | "campus-virtual-attendance-unsupported" | "campus-virtual-questionnaire-unsupported" | "campus-virtual-feedback-unsupported" | "campus-virtual-submission-changed" | "campus-virtual-quiz-hand-in" | "campus-virtual-quiz-changed" | "https://tools.ietf.org/html/rfc9110#section-15.5.1" | "https://tools.ietf.org/html/rfc9110#section-15.5.5" | "https://tools.ietf.org/html/rfc9110#section-15.6.1" | "https://tools.ietf.org/html/rfc9110#section-15.6.3" | "https://tools.ietf.org/html/rfc9110#section-15.6.5";
         ProgrammeResponse: {
             code: string;
             name: string;
@@ -3910,6 +3928,11 @@ export interface components {
             sequenceCheck: number;
             /** @description The essay's text, saved with the files (HTML for the editor, else plain text). Absent: the text stays. */
             text?: string;
+            /**
+             * Format: date-time
+             * @description When that text was typed (an answer's typedAt): what the student types while the files travel is newer.
+             */
+            typedAt?: string;
             /** @description JSON, ["<fileId>", …]: the essay's attached files to keep (input.essay.files). */
             keep?: string;
             /** @description JSON, [{ "name": "sketch.png", "bytes": 12345 }]: the new files. The attachments become exactly the kept and the new ones. */
@@ -9582,7 +9605,9 @@ export interface operations {
     };
     GetCampusVirtualCourses: {
         parameters: {
-            query?: never;
+            query?: {
+                fresh?: boolean;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -9604,6 +9629,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
             };
             /** @description Unauthorized */
             401: {
