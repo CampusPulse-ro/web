@@ -14,6 +14,7 @@ import { useIsCurrent } from './components/destinations'
 import { useReducedMotion, useWindowClass } from './design/media'
 import { useWorkspace } from './workspace/context'
 import { dockWidth } from './workspace/layout'
+import { UnsentNotice } from './messages/UnsentNotice'
 import { glidePage, settlePlace } from './workspace/pagePlace'
 import { Workspace } from './workspace/Workspace'
 import { NotificationBell } from './notifications/NotificationBell'
@@ -110,6 +111,7 @@ function Shell() {
       <Workspace />
       {compact && <RunningQuizChip />}
       <CampusVirtualOffer />
+      <UnsentNotice />
     </>
   )
 }

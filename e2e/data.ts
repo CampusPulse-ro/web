@@ -257,6 +257,37 @@ export const teacher: Schemas['ChatPersonDetail'] = {
   staffPages: [],
 }
 
+/** The conversation with the teacher, with these messages of the student's. */
+export const chat = (texts: string[]): Schemas['ChatConversationDetail'] => {
+  const messages = ['Good morning.', ...texts].map((text, i) => ({
+    id: String(500 + i),
+    authorId: i === 0 ? teacher.person.id : '9',
+    own: i > 0,
+    text,
+    html: `<p>${text}</p>`,
+    sentAt: NOW.toISOString(),
+  }))
+  return {
+    conversation: {
+      channel: 'campusVirtual',
+      id: '71',
+      kind: 'private',
+      title: teacher.person.fullName,
+      subtitle: null,
+      photo: null,
+      memberCount: 2,
+      members: [teacher.person],
+      lastMessage: messages[messages.length - 1],
+      unread: 0,
+      starred: false,
+      muted: false,
+      canSend: true,
+    },
+    messages,
+    more: false,
+  }
+}
+
 export const courseDetail = (id: number): Schemas['CampusVirtualCourseDetail'] => {
   const { shortName, fullName, code, categoryName, startDate, cvUrl } =
     courses.groups[0].courses.find((one) => one.id === id) ?? courses.groups[0].courses[0]

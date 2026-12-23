@@ -33,6 +33,9 @@ export class MadeUpApi {
   answerLost: 'saved' | 'notSaved' | null = null
   /** What the student's writes said they were changing. */
   versions: string[] = []
+  /** What the student has written to the teacher, and whether Campus Virtual takes the next one. */
+  chat: string[] = []
+  refusesMessage = false
   /** Every request that would change something ("POST /me/deadlines"). */
   readonly writes: string[] = []
   /** Requests no test expected: each is a failure. */
@@ -115,8 +118,22 @@ export class MadeUpApi {
     'POST /me/campus-virtual/courses/:id/visits': () => null,
     'GET /me/campus-virtual/announcements': () => ({ items: [], courses: [] }),
     'GET /me/campus-virtual/signups': () => ({ items: [] }),
+    'GET /me/campus-virtual/conversations': () => ({
+      conversations: [data.chat(this.chat).conversation],
+      more: false,
+      unread: { private: 0, group: 0, self: 0, starred: 0 },
+    }),
+    'GET /me/campus-virtual/conversations/:id': () => data.chat(this.chat),
+    'POST /me/campus-virtual/conversations/:id/messages': ({ body }) => {
+      if (this.refusesMessage) {
+        this.refusesMessage = false
+        return refuse(422, { type: 'campus-virtual-write-refused', reasons: [] })
+      }
+      this.chat.push((body() as { text: string }).text)
+      return data.chat(this.chat)
+    },
     'GET /me/campus-virtual/activities/:cmid': ({ path }) => data.activity(Number(path[3])),
-    'GET /me/campus-virtual/people/:id': () => data.teacher,
+    'GET /me/campus-virtual/people/:id': () => ({ ...data.teacher, conversationId: '71' }),
     'GET /me/campus-virtual/courses/:id/assignments/:assignment': () =>
       data.assignment(this.handedIn),
     'GET /me/campus-virtual/courses/:id/assignments/:assignment/comments': () => ({

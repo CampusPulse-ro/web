@@ -19,6 +19,7 @@ const NEVER = new Set(['campuspulse.language', 'campuspulse.session'])
 /** Work not sent yet; then the account's arrangement and answers, each under its own id. */
 const KEPT = [
   'campuspulse.draft.',
+  'campuspulse.outbox.',
   'campuspulse.quiz.',
   'campuspulse.workspace.',
   'campuspulse.panels.',
