@@ -49,8 +49,10 @@ export function draftOf(question: CvQuizQuestion): Draft {
   }
 }
 
-/** The answer the API takes for `draft` (always the question's whole response, §6.4). */
-export function answerOf(question: CvQuizQuestion, draft: Draft): CvQuizAnswer {
+/** The answer the API takes for `draft` (always the question's whole response, §6.4). `unheard`: an
+ * answer to it went out without a word back, so Campus Virtual may have that one, and not what the
+ * question was last read with. */
+export function answerOf(question: CvQuizQuestion, draft: Draft, unheard = false): CvQuizAnswer {
   const base: CvQuizAnswer = {
     slot: question.slot,
     sequenceCheck: question.sequenceCheck,
@@ -68,7 +70,8 @@ export function answerOf(question: CvQuizQuestion, draft: Draft): CvQuizAnswer {
       const text = draft.text ?? ''
       if (format !== 'editor') return { ...base, text }
       // Not changed here: null keeps it as it was written there, with what this editor can't hold.
-      return { ...base, text: text === cleanEssayHtml(saved) ? null : cleanEssayHtml(text) }
+      const unchanged = !unheard && text === cleanEssayHtml(saved)
+      return { ...base, text: unchanged ? null : cleanEssayHtml(text) }
     }
     case 'matching':
     case 'gaps':

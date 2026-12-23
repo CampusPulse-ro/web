@@ -1,9 +1,22 @@
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import type { CvQuizQuestion } from '../../api/useCvQuizzes'
+import { ApiError } from '../../api/client'
+import {
+  saveQuizAnswers,
+  type CvQuizAnswer,
+  type CvQuizPage,
+  type CvQuizQuestion,
+} from '../../api/useCvQuizzes'
 import { answerOf, cleanEssayHtml, draftOf, hasMoreFormatting } from './answers'
 import { RichText } from './RichText'
+import { useAttempt } from './useAttempt'
+
+vi.mock('../../api/useCvQuizzes', async (original) => ({
+  ...(await original<typeof import('../../api/useCvQuizzes')>()),
+  saveQuizAnswers: vi.fn(),
+  refreshQuiz: () => undefined,
+}))
 
 const PLAN =
   '<h4>Plan</h4><table><tbody><tr><td>a</td><td>b</td></tr><tr><td>c</td></tr></tbody></table><p>One <u>two</u></p>'
@@ -36,6 +49,57 @@ describe('an essay written on Campus Virtual', () => {
     expect(hasMoreFormatting('<p><span style="color: red">a</span></p>')).toBe(true)
     // As Campus Virtual's own editors write a plain paragraph.
     expect(hasMoreFormatting('<p dir="ltr" style="text-align: left;"><b>a</b><br></p>')).toBe(false)
+  })
+})
+
+describe('an essay changed back to what it was', () => {
+  const attempt = { id: 7, state: 'inProgress', serverTime: '2026-12-15T10:00:00Z' }
+  /** Changes the essay to X and back, 4 s apart; what was sent. `first`: what becomes of X. */
+  async function there(first: (sent: CvQuizAnswer) => Promise<unknown>) {
+    vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
+    vi.useFakeTimers()
+    const texts: unknown[] = []
+    vi.mocked(saveQuizAnswers).mockImplementation((_cmid, _attempt, [answer]) => {
+      texts.push(answer.text)
+      return texts.length === 1
+        ? (first(answer) as never)
+        : Promise.resolve({ attempt, questions: [essay('<p>O</p>')] } as never)
+    })
+    let now!: ReturnType<typeof useAttempt>
+    const start = { attempt, page: 0, nextPage: null, questions: [essay('<p>O</p>')] }
+    const Attempt = () => {
+      // eslint-disable-next-line react-hooks/globals -- the test's view of it
+      now = useAttempt(1, start as unknown as CvQuizPage)
+      return null
+    }
+    const root = createRoot(document.body.appendChild(document.createElement('div')))
+    await act(() => root.render(<Attempt />))
+    for (const text of ['<p>X</p>', '<p>O</p>']) {
+      act(() => now.setDraft(1, { text }))
+      await act(() => vi.advanceTimersByTimeAsync(4000))
+    }
+    await act(() => root.unmount())
+    vi.useRealTimers()
+    vi.unstubAllGlobals()
+    localStorage.clear()
+    return texts
+  }
+
+  it('is sent when the change may have arrived: its answer was lost', async () => {
+    const lost = () => Promise.reject(new TypeError('Failed to fetch'))
+    expect(await there(lost)).toEqual(['<p>X</p>', '<p>O</p>'])
+  })
+
+  it('is sent when the change did', async () => {
+    const saved = ({ text }: CvQuizAnswer) =>
+      Promise.resolve({ attempt, questions: [essay(text ?? '')] })
+    expect(await there(saved)).toEqual(['<p>X</p>', '<p>O</p>'])
+  })
+
+  it('stays as it is when the change was refused', async () => {
+    const refused = () =>
+      Promise.reject(new ApiError(400, { type: 'campus-virtual-invalid-input' }))
+    expect(await there(refused)).toEqual(['<p>X</p>', null])
   })
 })
 
