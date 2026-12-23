@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { keepCopy, readCopy } from './device'
+import { etagOf, isCurrent, isUnchanged, keepCopy, readCopy } from './device'
 import { saveBlob } from './links'
 import type { FileInfo } from './meta'
 import {
@@ -73,6 +73,7 @@ export function usePreview(info: FileInfo, enabled = true, attempt = 0) {
   const [state, setState] = useState<PreviewState>({ phase: 'starting' })
   const { fileId, modifiedAt } = info
   const latest = useRef(info)
+  const streamed = useRef<string | null>(null)
   useEffect(() => {
     latest.current = info
   })
@@ -88,10 +89,8 @@ export function usePreview(info: FileInfo, enabled = true, attempt = 0) {
     void (async () => {
       const copy = await readCopy(previewKey(fileId)).catch(() => null)
       const offline = navigator.onLine === false
-      if (copy && (copy.entry.modifiedAt === modifiedAt || !modifiedAt || offline)) {
-        set({ phase: 'ready', blob: copy.blob, url: null, fromDevice: true })
-        return
-      }
+      const showCopy = (blob: Blob) => set({ phase: 'ready', blob, url: null, fromDevice: true })
+      if (copy && (isCurrent(copy.entry, modifiedAt) || offline)) return showCopy(copy.blob)
       if (offline) {
         set({ phase: 'error', offline: true })
         return
@@ -108,7 +107,12 @@ export function usePreview(info: FileInfo, enabled = true, attempt = 0) {
             return
           }
           if (status.state === 'ready') {
-            set({ phase: 'ready', blob: null, url: await previewLink(fileId), fromDevice: false })
+            const url = await previewLink(fileId)
+            // No date says whether the file was replaced: only a new preview is loaded again.
+            if (copy && !modifiedAt && (await isUnchanged(copy.entry, url, signal)))
+              return showCopy(copy.blob)
+            streamed.current = url
+            set({ phase: 'ready', blob: null, url, fromDevice: false })
             return
           }
           set({
@@ -121,7 +125,7 @@ export function usePreview(info: FileInfo, enabled = true, attempt = 0) {
           if (signal.aborted) return
           const read = await readPreview(fileId, signal)
           if (read.kind === 'pdf') {
-            void keepCopy(previewInfo(latest.current), read.blob)
+            void keepCopy(previewInfo(latest.current), read.blob, { etag: read.etag })
             set({ phase: 'ready', blob: read.blob, url: null, fromDevice: false })
             return
           }
@@ -138,6 +142,9 @@ export function usePreview(info: FileInfo, enabled = true, attempt = 0) {
       } catch (error) {
         if (signal.aborted) return
         const end = conversionEndOf(error)
+        // Nobody can say now whether it was replaced: the copy is better than nothing.
+        if (copy && !modifiedAt && end?.state !== 'failed' && end?.state !== 'unsupported')
+          return showCopy(copy.blob)
         set(end ? { phase: 'ended', end } : { phase: 'error', offline: navigator.onLine === false })
       }
     })()
@@ -145,6 +152,13 @@ export function usePreview(info: FileInfo, enabled = true, attempt = 0) {
   }, [fileId, modifiedAt, enabled, attempt])
 
   /** The bytes pdf.js read through the link: kept on the device like the original. */
-  const keep = useCallback((blob: Blob) => void keepCopy(previewInfo(latest.current), blob), [])
+  const keep = useCallback((blob: Blob) => {
+    const pdf = previewInfo(latest.current)
+    const url = streamed.current
+    void (async () => {
+      const etag = pdf.modifiedAt || !url ? null : await etagOf(url)
+      await keepCopy(pdf, blob, { etag })
+    })()
+  }, [])
   return { state, keep }
 }

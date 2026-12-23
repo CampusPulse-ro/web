@@ -1,5 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { fetchFile, FileReadError, keepCopy, readCopy, saveFile, type DeviceEntry } from './device'
+import {
+  etagOf,
+  fetchFile,
+  FileReadError,
+  isCurrent,
+  isUnchanged,
+  keepCopy,
+  readCopy,
+  saveFile,
+  type DeviceEntry,
+} from './device'
 import { STREAMED, type ViewerKind } from './kinds'
 import { fileLink } from './links'
 import type { FileInfo } from './meta'
@@ -46,42 +56,49 @@ export function useFileSource(info: FileInfo, kind: ViewerKind, attempt = 0, ena
     set({ state: 'loading', progress: null })
     void (async () => {
       const copy = await readCopy(fileId).catch(() => null)
-      const current = copy && (copy.entry.modifiedAt === modifiedAt || !modifiedAt)
+      const current = copy && isCurrent(copy.entry, modifiedAt)
       const offline = navigator.onLine === false
-      if (copy && (current || offline)) {
+      const showCopy = ({ blob, entry }: NonNullable<typeof copy>) =>
         set({
           state: 'ready',
-          blob: copy.blob,
+          blob,
           url: null,
           fromDevice: true,
-          older: current ? null : copy.entry,
+          older: current || !modifiedAt ? null : entry,
         })
-        return
-      }
+      if (copy && (current || offline)) return showCopy(copy)
+      // No date says whether this one was replaced: Campus Virtual is asked.
+      const undated = modifiedAt ? null : copy
       try {
         // A big zip lists from its directory by ranges instead of being read whole.
         const streamed =
           STREAMED.has(kind) || (kind === 'archive' && (latest.current.size ?? 0) > BIG_ZIP)
         if (streamed) {
           const { url } = await fileLink(fileId)
+          if (undated && (await isUnchanged(undated.entry, url, controller.signal)))
+            return showCopy(undated)
           set({ state: 'ready', blob: null, url, fromDevice: false, older: null })
           // A saved file that changed on Campus Virtual: its copy is brought up to date meanwhile.
           if (copy?.entry.saved) void saveFile(latest.current).catch(() => undefined)
           return
         }
-        const blob = await fetchFile(fileId, {
+        const read = await fetchFile(fileId, {
+          unless: undated?.entry.etag ?? null,
           signal: controller.signal,
           onProgress: (loaded, total) =>
             set({ state: 'loading', progress: total ? loaded / total : null }),
         })
-        await keepCopy(latest.current, blob, { save: copy?.entry.saved === true })
+        if (!read) return undated ? showCopy(undated) : undefined
+        const { blob, etag } = read
+        await keepCopy(latest.current, blob, { save: copy?.entry.saved === true, etag })
         set({ state: 'ready', blob, url: null, fromDevice: false, older: null })
       } catch (error) {
         if (controller.signal.aborted) return
-        set({
-          state: 'error',
-          reason: error instanceof FileReadError ? error.reason : offline ? 'offline' : 'failed',
-        })
+        const reason =
+          error instanceof FileReadError ? error.reason : offline ? 'offline' : 'failed'
+        // Nobody can say now: the copy is better than nothing.
+        if (undated && reason !== 'gone') return showCopy(undated)
+        set({ state: 'error', reason })
       }
     })()
     return () => {
@@ -90,7 +107,13 @@ export function useFileSource(info: FileInfo, kind: ViewerKind, attempt = 0, ena
     }
   }, [fileId, modifiedAt, kind, attempt, enabled])
 
-  const keep = useCallback((blob: Blob) => void keepCopy(latest.current, blob), [])
+  const keep = useCallback((blob: Blob) => {
+    const info = latest.current
+    void (async () => {
+      const etag = info.modifiedAt ? null : await etagOf((await fileLink(info.fileId)).url)
+      await keepCopy(info, blob, { etag })
+    })().catch(() => undefined)
+  }, [])
   const freshUrl = useCallback(async () => (await fileLink(fileId, { fresh: true })).url, [fileId])
   return { source, keep, freshUrl }
 }

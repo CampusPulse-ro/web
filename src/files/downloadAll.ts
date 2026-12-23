@@ -1,4 +1,4 @@
-import { fetchFile, readCopy } from './device'
+import { fetchFile, isCurrent, readCopy } from './device'
 import { saveBlob } from './links'
 import type { FileInfo } from './meta'
 
@@ -32,7 +32,7 @@ function unique(name: string, taken: Set<string>): string {
 /**
  * A folder's **Download all** (`courses-ux/04` §4.5): a zip built in the browser from its files
  * (Campus Virtual's own folder zip is a session page the token can't use), named after the
- * folder. Each file comes from this device's copy when it has one, else from Campus Virtual; the
+ * folder. Each file comes from this device's copy when it has this version, else from Campus Virtual; the
  * zip stores them as they are (most are compressed already) and grows as they arrive. Rejects
  * with the file that couldn't be read.
  */
@@ -54,7 +54,11 @@ export async function downloadAll(
     if (signal?.aborted) throw new DOMException('Stopped', 'AbortError')
     let blob: Blob
     try {
-      blob = (await readCopy(file.fileId))?.blob ?? (await fetchFile(file.fileId, { signal }))
+      const copy = await readCopy(file.fileId)
+      blob =
+        copy && (isCurrent(copy.entry, file.modifiedAt) || navigator.onLine === false)
+          ? copy.blob
+          : (await fetchFile(file.fileId, { signal })).blob
     } catch (error) {
       throw Object.assign(new Error(`Not read: ${file.name}`), { file, cause: error })
     }

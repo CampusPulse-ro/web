@@ -31,9 +31,13 @@ export interface DeviceEntry {
   /** Campus Virtual's date for the version kept (a newer one there makes this copy old). */
   modifiedAt: string | null
   courseId: number | null
+  /** Its tag, to ask whether it changed when it has no date. */
+  etag?: string | null
   /** Saved for offline (else kept automatically). */
   saved: boolean
   keptAt: number
+  /** When Campus Virtual last said that it hasn't changed. */
+  checkedAt?: number
   openedAt: number
 }
 
@@ -144,7 +148,11 @@ export async function readCopy(fileId: string): Promise<{ blob: Blob; entry: Dev
  * Keeps a copy of a file just read (automatically, if the student keeps opened files; `save`: as
  * saved for offline, always).
  */
-export async function keepCopy(info: FileInfo, blob: Blob, { save = false } = {}) {
+export async function keepCopy(
+  info: FileInfo,
+  blob: Blob,
+  { save = false, etag = null }: { save?: boolean; etag?: string | null } = {},
+) {
   const before = index.entries[info.fileId]
   if (!save && !before?.saved && !keepsOpenedFiles()) return
   const cache = await open()
@@ -169,6 +177,7 @@ export async function keepCopy(info: FileInfo, blob: Blob, { save = false } = {}
         mimeType: info.mimeType,
         size: blob.size,
         modifiedAt: info.modifiedAt,
+        etag,
         courseId: info.courseId ?? before?.courseId ?? null,
         saved: save || before?.saved === true,
         keptAt: now,
@@ -177,6 +186,50 @@ export async function keepCopy(info: FileInfo, blob: Blob, { save = false } = {}
     },
   })
   if (!save) void evict()
+}
+
+/** A file linked in a text, or handed in, has no date: its copy counts as current this long. */
+const TRUSTED_FOR_MS = 10 * 60_000
+
+/** Whether a copy is the version that `modifiedAt` names, or young enough when nothing names one. */
+export const isCurrent = (entry: DeviceEntry, modifiedAt: string | null) =>
+  modifiedAt
+    ? entry.modifiedAt === modifiedAt
+    : Date.now() - (entry.checkedAt ?? entry.keptAt) < TRUSTED_FOR_MS
+
+/** Campus Virtual said that the file is still the one kept: it counts as current again. */
+function markCurrent(fileId: string) {
+  const entry = index.entries[fileId]
+  if (entry)
+    writeIndex({
+      ...index,
+      entries: { ...index.entries, [fileId]: { ...entry, checkedAt: Date.now() } },
+    })
+}
+
+/** Asks whether the file at `url` is still the one kept, without loading it (for a viewer that
+ * streams it). */
+export async function isUnchanged(
+  { fileId, etag }: DeviceEntry,
+  url: string,
+  signal?: AbortSignal,
+): Promise<boolean> {
+  if (!etag) return false
+  const response = await fetch(url, { headers: { 'If-None-Match': etag }, signal })
+  if (response.status === 304) markCurrent(fileId)
+  else void response.body?.cancel()
+  return response.status === 304
+}
+
+/** The tag of a file a viewer read by itself (pdf.js, a video), for one that has no date. */
+export async function etagOf(url: string): Promise<string | null> {
+  try {
+    const response = await fetch(url, { headers: { Range: 'bytes=0-0' } })
+    void response.body?.cancel()
+    return response.ok ? response.headers.get('ETag') : null
+  } catch {
+    return null
+  }
 }
 
 /** Why a file couldn't be read: offline, gone from Campus Virtual, or anything else. */
@@ -188,30 +241,47 @@ export class FileReadError extends Error {
   }
 }
 
+type ReadOptions = {
+  onProgress?: (loaded: number, total: number) => void
+  signal?: AbortSignal
+}
+export interface FileRead {
+  blob: Blob
+  etag: string | null
+}
+
 /**
  * Reads a whole file from Campus Virtual through a short-lived link (a fresh one if the first had
- * expired), reporting how far it has got.
+ * expired), reporting how far it has got. With the tag of a copy (`unless`), null when the file is
+ * still that one.
  */
+export async function fetchFile(fileId: string, options?: ReadOptions): Promise<FileRead>
 export async function fetchFile(
   fileId: string,
-  {
-    onProgress,
-    signal,
-  }: { onProgress?: (loaded: number, total: number) => void; signal?: AbortSignal } = {},
-): Promise<Blob> {
+  options: ReadOptions & { unless: string | null },
+): Promise<FileRead | null>
+export async function fetchFile(
+  fileId: string,
+  { onProgress, signal, unless = null }: ReadOptions & { unless?: string | null } = {},
+): Promise<FileRead | null> {
   if (typeof navigator !== 'undefined' && navigator.onLine === false)
     throw new FileReadError('offline')
+  const ask = { signal, headers: unless ? { 'If-None-Match': unless } : undefined }
   let response: Response
   try {
     let { url } = await fileLink(fileId)
-    response = await fetch(url, { signal })
+    response = await fetch(url, ask)
     if (response.status === 403) {
       url = (await fileLink(fileId, { fresh: true })).url
-      response = await fetch(url, { signal })
+      response = await fetch(url, ask)
     }
   } catch (error) {
     if (signal?.aborted) throw error
     throw new FileReadError(navigator.onLine === false ? 'offline' : 'failed')
+  }
+  if (unless && response.status === 304) {
+    markCurrent(fileId)
+    return null
   }
   if (response.status === 404) throw new FileReadError('gone')
   if (!response.ok || !response.body) throw new FileReadError('failed')
@@ -227,13 +297,13 @@ export async function fetchFile(
     loaded += value.length
     onProgress?.(loaded, total || loaded)
   }
-  return new Blob(parts as BlobPart[], { type })
+  return { blob: new Blob(parts as BlobPart[], { type }), etag: response.headers.get('ETag') }
 }
 
 /** Saves a file for offline: from the device's own copy if it has the same version, else read. */
-export async function saveFile(info: FileInfo, options: Parameters<typeof fetchFile>[1] = {}) {
+export async function saveFile(info: FileInfo, options: ReadOptions = {}) {
   const entry = index.entries[info.fileId]
-  if (entry && entry.modifiedAt === info.modifiedAt) {
+  if (entry && isCurrent(entry, info.modifiedAt)) {
     writeIndex({
       ...index,
       entries: {
@@ -243,8 +313,8 @@ export async function saveFile(info: FileInfo, options: Parameters<typeof fetchF
     })
     return
   }
-  const blob = await fetchFile(info.fileId, options)
-  await keepCopy(info, blob, { save: true })
+  const { blob, etag } = await fetchFile(info.fileId, options)
+  await keepCopy(info, blob, { save: true, etag })
 }
 
 /** No longer saved for offline: it stays as a kept copy until it ages out. */
