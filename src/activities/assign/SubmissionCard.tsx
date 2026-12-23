@@ -452,6 +452,10 @@ export function SubmissionCard({ info, frame }: { info: CvInfo; frame: Frame }) 
         return t('assign.unavailable')
       case 'changed':
         return t('assign.changedMeanwhile')
+      case 'wait':
+        return failure.until
+          ? t('assign.waitUntil', { time: format.time(failure.until) })
+          : t('assign.wait')
       default:
         return t('assign.failed')
     }

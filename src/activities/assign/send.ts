@@ -52,6 +52,8 @@ export type Failure =
   | { kind: 'reconnect' }
   | { kind: 'notConnected' }
   | { kind: 'unavailable' }
+  /** Too many requests at once: nothing was sent. `until`: when it can go again (ms). */
+  | { kind: 'wait'; until: number | null }
   | { kind: 'failed' }
 
 export type Sending =
@@ -132,6 +134,7 @@ export function savedHashes(cmid: number, modifiedAt: string | null): SentFile[]
 function failureOf(error: unknown): Failure {
   if (error instanceof DOMException && error.name === 'AbortError') return { kind: 'stopped' }
   if (error instanceof ApiError) {
+    if (error.status === 429) return { kind: 'wait', until: error.retryAt }
     const body = (error.body ?? {}) as {
       reasons?: string[]
       changed?: boolean

@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { onlineManager } from '@tanstack/react-query'
 import { SavedDataNotice } from '../../components/SavedDataNotice'
 import { ApiError } from '../../api/client'
+import { mayHaveHappened } from '../../api/once'
 import { cvProblemOf } from '../../api/useCampusVirtualActivities'
 import {
   answerChoice,
@@ -123,6 +124,8 @@ export function ChoiceView({
   const group = data.kind === 'group'
   const multiple = !group && data.allowMultiple === true
   const final = data.allowUpdate === false
+  // Campus Virtual doesn't say, for groups never: the student should know before they join.
+  const maybeFinal = data.allowUpdate === null ? ` ${t('choice.maybeFinal')}` : ''
   const chosen = data.options.filter((option) => option.chosen)
   const selection = picked ?? chosen.map((option) => option.id)
   const selected = data.options.filter((option) => selection.includes(option.id))
@@ -150,20 +153,25 @@ export function ChoiceView({
   const run = async () => {
     setBusy(true)
     setFailure(null)
+    const done = () => {
+      if (confirm === 'withdraw') return snack(group ? t('choice.left') : t('choice.removed'))
+      snack(
+        group ? t('choice.joined', { option: selected.map(label).join(', ') }) : t('choice.saved'),
+      )
+      setPicked(null)
+    }
     try {
-      if (confirm === 'answer') {
-        await answerChoice(cmid, selection)
-        snack(
-          group
-            ? t('choice.joined', { option: selected.map(label).join(', ') })
-            : t('choice.saved'),
-        )
-        setPicked(null)
-      } else {
-        await withdrawChoice(cmid)
-        snack(group ? t('choice.left') : t('choice.removed'))
-      }
+      if (confirm === 'answer') await answerChoice(cmid, selection)
+      else await withdrawChoice(cmid)
+      done()
     } catch (error) {
+      // Perhaps only the answer was lost: Campus Virtual says whether it was made.
+      if (mayHaveHappened(error)) {
+        const now = (await choice.refetch()).data
+        const has = now?.options.filter((option) => option.chosen).map((option) => option.id)
+        const wanted = confirm === 'withdraw' ? [] : selection
+        if (has?.length === wanted.length && has.every((id) => wanted.includes(id))) return done()
+      }
       if (error instanceof ApiError && error.type === 'campus-virtual-choice-full') {
         setLost(selected.map(label).join(', '))
         setPicked(null)
@@ -415,8 +423,8 @@ export function ChoiceView({
                 ? t('choice.leaveBody')
                 : t('choice.withdrawBody')
               : group
-                ? t('choice.joinBody', { name: data.name })
-                : t('choice.answerBody', { name: data.name })
+                ? `${t('choice.joinBody', { name: data.name })}${maybeFinal}`
+                : `${t('choice.answerBody', { name: data.name })}${maybeFinal}`
         }
       >
         <ModalActions>
