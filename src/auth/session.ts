@@ -339,8 +339,9 @@ setSessionHooks({
   accessToken,
   replaceRejected,
   sessionRefused: () => void signOut('sessionExpired'),
-  accountGone: () => {
-    if (state.status === 'signedIn') end('accountGone')
+  accountGone: (token) => {
+    // A late answer for whoever was signed in before says nothing about the one who is now.
+    if (state.status === 'signedIn' && access?.token === token) end('accountGone')
   },
 })
 

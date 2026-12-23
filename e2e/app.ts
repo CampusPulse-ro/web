@@ -4,7 +4,7 @@ import * as data from './data.ts'
 /** Where the built app asks (`VITE_API_BASE` of the build under test): nothing gets there. */
 const API = process.env.VITE_API_BASE ?? 'https://campuspulse-api-stage.thorsp.net'
 
-/** What isn't there (404). Never for `/me`: there it means that the account is gone. */
+/** What isn't there (404). */
 const NOT_THERE = Symbol('404')
 type Answer = object | null | typeof NOT_THERE
 type Handler = (request: { path: string[]; query: URLSearchParams; body: () => unknown }) => Answer
@@ -122,7 +122,7 @@ export class MadeUpApi {
         : null
     if (refused) this.refusal = null
     await route.fulfill({
-      // An unknown request isn't a 404: under `/me` that means the account is gone.
+      // An unknown request fails loudly, not as something that just isn't there.
       status: !key ? 501 : refused ? 409 : answer === NOT_THERE ? 404 : answer === null ? 204 : 200,
       headers: { 'access-control-allow-origin': '*' },
       ...(answer === null || answer === NOT_THERE ? {} : { json: answer }),

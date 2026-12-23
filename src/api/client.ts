@@ -58,9 +58,8 @@ export interface SessionHooks {
   replaceRejected(rejected: string): Promise<string | null>
   /** Even a fresh token was refused: the session is over. */
   sessionRefused(): void
-  /** `404 account-gone` from any per-student call (or a bare 404 from `GET /me…` on an older API):
-   * the account was deleted, maybe from another device. */
-  accountGone(): void
+  /** `404 account-gone` for the student of `token`: the account was deleted, maybe from another device. */
+  accountGone(token: string): void
 }
 
 let session: SessionHooks | null = null
@@ -84,22 +83,16 @@ function send(request: Request, timeout = timeoutMs): Promise<Response> {
   )
 }
 
-/**
- * Whether the account behind a valid token is gone (deleted, maybe on another device): the API
- * answers `404 account-gone` on every per-student endpoint. A bare 404 from `GET /me…` means the
- * same on an API from before that type.
- */
-async function accountIsGone(request: Request, response: Response, path: string): Promise<boolean> {
+/** Whether the account behind a valid token is gone (deleted, maybe on another device): only the
+ * API's own word for it counts, not any "not found". */
+async function accountIsGone(response: Response): Promise<boolean> {
   if (response.status !== 404) return false
-  if ((response.headers.get('Content-Type') ?? '').includes('json')) {
-    try {
-      const body = (await response.clone().json()) as Partial<ProblemDetails> | null
-      if (body?.type !== undefined) return body.type === 'account-gone'
-    } catch {
-      // not JSON after all: fall through
-    }
+  try {
+    const body = (await response.clone().json()) as Partial<ProblemDetails> | null
+    return body?.type === 'account-gone'
+  } catch {
+    return false
   }
-  return request.method === 'GET' && /^\/me(\/|$)/.test(path)
 }
 
 function withBearer(request: Request, token: string): Request {
@@ -120,7 +113,7 @@ async function authorizedFetch(request: Request): Promise<Response> {
   const timeout = waitsLong(path) ? longTimeoutMs : timeoutMs
   if (!session || request.headers.has('Authorization')) return send(request, timeout)
 
-  const token = await session.accessToken()
+  let token = await session.accessToken()
   if (!token) return send(request, timeout)
 
   // The body can be read only once: keep a copy for the retry.
@@ -131,11 +124,12 @@ async function authorizedFetch(request: Request): Promise<Response> {
   if (response.status === 401) {
     const fresh = await session.replaceRejected(token)
     if (!fresh) return response
+    token = fresh
     response = await send(withBearer(retry, fresh), timeout)
     if (response.status === 401) session.sessionRefused()
   }
 
-  if (await accountIsGone(request, response, path)) session.accountGone()
+  if (await accountIsGone(response)) session.accountGone(token)
   return response
 }
 
