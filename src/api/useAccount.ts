@@ -27,14 +27,28 @@ export async function refreshMe(): Promise<void> {
 }
 
 /** `DELETE /me/identities/upt-microsoft`, then the account as it is now. The API deletes the
- * Campus Virtual connection with it (it was made as that UPT account). */
+ * Campus Virtual connection with it (it was made as that UPT account). For a while after the
+ * account's email changed it asks for a code first (`409 unlink-code-required`): with one, it is
+ * `POST …/unlink/verify`. */
 export function useUnlinkUpt() {
   return useMutation({
-    mutationFn: async () => {
-      unwrap(await api.DELETE('/me/identities/upt-microsoft'))
+    mutationFn: async (code?: string) => {
+      unwrap(
+        code === undefined
+          ? await api.DELETE('/me/identities/upt-microsoft')
+          : await api.POST('/me/identities/upt-microsoft/unlink/verify', { body: { code } }),
+      )
       queryClient.setQueryData(campusVirtualKey, notConnected)
       updateUser(unwrap(await api.GET('/me')))
     },
+  })
+}
+
+/** `POST …/unlink/start`: a code to the address the account had before its email changed. */
+export function useStartUnlinkUpt() {
+  return useMutation({
+    mutationFn: async (language: Language) =>
+      unwrap(await api.POST('/me/identities/upt-microsoft/unlink/start', { body: { language } })),
   })
 }
 

@@ -14,7 +14,7 @@ export const me: Schemas['MeResponse'] = {
   displayName: 'Ana Test',
   identities: [
     { provider: 'email', email: 'ana.test@example.com', linkedAt: inDays(-60) },
-    { provider: 'upt', email: 'ana.test@student.example', linkedAt: inDays(-60) },
+    { provider: 'upt-microsoft', email: 'ana.test@student.example', linkedAt: inDays(-60) },
   ],
   uptLinked: true,
   emailIsUpt: false,

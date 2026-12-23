@@ -26,6 +26,8 @@ export type EmailHintProblem = components['schemas']['EmailHintProblem']
 /** `account-uses-another-email`: the account's email now (masked) and whether UPT is linked. */
 export type AccountUsesAnotherEmailProblem = components['schemas']['AccountUsesAnotherEmailProblem']
 /** A wrong-code 400 of `/me/email/change/verify`: every wrong code in `wrongCodes`. */
+/** `unlink-code-required` (with where the code goes) and `unlink-too-soon` (until when). */
+export type UnlinkUptProblem = components['schemas']['UnlinkUptProblem']
 export type WrongCodesProblem = components['schemas']['WrongCodesProblem']
 export type WrongCode = components['schemas']['WrongCode']
 
