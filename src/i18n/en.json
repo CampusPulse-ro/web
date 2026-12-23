@@ -2169,10 +2169,12 @@
     "usedAll_few": "You've used all {{count}} attempts.",
     "usedAll_other": "You've used all {{count}} attempts.",
     "inProgress": "You have an attempt in progress, started {{time}}.",
+    "inProgressSince": "You have an attempt in progress, started {{date}}.",
     "inProgressNoTime": "You have an attempt in progress.",
     "continueLeft": "Attempt in progress: {{time}} left.",
     "continue": "Continue attempt",
     "inProgressCv": "You have an attempt in progress on Campus Virtual, started {{time}}.",
+    "inProgressCvSince": "You have an attempt in progress on Campus Virtual, started {{date}}.",
     "inProgressCvNoTime": "You have an attempt in progress on Campus Virtual.",
     "startFailed": "Couldn't start the attempt. Try again.",
     "start": {

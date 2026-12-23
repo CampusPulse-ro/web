@@ -22,7 +22,7 @@ import { WavyProgress } from '../../components/WavyProgress'
 import { fade, springs } from '../../design/motion'
 import { useDateTimeFormat } from '../../i18n/format'
 import { answered } from './answers'
-import { clearRunningQuiz, markAttemptOnScreen, setRunningQuiz } from './running'
+import { clearRunningQuiz, countdown, markAttemptOnScreen, setRunningQuiz } from './running'
 import { useSecureWindow } from './secureWindow'
 import { STATE_LOOK } from './looks'
 import { QuestionFrame } from './Question'
@@ -82,8 +82,9 @@ export function AttemptSurface({
   const left = endsAt !== null ? endsAt - now : null
   // Handed in: the timer, the save line and the time-up banners have nothing left to say.
   const ended = result !== null
-  const showTimer =
-    !ended && left !== null && (attempt.timed || left < 3_600_000 || attempt.state === 'overdue')
+  /** What is left is a limit of its own (the grace period too), not just when the quiz closes. */
+  const timed = attempt.timed || attempt.state === 'overdue'
+  const showTimer = !ended && countdown(left, timed) !== null
   // The wave measures what it counts down: the time limit, then the grace period.
   const span = attempt.state === 'overdue' ? quiz.rules.graceSeconds : quiz.rules.timeLimitSeconds
   const limit = span ? span * 1000 : null
@@ -97,9 +98,10 @@ export function AttemptSurface({
   const running = attempt.state === 'inProgress' || attempt.state === 'overdue'
   const localEndsAt = endsAt !== null ? endsAt - state.offset : null
   useEffect(() => {
-    if (running && !ended) setRunningQuiz({ cmid: quiz.cmid, name: quiz.name, endsAt: localEndsAt })
+    if (running && !ended)
+      setRunningQuiz({ cmid: quiz.cmid, name: quiz.name, endsAt: localEndsAt, timed })
     else clearRunningQuiz(quiz.cmid)
-  }, [running, ended, quiz.cmid, quiz.name, localEndsAt])
+  }, [running, ended, quiz.cmid, quiz.name, localEndsAt, timed])
   useEffect(() => {
     markAttemptOnScreen(quiz.cmid, true)
     return () => markAttemptOnScreen(quiz.cmid, false)

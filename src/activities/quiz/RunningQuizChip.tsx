@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Icon } from '../../components/Icon'
 import { useWorkspace } from '../../workspace/context'
 import { cmRef } from '../refs'
-import { clearRunningQuiz, requestResume, useRunningQuiz } from './running'
+import { clearRunningQuiz, countdown, requestResume, useRunningQuiz } from './running'
 import { clock } from './time'
 
 /**
@@ -34,7 +34,7 @@ export function RunningQuizChip({ rail = false }: { rail?: boolean }) {
     if (over && running) clearRunningQuiz(running.cmid)
   }, [over, running])
   if (!running || over) return null
-  const left = running.endsAt !== null ? Math.max(0, running.endsAt - now) : null
+  const left = countdown(running.endsAt !== null ? running.endsAt - now : null, running.timed)
   const timeUp = left === 0
   const open = () => {
     requestResume(running.cmid)
