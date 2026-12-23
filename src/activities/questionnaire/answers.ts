@@ -84,6 +84,13 @@ export function answersOf(questions: CvQuestionnaireQuestion[], drafts: Drafts) 
   return answers
 }
 
+/** Whether saving the answer takes away the formatting it has on Campus Virtual: the app writes plain
+ * text, and only an answer sent back as it was read keeps it. */
+export const losesFormatting = (question: CvQuestionnaireQuestion, draft: Draft | undefined) =>
+  question.answerHasFormatting &&
+  !!draft?.value?.trim() &&
+  draft.value !== (question.answer?.value ?? '')
+
 /** Whether a question has an answer the student gave (for "Answer this question" before Next). */
 export function isAnswered(question: CvQuestionnaireQuestion, draft: Draft | undefined): boolean {
   if (!draft) return false

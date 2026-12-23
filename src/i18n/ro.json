@@ -1426,6 +1426,7 @@
       "submitBody_one": "Campus Virtual are {{count}} fișier în ciornă. După asta, profesorul o notează.",
       "submitBody_few": "Campus Virtual are {{count}} fișiere în ciornă. După asta, profesorul o notează.",
       "submitBody_other": "Campus Virtual are {{count}} de fișiere în ciornă. După asta, profesorul o notează.",
+      "losesFormatting": "Textul se salvează fără formatarea de pe Campus Virtual, cum ar fi textul îngroșat, listele și linkurile.",
       "text_one": "Textul tău, {{count}} cuvânt",
       "text_few": "Textul tău, {{count}} cuvinte",
       "text_other": "Textul tău, {{count}} de cuvinte",
@@ -2553,6 +2554,7 @@
     "problems_one": "O întrebare are nevoie de atenția ta.",
     "problems_few": "{{count}} întrebări au nevoie de atenția ta.",
     "problems_other": "{{count}} de întrebări au nevoie de atenția ta.",
+    "losesFormatting": "Răspunsul se salvează fără formatarea de pe Campus Virtual.",
     "refused": "Campus Virtual nu a salvat această pagină: {{reason}}",
     "notSent": {
       "missing": "Campus Virtual nu a răspuns, iar răspunsurile tale nu au ajuns deocamdată. Sunt încă aici. Dacă le trimiți din nou, verificăm întâi și nu le trimitem de două ori.",

@@ -1426,6 +1426,7 @@
       "submitBody_one": "Campus Virtual has {{count}} file in this draft. After this, your teacher grades it.",
       "submitBody_few": "Campus Virtual has {{count}} files in this draft. After this, your teacher grades it.",
       "submitBody_other": "Campus Virtual has {{count}} files in this draft. After this, your teacher grades it.",
+      "losesFormatting": "Your text is saved without the formatting it has on Campus Virtual, like bold text, lists and links.",
       "text_one": "Your text, {{count}} word",
       "text_few": "Your text, {{count}} words",
       "text_other": "Your text, {{count}} words",
@@ -2553,6 +2554,7 @@
     "problems_one": "1 question needs your attention.",
     "problems_few": "{{count}} questions need your attention.",
     "problems_other": "{{count}} questions need your attention.",
+    "losesFormatting": "This answer is saved without the formatting it has on Campus Virtual.",
     "refused": "Campus Virtual didn't save this page: {{reason}}",
     "notSent": {
       "missing": "Campus Virtual didn't answer, and your answers aren't there so far. They're still here. If you send them again, we look first and don't send them twice.",

@@ -219,6 +219,8 @@ export function SubmissionCard({ info, frame }: { info: CvInfo; frame: Frame }) 
   const stale = assignment.error !== null
   const text = stage.text
   const textChanged = text !== null && text !== submission.text
+  // The app writes plain text.
+  const losesFormatting = submission.textHasFormatting && textChanged && text.trim() !== ''
   const staged = stage.files
   // Handed-in files stay unless taken out; one without a fileId (an older API) can't be kept.
   const removedIds = stage.removed
@@ -896,7 +898,13 @@ export function SubmissionCard({ info, frame }: { info: CvInfo; frame: Frame }) 
             onChange={(event) => staging.text(cmid, event.target.value, submission.text)}
             rows={6}
             disabled={submission.textHasEmbeddedFiles}
-            hint={submission.textHasEmbeddedFiles ? t('assign.embedded') : undefined}
+            hint={
+              submission.textHasEmbeddedFiles
+                ? t('assign.embedded')
+                : losesFormatting
+                  ? t('assign.confirm.losesFormatting')
+                  : undefined
+            }
           />
           <p
             className={`m-0 text-right text-body-s tabular-nums ${
@@ -1013,6 +1021,7 @@ export function SubmissionCard({ info, frame }: { info: CvInfo; frame: Frame }) 
         removed={filesChanged ? dropped : []}
         newer={newer}
         text={textChanged ? text : null}
+        losesFormatting={losesFormatting}
         dueAt={effectiveDue}
         now={now}
         onCancel={() => setConfirm(null)}

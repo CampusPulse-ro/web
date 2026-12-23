@@ -173,7 +173,10 @@ export const withFiles = {
 }
 
 /** The assignment as Campus Virtual has it, with `text` handed in (or nothing yet). */
-export const assignment = (text = ''): Schemas['CampusVirtualAssignmentDetail'] => ({
+export const assignment = (
+  text = '',
+  textHasFormatting = false,
+): Schemas['CampusVirtualAssignmentDetail'] => ({
   assignment: assignmentRules,
   submission: {
     status: text ? 'submitted' : 'none',
@@ -186,7 +189,7 @@ export const assignment = (text = ''): Schemas['CampusVirtualAssignmentDetail'] 
     extensionDueAt: null,
     text,
     textHasEmbeddedFiles: false,
-    textHasFormatting: false,
+    textHasFormatting,
     files: [],
     group: null,
   },

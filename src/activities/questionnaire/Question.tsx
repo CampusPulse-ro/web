@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import type { CvQuestionnaireQuestion } from '../../api/useCvQuestionnaires'
 import { Icon } from '../../components/Icon'
 import { htmlToPlain } from '../quiz/answers'
-import type { Draft } from './answers'
+import { losesFormatting, type Draft } from './answers'
 
 /** What the API said is wrong with a question's answer. */
 export type Problem = 'required' | 'answer' | 'tooLong'
@@ -82,6 +82,11 @@ export function QuestionnaireQuestion({
         labelledBy={promptId}
         invalid={!!problem}
       />
+      {question.answerHasFormatting && (
+        <p role="status" className="m-0 text-body-s text-on-surface-variant empty:hidden">
+          {losesFormatting(question, draft) && t('questionnaire.losesFormatting')}
+        </p>
+      )}
     </div>
   )
 }

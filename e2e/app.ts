@@ -20,6 +20,8 @@ export const FILE_LINK = `${API}/linked-file`
 export class MadeUpApi {
   deadlines = data.ownDeadlines()
   handedIn = ''
+  /** What is handed in has formatting, which the app can't write. */
+  formatted = false
   /** The API doesn't know the browser's session any more. */
   sessionEnded = false
   me = data.me
@@ -167,7 +169,7 @@ export class MadeUpApi {
     'GET /me/campus-virtual/people/:id': () => ({ ...data.teacher, conversationId: '71' }),
     'GET /me/campus-virtual/courses/:id/assignments/:assignment': () =>
       this.groupText === null
-        ? data.assignment(this.handedIn)
+        ? data.assignment(this.handedIn, this.formatted)
         : data.groupAssignment(this.groupText),
     'GET /me/campus-virtual/courses/:id/assignments/:assignment/comments': () => ({
       available: this.groupText !== null,
@@ -179,7 +181,7 @@ export class MadeUpApi {
         new RegExp(`name="${name}"\r\n\r\n([^\r]*)`).exec(String(body()))?.[1] ?? ''
       this.versions.push(field('modifiedAt'))
       this.handedIn = field('text')
-      return data.assignment(this.handedIn)
+      return data.assignment(this.handedIn, this.formatted)
     },
   }
 
