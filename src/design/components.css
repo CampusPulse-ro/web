@@ -150,6 +150,8 @@
     color: var(--color-primary);
     text-decoration: underline;
     text-underline-offset: 2px;
+    /* A button centres its words, which shows once they wrap. */
+    text-align: inherit;
     cursor: pointer;
   }
   @media (hover: hover) {
