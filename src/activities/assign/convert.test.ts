@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { jpegOrientation } from './exif'
-import { missingIn, wrap } from './textLayout'
+import { missingIn, plainSpaces, wrap } from './textLayout'
 
 describe('text as a PDF', () => {
   const latin = (code: number) => code < 0x250
@@ -10,6 +10,13 @@ describe('text as a PDF', () => {
 
   it('doesn’t count what shows nothing', () => {
     expect(missingIn('\ufeffa\u200bb\u00adc\ufe0f\r\n', latin)).toEqual([])
+  })
+
+  it('keeps words apart, whatever space is between them', () => {
+    expect(plainSpaces('a\u2003b\u2009c\u00a0d\u3000e\u000bf\r\ng\u2028h')).toBe(
+      'a b c d e f\ng\nh',
+    )
+    expect(plainSpaces('\ufeff\tif x:\r')).toBe('\ufeff    if x:\n')
   })
 
   /** Every character one wide. */
