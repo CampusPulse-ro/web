@@ -555,6 +555,22 @@
     outline-offset: 2px;
   }
 
+  /* A page growing out of its card (PageFlight.tsx): over the page it was on, its content showing as
+     the box opens. */
+  main[data-flight] {
+    /* A page still filling in covers the one under it all the same. */
+    min-height: 100vh;
+    position: relative;
+    z-index: 1;
+  }
+  /* Moved with its title it can stick out at the side: the phone would zoom out to show that. */
+  :has(> main[data-flight]) {
+    overflow-x: clip;
+  }
+  main[data-flight] > * {
+    opacity: var(--flight-shown, 1);
+  }
+
   .cp-rail {
     position: fixed;
     top: 0;

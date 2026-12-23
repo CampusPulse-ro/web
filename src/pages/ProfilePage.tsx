@@ -1,5 +1,5 @@
 import { onlineManager } from '@tanstack/react-query'
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { LoadError, NothingSaved } from '../components/LoadStates'
 import { waitingOffline } from '../api/queryState'
 import { useTranslation } from 'react-i18next'
@@ -29,12 +29,12 @@ import { Avatar } from '../components/Avatar'
 import { Banner } from '../components/Banner'
 import { Breakable } from '../components/Breakable'
 import { Button } from '../components/Button'
-import { ContainerTransform } from '../components/ContainerTransform'
 import { DeleteAccountDialog } from '../components/DeleteAccount'
 import { Icon } from '../components/Icon'
 import { IconButton } from '../components/IconButton'
 import { LanguageSwitch } from '../components/LanguageSwitch'
 import { List, ListItem, SectionTitle } from '../components/List'
+import { rememberLeaving } from '../components/origin'
 import { Modal, ModalActions } from '../components/Modal'
 import { SavedDataNotice } from '../components/SavedDataNotice'
 import { Segmented } from '../components/Segmented'
@@ -54,8 +54,11 @@ import { useDateTimeFormat } from '../i18n/format'
  */
 export function ProfilePage() {
   const { compact } = useWindowClass()
-  const page = <Profile compact={compact} />
-  return compact ? <ContainerTransform>{page}</ContainerTransform> : page
+  // On the phone it grows out of the avatar, and goes back into it (`PageFlight`).
+  useLayoutEffect(() => {
+    if (compact) return () => rememberLeaving('profile')
+  }, [compact])
+  return <Profile compact={compact} />
 }
 
 function Profile({ compact }: { compact: boolean }) {

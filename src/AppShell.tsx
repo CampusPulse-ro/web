@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Link, Outlet, useLocation } from 'react-router-dom'
 import { RunningQuizChip } from './activities/quiz/RunningQuizChip'
 import { ErrorBoundary } from './components/ErrorBoundary'
+import { PageFlight } from './components/PageFlight'
 import { PageLoading } from './components/PageLoading'
 import { ProtectedRoute, useAuth } from './auth'
 import { CampusVirtualOffer } from './campusVirtual/CampusVirtualConnect'
@@ -52,16 +53,6 @@ function Shell() {
   const dock = ws.windowClass === 'expanded' ? dockWidth(ws.layout) : 0
 
   useTitleCount(useNotificationCount())
-
-  // A new page starts at its top, with focus on it, so a screen reader reads the new page (not
-  // on the first page shown).
-  const shown = useRef(pathname)
-  useEffect(() => {
-    if (shown.current === pathname) return
-    shown.current = pathname
-    window.scrollTo(0, 0)
-    main.current?.focus({ preventScroll: true })
-  }, [pathname])
 
   return (
     <>
@@ -114,6 +105,7 @@ function Shell() {
         </ErrorBoundary>
       </main>
       <PageGlide main={main} dock={dock} />
+      <PageFlight main={main} />
       {compact && !detail && <NavBar />}
       <Workspace />
       {compact && <RunningQuizChip />}

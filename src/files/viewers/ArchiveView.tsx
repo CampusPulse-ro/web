@@ -194,6 +194,7 @@ function SubFolder({
         onClick={() => setOpen((value) => !value)}
       >
         <m.span
+          initial={false}
           animate={{ rotate: open ? 90 : 0 }}
           transition={springs.spatialFast}
           className="grid"

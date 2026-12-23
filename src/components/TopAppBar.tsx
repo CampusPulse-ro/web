@@ -31,12 +31,19 @@ export function TopAppBar({
   useEffect(() => {
     const element = heading.current
     if (!large || !element) return
-    const observer = new IntersectionObserver(([entry]) => setCollapsed(!entry.isIntersecting), {
-      // The pane that scrolls, or the page.
-      root: element.closest('.cp-pane--scroll'),
-      rootMargin: '-64px 0px 0px 0px',
-      threshold: 0,
-    })
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        // Gone up under the bar; not just cut off while the page grows out of its card.
+        const { isIntersecting, boundingClientRect } = entry
+        setCollapsed(!isIntersecting && boundingClientRect.top < 64)
+      },
+      {
+        // The pane that scrolls, or the page.
+        root: element.closest('.cp-pane--scroll'),
+        rootMargin: '-64px 0px 0px 0px',
+        threshold: 0,
+      },
+    )
     observer.observe(element)
     return () => observer.disconnect()
   }, [large])

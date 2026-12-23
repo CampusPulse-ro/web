@@ -209,6 +209,7 @@ function Subsection({ item, ctx }: { item: CvItem; ctx: SectionContext }) {
       >
         <m.span
           className="cp-item-lead"
+          initial={false}
           animate={{ rotate: open ? 90 : 0 }}
           transition={springs.spatialFast}
         >
@@ -227,7 +228,7 @@ function Subsection({ item, ctx }: { item: CvItem; ctx: SectionContext }) {
         )}
       </button>
       <div id={`subsection-${section.id}`}>
-        <Reveal show={open}>
+        <Reveal fold show={open}>
           <div className="bg-surface-container-low py-2 pr-2 pl-6">
             {section.summaryHtml && (
               <div className="mb-2 px-1">

@@ -1,25 +1,91 @@
-/** The rectangle a container transform starts from, remembered on the tap that opens it. */
-let origin: { rect: DOMRect; at: number } | null = null
+import { headingOf, titleOf, type Heading } from '../workspace/heading'
+import { sourceOf, type Source } from '../workspace/flight'
 
-/** Call on the tap (or click) that opens a detail screen: it will grow out of this element. */
-export function rememberOrigin(element: Element) {
-  origin = { rect: element.getBoundingClientRect(), at: performance.now() }
+/** A page that has just been left, to show under or over the next one while they change places. */
+export interface LeftPage {
+  /** What it was in: the shell's `main`, empty, and the phone's navigation bar. */
+  frame: HTMLElement
+  bar: Element | null
+  /** Its own elements: React has let them go by the time they are shown again. */
+  nodes: Element[]
+  scroll: number
+  /** Its parts out of the window, with their heights: shown again, they only take their room. */
+  unseen: [HTMLElement, number][]
 }
 
-/** The remembered rect if the tap was just now (not cleared on read: StrictMode renders twice). */
-export function takeOrigin(): DOMRect | null {
-  return origin && performance.now() - origin.at < 700 ? origin.rect : null
+/** The parts of `parent` that are out of the window, as big as they come. */
+function outOfSight(parent: Element, found: [HTMLElement, number][] = []) {
+  for (const child of parent.children) {
+    if (!(child instanceof HTMLElement) || !child.firstElementChild) continue
+    const { top, bottom, height } = child.getBoundingClientRect()
+    if (height === 0 || (top >= 0 && bottom <= window.innerHeight)) continue
+    if (bottom <= 0 || top >= window.innerHeight) found.push([child, height])
+    else outOfSight(child, found)
+  }
+  return found
 }
 
-/** The page just left, by the key its card or row carries (`data-origin-key`), for Back. */
-let leaving: { key: string; at: number } | null = null
+function capture(): LeftPage | null {
+  const main = document.getElementById('main')
+  if (!main) return null
+  const frame = main.cloneNode(false) as HTMLElement
+  frame.removeAttribute('id')
+  frame.removeAttribute('tabindex')
+  return {
+    frame,
+    bar: document.querySelector('.cp-navbar')?.cloneNode(true) as Element | null,
+    nodes: [...main.children],
+    scroll: window.scrollY,
+    unseen: outOfSight(main),
+  }
+}
 
-/** Call when a page that grew out of a card closes: Back can shrink it into that card again. */
+/** Long enough for a page's code to come; after it, the tap wasn't what opened the page. */
+const FRESH = 700
+const fresh = (at: number) => performance.now() - at < FRESH
+
+let origin: { source: Source; page: LeftPage; at: number } | null = null
+
+/**
+ * Call on the tap (or click) that opens a page: it will grow out of this element. `title`: what
+ * the page's heading will say, if the element says it too: that title travels.
+ */
+export function rememberOrigin(element: Element, title?: string) {
+  const page = capture()
+  if (page) origin = { source: sourceOf(element, title), page, at: performance.now() }
+}
+
+/** What the page that has just opened grew out of, once. */
+export function takeOrigin() {
+  const taken = origin && fresh(origin.at) ? origin : null
+  origin = null
+  return taken
+}
+
+export interface Leaving {
+  /** The card or row it grew out of carries it (`data-origin-key`). */
+  key: string
+  page: LeftPage
+  /** Its heading, if it was in sight, and the element itself. */
+  heading: Heading | null
+  title: HTMLElement | null
+  at: number
+}
+let leaving: Leaving | null = null
+
+/**
+ * Call when a page that grew out of a card closes, while it is still on the page (a layout
+ * effect's cleanup): Back can run it into that card again.
+ */
 export function rememberLeaving(key: string) {
-  leaving = { key, at: performance.now() }
+  const page = capture()
+  const title = titleOf(document.getElementById('main'))
+  if (page) leaving = { key, page, heading: headingOf(title), title, at: performance.now() }
 }
 
-/** The page left just now, if any (not cleared on read: StrictMode renders twice). */
-export function takeLeaving(): string | null {
-  return leaving && performance.now() - leaving.at < 700 ? leaving.key : null
+/** The page left just now, if any, once. */
+export function takeLeaving() {
+  const taken = leaving && fresh(leaving.at) ? leaving : null
+  leaving = null
+  return taken
 }

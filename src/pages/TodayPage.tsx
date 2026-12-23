@@ -400,6 +400,7 @@ function DayBody({
                       : t('today.earlier', { count: past.length })}
                   </span>
                   <m.span
+                    initial={false}
                     animate={{ rotate: showEarlier ? 180 : 0 }}
                     transition={springs.spatialFast}
                     className="grid text-on-surface-variant"

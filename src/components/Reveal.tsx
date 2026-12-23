@@ -13,16 +13,19 @@ const durationMs = 250
  */
 export function Reveal({
   show,
+  fold = false,
   closedClassName = '',
   children,
 }: {
   show: boolean
+  /** Something the student folds: open when the page comes, it is there from the start. */
+  fold?: boolean
   closedClassName?: string
   children: ReactNode
 }) {
   // In the page (closing included), and opened out.
   const [present, setPresent] = useState(show)
-  const [open, setOpen] = useState(false)
+  const [open, setOpen] = useState(show && fold)
   const ref = useRef<HTMLDivElement>(null)
 
   // Asked to show while gone (or while closing): back in the page; the effect below opens it.
