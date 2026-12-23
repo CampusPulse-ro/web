@@ -685,7 +685,8 @@
       "fixed_other": "Mereu în orarul tău, pentru că le face toată grupa: {{subjects}}.",
       "timesOffered_one": "Un interval",
       "timesOffered_few": "{{count}} intervale",
-      "timesOffered_other": "{{count}} de intervale"
+      "timesOffered_other": "{{count}} de intervale",
+      "takeNone": "Nu iau niciuna"
     },
     "current": "A ta",
     "continue": "Continuă",
@@ -705,7 +706,22 @@
       "action": "Configurează orarul",
       "pickAgain": "Alege din nou grupa",
       "fromAnotherSemester": "Grupa ta este dintr-un alt semestru. Alege-ți grupa pentru semestrul acesta.",
-      "noLongerOffered": "Grupa ta nu mai apare în orarul actual. Alege-o din nou."
+      "noLongerOffered": "Grupa ta nu mai apare în orarul actual. Alege-o din nou.",
+      "chooseThem": "Alege-le",
+      "pickAhead": "Alege grupa",
+      "subjects": "Nu ți-ai ales încă materiile opționale și orele de laborator din semestrul acesta, așa că orele lor lipsesc din orar.",
+      "groupAhead": "Semestrul {{number}} începe pe {{date}}, iar grupa ta nu apare în orarul lui. Alege grupa în care vei fi.",
+      "subjectsAhead": "Semestrul {{number}} începe pe {{date}}. Alege-ți materiile opționale și orele de laborator."
+    },
+    "semester": "Semestrul {{number}}",
+    "ahead": {
+      "about": "Orarul tău de până atunci rămâne cum e.",
+      "saved": "Semestrul {{number}} e pregătit"
+    },
+    "suggested": {
+      "title": "Asta e grupa ta în semestrul {{number}}?",
+      "yes": "Da, asta e grupa mea",
+      "other": "Sau alege alta"
     }
   },
   "courses": {
@@ -2181,7 +2197,10 @@
       "subjectsGone_few": "{{count}} nu se mai țin",
       "subjectsGone_other": "{{count}} nu se mai țin",
       "loading": "Se încarcă grupa ta…",
-      "loadFailed": "Grupa ta nu s-a putut încărca."
+      "loadFailed": "Grupa ta nu s-a putut încărca.",
+      "aheadTitle": "Semestrul {{number}}, din {{date}}",
+      "groupMissing": "Grupa ta nu apare în orarul lui.",
+      "subjectsMissing": "Nealese încă"
     }
   },
   "rooms": {

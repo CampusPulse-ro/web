@@ -1,6 +1,7 @@
 import { test as base, expect, type Page, type Route } from '@playwright/test'
 import * as data from './data.ts'
 import { MadeUpQuiz } from './quiz.ts'
+import { MadeUpSemesters } from './semesters.ts'
 
 /** Where the built app asks (`VITE_API_BASE` of the build under test): nothing gets there. */
 const API = process.env.VITE_API_BASE ?? 'https://campuspulse-api-stage.thorsp.net'
@@ -33,6 +34,9 @@ export class MadeUpApi {
   /** Whether the semester's timetable has been loaded, and the student has chosen a group. */
   timetableLoaded = true
   hasGroup = true
+  /** What each semester needs, and whether the groups have subjects to choose. */
+  readonly semesters = new MadeUpSemesters()
+  offersSubjects = false
   signups: (typeof data.labSlot)[] = []
   /** The assignment takes PDFs too. */
   takesFiles = false
@@ -94,12 +98,25 @@ export class MadeUpApi {
       (body() as { code: string }).code === '123456'
         ? this.unlink()
         : refuse(400, { type: 'invalid-code' }),
-    'GET /me/settings': () => (this.hasGroup ? data.settings : data.noSettings),
-    'PUT /me/settings': () => {
+    'GET /me/settings': () => (this.hasGroup ? this.semesters.settings : data.noSettings),
+    'PUT /me/settings': ({ body }) => {
       this.hasGroup = true
-      return data.settings
+      this.semesters.pickGroup((body() as { studyGroupId: string }).studyGroupId)
+      return this.semesters.settings
     },
-    'GET /me/subjects': () => [],
+    'GET /me/subjects': () => this.semesters.subjects,
+    'PUT /me/subjects/:id': ({ path, body }) => {
+      this.semesters.chosen.set(path[2], (body() as { offeredSlotId: string }).offeredSlotId)
+      return this.semesters.subjects.at(-1) ?? null
+    },
+    'DELETE /me/subjects/:id': ({ path }) => {
+      this.semesters.chosen.delete(path[2])
+      return null
+    },
+    'PUT /me/semesters/:id/subjects-answered': ({ path }) => {
+      this.semesters.answer(path[2])
+      return null
+    },
     'GET /health/ready': () => ({ status: 'Healthy' }),
     'GET /me/reminders': () => ({ minutesBefore: 30 }),
     'GET /me/notification-settings': () => ({
@@ -109,9 +126,16 @@ export class MadeUpApi {
       campusVirtual: true,
       reminders: true,
     }),
-    'GET /semesters/current': () => (this.timetableLoaded ? this.semester : NOT_THERE),
-    'GET /timetable/programmes': () => (this.timetableLoaded ? data.programmes : NOT_THERE),
-    'GET /timetable/groups/:id/choices': () => [],
+    'GET /semesters/current': () =>
+      this.timetableLoaded
+        ? this.semesters.firstIsOver
+          ? this.semesters.second
+          : this.semester
+        : NOT_THERE,
+    'GET /timetable/programmes': ({ query }) =>
+      this.timetableLoaded ? this.semesters.programmes(query.get('semesterId')) : NOT_THERE,
+    'GET /timetable/groups/:id/choices': ({ path }) =>
+      this.offersSubjects ? this.semesters.choices(path[2]) : [],
     'GET /me/timetable': ({ query }) =>
       data.timetable(query.get('from') ?? '', query.get('to') ?? ''),
     'GET /me/deadlines': () => this.deadlines,
@@ -132,8 +156,11 @@ export class MadeUpApi {
     },
     'GET /me/campus-virtual': () => (this.accessEnded ? data.endedStatus : data.cvStatus),
     'GET /me/notifications': () => ({
-      items: this.accessEnded ? [data.accessEnded] : [],
-      unread: this.accessEnded ? 1 : 0,
+      items: [
+        ...(this.accessEnded ? [data.accessEnded] : []),
+        ...(this.semesters.notice ? [data.subjectsNotice] : []),
+      ],
+      unread: Number(this.accessEnded) + Number(this.semesters.notice),
       more: false,
     }),
     'POST /me/notifications/read': () => null,

@@ -126,6 +126,8 @@ export function useTimetableText() {
     longDate,
     /** "Tue 8 Dec" */
     shortDate,
+    /** "22 February" */
+    dayMonth: (date: string) => custom(date, { day: 'numeric', month: 'long' }),
     /** "Tuesday" */
     weekday,
     /** "Tue" */

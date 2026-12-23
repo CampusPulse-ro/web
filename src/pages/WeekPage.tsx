@@ -43,6 +43,8 @@ import { SetupPrompt } from '../timetable/SetupPrompt'
 import { SubjectLegend, WeekAgenda, WeekGrid } from '../timetable/WeekGrid'
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/
+/** A semester with its breaks and exams: how far the coming one's weeks go. */
+const SEMESTER_DAYS = 20 * 7
 
 /**
  * The week (prototype D): a calendar or an agenda (they slide the way the choice moves: Agenda
@@ -67,7 +69,10 @@ export function WeekPage() {
   const span = semester.data ? semesterSpan(semester.data) : null
   const monday = asked && DATE.test(asked) ? mondayOf(asked) : thisWeek
   const canGoBack = !span || addDays(monday, -7) >= mondayOf(span.from)
-  const canGoOn = !span || addDays(monday, 7) <= span.to
+  // On into the coming semester once its timetable is there: what was picked for it shows.
+  const coming = settings.data?.nextSemester?.startsOn
+  const lastDay = [span?.to ?? '', coming ? addDays(coming, SEMESTER_DAYS) : ''].sort().at(-1)!
+  const canGoOn = !span || addDays(monday, 7) <= lastDay
   const view = params.get('view') === 'agenda' ? 'agenda' : 'grid'
 
   const timetable = useMyTimetable(monday, addDays(monday, 6), { enabled: group !== null })
@@ -138,7 +143,7 @@ export function WeekPage() {
       <WeekSkeleton />
     )
   } else if (!group) {
-    content = <SetupPrompt settings={settings.data} />
+    content = <SetupPrompt settings={settings.data} from={monday} to={addDays(monday, 6)} />
   } else if (timetable.isPending && !timetable.data) {
     content = timetable.fetchStatus === 'paused' ? <NothingSaved /> : <WeekSkeleton />
   } else if (timetable.isError && !timetable.data) {
@@ -308,6 +313,11 @@ export function WeekPage() {
       >
         <div className="min-w-0">
           <SavedDataNotice query={timetable.data ? timetable : settings} className="mx-1 mb-3" />
+          {group && settings.data && (
+            <div className="mx-1 mb-3 empty:hidden">
+              <SetupPrompt settings={settings.data} from={monday} to={addDays(monday, 6)} />
+            </div>
+          )}
           {content}
           {!expanded && ready && classes.length > 0 && (
             <>

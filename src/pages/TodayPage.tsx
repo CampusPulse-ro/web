@@ -218,7 +218,7 @@ function TodayPane({
       <DaySkeleton />
     )
   } else if (settings.data && !settings.data.studyGroup) {
-    body = <SetupPrompt settings={settings.data} />
+    body = <SetupPrompt settings={settings.data} from={day} to={day} />
   } else if (semester === null) {
     body = <NoSemester />
   } else if (timetable.isPending && !timetable.data) {
@@ -275,7 +275,7 @@ function TodayPane({
           />
         )}
         {isToday && user && <LinkUptNudge user={user} />}
-        {settings.data?.studyGroup && <SetupPrompt settings={settings.data} />}
+        {settings.data?.studyGroup && <SetupPrompt settings={settings.data} from={day} to={day} />}
         <SavedDataNotice query={timetable.data ? timetable : settings} />
         {/* All of a day travels together. The way back to today stays put above the other days,
             in room each of them keeps for it: coming and going it moves nothing. */}

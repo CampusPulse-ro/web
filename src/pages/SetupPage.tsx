@@ -35,10 +35,12 @@ import {
   type DayOfWeek,
   type OfferedSlot,
   type Programme,
+  type StudentSettings,
   type StudyGroup,
 } from '../timetable/api'
 import { addDays, mondayOf } from '../timetable/dates'
 import { useCampusNow, useTimetableText } from '../timetable/hooks'
+import { aheadOf, groupLabel, type Ahead } from '../timetable/semesters'
 
 type User = NonNullable<ReturnType<typeof useAuth>['user']>
 /** An account made with UPT alone has no email of its own: its UPT address then, or the name. */
@@ -66,6 +68,7 @@ const FROM_MONDAY: Record<DayOfWeek, number> = {
  * chooses: optional ones turned on or off, and a lab time where there is a choice. Saved at the
  * end (group first, then the subjects). Opened from Today's prompt or from Profile's group; it
  * goes back there when done. Changing only the subjects is Profile's own page (`SubjectsPage`).
+ * `?semester=`: the same for the coming semester, which leaves this one as it is.
  */
 export function SetupPage() {
   const { t } = useTranslation()
@@ -75,8 +78,10 @@ export function SetupPage() {
   const location = useLocation()
   const [params] = useSearchParams()
   const settings = useSettings()
-  const programmes = useProgrammes()
-  const current = settings.data?.studyGroup ?? null
+  const ahead = aheadOf(settings.data, params.get('semester'))
+  const programmes = useProgrammes(ahead?.semesterId)
+  const current = (ahead ? ahead.studyGroup : settings.data?.studyGroup) ?? null
+  const suggested = (ahead ?? settings.data)?.suggestedGroup ?? null
   const [programmeCode, setProgrammeCode] = useState<string | null>(null)
   const [groupId, setGroupId] = useState<string | null>(null)
   const [step, setStep] = useState<Step>('programme')
@@ -123,7 +128,14 @@ export function SetupPage() {
       <ProgrammeStep
         programmes={programmes.data}
         current={current}
-        flags={settings.data}
+        settings={settings.data}
+        ahead={ahead}
+        suggested={suggested}
+        onSuggested={(group) => {
+          setProgrammeCode(group.programmeCode)
+          setGroupId(group.id)
+          go('subjects')
+        }}
         onPick={(code) => {
           setProgrammeCode(code)
           setGroupId(null)
@@ -145,13 +157,16 @@ export function SetupPage() {
       />
     )
   } else if (chosenGroup) {
-    body = <SubjectsStep groupId={chosenGroup} onSaved={leave} />
+    body = <SubjectsStep groupId={chosenGroup} ahead={ahead} onSaved={leave} />
   } else {
     body = (
       <ProgrammeStep
         programmes={programmes.data}
         current={current}
-        flags={settings.data}
+        settings={settings.data}
+        ahead={ahead}
+        suggested={null}
+        onSuggested={() => undefined}
         onPick={(code) => {
           setProgrammeCode(code)
           go('group')
@@ -171,7 +186,12 @@ export function SetupPage() {
         <TopAppBar
           large={compact}
           title={t(`setup.${step}.heading`)}
-          subtitle={t('setup.stepOf', { step: stepNumber, steps: ORDER.length })}
+          subtitle={[
+            ahead && t('setup.semester', { number: ahead.number }),
+            t('setup.stepOf', { step: stepNumber, steps: ORDER.length }),
+          ]
+            .filter(Boolean)
+            .join(' · ')}
           leading={
             <IconButton
               icon="arrowBack"
@@ -201,6 +221,7 @@ export function SetupPage() {
 /**
  * The optional subjects and lab times alone, from Profile (#189): not the setup flow (no steps,
  * no Skip). Back and Save go straight back to Profile. Without a group yet, setup it is.
+ * `?semester=`: the coming semester's.
  */
 export function SubjectsPage() {
   const { t } = useTranslation()
@@ -208,7 +229,9 @@ export function SubjectsPage() {
   const navigate = useNavigate()
   const location = useLocation()
   const settings = useSettings()
-  const group = settings.data?.studyGroup ?? null
+  const [params] = useSearchParams()
+  const ahead = aheadOf(settings.data, params.get('semester'))
+  const group = (ahead ? ahead.studyGroup : settings.data?.studyGroup) ?? null
   const back = () => (location.key === 'default' ? navigate('/profile') : navigate(-1))
   // Back runs the page into Profile's row again.
   useLayoutEffect(() => () => rememberLeaving('subjects'), [])
@@ -222,8 +245,9 @@ export function SubjectsPage() {
         {t('setup.loadFailed')}
       </LoadError>
     )
-  else if (!group) return <Navigate to="/setup" replace />
-  else body = <SubjectsStep groupId={group.id} onSaved={back} edit />
+  else if (!group)
+    return <Navigate to={ahead ? `/setup?semester=${ahead.semesterId}` : '/setup'} replace />
+  else body = <SubjectsStep groupId={group.id} ahead={ahead} onSaved={back} edit />
 
   return (
     <div className={compact ? '' : 'px-6'}>
@@ -232,6 +256,7 @@ export function SubjectsPage() {
         <TopAppBar
           large={compact}
           title={t('profile.timetable.subjects')}
+          subtitle={ahead ? t('setup.semester', { number: ahead.number }) : undefined}
           leading={
             <IconButton
               icon="arrowBack"
@@ -247,32 +272,67 @@ export function SubjectsPage() {
   )
 }
 
-/** Step 1: the programme. Choosing one goes on to its years and groups. */
+/** Step 1: the programme. Choosing one goes on to its years and groups. The group that the API suggests
+ * for a semester whose timetable doesn't have the student's comes first, for them to say yes to. */
 function ProgrammeStep({
   programmes,
   current,
-  flags,
+  settings,
+  ahead,
+  suggested,
+  onSuggested,
   onPick,
 }: {
   programmes: Programme[]
   current: StudyGroup | null
-  flags: { fromAnotherSemester: boolean; noLongerOffered: boolean } | undefined
+  settings: StudentSettings | undefined
+  ahead: Ahead | null
+  suggested: StudyGroup | null
+  onSuggested: (group: StudyGroup) => void
   onPick: (code: string) => void
 }) {
   const { t } = useTranslation()
+  const semester = useSemester()
+  const number = ahead?.number ?? semester.data?.number
   return (
     <div className="flex flex-col gap-4">
-      <p className="m-0 px-1 text-body-l text-on-surface-variant">{t('setup.programme.about')}</p>
-      {flags?.fromAnotherSemester && (
+      <p className="m-0 px-1 text-body-l text-on-surface-variant">
+        {ahead ? t('setup.ahead.about') : t('setup.programme.about')}
+      </p>
+      {!ahead && settings?.fromAnotherSemester && (
         <Banner tone="info" role="status">
           {t('setup.prompt.fromAnotherSemester')}
         </Banner>
       )}
-      {flags?.noLongerOffered && !flags.fromAnotherSemester && (
+      {!ahead && settings?.noLongerOffered && !settings.fromAnotherSemester && (
         <Banner tone="info" role="status">
           {t('setup.prompt.noLongerOffered')}
         </Banner>
       )}
+      {suggested && number !== undefined && (
+        <section
+          aria-labelledby="setup-suggested"
+          className="flex flex-col items-start gap-3 rounded-xl-inc bg-surface-container p-6"
+        >
+          <h2 id="setup-suggested" className="m-0 text-title-m">
+            {t('setup.suggested.title', { number })}
+          </h2>
+          <p className="m-0 text-body-l">
+            {t('profile.timetable.group', {
+              programme: suggested.programmeCode,
+              year: suggested.year,
+              group: groupLabel(suggested),
+            })}
+            <span className="block text-body-m text-on-surface-variant">
+              {suggested.programmeName}
+            </span>
+          </p>
+          <Button icon="check" onClick={() => onSuggested(suggested)}>
+            {t('setup.suggested.yes')}
+          </Button>
+        </section>
+      )}
+      {suggested && <SectionTitle>{t('setup.suggested.other')}</SectionTitle>}
       <List label={t('setup.programme.heading')}>
         {programmes.map((p) => (
           <ListItem
@@ -403,10 +463,13 @@ function GroupStep({
  */
 function SubjectsStep({
   groupId,
+  ahead,
   onSaved,
   edit = false,
 }: {
   groupId: string
+  /** The coming semester, when these are its subjects; null: this one's. */
+  ahead: Ahead | null
   onSaved: () => void
   /** Profile's page for the subjects alone: no Skip, Save (#189). */
   edit?: boolean
@@ -416,8 +479,11 @@ function SubjectsStep({
   const snack = useSnackbar()
   const waitMessage = useWaitMessage()
   const choices = useGroupChoices(groupId)
+  const groupBefore = ahead?.studyGroup?.id
+  const before = useGroupChoices(groupBefore === groupId ? null : groupBefore)
   const mine = useMySubjects()
   const semester = useSemester()
+  const settings = useSettings()
   const now = useCampusNow()
   const save = useSaveSetup()
   const [changed, setChanged] = useState<Record<string, Pick>>({})
@@ -429,7 +495,13 @@ function SubjectsStep({
   const mustPick = subjects.filter((s) => s.choice === 'pickSlot')
   const optional = subjects.filter((s) => s.choice === 'optional')
   const allWeeks = semester.data?.weeks.length ?? 0
-  const gone = (mine.data ?? []).filter((m) => m.noLongerOffered)
+  // What the student chose lists every semester's subjects: only this step's are its business. The
+  // coming semester's are those that its group offers, or the one picked for it before does.
+  const theirs = new Set([...(choices.data ?? []), ...(before.data ?? [])].map((s) => s.id))
+  const chosenHere = (mine.data ?? []).filter((m) =>
+    ahead ? theirs.has(m.subjectId) : !m.fromAnotherSemester,
+  )
+  const gone = chosenHere.filter((m) => m.noLongerOffered)
 
   /** What's on screen for a subject: the change made here, else what's saved, else a default. */
   const pickOf = (subject: ChoiceSubject): Pick => {
@@ -462,12 +534,13 @@ function SubjectsStep({
     }
   }
 
-  const finish = (withSubjects: boolean) => {
+  /** `none`: the student takes none of the optional ones, which is an answer too. */
+  const finish = (withSubjects: boolean, none = false) => {
     const picks = withSubjects
       ? subjects
           .filter((s) => {
             const pick = pickOf(s)
-            return pick.on && (s.choice === 'optional' || pick.slot !== null)
+            return s.choice === 'optional' ? pick.on && !none : pick.slot !== null
           })
           .map((s) => ({ subjectId: s.id, offeredSlotId: pickOf(s).slot }))
       : []
@@ -475,7 +548,8 @@ function SubjectsStep({
     const noTime = withSubjects
       ? subjects.filter((s) => {
           const pick = pickOf(s)
-          return pick.on && s.offers.length > 1 && pick.slot === null
+          const taken = s.choice === 'optional' ? pick.on && !none : pick.on
+          return taken && s.offers.length > 1 && pick.slot === null
         })
       : []
     if (noTime.length > 0) {
@@ -487,15 +561,23 @@ function SubjectsStep({
     // offer (after a change of group). Skip keeps the choices the group still has.
     const pickedIds = new Set(picks.map((p) => p.subjectId))
     const offeredIds = new Set(subjects.map((s) => s.id))
-    const drops = (mine.data ?? [])
+    const drops = chosenHere
       .filter((m) => (withSubjects ? !pickedIds.has(m.subjectId) : !offeredIds.has(m.subjectId)))
       .map((m) => m.subjectId)
+    const answers = withSubjects ? (ahead ?? settings.data)?.semesterId : null
     save.mutate(
-      { groupId, picks, drops },
+      // The subjects alone leave the group as it is.
+      { groupId: edit ? null : groupId, picks, drops, answers: answers ?? null },
       {
         onSuccess: () => {
           haptic('success')
-          snack(edit ? t('setup.subjectsSaved') : t('setup.saved'))
+          snack(
+            edit
+              ? t('setup.subjectsSaved')
+              : ahead
+                ? t('setup.ahead.saved', { number: ahead.number })
+                : t('setup.saved'),
+          )
           onSaved()
         },
       },
@@ -566,17 +648,18 @@ function SubjectsStep({
   }
 
   let body
-  if (waitingOffline(choices) || waitingOffline(mine)) {
+  if (waitingOffline(choices) || waitingOffline(mine) || waitingOffline(before)) {
     body = <NothingSaved />
-  } else if (choices.isPending || mine.isPending) {
+  } else if (choices.isPending || mine.isPending || before.isLoading) {
     body = <ListSkeleton />
-  } else if ((choices.isError && !choices.data) || (mine.isError && !mine.data)) {
+  } else if ([choices, mine, before].some((query) => query.isError && !query.data)) {
     body = (
       <LoadError
-        retrying={choices.isFetching || mine.isFetching}
+        retrying={choices.isFetching || mine.isFetching || before.isFetching}
         onRetry={() => {
           void choices.refetch()
           void mine.refetch()
+          if (before.isError) void before.refetch()
         }}
       >
         {t('setup.subjectsLoadFailed')}
@@ -604,6 +687,18 @@ function SubjectsStep({
               {t('setup.subjects.optional')}
             </SectionTitle>
             <div className="flex flex-col gap-2">{optional.map(row)}</div>
+            {/* Said, not left open: until then the app asks for them. */}
+            {chosen === 0 && (
+              <Button
+                variant="text"
+                icon="check"
+                className="mt-2"
+                disabled={save.isPending}
+                onClick={() => finish(true, true)}
+              >
+                {t('setup.subjects.takeNone')}
+              </Button>
+            )}
           </section>
         )}
       </>

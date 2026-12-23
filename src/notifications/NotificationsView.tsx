@@ -21,6 +21,8 @@ import { fetchCampusVirtual } from '../api/useCampusVirtual'
 import { useCampusVirtualConnect } from '../campusVirtual/connectContext'
 import { useRelativeAgo } from '../activities/forum/ago'
 import { useWorkspace } from '../workspace/context'
+import { fetchSettings, useSettings } from '../timetable/api'
+import { stepFor, stepPath } from '../timetable/semesters'
 import { destinationOf } from './targets'
 
 const KIND_ICON: Record<NotificationKind, IconName> = {
@@ -49,6 +51,7 @@ export function NotificationsView({ onLeave }: { onLeave?: () => void }) {
   const ago = useRelativeAgo()
   const looks = useCourseLooks()
   const inbox = useNotifications()
+  const settings = useSettings()
   const [marking, setMarking] = useState(false)
   const { supported, connect } = useCampusVirtualConnect()
   const items = useMemo(() => (inbox.data?.pages ?? []).flatMap((page) => page.items), [inbox.data])
@@ -68,6 +71,15 @@ export function NotificationsView({ onLeave }: { onLeave?: () => void }) {
     navigate('/profile')
   }
 
+  /** To the step of the semester that needs it. The settings read before may not know of it yet. */
+  const openTimetable = async (step: 'group' | 'subjects') => {
+    const known = stepFor(step, settings.data)
+    const now =
+      known || !navigator.onLine ? undefined : await fetchSettings().catch(() => undefined)
+    onLeave?.()
+    navigate(known ?? stepFor(step, now) ?? stepPath(step, null))
+  }
+
   const open = (item: NotificationItem, from: HTMLElement) => {
     if (!item.read) void markNotificationsRead({ ids: [item.id] }).catch(() => undefined)
     const destination = destinationOf(item.target)
@@ -77,7 +89,8 @@ export function NotificationsView({ onLeave }: { onLeave?: () => void }) {
     else if (destination.kind === 'page') {
       onLeave?.()
       navigate(destination.path)
-    } else if (destination.kind === 'connect') void connectAgain()
+    } else if (destination.kind === 'timetable') void openTimetable(destination.step)
+    else if (destination.kind === 'connect') void connectAgain()
     else window.open(destination.url, '_blank', 'noopener,noreferrer')
   }
 
