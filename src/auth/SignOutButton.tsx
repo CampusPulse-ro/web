@@ -22,7 +22,11 @@ export function SignOutButton(props: Omit<ComponentProps<typeof Button>, 'onClic
 
   // A running quiz alone isn't lost: only its last answers may be.
   const onlyQuiz =
-    !!unsent && !unsent.handIns.length && unsent.messages === 0 && unsent.drafts === 0
+    !!unsent &&
+    !unsent.handIns.length &&
+    !unsent.questionnaires.length &&
+    unsent.messages === 0 &&
+    unsent.drafts === 0
 
   return (
     <>
@@ -53,7 +57,7 @@ export function SignOutButton(props: Omit<ComponentProps<typeof Button>, 'onClic
 
 function UnsentList({ unsent }: { unsent: Unsent }) {
   const { t } = useTranslation()
-  const { quiz, handIns, messages, drafts } = unsent
+  const { quiz, handIns, questionnaires, messages, drafts } = unsent
   const lines: { icon: IconName; text: string }[] = []
   if (quiz !== null) lines.push({ icon: 'quiz', text: t('auth.leaving.quiz', { name: quiz }) })
   for (const name of handIns)
@@ -61,6 +65,8 @@ function UnsentList({ unsent }: { unsent: Unsent }) {
       icon: 'upload',
       text: name === null ? t('auth.leaving.handInUnnamed') : t('auth.leaving.handIn', { name }),
     })
+  for (const name of questionnaires)
+    lines.push({ icon: 'rateReview', text: t('auth.leaving.questionnaire', { name }) })
   if (messages > 0)
     lines.push({ icon: 'send', text: t('auth.leaving.messages', { count: messages }) })
   if (drafts > 0) lines.push({ icon: 'edit', text: t('auth.leaving.drafts', { count: drafts }) })

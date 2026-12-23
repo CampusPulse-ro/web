@@ -1,49 +1,80 @@
-import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { api } from './client'
-import { LOOK_AFTER, sendOnce } from './once'
-import { countResponses } from './useCvQuestionnaires'
+import { LOOK_AFTER, sendAndLook } from './once'
+import {
+  readQuestionnaire,
+  sentSince,
+  submitQuestionnaire,
+  type CvQuestionnaire,
+} from './useCvQuestionnaires'
 
-/** The questionnaire as Campus Virtual shows it now. */
-let there: { canAnswer: boolean; submissions: { id: number }[] }
-const lost = () => Promise.reject(new TypeError('Failed to fetch'))
-let cmid = 0
+type Latest = CvQuestionnaire['latest']
+const begun = { id: 7, status: 'begun', at: null } as const
+const sent = (id: number | null, at: string | null = null) => ({ id, status: 'sent', at }) as const
+const unknown = { id: 7, status: 'unknown', at: null } as const
 
-beforeEach(() => {
-  vi.useFakeTimers()
-  there = { canAnswer: true, submissions: [{ id: 1 }] }
-  cmid++
-  vi.spyOn(api, 'GET').mockImplementation((() =>
-    Promise.resolve({ data: { ...there }, response: new Response() })) as never)
-})
-afterEach(() => {
-  vi.restoreAllMocks()
-  vi.useRealTimers()
-})
-
-/** Sends, without hearing back; `meanwhile` is what happens to the questionnaire. */
-async function send(meanwhile: () => void) {
-  const sent = sendOnce(
-    `questionnaire:${cmid}`,
-    'answers',
-    () => countResponses(cmid),
-    () => {
-      meanwhile()
-      return lost()
-    },
-  )
-  await vi.advanceTimersByTimeAsync(LOOK_AFTER.reduce((sum, ms) => sum + ms, 0))
-  return sent
-}
-
-it('was sent when there is one more response', async () => {
-  expect(await send(() => (there.submissions = [{ id: 1 }, { id: 2 }]))).toBe('done')
+describe('whether a response was sent between two reads', () => {
+  it.each<[string, Latest, Latest, boolean | null]>([
+    ['the one begun is sent now', begun, sent(7), true],
+    ['a first one', null, sent(7), true],
+    ['one after another', sent(5), sent(7), true],
+    ['one without an id, later', sent(null, 'a'), sent(null, 'b'), true],
+    ['still begun, also when it has closed', begun, begun, false],
+    ['begun only by this send', null, begun, false],
+    ['the one from before', sent(5), sent(5), false],
+    ['the one begun is gone, and an older one shows', begun, sent(5), false],
+    ['nothing', null, null, false],
+    ['Campus Virtual doesn’t tell', begun, unknown, null],
+  ])('%s', (_what, before, now, is) => {
+    expect(sentSince({ latest: before }, { latest: now })).toBe(is)
+  })
 })
 
-it('can’t be told once it takes no answers: one that was only begun is listed then too', async () => {
-  const closed = () => (there = { canAnswer: false, submissions: [{ id: 1 }, { id: 2 }] })
-  expect(await send(closed)).toBe('untold')
-})
+describe('sending the answers', () => {
+  let there: Latest
+  let cmid = 0
+  beforeEach(() => {
+    vi.useFakeTimers()
+    there = begun
+    cmid++
+    vi.spyOn(api, 'GET').mockImplementation((() =>
+      Promise.resolve({ data: { latest: there }, response: new Response() })) as never)
+  })
+  afterEach(() => {
+    vi.restoreAllMocks()
+    vi.useRealTimers()
+  })
+  /** Sends, without hearing back; `after` is the latest response then. */
+  async function send(after: Latest) {
+    const end = sendAndLook(
+      `questionnaire:${cmid}`,
+      'answers',
+      () => readQuestionnaire(cmid),
+      () => {
+        there = after
+        return Promise.reject(new TypeError('Failed to fetch'))
+      },
+      sentSince,
+    )
+    await vi.advanceTimersByTimeAsync(LOOK_AFTER.reduce((sum, ms) => sum + ms, 0))
+    return end
+  }
 
-it('wasn’t sent when nothing changed', async () => {
-  expect(await send(() => undefined)).toBe('missing')
+  it('looks for the response when no answer comes', async () => {
+    expect(await send(sent(7))).toBe('done')
+  })
+  it('says that they aren’t there, or that it can’t be told', async () => {
+    expect(await send(begun)).toBe('missing')
+    cmid++
+    expect(await send(unknown)).toBe('untold')
+  })
+
+  it('names the questions that read back otherwise, though it may also not be known', async () => {
+    const error = { type: 'campus-virtual-written', differs: [41, 43], mayBeWritten: true }
+    vi.spyOn(api, 'POST').mockResolvedValue({
+      error,
+      response: new Response(null, { status: 502 }),
+    } as never)
+    expect(await submitQuestionnaire(1, 3, [])).toEqual([41, 43])
+  })
 })

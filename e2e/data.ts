@@ -410,6 +410,55 @@ export const labSlot: Schemas['CampusVirtualSignup'] = {
   watched: false,
 }
 
+export const SURVEY = 203
+export const survey = (
+  latest: Schemas['CampusVirtualQuestionnaireLatest'] | null,
+  closed: boolean,
+): Schemas['CampusVirtualQuestionnaire'] => ({
+  cmid: SURVEY,
+  courseId: 3,
+  name: 'Course evaluation',
+  introHtml: '',
+  canAnswer: !closed,
+  notice: closed ? 'This questionnaire closed on 15 December 2026.' : null,
+  inProgress: latest?.status === 'begun',
+  submissions: [],
+  cvUrl: 'https://cv.example/mod/questionnaire/view.php?id=203',
+  latest,
+})
+const asked = (id: number, kind: 'yesNo' | 'text', html: string) =>
+  ({
+    id,
+    number: String(id),
+    kind,
+    html,
+    required: false,
+    options:
+      kind === 'text' ? [] : ['Yes', 'No'].map((value) => ({ value, html: value, other: false })),
+    rows: [],
+    columns: [],
+    slider: null,
+    answer: null,
+    answerHasFormatting: false,
+  }) satisfies Schemas['CampusVirtualQuestionnaireQuestion']
+/** Two pages. The second is only for those who say "Yes" on the first. */
+export const surveyPage = (
+  page: number,
+  end: boolean,
+): Schemas['CampusVirtualQuestionnairePage'] => ({
+  cmid: SURVEY,
+  page,
+  hasPrevious: page > 1,
+  hasNext: page === 1,
+  notice: null,
+  end,
+  questions: end
+    ? []
+    : page === 1
+      ? [asked(1, 'yesNo', 'Did you go to the labs?')]
+      : [asked(2, 'text', 'What was missing there?')],
+})
+
 export const ATTENDANCE = 161
 export const attendance: Schemas['CampusVirtualAttendanceActivity'] = {
   cmid: ATTENDANCE,
@@ -462,13 +511,22 @@ export const linkedFile = '5f0c0a52-0000-4000-8000-000000000042'
 export const activity = (cmid: number): Schemas['CampusVirtualActivity'] => ({
   cmid,
   courseId: 3,
-  modName: cmid === 84 ? 'assign' : cmid === ATTENDANCE ? 'attendance' : 'page',
+  modName:
+    cmid === 84
+      ? 'assign'
+      : cmid === ATTENDANCE
+        ? 'attendance'
+        : cmid === SURVEY
+          ? 'questionnaire'
+          : 'page',
   name:
     cmid === 84
       ? 'Lab 4 report'
       : cmid === ATTENDANCE
         ? 'Lab attendance'
-        : `Lab ${cmid - 299} guide`,
+        : cmid === SURVEY
+          ? 'Course evaluation'
+          : `Lab ${cmid - 299} guide`,
   available: true,
   restriction: null,
   dates: [],

@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { api, unwrap } from './client'
-import { afterWrite, type Counted } from './once'
+import { afterWrite } from './once'
 import { queryClient } from './queryClient'
 import type { components } from './schema'
 
@@ -59,44 +59,65 @@ export async function saveQuestionnairePage(
   )
 }
 
-/** How many responses the student has sent, read now: one more means that one arrived. */
-export async function countResponses(cmid: number): Promise<Counted> {
+/** The questionnaire read now, for whether a response arrived. */
+export async function readQuestionnaire(cmid: number): Promise<CvQuestionnaire> {
   const questionnaire = unwrap(
     await api.GET('/me/campus-virtual/questionnaires/{cmid}', { params: { path: { cmid } } }),
   )
   queryClient.setQueryData(cvQuestionnaireKey(cmid), questionnaire)
-  // One that can't be answered any more says nothing: it may have closed just then, and Campus Virtual
-  // then lists a response that was only begun among the sent ones (measured on the test Moodle).
-  if (!questionnaire.canAnswer) return { count: 0, blind: true }
-  // One that lists none of the student's own may just not show them.
-  const { length } = questionnaire.submissions
-  return { count: length, blind: length === 0 }
+  return questionnaire
 }
 
-/** Saves the last page and submits the response (can't be undone): the questionnaire read again. */
+type Latest = Pick<CvQuestionnaire, 'latest'>
+/**
+ * Whether a response was sent between two reads (null: Campus Virtual doesn't tell). Only a `sent` one
+ * that wasn't there before is: a questionnaire that closes, or that lets nobody read their answers,
+ * shows no response in progress either.
+ */
+export function sentSince({ latest: before }: Latest, { latest: now }: Latest): boolean | null {
+  if (now?.status === 'unknown') return null
+  if (now?.status !== 'sent') return false
+  if (!before) return true
+  if (now.id === null && before.id === null)
+    return before.status === 'begun' || now.at !== before.at
+  // The one begun becomes the sent one. An older one says nothing.
+  if (before.status === 'begun') return (now.id ?? Infinity) >= (before.id ?? 0)
+  return now.id !== before.id
+}
+
+/**
+ * Saves the last page and submits the response (can't be undone): the questionnaire read again. Answers
+ * the questions for which Campus Virtual then shows something else than was sent (api #198), mostly none.
+ */
 export async function submitQuestionnaire(
   cmid: number,
   page: number,
   answers: CvQuestionnaireAnswer[],
-) {
-  const questionnaire = afterWrite(
-    await api.POST('/me/campus-virtual/questionnaires/{cmid}/submit', {
-      params: { path: { cmid } },
-      body: { page, answers, confirm: true },
-    }),
-    () => void queryClient.invalidateQueries({ queryKey: cvQuestionnaireKey(cmid) }),
-  )
-  if (questionnaire) queryClient.setQueryData(cvQuestionnaireKey(cmid), questionnaire)
+): Promise<number[]> {
+  const result = await api.POST('/me/campus-virtual/questionnaires/{cmid}/submit', {
+    params: { path: { cmid } },
+    body: { page, answers, confirm: true },
+  })
+  if (result.data) {
+    queryClient.setQueryData(cvQuestionnaireKey(cmid), result.data)
+    return []
+  }
+  // It may have closed, or have the response: what was read before the send says neither.
+  void queryClient.invalidateQueries({ queryKey: cvQuestionnaireKey(cmid) })
+  afterWrite(result, () => undefined)
+  const { differs } = (result.error ?? {}) as { differs?: number[] }
+  return Array.isArray(differs) ? differs : []
 }
 
 /** A submitted response read back, every answer. */
-export function useCvQuestionnaireReview(cmid: number, submissionId: number) {
+export function useCvQuestionnaireReview(cmid: number, submissionId: number | null) {
   return useQuery({
     queryKey: [root, 'questionnaire', cmid, 'submission', submissionId],
+    enabled: submissionId !== null,
     queryFn: async ({ signal }) =>
       unwrap(
         await api.GET('/me/campus-virtual/questionnaires/{cmid}/submissions/{submissionId}', {
-          params: { path: { cmid, submissionId } },
+          params: { path: { cmid, submissionId: submissionId ?? 0 } },
           signal,
         }),
       ),
