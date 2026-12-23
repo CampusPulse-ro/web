@@ -30,11 +30,12 @@ bun dev              # http://localhost:5173
 bun run build        # tsc -b && vite build  -> dist/
 bun run preview      # serve the production build locally
 bun run lint         # oxlint
+bun run test         # the unit tests (Vitest)
 bun run format       # prettier, rewrites files
 bun run format:check # what CI runs
 ```
 
-CI (`.github/workflows/ci.yml`) runs lint, the format check and build on every PR and on pushes to `main`.
+CI (`.github/workflows/ci.yml`) runs lint, the format check, the tests and build on every PR and on pushes to `main`.
 
 ## Layout
 

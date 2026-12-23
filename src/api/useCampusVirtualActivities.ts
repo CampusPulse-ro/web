@@ -36,7 +36,11 @@ const lookAhead = 180 * day
 const timelineLimit = 50
 
 /** The timeline from `from` to `to`: a full answer is asked on from its last entry. */
-async function readTimeline(from: number, to: number, signal: AbortSignal): Promise<CvDeadline[]> {
+export async function readTimeline(
+  from: number,
+  to: number,
+  signal: AbortSignal,
+): Promise<CvDeadline[]> {
   const found = new Map<number, CvDeadline>()
   for (let start = from; ;) {
     const query = { from: new Date(start).toISOString(), to: new Date(to).toISOString() }
