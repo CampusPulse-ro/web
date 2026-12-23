@@ -277,7 +277,10 @@ function Response({ response }: { response: CvQuizResponse }) {
       return (
         <ol className="m-0 flex flex-col gap-1 pl-6 text-body-l">
           {(response.order ?? []).map((item, index) => (
-            <li key={index} className="cp-html" dangerouslySetInnerHTML={{ __html: item }} />
+            // The number stands outside of the text's box.
+            <li key={index}>
+              <div className="cp-html" dangerouslySetInnerHTML={{ __html: item }} />
+            </li>
           ))}
         </ol>
       )
