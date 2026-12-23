@@ -1304,7 +1304,8 @@
       "locked": "Profesorul a blocat predarea la această temă.",
       "nothingToSubmit": "Pentru aceasta nu se predă nimic în Campus Virtual.",
       "notAllowed": "Campus Virtual nu te lasă să predai aici.",
-      "needsCampusVirtual": "Fiecare predare de aici are nevoie de ceva ce CampusPulse nu poate trimite: predă pe Campus Virtual."
+      "needsCampusVirtual": "Fiecare predare de aici are nevoie de ceva ce CampusPulse nu poate trimite: predă pe Campus Virtual.",
+      "groupWork": "E o temă de grup: vezi lucrarea grupului și pred-o pe Campus Virtual."
     },
     "noDrafts": "Aici nu există ciorne: ce predai ajunge direct la profesor.",
     "problem": {

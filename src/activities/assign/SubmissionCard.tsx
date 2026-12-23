@@ -248,7 +248,10 @@ export function SubmissionCard({ info, frame }: { info: CvInfo; frame: Frame }) 
             ? t('assign.status.draft')
             : submission.status === 'reopened'
               ? t('assign.status.reopened')
-              : t('assign.status.nothing')
+              : // The group's work isn't in the student's own record: "nothing handed in" may be wrong.
+                rules.groupWork
+                ? null
+                : t('assign.status.nothing')
 
   const limits = [
     rules.files &&
@@ -646,11 +649,18 @@ export function SubmissionCard({ info, frame }: { info: CvInfo; frame: Frame }) 
         <p className="m-0 text-body-m">{t('assign.reason.closed')}</p>
       )}
       {!actions.edit && actions.reason && !showReceipt && (
-        <p className="m-0 text-body-m">
-          {actions.reason === 'notOpen' && rules.opensAt
-            ? t('assign.reason.notOpenOn', { date: date(rules.opensAt) })
-            : t(`assign.reason.${actions.reason}`)}
-        </p>
+        <div className="flex flex-col items-start gap-2">
+          <p className="m-0 text-body-m">
+            {actions.reason === 'notOpen' && rules.opensAt
+              ? t('assign.reason.notOpenOn', { date: date(rules.opensAt) })
+              : actions.reason === 'needsCampusVirtual' && rules.groupWork
+                ? t('assign.reason.groupWork')
+                : t(`assign.reason.${actions.reason}`)}
+          </p>
+          {actions.reason === 'needsCampusVirtual' && info.cvUrl && (
+            <CvLink href={info.cvUrl} variant="tonal" />
+          )}
+        </div>
       )}
 
       {actions.edit && rules.files?.unknownTypes && !showReceipt && (

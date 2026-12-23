@@ -1897,6 +1897,7 @@ export interface components {
             maxGrade: null | number;
             /** Format: date-time */
             extensionDue: null | string;
+            groupWork: boolean;
         };
         CampusVirtualAssignmentDetail: {
             assignment: components["schemas"]["CampusVirtualAssignment"];
@@ -3833,6 +3834,7 @@ export interface components {
         RegisterDeviceRequest: {
             token: string;
             platform: components["schemas"]["PushPlatform"];
+            channels?: null | string[];
         };
         ReminderSettingsResponse: {
             /** Format: int32 */
