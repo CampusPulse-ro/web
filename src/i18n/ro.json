@@ -1168,6 +1168,8 @@
     "emptyTitle": "Niciun termen încă",
     "emptyBody": "Adaugă-le pe cele pe care vrei să le urmărești: un referat de laborator, o etapă de proiect, un examen.",
     "allDone": "Ai terminat tot.",
+    "showAllLate": "Arată-le pe toate ({{count}})",
+    "showFewerLate": "Arată mai puține",
     "groups": {
       "overdue": "Depășite",
       "today": "Azi",

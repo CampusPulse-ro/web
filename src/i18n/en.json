@@ -1168,6 +1168,8 @@
     "emptyTitle": "No deadlines yet",
     "emptyBody": "Add the ones you want to keep track of: a lab report, a project milestone, an exam.",
     "allDone": "Everything's done.",
+    "showAllLate": "Show all {{count}}",
+    "showFewerLate": "Show fewer",
     "groups": {
       "overdue": "Overdue",
       "today": "Due today",
