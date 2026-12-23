@@ -17,6 +17,7 @@ import { SavedDataNotice } from '../components/SavedDataNotice'
 import { Segmented } from '../components/Segmented'
 import { Skeleton } from '../components/Skeleton'
 import { TopAppBar } from '../components/TopAppBar'
+import { useSaid } from '../components/useSaid'
 import { useWindowClass } from '../design/media'
 import { usePageArea } from '../workspace/context'
 import { springs } from '../design/motion'
@@ -120,6 +121,7 @@ export function WeekPage() {
   )
   const range = text.dateRange(days[0], days[days.length - 1])
   const title = week ? t('week.title', { week }) : off?.name ? text.calendarName(off.name) : range
+  useSaid(monday, title === range ? range : `${title}, ${range}`)
   // The title moves with the calendar between Today and Week where the calendar does (#104).
   const moving = !compact && group !== null
   // The week the page came with: only its calendar has travelled here.
@@ -287,7 +289,11 @@ export function WeekPage() {
                 </button>
               )}
               {!compact && (
-                <span className="ml-auto flex items-center gap-1.5 text-body-s text-on-surface-variant">
+                // For the eyes: as symbols it says nothing read out.
+                <span
+                  aria-hidden="true"
+                  className="ml-auto flex items-center gap-1.5 text-body-s text-on-surface-variant"
+                >
                   <Icon name="keyboard" size={16} />
                   {t('week.keys')}
                 </span>

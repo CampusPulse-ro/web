@@ -2,7 +2,8 @@ import type { ReactNode } from 'react'
 import { Icon, type IconName } from '../components/Icon'
 import { capital } from '../i18n/format'
 
-/** A row of D's "When" list: the date, and what it means under it. */
+/** A row of D's "When" list: the date, and what it means under it (first, for a reader: "Due, Mon 21
+ * Dec"). */
 export function WhenRow({
   icon,
   date,
@@ -20,9 +21,8 @@ export function WhenRow({
         <Icon name={icon} />
       </span>
       <span className="cp-item-body">
-        <span className="text-body-l tabular-nums">{capital(date)}</span>
         <span
-          className={`text-body-m ${
+          className={`order-2 text-body-m ${
             tone === 'error'
               ? 'text-error'
               : tone === 'primary'
@@ -32,6 +32,7 @@ export function WhenRow({
         >
           {meaning}
         </span>
+        <span className="order-1 text-body-l tabular-nums">{capital(date)}</span>
       </span>
     </li>
   )

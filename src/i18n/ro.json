@@ -2161,6 +2161,8 @@
       "noGroupWhy": "Alege-o ca să-ți vezi orele.",
       "change": "Schimbă",
       "choose": "Alege",
+      "changeGroup": "Schimbă specializarea sau grupa",
+      "chooseGroup": "Alege specializarea și grupa",
       "subjects": "Materii opționale",
       "subjectsChosen_one": "Alese: {{count}}",
       "subjectsChosen_few": "Alese: {{count}}",

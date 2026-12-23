@@ -1,4 +1,5 @@
 import { LoadError, NothingSaved } from '../components/LoadStates'
+import { useSaid } from '../components/useSaid'
 import { waitingOffline } from '../api/queryState'
 import { AnimatePresence, m } from 'motion/react'
 import { useMemo, useState } from 'react'
@@ -60,6 +61,7 @@ const DATE = /^\d{4}-\d{2}-\d{2}$/
  */
 export function TodayPage() {
   const { t } = useTranslation()
+  const text = useTimetableText()
   const { compact } = useWindowClass()
   // Two panes when the page area is wide enough: docked panels take width (workspace).
   const { wide: expanded } = usePageArea()
@@ -82,6 +84,9 @@ export function TodayPage() {
     setLifted(lift ? c.key : null)
     openClass(c.key)
   }
+
+  const date = text.longDate(day)
+  useSaid(day, day === now.date ? t('timetable.dayToday', { day: date }) : date)
 
   const go = (date: string) => {
     if (date === now.date && day !== now.date) haptic('selection')
@@ -629,7 +634,11 @@ function UpdatedLine({ timetable, compact }: { timetable: Timetable; compact: bo
       >
         {t('today.refresh')}
       </Button>
-      {!compact && <span className="ml-auto">{t('today.keys')}</span>}
+      {!compact && (
+        <span aria-hidden="true" className="ml-auto">
+          {t('today.keys')}
+        </span>
+      )}
     </div>
   )
 }

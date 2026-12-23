@@ -5,6 +5,7 @@ import { Button } from '../../components/Button'
 import { Icon } from '../../components/Icon'
 import { LinearProgress } from '../../components/LinearProgress'
 import { LoadingIndicator } from '../../components/Shape'
+import { VisuallyHidden } from '../../components/VisuallyHidden'
 import { useBytes } from '../../i18n/bytes'
 import type { Sending } from './send'
 
@@ -37,12 +38,16 @@ export function SendSteps({ sending, onStop }: { sending: Sending; onStop: () =>
         ? t('assign.step.handIn')
         : t('assign.step.check')
 
+  const saying = t(`assign.step.${current}`)
+
   // The button that sent it, in a dialog or on the card, is gone.
   const box = useRef<HTMLDivElement>(null)
   useEffect(() => focusArrival(() => box.current), [])
 
   return (
-    <div ref={box} tabIndex={-1} className="flex flex-col gap-3 outline-none" role="status">
+    <div ref={box} tabIndex={-1} className="flex flex-col gap-3 outline-none">
+      {/* Each step once: as a live region, the whole list was read out at every percent. */}
+      <VisuallyHidden live>{saying}</VisuallyHidden>
       <p className="m-0 flex items-center gap-3 text-title-m">
         <LoadingIndicator size={32} />
         {t('assign.step.title')}

@@ -405,6 +405,9 @@ function TimetableSettings() {
               <Button
                 variant={group ? 'text' : 'filled'}
                 size="sm"
+                aria-label={
+                  group ? t('profile.timetable.changeGroup') : t('profile.timetable.chooseGroup')
+                }
                 onClick={() => navigate('/setup')}
               >
                 {group ? t('profile.timetable.change') : t('profile.timetable.choose')}
