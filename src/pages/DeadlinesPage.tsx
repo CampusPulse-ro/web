@@ -1,5 +1,5 @@
 import { AnimatePresence, m } from 'motion/react'
-import { useState } from 'react'
+import { useState, type KeyboardEventHandler } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { ActivityView } from '../activities/ActivityViewLazy'
@@ -38,6 +38,7 @@ import { useReducedMotion, useWindowClass } from '../design/media'
 import { unfold } from '../design/motion'
 import { useMinute } from '../i18n/format'
 import { usePageArea, useWorkspace } from '../workspace/context'
+import { PANE_TITLE, usePaneFocus } from '../workspace/usePaneFocus'
 
 /**
  * Deadlines: Campus Virtual's (its timeline, `GET /me/campus-virtual/deadlines`) and the
@@ -72,6 +73,8 @@ export function DeadlinesPage() {
   // A chosen one stays even when it leaves the list (just handed in: its receipt shows).
   const selectedRef: PanelRef | null = twoPanes ? (wanted ?? fallback?.ref ?? null) : null
 
+  const pane = usePaneFocus(selectedRef)
+
   const select = (ref: PanelRef | null) => {
     // The address as it is now: the workspace may have just written its own part (`open`).
     const params = new URLSearchParams(window.location.search)
@@ -96,8 +99,10 @@ export function DeadlinesPage() {
       }
       return
     }
-    if (twoPanes) select(item.ref)
-    else ws.open(item.ref, from)
+    if (twoPanes) {
+      pane.opening(item.ref)
+      select(item.ref)
+    } else ws.open(item.ref, from)
   }
 
   const list = (
@@ -119,6 +124,7 @@ export function DeadlinesPage() {
         <DetailPane
           key={selectedRef}
           panelRef={selectedRef}
+          onKeyDown={pane.onKeyDown}
           onOpenBeside={() => {
             select(null)
             ws.open(selectedRef)
@@ -402,10 +408,12 @@ function ListSkeleton({ label }: { label: string }) {
  */
 function DetailPane({
   panelRef,
+  onKeyDown,
   onOpenBeside,
   onGone,
 }: {
   panelRef: PanelRef
+  onKeyDown: KeyboardEventHandler<HTMLElement>
   onOpenBeside: () => void
   onGone: () => void
 }) {
@@ -414,7 +422,7 @@ function DetailPane({
   const info = cachedPanelInfo(panelRef)
   const cvUrl = info?.kind === 'cv' ? info.cvUrl : null
   return (
-    <div data-activity-frame="" className="flex min-h-full flex-col">
+    <div data-activity-frame="" className="flex min-h-full flex-col" onKeyDown={onKeyDown}>
       <div className="cp-appbar">
         <span className="w-2" />
         <h2 className="m-0 min-w-0 flex-1 truncate px-2 text-title-m text-on-surface-variant">
@@ -451,7 +459,7 @@ function DetailPane({
         </div>
       </div>
       <div className="mx-auto w-full max-w-260 px-8 pt-2 pb-10">
-        <ActivityView panelRef={panelRef} frame="pane" onGone={onGone} />
+        <ActivityView panelRef={panelRef} frame="pane" titleId={PANE_TITLE} onGone={onGone} />
       </div>
     </div>
   )

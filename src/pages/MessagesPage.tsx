@@ -16,6 +16,7 @@ import { ConversationView } from '../messages/ConversationView'
 import { PeoplePicker } from '../messages/PeoplePicker'
 import { canonicalRef } from '../messages/identity'
 import { usePageArea, useWorkspace } from '../workspace/context'
+import { PANE_TITLE, usePaneFocus } from '../workspace/usePaneFocus'
 
 /**
  * Messages (`courses-ux/08`): the student's Campus Virtual conversations, a destination of its own
@@ -47,9 +48,12 @@ export function MessagesPage() {
     const search = params.toString()
     navigate({ pathname: '/messages', search: search ? `?${search}` : '' }, { replace: true })
   }
+  const pane = usePaneFocus(selected)
   const open = (ref: PanelRef, from: HTMLElement | null) => {
-    if (twoPanes) select(ref)
-    else ws.open(ref, from)
+    if (twoPanes) {
+      pane.opening(canonicalRef(ref))
+      select(ref)
+    } else ws.open(ref, from)
   }
 
   const newButton = (
@@ -103,7 +107,7 @@ export function MessagesPage() {
   return (
     <TwoPanes side={list} single={!twoPanes}>
       {!twoPanes ? null : selected && parsed && (parsed.kind === 'conv' || parsed.kind === 'dm') ? (
-        <div data-activity-frame="" className="flex min-h-full flex-col">
+        <div data-activity-frame="" className="flex min-h-full flex-col" onKeyDown={pane.onKeyDown}>
           <div className="cp-appbar">
             <span className="w-2" />
             <h2 className="m-0 min-w-0 flex-1 truncate px-2 text-title-m text-on-surface-variant">
@@ -116,6 +120,7 @@ export function MessagesPage() {
               conversationId={parsed.kind === 'conv' ? parsed.id : undefined}
               userId={parsed.kind === 'dm' ? parsed.userId : undefined}
               frame="pane"
+              titleId={PANE_TITLE}
               onGone={() => select(null)}
               // One menu for the conversation: Open beside joins the header's.
               onOpenBeside={() => {

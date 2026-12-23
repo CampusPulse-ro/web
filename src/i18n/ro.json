@@ -7,7 +7,8 @@
   "common": {
     "dismiss": "Închide",
     "back": "Înapoi",
-    "close": "Închide"
+    "close": "Închide",
+    "working": "Se lucrează…"
   },
   "recover": {
     "loadTitle": "Această parte din CampusPulse nu s-a încărcat",

@@ -7,7 +7,8 @@
   "common": {
     "dismiss": "Dismiss",
     "back": "Back",
-    "close": "Close"
+    "close": "Close",
+    "working": "Working on it…"
   },
   "recover": {
     "loadTitle": "This part of CampusPulse didn't load",

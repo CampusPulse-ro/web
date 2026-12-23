@@ -18,6 +18,7 @@ import type { Box } from '../workspace/layout'
 import { SourceCopy } from '../workspace/SourceCopy'
 import { TitleFlight } from '../workspace/TitleFlight'
 import { useFlight } from '../workspace/useFlight'
+import { focusWhenThere } from './arrival'
 import { takeLeaving, takeOrigin, type LeftPage } from './origin'
 
 /** A page on its way out of its card (or row, or avatar), or back into it. */
@@ -130,7 +131,8 @@ function undress(page: HTMLElement) {
  * over the page it was on, and Back runs it into the card again, both read from one number like
  * the panels (`useFlight`): the box, its colour, and the title, which travels between the card and
  * the page's heading. Back also returns to where the student was on the page, with focus on the
- * card; any other new page starts at its top, with focus on it, so a screen reader reads it.
+ * card; any other new page starts at its top, with focus on its heading, so a screen reader says
+ * which page it is (on the page itself while the heading is still on its way).
  * Under reduced motion pages just change.
  *
  * It sits in the shell after `main`, so its layout effect runs when the new page is there.
@@ -184,7 +186,9 @@ export function PageFlight({ main }: { main: RefObject<HTMLElement | null> }) {
     if (shown.current === pathname) return
     shown.current = pathname
     focus.current?.focus({ preventScroll: true })
-  }, [pathname])
+    const page = main.current
+    if (page && focus.current === page) return focusWhenThere(page, 'h1')
+  }, [pathname, main])
 
   const from = trip?.heading ? rowTitle(trip.source, trip.heading) : null
   const heading = trip?.heading

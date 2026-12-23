@@ -96,6 +96,8 @@ function Shell() {
         id="main"
         ref={main}
         tabIndex={-1}
+        // Covered by a maximised panel: nothing under it can be reached with Tab.
+        inert={ws.windowClass === 'expanded' && ws.layout.maximised !== null}
         className={`outline-none ${compact ? (detail ? 'pb-8' : 'pb-24') : 'pl-24'}`}
         style={dock ? { marginRight: dock } : undefined}
       >

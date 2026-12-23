@@ -146,6 +146,11 @@
   }
 
   /* ── Text links inside a sentence ──────────────────────────────────────────────────────── */
+  /* A page's title takes the focus as the page comes up, to be read out. It isn't a control. */
+  h1[tabindex='-1'] {
+    outline: none;
+  }
+
   .cp-link {
     color: var(--color-primary);
     text-decoration: underline;

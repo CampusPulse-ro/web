@@ -29,7 +29,8 @@ test('when access has ended, it says so where the data is, and shows what was sa
   // The notification leads to connecting, or to Profile in a browser that can't connect.
   await page.goto('/today')
   await page.getByRole('button', { name: /^Notifications/ }).click()
-  await page.getByText('Campus Virtual access ended').click()
+  // The row in the inbox: Today says it too.
+  await page.getByRole('button', { name: /^Campus Virtual access ended/ }).click()
   await expect(
     isMobile
       ? page.getByRole('heading', { level: 1, name: 'Profile' })

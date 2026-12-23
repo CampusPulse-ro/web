@@ -162,6 +162,7 @@ export class MadeUpApi {
       more: false,
       unread: { private: 0, group: 0, self: 0, starred: 0 },
     }),
+    'GET /me/campus-virtual/contact-requests': () => [],
     'GET /me/campus-virtual/conversations/:id': () => data.chat(this.chat),
     'POST /me/campus-virtual/conversations/:id/messages': ({ body }) => {
       if (this.refusesMessage) {
