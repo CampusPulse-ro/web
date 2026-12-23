@@ -18,6 +18,8 @@ import { SwitchRow } from '../components/Switch'
 import { TopAppBar } from '../components/TopAppBar'
 import { capital } from '../i18n/format'
 import { useWaitMessage } from '../auth/codeFlow'
+import { useAuth } from '../auth/context'
+import { SignOutButton } from '../auth/SignOutButton'
 import { waitingOffline } from '../api/queryState'
 import { radioFocusKeyDown, radioKeyDown, radioTabIndex } from '../components/radioKeys'
 import { haptic } from '../design/haptics'
@@ -37,6 +39,11 @@ import {
 } from '../timetable/api'
 import { addDays, mondayOf } from '../timetable/dates'
 import { useCampusNow, useTimetableText } from '../timetable/hooks'
+
+type User = NonNullable<ReturnType<typeof useAuth>['user']>
+/** An account made with UPT alone has no email of its own: its UPT address then, or the name. */
+const addressOf = ({ email, identities, displayName }: User) =>
+  email ?? identities.find((identity) => identity.email)?.email ?? displayName
 
 type Step = 'programme' | 'group' | 'subjects'
 const ORDER: Step[] = ['programme', 'group', 'subjects']
@@ -63,6 +70,7 @@ const FROM_MONDAY: Record<DayOfWeek, number> = {
 export function SetupPage() {
   const { t } = useTranslation()
   const { compact } = useWindowClass()
+  const { user } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
   const [params] = useSearchParams()
@@ -177,6 +185,13 @@ export function SetupPage() {
           <Steps step={step} direction={direction}>
             {body}
           </Steps>
+          {/* A new account may be the wrong one: a way out before anything is set up in it. */}
+          {step === 'programme' && settings.data && !current && user && (
+            <p className="mt-8 mb-0 px-1 text-body-m text-on-surface-variant">
+              {t('setup.signedInAs', { email: addressOf(user) })}{' '}
+              <SignOutButton link={t('setup.notYou')} />
+            </p>
+          )}
         </div>
       </div>
     </div>

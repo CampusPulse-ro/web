@@ -6,8 +6,12 @@ import { Modal, ModalActions } from '../components/Modal'
 import { useAuth } from './context'
 import { unsentWork, type Unsent } from './unsent'
 
-/** Signs out; with work that only this browser has, asks first and names it. */
-export function SignOutButton(props: Omit<ComponentProps<typeof Button>, 'onClick' | 'children'>) {
+/** Signs out; with work that only this browser has, asks first and names it. `link`: its words, for one
+ * that stands in a text. */
+export function SignOutButton({
+  link,
+  ...props
+}: Omit<ComponentProps<typeof Button>, 'onClick' | 'children'> & { link?: string }) {
   const { t } = useTranslation()
   const { signOut } = useAuth()
   const [unsent, setUnsent] = useState<Unsent | null>(null)
@@ -26,9 +30,15 @@ export function SignOutButton(props: Omit<ComponentProps<typeof Button>, 'onClic
 
   return (
     <>
-      <Button icon="logout" {...props} onClick={() => void ask()}>
-        {t('auth.signOut')}
-      </Button>
+      {link ? (
+        <button type="button" className="cp-link" onClick={() => void ask()}>
+          {link}
+        </button>
+      ) : (
+        <Button icon="logout" {...props} onClick={() => void ask()}>
+          {t('auth.signOut')}
+        </Button>
+      )}
       <Modal
         open={asking}
         onClose={() => setAsking(false)}
