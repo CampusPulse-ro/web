@@ -1,5 +1,7 @@
+import { onlineManager } from '@tanstack/react-query'
 import { Component, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
+import { forgetSavedCache } from '../api/savedCache'
 import { isLoadError, reloadApp } from '../pwa/recover'
 import { Button } from './Button'
 import { EmptyState } from './EmptyState'
@@ -35,6 +37,13 @@ export class ErrorBoundary extends Component<Props, { error: unknown; key: unkno
   }
 }
 
+/** Reloads. When it was a bug and not a file that didn't load, the saved data may be what it fails
+ * on: it is loaded anew then, unless there is no connection to do that with. */
+function reload(error: unknown) {
+  if (!isLoadError(error) && onlineManager.isOnline()) forgetSavedCache()
+  reloadApp(error)
+}
+
 function Failure({ error, scope }: { error: unknown; scope: Props['scope'] }) {
   const { t } = useTranslation()
   const load = isLoadError(error)
@@ -45,7 +54,7 @@ function Failure({ error, scope }: { error: unknown; scope: Props['scope'] }) {
       headingLevel={scope === 'app' ? 'h1' : 'h2'}
       title={load ? t('recover.loadTitle') : t('recover.errorTitle')}
       action={
-        <Button icon="refresh" onClick={() => reloadApp(error)}>
+        <Button icon="refresh" onClick={() => reload(error)}>
           {t('recover.reload')}
         </Button>
       }
