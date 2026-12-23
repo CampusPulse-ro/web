@@ -5,26 +5,33 @@ import { springs } from '../design/motion'
 import { Icon } from './Icon'
 import { SnackbarContext, type Show, type SnackbarAction } from './snackbarContext'
 
-/** Holds the one snackbar on screen (a new one replaces it). Wraps the app (App.tsx). */
+interface Snack {
+  text: string
+  action?: SnackbarAction
+  id: number
+}
+
+/**
+ * Holds the one snackbar on screen (a new one replaces it). Wraps the app (App.tsx). One that stays
+ * until the student acts (`persist`: a new version is ready) waits behind the others: it never
+ * takes an Undo away, and comes back when they have gone.
+ */
 export function SnackbarProvider({ children }: { children: ReactNode }) {
   const { t } = useTranslation()
-  const [snack, setSnack] = useState<{
-    text: string
-    action?: SnackbarAction
-    persist?: boolean
-    id: number
-  } | null>(null)
-  const show = useCallback<Show>(
-    (text, action, options) =>
-      setSnack({ text, action, persist: options?.persist, id: Date.now() }),
-    [],
-  )
+  const [passing, setPassing] = useState<Snack | null>(null)
+  const [standing, setStanding] = useState<Snack | null>(null)
+  const snack = passing ?? standing
+  const show = useCallback<Show>((text, action, options) => {
+    const set = options?.persist ? setStanding : setPassing
+    set({ text, action, id: Date.now() })
+  }, [])
+  const dismiss = () => (passing ? setPassing(null) : setStanding(null))
 
   useEffect(() => {
-    if (!snack || snack.persist) return
-    const timer = setTimeout(() => setSnack(null), snack.action ? 8000 : 4000)
+    if (!passing) return
+    const timer = setTimeout(() => setPassing(null), passing.action ? 8000 : 4000)
     return () => clearTimeout(timer)
-  }, [snack])
+  }, [passing])
 
   return (
     <SnackbarContext.Provider value={show}>
@@ -49,8 +56,8 @@ export function SnackbarProvider({ children }: { children: ReactNode }) {
                   type="button"
                   className="cp-btn cp-btn--text cp-state text-inverse-primary"
                   onClick={() => {
+                    dismiss()
                     snack.action?.onClick()
-                    setSnack(null)
                   }}
                 >
                   {snack.action.label}
@@ -60,7 +67,7 @@ export function SnackbarProvider({ children }: { children: ReactNode }) {
                 type="button"
                 className="cp-icon-btn cp-state text-current"
                 aria-label={t('common.dismiss')}
-                onClick={() => setSnack(null)}
+                onClick={dismiss}
               >
                 <Icon name="close" size={20} />
               </button>

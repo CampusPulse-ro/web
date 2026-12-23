@@ -9,9 +9,18 @@ import { useSyncExternalStore } from 'react'
 export interface RunningQuiz {
   cmid: number
   name: string
-  /** When the attempt ends, on this device's clock (null: no time limit). */
+  /** When the attempt ends, on this device's clock (null: it doesn't). */
   endsAt: number | null
+  /** It has a time limit; without one, `endsAt` is when the quiz closes. */
+  timed: boolean
 }
+
+const HOUR = 3_600_000
+
+/** The time left that is worth counting down: a time limit's, or the last hour before the quiz closes
+ * (which may be a week away). */
+export const countdown = (left: number | null, timed: boolean): number | null =>
+  left !== null && (timed || left < HOUR) ? Math.max(0, left) : null
 
 const KEY = 'campuspulse.quiz.running'
 const listeners = new Set<() => void>()

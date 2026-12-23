@@ -2174,10 +2174,12 @@
     "usedAll_few": "Ai folosit toate cele {{count}} încercări.",
     "usedAll_other": "Ai folosit toate cele {{count}} de încercări.",
     "inProgress": "Ai o încercare în desfășurare, începută la {{time}}.",
+    "inProgressSince": "Ai o încercare în desfășurare, începută {{date}}.",
     "inProgressNoTime": "Ai o încercare în desfășurare.",
     "continueLeft": "Încercare în desfășurare: au rămas {{time}}.",
     "continue": "Continuă încercarea",
     "inProgressCv": "Ai o încercare în desfășurare pe Campus Virtual, începută la {{time}}.",
+    "inProgressCvSince": "Ai o încercare în desfășurare pe Campus Virtual, începută {{date}}.",
     "inProgressCvNoTime": "Ai o încercare în desfășurare pe Campus Virtual.",
     "startFailed": "Încercarea nu s-a putut începe. Încearcă din nou.",
     "start": {

@@ -21,7 +21,7 @@ import { Skeleton } from '../../components/Skeleton'
 import { useSnackbar } from '../../components/snackbarContext'
 import { TextField } from '../../components/TextField'
 import { useRelativeDue } from '../../i18n/due'
-import { useDateTimeFormat, useMinute } from '../../i18n/format'
+import { campusDate, useDateTimeFormat, useMinute } from '../../i18n/format'
 import { useWorkspace } from '../../workspace/context'
 import { HtmlContent } from '../assign/Intro'
 import { CvLink } from '../CvLink'
@@ -277,10 +277,12 @@ function AttemptCard({ quiz, onBegin }: { quiz: CvQuiz; onBegin: (page: CvQuizPa
 
   const secure = quiz.restrictions?.secureWindow === true && quiz.restrictions.openBook !== true
 
+  const startedAt = running?.startedAt ? Date.parse(running.startedAt) : null
+  const startedToday = (at: number) => campusDate(at) === campusDate(now)
+
   let body
   if (running && inApp) {
     const limit = quiz.rules.timeLimitSeconds ? quiz.rules.timeLimitSeconds * 1000 : 0
-    const startedAt = running.startedAt ? Date.parse(running.startedAt) : null
     const left = limit && startedAt ? startedAt + limit - now : null
     body = (
       <>
@@ -288,7 +290,9 @@ function AttemptCard({ quiz, onBegin }: { quiz: CvQuiz; onBegin: (page: CvQuizPa
           {left !== null && left > 0
             ? t('quiz.continueLeft', { time: clock(left) })
             : startedAt
-              ? t('quiz.inProgress', { time: format.time(startedAt) })
+              ? startedToday(startedAt)
+                ? t('quiz.inProgress', { time: format.time(startedAt) })
+                : t('quiz.inProgressSince', { date: date(startedAt) })
               : t('quiz.inProgressNoTime')}
         </p>
         <Button
@@ -305,8 +309,10 @@ function AttemptCard({ quiz, onBegin }: { quiz: CvQuiz; onBegin: (page: CvQuizPa
     body = (
       <>
         <p className="m-0 text-body-m text-live">
-          {running.startedAt
-            ? t('quiz.inProgressCv', { time: format.time(Date.parse(running.startedAt)) })
+          {startedAt
+            ? startedToday(startedAt)
+              ? t('quiz.inProgressCv', { time: format.time(startedAt) })
+              : t('quiz.inProgressCvSince', { date: date(startedAt) })
             : t('quiz.inProgressCvNoTime')}
         </p>
         <CvLink href={quiz.cvUrl} variant="tonal" className="self-start" />
