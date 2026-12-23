@@ -37,6 +37,10 @@ export class MadeUpApi {
   takesFiles = false
   /** Campus Virtual doesn't accept the student's access any more. */
   accessEnded = false
+  /** The student's latest answers to the questionnaire, and what happens to the next ones sent. */
+  response: Parameters<typeof data.survey>[0] = null
+  survey: 'open' | 'closes' | 'showsOthers' = 'open'
+  private saysNo = false
   /** Marked in the session in progress. */
   present = false
   /** The assignment is a group's, and this is what the group has handed in. */
@@ -172,6 +176,27 @@ export class MadeUpApi {
       url: FILE_LINK,
       expiresAt: new Date(data.NOW.getTime() + 86_400_000).toISOString(),
     }),
+    'GET /me/campus-virtual/questionnaires/:cmid': () =>
+      data.survey(this.response, this.survey === 'closes' && this.response !== null),
+    'GET /me/campus-virtual/questionnaires/:cmid/pages/:page': ({ path }) =>
+      data.surveyPage(Number(path[5]), path[5] === '2' && this.saysNo),
+    'POST /me/campus-virtual/questionnaires/:cmid/pages/:page': ({ path, body }) => {
+      const { answers, move } = body() as { answers: { value: string }[]; move: string }
+      if (path[5] === '1') this.saysNo = answers[0]?.value === 'No'
+      return move === 'next' ? data.surveyPage(2, this.saysNo) : data.surveyPage(1, false)
+    },
+    'POST /me/campus-virtual/questionnaires/:cmid/submit': () => {
+      const at = data.NOW.toISOString()
+      if (this.survey === 'closes') {
+        this.response = { id: null, status: 'begun', at }
+        const detail = 'Nothing was sent. Closed on 15 December 2026.'
+        return refuse(409, { type: 'campus-virtual-not-allowed', detail })
+      }
+      this.response = { id: 9, status: 'sent', at }
+      return this.survey === 'showsOthers'
+        ? refuse(502, { type: 'campus-virtual-written', differs: [2] })
+        : data.survey(this.response, false)
+    },
     'GET /me/campus-virtual/attendance/:cmid': () => data.attendance,
     'POST /me/campus-virtual/attendance/:cmid/sessions': () => data.sessions(this.present),
     'POST /me/campus-virtual/attendance/:cmid/sessions/:session': () => {

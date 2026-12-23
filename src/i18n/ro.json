@@ -54,6 +54,7 @@
       "quiz": "„{{name}}” e încă în desfășurare. Timpul lui curge mai departe, iar răspunsurile nesalvate încă se pierd.",
       "handIn": "Ce ai pregătit pentru „{{name}}”, încă nepredat",
       "handInUnnamed": "Ce ai pregătit pentru o temă, încă nepredat",
+      "questionnaire": "Răspunsurile tale la „{{name}}”, netrimise încă",
       "messages_one": "{{count}} mesaj netrimis încă",
       "messages_few": "{{count}} mesaje netrimise încă",
       "messages_other": "{{count}} de mesaje netrimise încă",
@@ -2562,6 +2563,11 @@
     "otherText": "Răspunsul tău pentru „{{option}}”",
     "sliderValue": "Răspunsul tău: {{value}}",
     "savedOnMove": "Răspunsurile de pe această pagină se salvează pe Campus Virtual când treci la pagina următoare sau anterioară.",
+    "end": {
+      "title": "Aceasta a fost ultima întrebare pentru tine",
+      "body": "Trimite răspunsurile acum sau întoarce-te să le schimbi."
+    },
+    "moreQuestions": "Mai sunt totuși întrebări pentru tine. Răspunde la ele, apoi trimite.",
     "problem": {
       "required": "Răspunde la această întrebare.",
       "answer": "Verifică acest răspuns.",
@@ -2578,6 +2584,18 @@
       "earlier": "Răspunsurile trimise mai devreme au ajuns totuși. Acestea nu s-au trimis: trimite-le doar dacă vrei să răspunzi din nou.",
       "unknown": "Campus Virtual nu a răspuns, așa că nu știm încă dacă s-au trimis. Răspunsurile tale sunt încă aici. Dacă trimiți din nou, verificăm întâi și nu le trimitem de două ori.",
       "untold": "Campus Virtual nu a răspuns și nu arată dacă aceste răspunsuri au ajuns. Sunt încă aici. Înainte să le trimiți din nou, verifică acolo: ar putea ajunge de două ori."
+    },
+    "kept": "Răspunsurile acestea nu s-au trimis. Verifică-le și trimite din nou.",
+    "keptHere": "Răspunsurile tale nu s-au trimis. Sunt păstrate pe acest dispozitiv: continuă și trimite-le.",
+    "closedUnsent": "Răspunsurile tale nu au fost trimise înainte să se închidă chestionarul. Poți vedea în continuare ce ai răspuns, dacă profesorul le mai primește.",
+    "untoldLatest": "Campus Virtual nu ne spune dacă răspunsurile tale au fost trimise. Poți verifica acolo.",
+    "seeUnsent": "Vezi ce ai răspuns",
+    "differs": {
+      "numbered_one": "Trimis, dar pe Campus Virtual apare altceva la întrebarea {{numbers}}. Uită-te acolo la răspunsurile tale.",
+      "numbered_few": "Trimis, dar pe Campus Virtual apare altceva la întrebările {{numbers}}. Uită-te acolo la răspunsurile tale.",
+      "numbered_other": "Trimis, dar pe Campus Virtual apare altceva la întrebările {{numbers}}. Uită-te acolo la răspunsurile tale.",
+      "named": "Trimis, dar pe Campus Virtual apare altceva la: {{questions}}. Uită-te acolo la răspunsurile tale.",
+      "quoted": "„{{text}}”"
     },
     "savedNotLoaded": "Pagina e salvată, dar cealaltă nu s-a putut încărca. Încearcă din nou.",
     "saveFailed": "Pagina nu s-a putut salva. Răspunsurile tale sunt încă aici: încearcă din nou.",
@@ -2600,7 +2618,8 @@
     "review": {
       "title": "Răspunsurile tale, trimise {{date}}",
       "loading": "Se încarcă răspunsurile…",
-      "none": "Fără răspuns"
+      "none": "Fără răspuns",
+      "unsent": "Ce ai răspuns"
     }
   },
   "attendance": {

@@ -5,6 +5,7 @@ import { waitingOffline } from '../../api/queryState'
 import { cvProblemOf } from '../../api/useCampusVirtualActivities'
 import {
   questionnairePage,
+  sentSince,
   useCvQuestionnaire,
   useCvQuestionnaireReview,
   type CvQuestionnaire,
@@ -25,18 +26,22 @@ import { CvNotice } from '../CvNotice'
 import { dateTimeOptions } from '../dates'
 import { htmlToPlain } from '../quiz/answers'
 import { Answering } from './Answering'
+import { forgetAnswers, keptAnswers, type Kept } from './kept'
 
 type Mode =
   | { kind: 'overview' }
-  | { kind: 'answering'; page: CvQuestionnairePage }
+  | { kind: 'answering'; page: CvQuestionnairePage; kept: Kept | null }
   | { kind: 'review'; submissionId: number }
+  /** What the student had answered when it closed: from Campus Virtual, and the page kept here. */
+  | { kind: 'unsent'; submissionId: number | null }
 
 /**
  * A questionnaire in its panel (api #105): the teacher's text, then Answer (or Continue, for a
  * response in progress) when Campus Virtual takes answers, else its own notice (closed, not open
  * yet, answered already) with Open on Campus Virtual; the student's sent answers, each read back.
  * Answering and reading back happen in the same panel. A page CampusPulse can't show is answered
- * on Campus Virtual.
+ * on Campus Virtual. It says "sent" only for what Campus Virtual is known to have (api #201): answers
+ * whose send didn't arrive are offered again, or shown once it's too late.
  */
 export function QuestionnaireView({
   cmid,
@@ -55,16 +60,36 @@ export function QuestionnaireView({
   const [failure, setFailure] = useState<string | null>(null)
   /** Back from sending: focus goes to the list the answers are now in. */
   const [justSent, setJustSent] = useState(false)
+  /** Back because it closed: focus goes to what that means for the answers. */
+  const [justClosed, setJustClosed] = useState(false)
+  /** The questions for which Campus Virtual shows something else than was just sent. */
+  const [differs, setDiffers] = useState<CvQuestionnaireQuestion[]>([])
+  const [kept, setKept] = useState(() => keptAnswers(cmid))
   const answering = mode.kind === 'answering'
   useEffect(() => {
     onAnswering(answering)
   }, [answering, onAnswering])
 
+  // A send that got no answer has arrived after all: nothing is left to keep.
+  const arrived =
+    kept !== null && !!questionnaire.data && sentSince({ latest: kept.before }, questionnaire.data)
+  useEffect(() => {
+    if (arrived) forgetAnswers(cmid)
+  }, [arrived, cmid])
+  const unsent = arrived ? null : kept
+
+  const toOverview = () => {
+    setMode({ kind: 'overview' })
+    setKept(keptAnswers(cmid))
+  }
+
   const open = async () => {
     setOpening(true)
     setFailure(null)
+    setDiffers([])
     try {
-      setMode({ kind: 'answering', page: await questionnairePage(cmid, 1) })
+      const page = await questionnairePage(cmid, unsent?.page.page ?? 1)
+      setMode({ kind: 'answering', page, kept: unsent })
     } catch (error) {
       if (error instanceof ApiError && error.type === 'campus-virtual-questionnaire-unsupported')
         setUnsupported(true)
@@ -100,17 +125,35 @@ export function QuestionnaireView({
     return (
       <Answering
         cmid={cmid}
+        name={data.name}
         cvUrl={data.cvUrl}
         start={mode.page}
+        kept={mode.kept}
+        inDoubt={mode.kept !== null && data.latest?.status === 'unknown'}
         onLeave={() => {
-          setMode({ kind: 'overview' })
+          toOverview()
           void questionnaire.refetch()
         }}
-        onSent={() => {
-          setMode({ kind: 'overview' })
-          setJustSent(true)
-          snack(t('questionnaire.sent'))
+        onSent={(differs) => {
+          toOverview()
+          setDiffers(differs)
+          setJustSent(differs.length === 0)
+          if (differs.length === 0) snack(t('questionnaire.sent'))
         }}
+        onClosed={() => {
+          toOverview()
+          setJustClosed(true)
+        }}
+      />
+    )
+  if (mode.kind === 'unsent')
+    return (
+      <Review
+        cmid={cmid}
+        submissionId={mode.submissionId}
+        unsent
+        kept={unsent}
+        onBack={toOverview}
       />
     )
   if (mode.kind === 'review')
@@ -126,8 +169,18 @@ export function QuestionnaireView({
     <div className="flex flex-col gap-4">
       <SavedDataNotice query={questionnaire} />
       {data.introHtml && <HtmlContent html={data.introHtml} />}
+      {differs.length > 0 && <Differs questions={differs} cvUrl={data.cvUrl} />}
       <AnswerCard
         questionnaire={data}
+        kept={unsent}
+        focusOutcome={justClosed}
+        onUnsent={() => {
+          setJustClosed(false)
+          setMode({
+            kind: 'unsent',
+            submissionId: data.latest?.status === 'sent' ? null : (data.latest?.id ?? null),
+          })
+        }}
         unsupported={unsupported}
         opening={opening}
         failure={failure}
@@ -148,12 +201,19 @@ export function QuestionnaireView({
 /** Answer / Continue here, or why not (Moodle's notice), or "answer it on Campus Virtual". */
 function AnswerCard({
   questionnaire,
+  kept,
+  focusOutcome,
+  onUnsent,
   unsupported,
   opening,
   failure,
   onOpen,
 }: {
   questionnaire: CvQuestionnaire
+  kept: Kept | null
+  focusOutcome: boolean
+  /** Shows what was answered and not sent. */
+  onUnsent: () => void
   unsupported: boolean
   opening: boolean
   failure: string | null
@@ -165,11 +225,26 @@ function AnswerCard({
     ? t('questionnaire.unsupported')
     : !questionnaire.canAnswer
       ? (questionnaire.notice ?? t('questionnaire.closed'))
-      : questionnaire.inProgress
-        ? t('questionnaire.inProgress')
-        : questionnaire.submissions.length > 0
-          ? t('questionnaire.again')
-          : null
+      : kept && questionnaire.latest?.status !== 'unknown'
+        ? t('questionnaire.keptHere')
+        : questionnaire.inProgress
+          ? t('questionnaire.inProgress')
+          : questionnaire.submissions.length > 0
+            ? t('questionnaire.again')
+            : null
+  const { latest, canAnswer } = questionnaire
+  const doubtful = latest?.status === 'unknown'
+  // It closed first, or Campus Virtual doesn't say. Plain information: it also comes for one that was
+  // sent on Campus Virtual itself.
+  const outcome = doubtful
+    ? t('questionnaire.untoldLatest')
+    : !canAnswer && (kept || latest?.status === 'begun')
+      ? t('questionnaire.closedUnsent')
+      : null
+  const outcomeLine = useRef<HTMLParagraphElement>(null)
+  useEffect(() => {
+    if (focusOutcome) outcomeLine.current?.focus()
+  }, [focusOutcome])
   return (
     <div className="flex flex-col gap-3 rounded-xl bg-surface-container p-4">
       {line && (
@@ -182,6 +257,16 @@ function AnswerCard({
           {line}
         </p>
       )}
+      {outcome && (
+        <p
+          ref={outcomeLine}
+          tabIndex={-1}
+          className="m-0 flex items-start gap-2 text-body-m outline-none"
+        >
+          <Icon name="info" size={18} className="mt-0.5 flex-none text-on-surface-variant" />
+          {outcome}
+        </p>
+      )}
       {failure && (
         <Banner tone="error" role="alert">
           {failure}
@@ -190,11 +275,54 @@ function AnswerCard({
       <div className="flex flex-wrap items-center gap-2">
         {here && (
           <Button icon="edit" loading={opening} onClick={onOpen}>
-            {questionnaire.inProgress ? t('questionnaire.continue') : t('questionnaire.answer')}
+            {questionnaire.inProgress || kept
+              ? t('questionnaire.continue')
+              : t('questionnaire.answer')}
+          </Button>
+        )}
+        {!canAnswer && outcome && (kept || latest?.id != null) && (
+          <Button variant="tonal" icon="rateReview" onClick={onUnsent}>
+            {t('questionnaire.seeUnsent')}
           </Button>
         )}
         <CvLink href={questionnaire.cvUrl} variant={here ? 'text' : 'tonal'} />
       </div>
+    </div>
+  )
+}
+
+/** Sent, but Campus Virtual shows other answers: which ones, by number, or by their text. */
+function Differs({ questions, cvUrl }: { questions: CvQuestionnaireQuestion[]; cvUrl: string }) {
+  const { t, i18n } = useTranslation()
+  const list = new Intl.ListFormat(i18n.resolvedLanguage === 'ro' ? 'ro' : 'en-GB')
+  const numbers = questions.flatMap(({ number }) => number ?? [])
+  const short = (html: string) => {
+    const text = htmlToPlain(html).replace(/\s+/g, ' ')
+    return text.length > 60 ? `${text.slice(0, 59).trimEnd()}…` : text
+  }
+  const box = useRef<HTMLDivElement>(null)
+  useEffect(() => box.current?.focus(), [])
+  return (
+    <div ref={box} tabIndex={-1} className="outline-none">
+      <Banner
+        tone="info"
+        icon="warning"
+        role="alert"
+        action={<CvLink href={cvUrl} variant="tonal" />}
+      >
+        {numbers.length === questions.length
+          ? t('questionnaire.differs.numbered', {
+              count: numbers.length,
+              numbers: list.format(numbers),
+            })
+          : t('questionnaire.differs.named', {
+              questions: list.format(
+                questions.map(({ html }) =>
+                  t('questionnaire.differs.quoted', { text: short(html) }),
+                ),
+              ),
+            })}
+      </Banner>
     </div>
   )
 }
@@ -251,14 +379,19 @@ function Sent({
   )
 }
 
-/** A sent response read back: each question and the answer given, as words. */
+/** A response read back: each question and the answer given, as words. One that wasn't sent (`unsent`)
+ * has the answers of its last page only here (`kept`). */
 function Review({
   cmid,
   submissionId,
+  unsent = false,
+  kept = null,
   onBack,
 }: {
   cmid: number
-  submissionId: number
+  submissionId: number | null
+  unsent?: boolean
+  kept?: Kept | null
   onBack: () => void
 }) {
   const { t, i18n } = useTranslation()
@@ -287,25 +420,28 @@ function Review({
     top.current?.focus({ preventScroll: true })
   }, [])
   const data = review.data
+  const questions = withKept(data?.questions ?? [], kept)
   return (
     <div className="flex flex-col gap-4">
       <Button variant="text" icon="arrowBack" className="-ml-3 self-start" onClick={onBack}>
         {t('questionnaire.backToOverview')}
       </Button>
       <h3 ref={top} tabIndex={-1} className="m-0 text-title-m outline-none">
-        {data
-          ? t('questionnaire.review.title', {
-              date: data.submittedAt
-                ? format.custom(Date.parse(data.submittedAt), dateTimeOptions)
-                : data.submitted,
-            })
-          : t('questionnaire.yourAnswers')}
+        {unsent
+          ? t('questionnaire.review.unsent')
+          : data
+            ? t('questionnaire.review.title', {
+                date: data.submittedAt
+                  ? format.custom(Date.parse(data.submittedAt), dateTimeOptions)
+                  : data.submitted,
+              })
+            : t('questionnaire.yourAnswers')}
       </h3>
-      {review.isPending ? (
+      {review.isLoading ? (
         <div role="status" aria-label={t('questionnaire.review.loading')}>
           <Skeleton className="h-40 rounded-xl" />
         </div>
-      ) : !data ? (
+      ) : questions.length === 0 ? (
         <CvNotice
           problem={cvProblemOf(review.error) ?? 'failed'}
           context="activity"
@@ -314,7 +450,7 @@ function Review({
         />
       ) : (
         <dl className="m-0 flex flex-col gap-3">
-          {data.questions
+          {questions
             .filter((question) => question.kind !== 'label')
             .map((question, index) => (
               <div
@@ -346,6 +482,27 @@ function Review({
       )}
     </div>
   )
+}
+
+/** The questions with the answers kept here in place of Campus Virtual's: it took those out to send
+ * them. What it doesn't list at all comes after. */
+function withKept(questions: CvQuestionnaireQuestion[], kept: Kept | null) {
+  if (!kept) return questions
+  const { drafts, page } = kept
+  const answered = new Map(
+    page.questions.flatMap((question) => {
+      const { id } = question
+      if (id === null) return []
+      const { value = null, values = null, rows = null, other = null } = drafts[id] ?? {}
+      const answer = drafts[id] ? { questionId: id, value, values, rows, other } : null
+      return [[id, { ...question, answer }] as const]
+    }),
+  )
+  const known = new Set(questions.map(({ id }) => id))
+  return [
+    ...questions.map((question) => answered.get(question.id ?? -1) ?? question),
+    ...[...answered.values()].filter(({ id }) => !known.has(id)),
+  ]
 }
 
 interface Words {

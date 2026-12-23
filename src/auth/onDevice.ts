@@ -21,6 +21,7 @@ const KEPT = [
   'campuspulse.draft.',
   'campuspulse.outbox.',
   'campuspulse.quiz.',
+  'campuspulse.questionnaire.',
   'campuspulse.workspace.',
   'campuspulse.panels.',
   'campuspulse.coursesOpen.',

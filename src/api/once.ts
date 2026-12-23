@@ -138,8 +138,14 @@ export interface Counted {
  */
 export type SentOnce = Posted<unknown>['became'] | 'untold' | 'unread'
 
-/** Sends without an answer, by what they are for: how many there were before, and what went. */
-const uncounted = new Map<string, { before: number; what: string }>()
+/** Whether a send arrived, from what was there before it and what is there now (null: Campus Virtual
+ * doesn't show it). */
+export type Arrived<S> = (before: S, now: S) => boolean | null
+const oneMore: Arrived<Counted> = (before, now) =>
+  now.count > before.count ? true : now.blind ? null : false
+
+/** Sends without an answer, by what they are for: what was there before, and what went. */
+const uncounted = new Map<string, { before: unknown; what: string }>()
 
 /**
  * Sends something that can't be taken back and has no words to be found by (an entry, a response).
@@ -147,17 +153,27 @@ const uncounted = new Map<string, { before: number; what: string }>()
  * copy, and again when no answer comes, where one more means that it arrived. After a send without
  * an answer the next one looks first, also when the student left and came back.
  */
-export async function sendOnce(
+export const sendOnce = (
   key: string,
   what: string,
   count: () => Promise<Counted>,
   post: () => Promise<unknown>,
+) => sendAndLook(key, what, count, post, oneMore)
+
+/** The same for something that Campus Virtual shows in another way: `look` reads it, and `arrived`
+ * says whether what was sent is there. */
+export async function sendAndLook<S>(
+  key: string,
+  what: string,
+  look: () => Promise<S>,
+  post: () => Promise<unknown>,
+  arrived: Arrived<S>,
 ): Promise<SentOnce> {
   const last = uncounted.get(key)
-  let before: number
+  let before: S
   try {
-    const now = (await count()).count
-    if (last && now > last.before) {
+    const now = await look()
+    if (last && arrived(last.before as S, now)) {
       uncounted.delete(key)
       return last.what === what ? 'done' : 'earlier'
     }
@@ -177,16 +193,19 @@ export async function sendOnce(
       return 'done'
     }
     uncounted.set(key, { before, what })
-    let seen: Counted | null = null
+    let there: boolean | null | undefined
     for (const pause of LOOK_AFTER) {
       await wait(pause)
-      seen = await count().catch(() => null)
-      if (seen && seen.count > before) {
+      there = await look().then(
+        (now) => arrived(before, now),
+        () => undefined,
+      )
+      if (there) {
         uncounted.delete(key)
         return 'done'
       }
     }
-    if (seen && !seen.blind && error instanceof ApiError && error.status < 500) throw error
-    return seen === null ? 'unknown' : seen.blind ? 'untold' : 'missing'
+    if (there === false && error instanceof ApiError && error.status < 500) throw error
+    return there === undefined ? 'unknown' : there === null ? 'untold' : 'missing'
   }
 }

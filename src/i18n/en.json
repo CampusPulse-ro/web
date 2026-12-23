@@ -54,6 +54,7 @@
       "quiz": "“{{name}}” is still running. Its time goes on, and answers that aren't saved yet are lost.",
       "handIn": "Your work for “{{name}}”, not handed in yet",
       "handInUnnamed": "Your work for an assignment, not handed in yet",
+      "questionnaire": "Your answers to “{{name}}”, not sent yet",
       "messages_one": "{{count}} message not sent yet",
       "messages_few": "{{count}} messages not sent yet",
       "messages_other": "{{count}} messages not sent yet",
@@ -2562,6 +2563,11 @@
     "otherText": "Your answer for “{{option}}”",
     "sliderValue": "Your answer: {{value}}",
     "savedOnMove": "Your answers on this page are saved on Campus Virtual when you go to the next or previous page.",
+    "end": {
+      "title": "That was the last question for you",
+      "body": "Send your answers now, or go back to change them."
+    },
+    "moreQuestions": "There are more questions for you after all. Answer them, then send.",
     "problem": {
       "required": "Answer this question.",
       "answer": "Check this answer.",
@@ -2578,6 +2584,18 @@
       "earlier": "The answers you sent before have arrived after all. These weren't sent: send them only if you want to answer again.",
       "unknown": "Campus Virtual didn't answer, so we can't tell yet whether they were sent. Your answers are still here. If you send again, we look first and don't send them twice.",
       "untold": "Campus Virtual didn't answer, and it doesn't show whether these answers arrived. They're still here. Before you send them again, see there: they could end up there twice."
+    },
+    "kept": "These answers weren't sent. Check them and send again.",
+    "keptHere": "Your answers weren't sent. They're kept on this device: carry on and send them.",
+    "closedUnsent": "Your answers weren't sent before the questionnaire closed. You can still see what you had answered, in case your teacher takes it.",
+    "untoldLatest": "Campus Virtual doesn't tell us whether your answers were sent. You can check there.",
+    "seeUnsent": "See what you had answered",
+    "differs": {
+      "numbered_one": "Sent, but Campus Virtual shows something else for question {{numbers}}. Look at your answers there.",
+      "numbered_few": "Sent, but Campus Virtual shows something else for questions {{numbers}}. Look at your answers there.",
+      "numbered_other": "Sent, but Campus Virtual shows something else for questions {{numbers}}. Look at your answers there.",
+      "named": "Sent, but Campus Virtual shows something else for: {{questions}}. Look at your answers there.",
+      "quoted": "“{{text}}”"
     },
     "savedNotLoaded": "This page is saved, but the other one couldn't be loaded. Try again.",
     "saveFailed": "Couldn't save this page. Your answers are still here: try again.",
@@ -2600,7 +2618,8 @@
     "review": {
       "title": "Your answers, sent {{date}}",
       "loading": "Loading your answers…",
-      "none": "No answer"
+      "none": "No answer",
+      "unsent": "What you had answered"
     }
   },
   "attendance": {

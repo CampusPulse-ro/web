@@ -6,6 +6,7 @@ import type { CvAssignment } from '../api/useCampusVirtualActivities'
 import { queryClient } from '../api/queryClient'
 import { notHandedIn } from '../activities/assign/staging'
 import { startedPosts } from '../activities/forum/drafts'
+import { unsentQuestionnaires } from '../activities/questionnaire/kept'
 import { runningQuiz } from '../activities/quiz/running'
 import { startedMessages } from '../messages/drafts'
 import { waitingMessages } from '../messages/outbox'
@@ -15,6 +16,8 @@ export interface Unsent {
   quiz: string | null
   /** The assignments with work not handed in; null: one whose name isn't known here. */
   handIns: (string | null)[]
+  /** The questionnaires with answers that weren't sent. */
+  questionnaires: string[]
   /** Messages being sent, or not sent. */
   messages: number
   /** Messages and posts that were started. */
@@ -44,8 +47,11 @@ export async function unsentWork(): Promise<Unsent | null> {
   const work: Unsent = {
     quiz: runningQuiz()?.name ?? null,
     handIns: cmids.map(nameOf),
+    questionnaires: unsentQuestionnaires(),
     messages: waitingMessages(),
     drafts: startedMessages() + startedPosts(),
   }
-  return work.quiz !== null || work.handIns.length || work.messages || work.drafts ? work : null
+  const { quiz, handIns, questionnaires, messages, drafts } = work
+  const some = quiz !== null || handIns.length || questionnaires.length || messages || drafts
+  return some ? work : null
 }

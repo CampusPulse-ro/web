@@ -2,7 +2,9 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { staging } from '../activities/assign/staging'
 import { setDraft } from '../activities/forum/drafts'
 import { clearRunningQuiz, setRunningQuiz } from '../activities/quiz/running'
+import { keepAnswers } from '../activities/questionnaire/kept'
 import { queryClient } from '../api/queryClient'
+import type { CvQuestionnairePage } from '../api/useCvQuestionnaires'
 import { writeDraft } from '../messages/drafts'
 import { forgetAccount } from './onDevice'
 import { unsentWork } from './unsent'
@@ -29,10 +31,17 @@ describe('what a sign-out would lose', () => {
       JSON.stringify({ to: { ref: 'dm:3' }, list: [{ id: 'a', state: 'failed', text: 'Hi' }] }),
     )
     writeDraft('dm:4', 'See you')
+    keepAnswers(203, {
+      name: 'Course evaluation',
+      page: {} as CvQuestionnairePage,
+      drafts: {},
+      before: null,
+    })
     setDraft('reply:1', { subject: '', message: 'I think', files: [] })
     expect(await unsentWork()).toEqual({
       quiz: 'Quiz 2',
       handIns: ['Lab 4', null],
+      questionnaires: ['Course evaluation'],
       messages: 1,
       drafts: 2,
     })
