@@ -134,6 +134,25 @@ describe('signing out', () => {
     expect((await load()).getSessionState()).toEqual({ status: 'signedOut', reason: null })
   })
 
+  it('counts for a page that Back brings up again as it was left', async () => {
+    const back = () =>
+      window.dispatchEvent(Object.assign(new Event('pageshow'), { persisted: true }))
+    const page = await signedIn()
+    back()
+    expect(page.getSessionState().status).toBe('signedIn')
+    expect(freshPage).not.toHaveBeenCalled()
+    // Someone else signed in since.
+    localStorage.setItem(SESSION, JSON.stringify({ refreshToken: 'refresh-dan', userId: 'dan' }))
+    back()
+    expect(freshPage).toHaveBeenCalledExactlyOnceWith('/today')
+    // Nobody is signed in any more.
+    freshPage.mockClear()
+    localStorage.clear()
+    back()
+    expect(page.getSessionState().status).toBe('signedOut')
+    await vi.waitFor(() => expect(freshPage).toHaveBeenCalledExactlyOnceWith('/sign-in'))
+  })
+
   it('in another tab does it here too', async () => {
     const page = await signedIn()
     localStorage.clear()

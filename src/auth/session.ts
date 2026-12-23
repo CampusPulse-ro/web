@@ -508,32 +508,40 @@ export function clearSignedOutReason() {
   if (state.status === 'signedOut' && state.reason) setState({ status: 'signedOut', reason: null })
 }
 
-// Other tabs: they write the same key, and `storage` fires here (never in the tab that wrote it).
+/** The session stored in this browser may be another one than the page's: follows it. */
+function followStored() {
+  const stored = readStored()
+  if (!stored) {
+    void endedElsewhere()
+    return
+  }
+  // The page may still hold someone else's things.
+  if (pageOf !== null && pageOf !== stored.userId) return freshPage('/today')
+  // Signed in, maybe as someone else, in another tab: take that session (with a token of our own).
+  if (stored.userId !== currentUserId()) {
+    generation += 1
+    access = null
+    // Not the account shown so far: drop its data (the saved copy is the other tab's now) and
+    // show none until the new session is resumed.
+    stopSavingCache()
+    queryClient.clear()
+    if (state.status !== 'signedOut') setState({ status: 'loading', user: null })
+    void resumeSession()
+    return
+  }
+  // The same account's token rotated in another tab, which reached the API: if this one
+  // couldn't, try again now. Otherwise nothing to do, the next refresh reads it.
+  if (state.status === 'unreachable') void resumeSession()
+}
+
 if (typeof window !== 'undefined') {
+  // Other tabs write the same key, and `storage` fires here (never in the tab that wrote it).
   window.addEventListener('storage', (event) => {
-    if ((event.key !== storageKey && event.key !== null) || signingOut) return
-    const stored = readStored()
-    if (!stored) {
-      void endedElsewhere()
-      return
-    }
-    // The page may still hold someone else's things.
-    if (pageOf !== null && pageOf !== stored.userId) return freshPage('/today')
-    // Signed in, maybe as someone else, in another tab: take that session (with a token of our own).
-    if (stored.userId !== currentUserId()) {
-      generation += 1
-      access = null
-      // Not the account shown so far: drop its data (the saved copy is the other tab's now) and
-      // show none until the new session is resumed.
-      stopSavingCache()
-      queryClient.clear()
-      if (state.status !== 'signedOut') setState({ status: 'loading', user: null })
-      void resumeSession()
-      return
-    }
-    // The same account's token rotated in another tab, which reached the API: if this one
-    // couldn't, try again now. Otherwise nothing to do, the next refresh reads it.
-    if (state.status === 'unreachable') void resumeSession()
+    if ((event.key === storageKey || event.key === null) && !signingOut) followStored()
+  })
+  // Back can show a page as it was left, which heard of nothing meanwhile.
+  window.addEventListener('pageshow', (event) => {
+    if (event.persisted) followStored()
   })
 }
 

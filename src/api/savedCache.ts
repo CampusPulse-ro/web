@@ -39,6 +39,50 @@ let stillSignedIn: () => boolean = () => false
 let pending: PersistedClient | null = null
 let timer: number | null = null
 
+/** The most the copy may take, in characters. A browser gives a site about five million for all it
+ * keeps this way, and what the student is writing needs its place there too. */
+const MOST = 3_500_000
+/** Small, and what the first screens show: these go last. */
+const KEPT_LONGEST = new Set(['me', 'semester', 'timetable'])
+
+/**
+ * The copy as text of at most `most` characters: when all of it is longer, without what was loaded
+ * longest ago. Past its place the browser refuses the whole copy, and an old one would stay.
+ */
+export function copyWithin(client: PersistedClient, most: number): string {
+  const whole = JSON.stringify(client)
+  if (whole.length <= most) return whole
+  const { queries } = client.clientState
+  const late = (query: (typeof queries)[number]) =>
+    KEPT_LONGEST.has(String(query.queryKey[0])) ? Infinity : query.state.dataUpdatedAt
+  let left =
+    most - JSON.stringify({ ...client, clientState: { mutations: [], queries: [] } }).length
+  const kept = new Set<unknown>()
+  for (const query of [...queries].sort((a, b) =>
+    late(b) > late(a) ? 1 : late(b) < late(a) ? -1 : 0,
+  )) {
+    left -= JSON.stringify(query).length + 1
+    if (left < 0) break
+    kept.add(query)
+  }
+  return JSON.stringify({
+    ...client,
+    clientState: { ...client.clientState, queries: queries.filter((query) => kept.has(query)) },
+  })
+}
+
+/** Writes the copy, a smaller one where the browser has less place than that. */
+function writeCopy(client: PersistedClient) {
+  for (let most = MOST; most > 50_000; most /= 2) {
+    try {
+      localStorage.setItem(storageKey, copyWithin(client, most))
+      return
+    } catch {
+      // Full: the older half goes. Blocked: none of them is written, and the app works as before.
+    }
+  }
+}
+
 function writePending() {
   if (timer !== null) window.clearTimeout(timer)
   timer = null
@@ -46,11 +90,7 @@ function writePending() {
   pending = null
   // Another tab may have signed out (or in as someone else) a moment ago, before this tab heard.
   if (!client || client.buster !== activeBuster || !stillSignedIn()) return
-  try {
-    localStorage.setItem(storageKey, JSON.stringify(client))
-  } catch {
-    // Storage full or blocked: there's no saved copy, the app works as before.
-  }
+  writeCopy(client)
 }
 
 /** The saved copy, or undefined when there is none or it can't be read. */
