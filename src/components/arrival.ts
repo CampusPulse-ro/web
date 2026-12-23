@@ -45,3 +45,10 @@ export function focusWhenThere(root: HTMLElement, selector: string): () => void 
   }
   return stop
 }
+
+/** The page's title, ready to take the focus when it has to be read out. */
+export function pageTitle() {
+  const title = document.querySelector<HTMLElement>('#main h1')
+  if (title && !title.hasAttribute('tabindex')) title.tabIndex = -1
+  return title
+}

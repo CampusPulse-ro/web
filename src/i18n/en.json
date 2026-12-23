@@ -2135,6 +2135,16 @@
     "title": "Profile",
     "noEmail": "No email yet",
     "language": "Language",
+    "keys": {
+      "title": "Keyboard shortcuts",
+      "left": "Left arrow",
+      "right": "Right arrow",
+      "panes": "Between the page and what is open beside it",
+      "close": "Closes a panel, or goes back from an item to its list",
+      "step": "Today and Week: the day or the week before and after",
+      "now": "Today and Week: back to now, from a class or a button",
+      "search": "Courses: to the search"
+    },
     "about": "About",
     "source": "Where the timetable comes from",
     "sourceBody": "The official UPT timetable. CampusPulse is a student project, not a UPT app.",

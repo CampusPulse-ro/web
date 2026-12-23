@@ -7,6 +7,7 @@ import { usePanelHead } from '../activities/panelHead'
 import { useSending } from '../activities/assign/send'
 import { OnShowContext } from '../api/onShow'
 import { parseRef, type PanelRef } from '../activities/refs'
+import { pageTitle } from '../components/arrival'
 import { Icon } from '../components/Icon'
 import { IconButton } from '../components/IconButton'
 import { MenuButton } from '../components/Menu'
@@ -25,6 +26,7 @@ import { headingOf, rowTitle, type Heading } from './heading'
 import { TitleFlight } from './TitleFlight'
 import { useFlight, useGlide } from './useFlight'
 import { useKeyboardInset, useViewport } from './viewport'
+import { PANE_TITLE } from './usePaneFocus'
 
 /**
  * The workspace's panels, by window class (`courses-ux/03` §3.2): expanded windows dock, stack,
@@ -573,8 +575,8 @@ function PhoneScreen({
 }
 
 /**
- * F6 and Shift+F6 cycle the page, the panels (left to right, then floating ones back to front)
- * and the shelf (`courses-ux/03` §3.6).
+ * F6 and Shift+F6 cycle the page, what is open beside its list (Deadlines, Messages), the panels (left
+ * to right, then floating ones back to front) and the shelf (`courses-ux/03` §3.6). Each on its title.
  */
 function useCycleKeys() {
   useEffect(() => {
@@ -582,13 +584,15 @@ function useCycleKeys() {
       if (event.key !== 'F6') return
       const stops = [
         document.getElementById('main'),
+        document.getElementById(PANE_TITLE)?.closest<HTMLElement>('[data-activity-frame]') ?? null,
         ...document.querySelectorAll<HTMLElement>('[data-panel]'),
         document.querySelector<HTMLElement>('[data-shelf]'),
       ].filter((element): element is HTMLElement => element !== null && !element.inert)
       if (stops.length < 2) return
       event.preventDefault()
       const active = document.activeElement
-      const at = stops.findIndex((stop) => active && stop.contains(active))
+      // The last one that has the focus: the pane is a part of the page.
+      const at = stops.findLastIndex((stop) => active && stop.contains(active))
       const next = stops[(at + (event.shiftKey ? -1 : 1) + stops.length) % stops.length]
       const ref = next.getAttribute('data-panel')
       const target =
@@ -596,7 +600,9 @@ function useCycleKeys() {
           ? document.getElementById(panelTitleId(ref as PanelRef))
           : next.hasAttribute('data-shelf')
             ? next.querySelector<HTMLElement>('button')
-            : next
+            : next.id === 'main'
+              ? (pageTitle() ?? next)
+              : document.getElementById(PANE_TITLE)
       target?.focus({ preventScroll: true })
     }
     window.addEventListener('keydown', onKey)

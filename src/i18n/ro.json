@@ -2135,6 +2135,16 @@
     "title": "Profil",
     "noEmail": "Încă fără email",
     "language": "Limba",
+    "keys": {
+      "title": "Scurtături de la tastatură",
+      "left": "Săgeată stânga",
+      "right": "Săgeată dreapta",
+      "panes": "Între pagină și ce e deschis lângă ea",
+      "close": "Închide un panou sau se întoarce de la un element la lista lui",
+      "step": "Azi și Săptămână: ziua sau săptămâna dinainte și de după",
+      "now": "Azi și Săptămână: înapoi la acum, de pe o oră sau un buton",
+      "search": "Cursuri: la căutare"
+    },
     "about": "Despre",
     "source": "De unde vine orarul",
     "sourceBody": "Din orarul oficial UPT. CampusPulse e un proiect studențesc, nu o aplicație UPT.",
