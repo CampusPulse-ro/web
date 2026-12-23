@@ -102,5 +102,44 @@ await wait(5000)
 console.log('OFFLINE newer build taken', await state())
 await stop()
 for (const p of ['/today', '/week', '/deadlines']) await look('newer build taken, server gone', p)
+// The real site, as it is now: its public sign-in page, then the network cut.
+const real = await browser.newContext({ viewport: { width: 390, height: 844 } })
+const there = await real.newPage()
+const STAGING = 'https://staging.campuspulse-web.pages.dev'
+await there.goto(STAGING + '/sign-in')
+await wait(12000)
+await there.goto(STAGING + '/sign-in')
+await wait(3000)
+console.log(
+  'OFFLINE staging',
+  await there.evaluate(async () =>
+    JSON.stringify({
+      controlled: !!navigator.serviceWorker.controller,
+      caches: await caches.keys(),
+    }),
+  ),
+)
+await real.setOffline(true)
+for (const w of real.serviceWorkers())
+  console.log(
+    'OFFLINE staging worker reaches the network:',
+    await w.evaluate(() =>
+      fetch('/robots.txt?' + Math.random(), { cache: 'no-store' }).then(
+        (r) => 'yes ' + r.status,
+        () => 'no',
+      ),
+    ),
+  )
+for (const p of ['/sign-in', '/privacy']) {
+  let text
+  try {
+    await there.goto(STAGING + p, { timeout: 20000 })
+    await wait(9000)
+    text = (await there.evaluate(() => document.body.innerText)).replace(/\s+/g, ' ').slice(0, 110)
+  } catch (e) {
+    text = 'NO PAGE: ' + String(e.message).split('\n')[0]
+  }
+  console.log(`OFFLINE staging, no network ${p}: ${text}`)
+}
 await browser.close()
 process.exit(0)

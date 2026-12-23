@@ -144,10 +144,12 @@ async function builtFile(request, url) {
   for (const key of [SHELL, ...(await caches.keys()).filter((k) => k !== SHELL)]) {
     if (!key.startsWith('campuspulse-app-')) continue
     const cache = await caches.open(key)
-    const kept = await cache.match(request)
+    // Whatever the hosting's `Vary` says: the name is the content. With `Vary: Origin` (vite preview)
+    // the start script, asked for with `crossorigin`, was never found and the app didn't open offline.
+    const kept = await cache.match(request, { ignoreVary: true })
     if (!kept) continue
     if (isFile(kept, url)) return kept
-    await cache.delete(request)
+    await cache.delete(request, { ignoreVary: true })
   }
   try {
     const answer = await fetch(request)
