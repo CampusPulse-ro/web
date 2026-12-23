@@ -19,5 +19,5 @@ test('a message that did not go is kept, says so and can be sent again', async (
   await log.getByRole('button', { name: 'Try again' }).click()
   await expect(log.getByText("Campus Virtual didn't take the message.")).toBeHidden()
   await expect(log.getByText('Is the lab open on Friday?')).toHaveCount(1)
-  expect(api.chat).toEqual(['Is the lab open on Friday?'])
+  await expect.poll(() => api.chat).toEqual(['Is the lab open on Friday?'])
 })
