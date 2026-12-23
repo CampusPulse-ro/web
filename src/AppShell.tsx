@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useLayoutEffect, useRef } from 'react'
+import { Suspense, useEffect, useLayoutEffect, useRef, type RefObject } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, Outlet, useLocation } from 'react-router-dom'
 import { RunningQuizChip } from './activities/quiz/RunningQuizChip'
@@ -48,21 +48,8 @@ function Shell() {
   const detail = profile || isCurrent('/setup') || /^\/courses\/\d+/.test(pathname)
   const main = useRef<HTMLElement>(null)
   const ws = useWorkspace()
-  const reduced = useReducedMotion()
-  // Docked panels take the page area's right side. The page takes its new width at once (animating
-  // it would lay the page out again every frame), but what the student was looking at stays where
-  // it was, and a sideways shift glides as the panel flies (#206).
+  // Docked panels take the page area's right side.
   const dock = ws.windowClass === 'expanded' ? dockWidth(ws.layout) : 0
-  const lastDock = useRef(dock)
-  const glide = useRef<Animation[]>([])
-  useLayoutEffect(() => {
-    if (lastDock.current === dock) return
-    lastDock.current = dock
-    // One still on its way: the new one starts from where it had got to (`holdPlace` saw it there).
-    for (const animation of glide.current) animation.cancel()
-    const { x, y } = settlePlace()
-    glide.current = reduced || !main.current ? [] : glidePage(main.current, x, y)
-  }, [dock, reduced])
 
   useTitleCount(useNotificationCount())
 
@@ -126,12 +113,34 @@ function Shell() {
           </Suspense>
         </ErrorBoundary>
       </main>
+      <PageGlide main={main} dock={dock} />
       {compact && !detail && <NavBar />}
       <Workspace />
       {compact && <RunningQuizChip />}
       <CampusVirtualOffer />
     </>
   )
+}
+
+/**
+ * The page beside a dock that changes size. It takes its new width at once (animating it would lay
+ * the page out again every frame), but what the student was looking at stays where it was, and a
+ * sideways shift glides as the panel flies (#206). A component of its own between the page and the
+ * panels, so that it runs before a leaving panel looks for its row.
+ */
+function PageGlide({ main, dock }: { main: RefObject<HTMLElement | null>; dock: number }) {
+  const reduced = useReducedMotion()
+  const last = useRef(dock)
+  const glide = useRef<Animation[]>([])
+  useLayoutEffect(() => {
+    if (last.current === dock) return
+    last.current = dock
+    // One still on its way: the new one starts from where it had got to (`holdPlace` saw it there).
+    for (const animation of glide.current) animation.cancel()
+    const { x, y } = settlePlace()
+    glide.current = reduced || !main.current ? [] : glidePage(main.current, x, y)
+  }, [dock, main, reduced])
+  return null
 }
 
 /**

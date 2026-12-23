@@ -333,9 +333,9 @@ function PhoneScreen({ panelRef }: { panelRef: PanelRef }) {
   // The screen ends at the on-screen keyboard, so a composer at its foot stays in sight (#101).
   const keyboard = useKeyboardInset()
   const titleId = panelTitleId(panelRef)
-  const rect = origin?.rect
-  const from = rect
-    ? `inset(${rect.top}px ${window.innerWidth - rect.right}px ${window.innerHeight - rect.bottom}px ${rect.left}px round 20px)`
+  const row = origin?.source.box
+  const from = row
+    ? `inset(${row.y}px ${window.innerWidth - row.x - row.w}px ${window.innerHeight - row.y - row.h}px ${row.x}px round 20px)`
     : null
   return (
     <m.div
