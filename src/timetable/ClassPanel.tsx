@@ -129,7 +129,8 @@ function CellPanel({
   const viewport = useViewport()
   const panel = useRef<HTMLDivElement>(null)
   const slot = useRef<HTMLDivElement>(null)
-  const { close, dialogProps } = useModalDialog({ onClose, focusTarget: () => panel.current })
+  const subject = useRef<HTMLHeadingElement>(null)
+  const { close, dialogProps } = useModalDialog({ onClose, focusTarget: () => subject.current })
   const width = Math.min(440, viewport.w - 32)
   const full: Box = { x: viewport.w - 16 - width, y: 16, w: width, h: viewport.h - 32 }
 
@@ -201,10 +202,13 @@ function CellPanel({
       />
       <m.div
         ref={panel}
-        tabIndex={-1}
-        className="fixed overflow-hidden bg-surface-container-low outline-none"
+        className="fixed overflow-hidden bg-surface-container-low"
         style={{ left, top, width: boxWidth, height: boxHeight, borderRadius, opacity }}
       >
+        {/* The header is out of sight while the cell flies there, so the focus goes to its words. */}
+        <h2 ref={subject} tabIndex={-1} className="sr-only">
+          {c.o.subject}
+        </h2>
         {/* The size it will have, not the box's as it moves. */}
         <div className="relative flex flex-col" style={{ width: full.w, height: full.h }}>
           <m.div className="flex items-center gap-2 pt-3 pr-3 pb-2 pl-6" style={{ opacity: shown }}>

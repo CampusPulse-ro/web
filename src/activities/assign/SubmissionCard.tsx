@@ -25,6 +25,7 @@ import { NothingSaved } from '../../components/LoadStates'
 import { SavedDataNotice } from '../../components/SavedDataNotice'
 import { waitingOffline } from '../../api/queryState'
 import { TextArea } from '../../components/TextField'
+import { useSaidNearLimit } from '../../components/useSaid'
 import { VisuallyHidden } from '../../components/VisuallyHidden'
 import { useMedia } from '../../design/media'
 import { springs } from '../../design/motion'
@@ -913,22 +914,10 @@ export function SubmissionCard({ info, frame }: { info: CvInfo; frame: Frame }) 
                   : undefined
             }
           />
-          <p
-            className={`m-0 text-right text-body-s tabular-nums ${
-              rules.onlineText.wordLimit !== null &&
-              countWords(text ?? submission.text) > rules.onlineText.wordLimit
-                ? 'text-error'
-                : 'text-on-surface-variant'
-            }`}
-            aria-live="polite"
-          >
-            {rules.onlineText.wordLimit !== null
-              ? t('assign.wordsOf', {
-                  count: countWords(text ?? submission.text),
-                  limit: rules.onlineText.wordLimit,
-                })
-              : t('assign.words', { count: countWords(text ?? submission.text) })}
-          </p>
+          <WordCount
+            count={countWords(text ?? submission.text)}
+            limit={rules.onlineText.wordLimit}
+          />
         </div>
       )}
 
@@ -1042,5 +1031,22 @@ export function SubmissionCard({ info, frame }: { info: CvInfo; frame: Frame }) 
         onConfirm={(accepted) => confirm && send(confirm, accepted)}
       />
     </section>
+  )
+}
+
+function WordCount({ count, limit }: { count: number; limit: number | null }) {
+  const { t } = useTranslation()
+  const words =
+    limit !== null ? t('assign.wordsOf', { count, limit }) : t('assign.words', { count })
+  useSaidNearLimit(count, limit, words)
+  const over = limit !== null && count > limit
+  return (
+    <p
+      className={`m-0 text-right text-body-s tabular-nums ${
+        over ? 'text-error' : 'text-on-surface-variant'
+      }`}
+    >
+      {words}
+    </p>
   )
 }

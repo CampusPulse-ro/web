@@ -2161,6 +2161,8 @@
       "noGroupWhy": "Choose it to see your classes.",
       "change": "Change",
       "choose": "Choose",
+      "changeGroup": "Change programme or group",
+      "chooseGroup": "Choose programme and group",
       "subjects": "Optional subjects",
       "subjectsChosen_one": "{{count}} chosen",
       "subjectsChosen_few": "{{count}} chosen",

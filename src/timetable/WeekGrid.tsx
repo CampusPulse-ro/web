@@ -140,7 +140,8 @@ function WeekGridView({
               {label}
             </button>
           ) : (
-            <div key={d} className="flex flex-col items-center gap-0.5 py-1.5">
+            // A reader hears the day's whole date where its classes are.
+            <div key={d} aria-hidden="true" className="flex flex-col items-center gap-0.5 py-1.5">
               {label}
             </div>
           )
@@ -173,15 +174,31 @@ function WeekGridView({
           const off = dayClasses.length === 0 ? dayOffOf(semester, d) : null
           const lanes = lanesOf(dayClasses)
           const isToday = d === now.date
+          const date = text.longDate(d)
+          const free = off
+            ? t('timetable.offNoClasses', {
+                name: off.name ? text.calendarName(off.name) : t('timetable.break'),
+              })
+            : t('timetable.noClasses')
           return (
             <div
               key={d}
+              role="group"
+              aria-label={[
+                isToday ? t('timetable.dayToday', { day: date }) : date,
+                dayClasses.length === 0 ? free : null,
+              ]
+                .filter(Boolean)
+                .join(', ')}
               className={`relative mx-0.5 rounded-md ${
                 selected === d ? 'bg-secondary-container/35' : ''
               }`}
             >
               {off && (
-                <div className="absolute inset-x-0 top-0 bottom-2 grid place-items-center rounded-md bg-surface-container">
+                <div
+                  aria-hidden="true"
+                  className="absolute inset-x-0 top-0 bottom-2 grid place-items-center rounded-md bg-surface-container"
+                >
                   <span
                     className="flex rotate-180 items-center gap-2 text-label-l text-on-surface-variant"
                     style={{ writingMode: 'vertical-rl' }}
