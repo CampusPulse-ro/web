@@ -4,7 +4,6 @@
  * No React here.
  */
 import type { CvQuestionnaireAnswer, CvQuestionnaireQuestion } from '../../api/useCvQuestionnaires'
-import { htmlToPlain } from '../quiz/answers'
 
 /** One question's answer as the controls hold it. */
 export interface Draft {
@@ -27,13 +26,8 @@ export function draftsOf(questions: CvQuestionnaireQuestion[]): Drafts {
     if (question.id === null || !question.answer) continue
     const answer = question.answer
     drafts[question.id] = {
-      // An essay comes back as Moodle's paragraphs; the field holds it as lines.
-      value:
-        answer.value == null
-          ? undefined
-          : question.kind === 'essay'
-            ? htmlToPlain(answer.value)
-            : answer.value,
+      // Plain text, an essay's too: `List<int>` in it is what the student wrote, not a tag.
+      value: answer.value ?? undefined,
       values: answer.values ?? undefined,
       rows: answer.rows ?? undefined,
       other: answer.other ?? undefined,

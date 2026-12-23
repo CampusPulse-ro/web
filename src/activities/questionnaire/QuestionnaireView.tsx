@@ -100,6 +100,7 @@ export function QuestionnaireView({
     return (
       <Answering
         cmid={cmid}
+        cvUrl={data.cvUrl}
         start={mode.page}
         onLeave={() => {
           setMode({ kind: 'overview' })
@@ -379,8 +380,6 @@ function answerLines(question: CvQuestionnaireQuestion, words: Words): string[] 
             htmlToPlain(row.html) || [row.leftLabel, row.rightLabel].filter(Boolean).join(' – ')
           return `${name}: ${column?.label ?? value}`
         })
-    case 'essay':
-      return answer.value ? [htmlToPlain(answer.value)] : []
     case 'date':
       return answer.value ? [words.date(answer.value)] : []
     case 'number':

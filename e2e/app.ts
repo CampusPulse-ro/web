@@ -31,6 +31,8 @@ export class MadeUpApi {
   hasGroup = true
   /** The assignment takes PDFs too. */
   takesFiles = false
+  /** Marked in the session in progress. */
+  present = false
   /** Campus Virtual refuses the next hand-in, with these words. */
   refusal: string | null = null
   /** Someone hands this in the moment the student confirms: the write is refused. */
@@ -150,6 +152,12 @@ export class MadeUpApi {
       url: FILE_LINK,
       expiresAt: new Date(data.NOW.getTime() + 86_400_000).toISOString(),
     }),
+    'GET /me/campus-virtual/attendance/:cmid': () => data.attendance,
+    'POST /me/campus-virtual/attendance/:cmid/sessions': () => data.sessions(this.present),
+    'POST /me/campus-virtual/attendance/:cmid/sessions/:session': () => {
+      this.present = true
+      return data.sessions(true)
+    },
     'GET /me/campus-virtual/people/:id': () => ({ ...data.teacher, conversationId: '71' }),
     'GET /me/campus-virtual/courses/:id/assignments/:assignment': () =>
       data.assignment(this.handedIn),
@@ -200,7 +208,7 @@ export class MadeUpApi {
     }
     if (this.sessionEnded && url.pathname === '/auth/refresh')
       return route.fulfill({ status: 401, headers: { 'access-control-allow-origin': '*' } })
-    const writes = what.endsWith('/submission')
+    const writes = /\/submission$|\/sessions\/\d+$/.test(url.pathname)
     if (writes && this.answerLost !== null) {
       if (this.answerLost === 'saved' && key)
         this.answers[key]({ path, query: url.searchParams, body })

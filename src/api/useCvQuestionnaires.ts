@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { api, unwrap } from './client'
+import type { Counted } from './once'
 import { queryClient } from './queryClient'
 import type { components } from './schema'
 
@@ -56,6 +57,18 @@ export async function saveQuestionnairePage(
       body: { answers, move },
     }),
   )
+}
+
+/** How many responses the student has sent, read now: one more means that one arrived. */
+export async function countResponses(cmid: number): Promise<Counted> {
+  const questionnaire = unwrap(
+    await api.GET('/me/campus-virtual/questionnaires/{cmid}', { params: { path: { cmid } } }),
+  )
+  queryClient.setQueryData(cvQuestionnaireKey(cmid), questionnaire)
+  const { length } = questionnaire.submissions
+  // One that lists none of the student's own may just not show them. That it can't be answered any
+  // more says nothing: it may have closed just then, and Moodle gives the reason only in words.
+  return { count: length, blind: length === 0 }
 }
 
 /** Saves the last page and submits the response (can't be undone): the questionnaire read again. */

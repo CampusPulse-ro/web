@@ -365,13 +365,65 @@ export const contents = (courseId: number): Schemas['CampusVirtualContents'] => 
   takenAt: NOW.toISOString(),
 })
 
+export const ATTENDANCE = 161
+export const attendance: Schemas['CampusVirtualAttendanceActivity'] = {
+  cmid: ATTENDANCE,
+  courseId: 3,
+  name: 'Lab attendance',
+  grade: null,
+  cvUrl: 'https://cv.example/mod/attendance/view.php?id=161',
+}
+/** One session in progress, which the student can mark, or has. */
+export const sessions = (present: boolean): Schemas['CampusVirtualAttendanceSessions'] => ({
+  cmid: ATTENDANCE,
+  sessions: [
+    {
+      id: 7,
+      time: '10:00 - 12:00',
+      startsAt: NOW.toISOString(),
+      endsAt: new Date(NOW.getTime() + 7_200_000).toISOString(),
+      group: null,
+      status: present ? 'Present' : null,
+      marking: present
+        ? null
+        : {
+            passwordRequired: false,
+            statuses: [
+              { id: 1, name: 'Present' },
+              { id: 2, name: 'Late' },
+            ],
+            someHiddenByTime: false,
+            notices: [],
+          },
+    },
+  ],
+  summary: {
+    takenSessions: null,
+    takenPoints: null,
+    takenMaxPoints: null,
+    takenPercentage: null,
+    allSessions: null,
+    allPercentage: null,
+    maxPossiblePoints: null,
+    maxPoints: null,
+    maxPossiblePercentage: null,
+  },
+  notices: [],
+  recordedWhileOpening: false,
+})
+
 /** A file linked in a text: Campus Virtual gives no date for it. */
 export const linkedFile = '5f0c0a52-0000-4000-8000-000000000042'
 export const activity = (cmid: number): Schemas['CampusVirtualActivity'] => ({
   cmid,
   courseId: 3,
-  modName: cmid === 84 ? 'assign' : 'page',
-  name: cmid === 84 ? 'Lab 4 report' : `Lab ${cmid - 299} guide`,
+  modName: cmid === 84 ? 'assign' : cmid === ATTENDANCE ? 'attendance' : 'page',
+  name:
+    cmid === 84
+      ? 'Lab 4 report'
+      : cmid === ATTENDANCE
+        ? 'Lab attendance'
+        : `Lab ${cmid - 299} guide`,
   available: true,
   restriction: null,
   dates: [],

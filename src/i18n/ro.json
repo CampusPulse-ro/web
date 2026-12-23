@@ -2538,6 +2538,13 @@
     "problems_few": "{{count}} întrebări au nevoie de atenția ta.",
     "problems_other": "{{count}} de întrebări au nevoie de atenția ta.",
     "refused": "Campus Virtual nu a salvat această pagină: {{reason}}",
+    "notSent": {
+      "missing": "Campus Virtual nu a răspuns, iar răspunsurile tale nu au ajuns deocamdată. Sunt încă aici. Dacă le trimiți din nou, verificăm întâi și nu le trimitem de două ori.",
+      "unread": "Nu am ajuns la Campus Virtual, așa că nu s-a trimis nimic. Răspunsurile tale sunt încă aici: încearcă din nou.",
+      "earlier": "Răspunsurile trimise mai devreme au ajuns totuși. Acestea nu s-au trimis: trimite-le doar dacă vrei să răspunzi din nou.",
+      "unknown": "Campus Virtual nu a răspuns, așa că nu știm încă dacă s-au trimis. Răspunsurile tale sunt încă aici. Dacă trimiți din nou, verificăm întâi și nu le trimitem de două ori.",
+      "untold": "Campus Virtual nu a răspuns și nu arată dacă aceste răspunsuri au ajuns. Sunt încă aici. Înainte să le trimiți din nou, verifică acolo: ar putea ajunge de două ori."
+    },
     "saveFailed": "Pagina nu s-a putut salva. Răspunsurile tale sunt încă aici: încearcă din nou.",
     "leave": {
       "title": "Părăsești pagina?",
@@ -2550,6 +2557,7 @@
       "body": "Ajung la profesorul tău pe Campus Virtual.",
       "finalTitle": "Le trimiți definitiv?",
       "final": "După trimitere, nu mai poți schimba aceste răspunsuri.",
+      "twice": "Data trecută nu a venit niciun răspuns, iar Campus Virtual nu arată dacă au ajuns: ar putea ajunge de două ori.",
       "back": "Înapoi",
       "continue": "Continuă"
     },
@@ -2605,6 +2613,8 @@
     "marked": "Marcat: {{status}}.",
     "refused": "Campus Virtual nu a înregistrat marcarea.",
     "notMarkable": "Această sesiune nu se mai poate marca acum.",
+    "unsure": "Campus Virtual nu a răspuns, așa că nu știm dacă s-a înregistrat. Uită-te din nou la sesiuni.",
+    "lookAgain": "Verifică din nou",
     "markFailed": "Nu s-a putut marca. Încearcă din nou.",
     "notHere": "Această sesiune nu se poate marca din CampusPulse: poate e închisă sau limitată la rețeaua campusului (CampusPulse marchează de pe serverul său). Marchează pe Campus Virtual din rețeaua campusului."
   },
@@ -2714,6 +2724,13 @@
       "final": "CampusPulse nu o mai poate schimba sau șterge după; Campus Virtual poate, dacă baza de date permite.",
       "back": "Înapoi",
       "continue": "Continuă"
+    },
+    "notAdded": {
+      "missing": "Campus Virtual nu a răspuns, iar intrarea nu a ajuns deocamdată. Ce ai scris e încă aici. Dacă o adaugi din nou, verificăm întâi și nu o adăugăm de două ori.",
+      "unread": "Nu am ajuns la Campus Virtual, așa că nu s-a adăugat nimic. Ce ai scris e încă aici: încearcă din nou.",
+      "earlier": "Intrarea adăugată mai devreme a ajuns totuși. Aceasta nu s-a adăugat: adaug-o doar dacă le vrei pe amândouă.",
+      "unknown": "Campus Virtual nu a răspuns, așa că nu știm încă dacă intrarea s-a adăugat. Ce ai scris e încă aici. Dacă o adaugi din nou, verificăm întâi și nu o adăugăm de două ori.",
+      "untold": "Campus Virtual nu a răspuns și nu arată dacă intrarea a ajuns. Ce ai scris e încă aici. Înainte să o adaugi din nou, verifică acolo: ar putea ajunge de două ori."
     },
     "added": "Intrarea a fost adăugată.",
     "entries": "Intrări",
