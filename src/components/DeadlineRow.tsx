@@ -1,5 +1,6 @@
 import { useId } from 'react'
 import { useTranslation } from 'react-i18next'
+import { deadlineRef } from '../activities/refs'
 import type { Deadline } from '../api/client'
 import { useDueLabel, useRelativeDue } from '../i18n/due'
 import { Icon } from './Icon'
@@ -37,6 +38,7 @@ export function DeadlineRow({
       className={`cp-item cp-item--three relative ${deadline.done ? 'cp-item--past' : ''} ${
         selected ? 'cp-item--selected' : ''
       }`}
+      data-panel-origin={deadlineRef(deadline.id)}
     >
       <button
         type="button"

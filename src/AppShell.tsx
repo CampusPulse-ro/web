@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useRef } from 'react'
+import { Suspense, useEffect, useLayoutEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, Outlet, useLocation } from 'react-router-dom'
 import { RunningQuizChip } from './activities/quiz/RunningQuizChip'
@@ -13,6 +13,7 @@ import { useIsCurrent } from './components/destinations'
 import { useReducedMotion, useWindowClass } from './design/media'
 import { useWorkspace } from './workspace/context'
 import { dockWidth } from './workspace/layout'
+import { glidePage, settlePlace } from './workspace/pagePlace'
 import { Workspace } from './workspace/Workspace'
 import { NotificationBell } from './notifications/NotificationBell'
 import { useNotificationCount } from './notifications/count'
@@ -48,18 +49,19 @@ function Shell() {
   const main = useRef<HTMLElement>(null)
   const ws = useWorkspace()
   const reduced = useReducedMotion()
-  // Docked panels take the page area's right side: the page takes its new width at once and its
-  // content fades back in (animating the width would lay it out again every frame).
+  // Docked panels take the page area's right side. The page takes its new width at once (animating
+  // it would lay the page out again every frame), but what the student was looking at stays where
+  // it was, and a sideways shift glides as the panel flies (#206).
   const dock = ws.windowClass === 'expanded' ? dockWidth(ws.layout) : 0
   const lastDock = useRef(dock)
-  useEffect(() => {
+  const glide = useRef<Animation[]>([])
+  useLayoutEffect(() => {
     if (lastDock.current === dock) return
     lastDock.current = dock
-    if (!reduced)
-      main.current?.animate([{ opacity: 0.4 }, { opacity: 1 }], {
-        duration: 200,
-        easing: 'ease-out',
-      })
+    // One still on its way: the new one starts from where it had got to (`holdPlace` saw it there).
+    for (const animation of glide.current) animation.cancel()
+    const { x, y } = settlePlace()
+    glide.current = reduced || !main.current ? [] : glidePage(main.current, x, y)
   }, [dock, reduced])
 
   useTitleCount(useNotificationCount())

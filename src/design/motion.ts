@@ -25,8 +25,15 @@ export const springs = {
 /** For things that only fade. */
 export const fade: Transition = { duration: 0.15, ease: [0.2, 0, 0, 1] }
 
-/** The springs as CSS easing strings, for animations that take one (NumberFlow's WAAPI timing). */
+/** The springs as CSS easing strings, for animations that take one (WAAPI: NumberFlow, the page's
+ * glide beside a docking panel). */
 export const easing = {
+  /** `PANEL_FLIGHT` (`workspace/PanelFrame.tsx`), sampled over the time it takes to land. */
+  panelFlight: {
+    ms: 340,
+    curve:
+      'linear(0, 0.05, 0.162, 0.297, 0.431, 0.553, 0.657, 0.742, 0.81, 0.863, 0.903, 0.933, 0.954, 0.97, 0.98, 0.988, 0.993, 0.996, 0.998, 0.999, 1)',
+  },
   spatialDefault:
     'linear(0, 0.05, 0.16, 0.296, 0.435, 0.565, 0.681, 0.774, 0.848, 0.904, 0.945, 0.974, 0.993, 1.005, 1.011, 1.014, 1.014, 1.013, 1.012, 1.01, 1.008, 1.006, 1.004, 1.003, 1)',
 } as const

@@ -117,23 +117,23 @@ export function TodayPage() {
   return (
     <>
       <title>{t('pageTitle', { page: t('nav.today') })}</title>
-      {expanded ? (
-        <TwoPanes side={today}>
-          <WeekPane
-            day={day}
-            now={now}
-            hasGroup={group !== null}
-            semester={semester.data}
-            classes={classes}
-            looks={looks}
-            onSelectDay={go}
-            onOpen={open}
-            lifted={lifted}
-          />
-        </TwoPanes>
-      ) : (
-        <div className={compact ? '' : 'mx-auto max-w-180 px-6'}>{today}</div>
-      )}
+      {/* One tree for one pane and two: a panel docking doesn't build the day again (#206). */}
+      <TwoPanes
+        single={!expanded}
+        side={<div className={expanded || compact ? '' : 'mx-auto max-w-180 px-6'}>{today}</div>}
+      >
+        <WeekPane
+          day={day}
+          now={now}
+          hasGroup={group !== null}
+          semester={semester.data}
+          classes={classes}
+          looks={looks}
+          onSelectDay={go}
+          onOpen={open}
+          lifted={lifted}
+        />
+      </TwoPanes>
       <ClassPanelHost
         classes={classes}
         looks={looks}
@@ -353,6 +353,10 @@ function DayBody({
     else runs[runs.length - 1].classes.push(c)
   }
 
+  // The rows move for a change in the list (a class ends, the earlier ones fold), not for a new
+  // width: a panel docking re-lays the page out in one step (#206).
+  const order = `${showEarlier} ${rest.map((c) => c.key).join(' ')}`
+
   return (
     <div>
       {isToday ? (
@@ -433,6 +437,7 @@ function DayBody({
                     <m.li
                       key={c.key}
                       layout="position"
+                      layoutDependency={order}
                       className="overflow-hidden"
                       exit={{ opacity: 0, height: 0 }}
                       transition={{

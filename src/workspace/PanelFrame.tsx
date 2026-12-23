@@ -23,6 +23,7 @@ import { springs } from '../design/motion'
 import { panelTitleId, useWorkspace } from './context'
 import { zoneAt, type Zone } from './geometry'
 import { canStackBelow, keepInside, type Box } from './layout'
+import { glideOffset } from './pagePlace'
 import { useViewport } from './viewport'
 
 export type PanelMode = 'dock' | 'float' | 'max' | 'side'
@@ -44,13 +45,14 @@ const rectBox = (rect: DOMRect): Box => ({
   h: rect.height,
 })
 
-/** The rectangle of the row a panel came from, when it is on screen. */
+/** The rectangle of the row a panel came from, when it is on screen: where the row will be once
+ * the page has stopped gliding. */
 function rowBoxOf(ref: PanelRef): Box | null {
   const row = document.querySelector(`[data-panel-origin="${CSS.escape(ref)}"]`)
   const rect = row?.getBoundingClientRect()
-  return rect && rect.width > 0 && rect.bottom > 0 && rect.top < window.innerHeight
-    ? rectBox(rect)
-    : null
+  if (!rect || rect.width === 0 || rect.bottom <= 0 || rect.top >= window.innerHeight) return null
+  const glide = row?.closest('main') ? glideOffset() : { x: 0, y: 0 }
+  return { x: rect.left - glide.x, y: rect.top - glide.y, w: rect.width, h: rect.height }
 }
 
 /** The panel's flight to and from its row: quicker than the page's springs, no overshoot. */
