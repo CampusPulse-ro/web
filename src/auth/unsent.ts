@@ -7,13 +7,13 @@ import { queryClient } from '../api/queryClient'
 import { notHandedIn } from '../activities/assign/staging'
 import { startedPosts } from '../activities/forum/drafts'
 import { unsentQuestionnaires } from '../activities/questionnaire/kept'
-import { runningQuiz } from '../activities/quiz/running'
+import { runningQuizzes } from '../activities/quiz/running'
 import { startedMessages } from '../messages/drafts'
 import { waitingMessages } from '../messages/outbox'
 
 export interface Unsent {
-  /** The name of the quiz that is running. */
-  quiz: string | null
+  /** The names of the quizzes that are running. */
+  quizzes: string[]
   /** The assignments with work not handed in; null: one whose name isn't known here. */
   handIns: (string | null)[]
   /** The questionnaires with answers that weren't sent. */
@@ -45,13 +45,13 @@ export async function unsentWork(): Promise<Unsent | null> {
     new Promise<number[]>((resolve) => setTimeout(resolve, LOOK_FOR_MS, [])),
   ])
   const work: Unsent = {
-    quiz: runningQuiz()?.name ?? null,
+    quizzes: runningQuizzes().map(({ name }) => name),
     handIns: cmids.map(nameOf),
     questionnaires: unsentQuestionnaires(),
     messages: waitingMessages(),
     drafts: startedMessages() + startedPosts(),
   }
-  const { quiz, handIns, questionnaires, messages, drafts } = work
-  const some = quiz !== null || handIns.length || questionnaires.length || messages || drafts
+  const { quizzes, handIns, questionnaires, messages, drafts } = work
+  const some = quizzes.length || handIns.length || questionnaires.length || messages || drafts
   return some ? work : null
 }

@@ -7,6 +7,7 @@ import { PageFlight } from './components/PageFlight'
 import { PageLoading } from './components/PageLoading'
 import { ProtectedRoute, useAuth } from './auth'
 import { useAccountLanguage } from './auth/accountLanguage'
+import { QuizNotices } from './activities/quiz/QuizNotices'
 import { CampusVirtualOffer } from './campusVirtual/CampusVirtualConnect'
 import { Avatar } from './components/Avatar'
 import { Logo } from './components/Logo'
@@ -116,6 +117,7 @@ function Shell() {
       {compact && <RunningQuizChip />}
       <CampusVirtualOffer />
       <UnsentNotice />
+      <QuizNotices />
     </>
   )
 }

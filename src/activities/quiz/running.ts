@@ -1,18 +1,24 @@
 import { useSyncExternalStore } from 'react'
 
 /**
- * The quiz attempt running in the app, if any, so the student can leave its view (another course,
- * a file, another page) and come back from anywhere (`RunningQuizChip`): the attempt keeps running
- * on Campus Virtual meanwhile, as it does when a student switches windows on the website. Kept on
- * the device, so a reload keeps the way back; the quiz's own read clears it once the attempt ended.
+ * The quiz attempts running in the app, so the student can leave an attempt's view (another course, a
+ * file, another page) and come back from anywhere (`RunningQuizChip`), and so that every tab knows
+ * when an attempt is about to end (`quiet.ts`). The attempt keeps running on Campus Virtual meanwhile,
+ * as it does when a student switches windows on the website. Kept on the device, so a reload keeps the
+ * way back; `keeping.ts` writes it, and the quiz's own read clears one that ended somewhere else.
  */
 export interface RunningQuiz {
   cmid: number
+  attemptId: number
   name: string
-  /** When the attempt ends, on this device's clock (null: it doesn't). */
+  /** When the attempt (or its grace period) ends, on this device's clock (null: it doesn't). */
   endsAt: number | null
+  /** The server's clock against this device's. */
+  offset: number
   /** It has a time limit; without one, `endsAt` is when the quiz closes. */
   timed: boolean
+  /** Its time ran out, and it can only be submitted. */
+  grace: boolean
 }
 
 const HOUR = 3_600_000
@@ -23,8 +29,11 @@ export const countdown = (left: number | null, timed: boolean): number | null =>
   left !== null && (timed || left < HOUR) ? Math.max(0, left) : null
 
 const KEY = 'campuspulse.quiz.running'
+const none: RunningQuiz[] = []
 const listeners = new Set<() => void>()
-let cache: { raw: string | null; value: RunningQuiz | null } = { raw: null, value: null }
+let cache: { raw: string | null; value: RunningQuiz[] } = { raw: null, value: none }
+/** Where the browser keeps nothing: for as long as the page lives. */
+let memory: string | null = null
 /** The attempts whose view is on screen now (the chip then has nothing to add). */
 const onScreen = new Set<number>()
 let screenVersion = 0
@@ -35,29 +44,49 @@ const emit = () => {
   for (const listener of listeners) listener()
 }
 
-function read(): RunningQuiz | null {
-  let raw: string | null = null
+/** Every attempt running, the one that ends first at the head. */
+export function runningQuizzes(): RunningQuiz[] {
+  let raw = memory
   try {
-    raw = localStorage.getItem(KEY)
+    raw ??= localStorage.getItem(KEY)
   } catch {
-    return null
+    // Only what the page keeps.
   }
   if (raw !== cache.raw) {
-    let value: RunningQuiz | null = null
+    let value = none
     try {
-      value = raw ? (JSON.parse(raw) as RunningQuiz) : null
+      const kept: unknown = JSON.parse(raw ?? '[]')
+      // An older version kept one, without its attempt.
+      if (Array.isArray(kept)) value = kept as RunningQuiz[]
     } catch {
-      value = null
+      // Unreadable: nothing is known to run.
     }
     cache = { raw, value }
   }
   return cache.value
 }
 
-function subscribe(listener: () => void) {
+export const runningQuiz = (cmid: number) => runningQuizzes().find((quiz) => quiz.cmid === cmid)
+
+function write(quizzes: RunningQuiz[]) {
+  const ends = ({ endsAt }: RunningQuiz) => endsAt ?? Infinity
+  const raw = quizzes.length > 0 ? JSON.stringify(quizzes.sort((a, b) => ends(a) - ends(b))) : null
+  if (raw === cache.raw) return
+  memory = null
+  try {
+    if (raw === null) localStorage.removeItem(KEY)
+    else localStorage.setItem(KEY, raw)
+  } catch {
+    memory = raw
+  }
+  emit()
+}
+
+/** Hears of every change, from other tabs too. */
+export function onRunningChange(listener: () => void) {
   listeners.add(listener)
   const onStorage = (event: StorageEvent) => {
-    if (event.key === KEY) listener()
+    if (event.key === KEY || event.key === null) listener()
   }
   window.addEventListener('storage', onStorage)
   return () => {
@@ -66,27 +95,12 @@ function subscribe(listener: () => void) {
   }
 }
 
-/** The attempt that is running, if any. */
-export const runningQuiz = read
-
-export function setRunningQuiz(quiz: RunningQuiz) {
-  try {
-    localStorage.setItem(KEY, JSON.stringify(quiz))
-  } catch {
-    // Without storage the chip just doesn't show.
-  }
-  emit()
-}
+export const setRunningQuiz = (quiz: RunningQuiz) =>
+  write([...runningQuizzes().filter(({ cmid }) => cmid !== quiz.cmid), quiz])
 
 /** The attempt of `cmid` ended (or was never running): no way back to show. */
 export function clearRunningQuiz(cmid: number) {
-  if (read()?.cmid !== cmid) return
-  try {
-    localStorage.removeItem(KEY)
-  } catch {
-    // Nothing kept, nothing to clear.
-  }
-  emit()
+  if (runningQuiz(cmid)) write(runningQuizzes().filter((quiz) => quiz.cmid !== cmid))
 }
 
 export function markAttemptOnScreen(cmid: number, shown: boolean) {
@@ -95,6 +109,8 @@ export function markAttemptOnScreen(cmid: number, shown: boolean) {
   screenVersion++
   emit()
 }
+
+export const isOnScreen = (cmid: number) => onScreen.has(cmid)
 
 export function requestResume(cmid: number) {
   resumeIntent = cmid
@@ -107,14 +123,14 @@ export function takeResume(cmid: number): boolean {
   return true
 }
 
-/** The running attempt to offer a way back to: none while its own view is on screen. */
+/** The running attempt to offer a way back to: the first to end that isn't on screen. */
 export function useRunningQuiz(): RunningQuiz | null {
-  const running = useSyncExternalStore(subscribe, read, () => null)
+  const running = useSyncExternalStore(onRunningChange, runningQuizzes, () => none)
   const version = useSyncExternalStore(
-    subscribe,
+    onRunningChange,
     () => screenVersion,
     () => 0,
   )
   void version
-  return running && !onScreen.has(running.cmid) ? running : null
+  return running.find((quiz) => !onScreen.has(quiz.cmid)) ?? null
 }

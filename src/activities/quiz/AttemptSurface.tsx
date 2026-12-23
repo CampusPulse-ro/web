@@ -1,7 +1,7 @@
 import { AnimatePresence, m } from 'motion/react'
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { CvQuiz, CvQuizFinish, CvQuizPage, CvQuizSummary } from '../../api/useCvQuizzes'
+import type { CvQuiz, CvQuizFinish, CvQuizSummary } from '../../api/useCvQuizzes'
 import { Banner } from '../../components/Banner'
 import { Button } from '../../components/Button'
 import { DrawnCheck } from '../../components/DrawnCheck'
@@ -17,8 +17,9 @@ import { useDateTimeFormat } from '../../i18n/format'
 import { CvNotice } from '../CvNotice'
 import { answered, inWords } from './answers'
 import { CLOSING_MS, ClosingError } from './attemptApi'
-import { clearRunningQuiz, countdown, markAttemptOnScreen, setRunningQuiz } from './running'
+import { countdown, markAttemptOnScreen } from './running'
 import { useSecureWindow } from './secureWindow'
+import type { AttemptSession } from './session'
 import { STATE_LOOK } from './looks'
 import { SubmitDialog } from './SubmitDialog'
 import { QuestionFrame } from './Question'
@@ -35,22 +36,32 @@ type View = 'questions' | 'summary' | 'result'
  */
 export function AttemptSurface({
   quiz,
-  start,
+  session,
   onLeave,
+  onTakenOver,
   onReview,
   under = false,
 }: {
   quiz: CvQuiz
-  start: CvQuizPage
+  session: AttemptSession
   onLeave: () => void
+  /** Another tab goes on with it. */
+  onTakenOver: () => void
   onReview: (attemptId: number) => void
   /** On the phone's screen: its app bar stays on top, so the attempt's header sticks under it. */
   under?: boolean
 }) {
   const { t } = useTranslation()
   const snack = useSnackbar()
-  const state = useAttempt(quiz.cmid, start)
-  const { attempt, result, session } = state
+  const state = useAttempt(quiz.cmid, session)
+  const { attempt, result, takenOver } = state
+  const giveUp = useRef(onTakenOver)
+  useEffect(() => {
+    giveUp.current = onTakenOver
+  })
+  useEffect(() => {
+    if (takenOver) giveUp.current()
+  }, [takenOver])
   const [chosenView, setView] = useState<View>('questions')
   // However it ended (submitted here, by the time, on another device), its result shows.
   const view: View = result ? 'result' : chosenView
@@ -95,15 +106,8 @@ export function AttemptSurface({
   /** Only Submit is left in the grace period; while the end hands it in, or once it's over, not even that. */
   const closed = timeUp !== null && timeUp !== 'grace'
 
-  // The way back from elsewhere in the app (`RunningQuizChip`): kept while the attempt runs,
-  // cleared once it's handed in or over. Leaving this view doesn't end the attempt.
-  const running = attempt.state === 'inProgress' || attempt.state === 'overdue'
-  const localEndsAt = endsAt !== null ? endsAt - state.offset : null
-  useEffect(() => {
-    if (running && !ended)
-      setRunningQuiz({ cmid: quiz.cmid, name: quiz.name, endsAt: localEndsAt, timed })
-    else clearRunningQuiz(quiz.cmid)
-  }, [running, ended, quiz.cmid, quiz.name, localEndsAt, timed])
+  // Leaving this view doesn't end the attempt (`keeping.ts`); while it is open the way back from
+  // elsewhere in the app (`RunningQuizChip`) isn't needed.
   useEffect(() => {
     markAttemptOnScreen(quiz.cmid, true)
     return () => markAttemptOnScreen(quiz.cmid, false)

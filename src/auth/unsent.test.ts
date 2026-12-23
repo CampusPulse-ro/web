@@ -21,11 +21,13 @@ describe('what a sign-out would lose', () => {
     expect(await unsentWork()).toBeNull()
   })
 
-  it('names the assignment, the quiz and how many messages', async () => {
+  it('names the assignment, the quizzes and how many messages', async () => {
     queryClient.setQueryData(['campusVirtual', 'assignments', null], [{ cmid: 84, name: 'Lab 4' }])
     staging.add(84, [new File(['x'], 'lab.c')])
     staging.text(85, 'A text', '')
-    setRunningQuiz({ cmid: 90, name: 'Quiz 2', endsAt: null, timed: false })
+    const running = { attemptId: 1, endsAt: null, offset: 0, timed: false, grace: false }
+    setRunningQuiz({ ...running, cmid: 90, name: 'Quiz 2' })
+    setRunningQuiz({ ...running, cmid: 91, name: 'Quiz 3' })
     localStorage.setItem(
       'campuspulse.outbox.dm:3',
       JSON.stringify({ to: { ref: 'dm:3' }, list: [{ id: 'a', state: 'failed', text: 'Hi' }] }),
@@ -39,14 +41,15 @@ describe('what a sign-out would lose', () => {
     })
     setDraft('reply:1', { subject: '', message: 'I think', files: [] })
     expect(await unsentWork()).toEqual({
-      quiz: 'Quiz 2',
+      quizzes: ['Quiz 2', 'Quiz 3'],
       handIns: ['Lab 4', null],
       questionnaires: ['Course evaluation'],
       messages: 1,
       drafts: 2,
     })
     clearRunningQuiz(90)
-    expect((await unsentWork())?.quiz).toBeNull()
+    clearRunningQuiz(91)
+    expect((await unsentWork())?.quizzes).toEqual([])
   })
 
   it('leaves out a text that is Campus Virtual’s again', async () => {

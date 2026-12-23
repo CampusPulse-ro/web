@@ -67,9 +67,9 @@ export function SignOutButton({
 
 function UnsentList({ unsent }: { unsent: Unsent }) {
   const { t } = useTranslation()
-  const { quiz, handIns, questionnaires, messages, drafts } = unsent
+  const { quizzes, handIns, questionnaires, messages, drafts } = unsent
   const lines: { icon: IconName; text: string }[] = []
-  if (quiz !== null) lines.push({ icon: 'quiz', text: t('auth.leaving.quiz', { name: quiz }) })
+  for (const name of quizzes) lines.push({ icon: 'quiz', text: t('auth.leaving.quiz', { name }) })
   for (const name of handIns)
     lines.push({
       icon: 'upload',
