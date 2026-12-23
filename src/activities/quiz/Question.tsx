@@ -80,6 +80,7 @@ export function QuestionFrame({
   const { t } = useTranslation()
   const marks = useMarks()
   const legendId = useId()
+  const textId = useId()
   const [element, setElement] = useState<HTMLDivElement | null>(null)
   const onElement = useCallback((el: HTMLDivElement | null) => setElement(el), [])
   const input = question.input
@@ -123,7 +124,13 @@ export function QuestionFrame({
     <fieldset
       ref={frame}
       className="m-0 flex min-w-0 flex-col gap-3 rounded-xl border-0 bg-surface-container p-4"
-      aria-labelledby={legendId}
+      // With its text, which a reader wouldn't hear on the way from one answer box to the next. Not
+      // where the boxes stand in the text: each says which blank it is.
+      aria-labelledby={
+        question.html && input?.kind !== 'gaps' && !input?.inline
+          ? `${legendId} ${textId}`
+          : legendId
+      }
     >
       <div className="flex items-center gap-2">
         <h3 id={legendId} className="m-0 text-title-m">
@@ -142,12 +149,14 @@ export function QuestionFrame({
         />
       </div>
       {question.html && (
-        <HtmlContent
-          html={question.html}
-          lines={null}
-          className="text-body-l"
-          onElement={onElement}
-        />
+        <div id={textId}>
+          <HtmlContent
+            html={question.html}
+            lines={null}
+            className="text-body-l"
+            onElement={onElement}
+          />
+        </div>
       )}
       {aside && !disabled && (
         <Banner
@@ -168,6 +177,7 @@ export function QuestionFrame({
         <Control
           question={question}
           input={input}
+          textId={question.html ? textId : undefined}
           draft={draft}
           onDraft={onDraft}
           disabled={disabled}
@@ -251,6 +261,7 @@ export function QuestionFrame({
 function Control({
   question,
   input,
+  textId,
   draft,
   onDraft,
   disabled,
@@ -260,6 +271,8 @@ function Control({
 }: {
   question: CvQuizQuestion
   input: CvQuizInput
+  /** The question's text, which describes a box that is only called "Answer". */
+  textId: string | undefined
   draft: Draft
   onDraft: (draft: Draft) => void
   disabled: boolean
@@ -276,6 +289,7 @@ function Control({
         <TextAnswer
           question={question}
           input={input}
+          textId={input.inline ? undefined : textId}
           draft={draft}
           onDraft={onDraft}
           disabled={disabled}
@@ -286,6 +300,7 @@ function Control({
       return (
         <Essay
           input={input}
+          textId={textId}
           draft={draft}
           onDraft={onDraft}
           disabled={disabled}
@@ -401,6 +416,7 @@ function Choices({
 function TextAnswer({
   question,
   input,
+  textId,
   draft,
   onDraft,
   disabled,
@@ -408,6 +424,7 @@ function TextAnswer({
 }: {
   question: CvQuizQuestion
   input: CvQuizInput
+  textId: string | undefined
   draft: Draft
   onDraft: (draft: Draft) => void
   disabled: boolean
@@ -420,6 +437,7 @@ function TextAnswer({
       type="text"
       inputMode={numeric ? 'decimal' : undefined}
       aria-label={t('quiz.answer')}
+      aria-describedby={textId}
       value={draft.text ?? ''}
       disabled={disabled}
       size={Math.max(4, Math.min(input.size ?? 20, 40))}
@@ -461,6 +479,7 @@ function TextAnswer({
  */
 function Essay({
   input,
+  textId,
   draft,
   onDraft,
   disabled,
@@ -468,6 +487,7 @@ function Essay({
   busy,
 }: {
   input: CvQuizInput
+  textId: string | undefined
   draft: Draft
   onDraft: (draft: Draft) => void
   disabled: boolean
@@ -491,6 +511,7 @@ function Essay({
       : editor && hasMoreFormatting(essay.text)
         ? t('quiz.essay.moreFormatting')
         : null
+  const describedBy = [textId, note && noteId].filter(Boolean).join(' ') || undefined
   const words = countWords(editor ? htmlToPlain(draft.text ?? '') : (draft.text ?? ''))
   const limits = [
     essay.minWords ? t('quiz.essay.min', { count: essay.minWords }) : null,
@@ -516,14 +537,14 @@ function Essay({
               value={draft.text ?? ''}
               onChange={(html) => onDraft({ text: html })}
               label={t('quiz.essay.label')}
-              describedBy={note ? noteId : undefined}
+              describedBy={describedBy}
               disabled={fixed}
               lines={essay.lines}
             />
           ) : (
             <textarea
               aria-label={t('quiz.essay.label')}
-              aria-describedby={note ? noteId : undefined}
+              aria-describedby={describedBy}
               rows={Math.max(4, Math.min(essay.lines, 20))}
               value={draft.text ?? ''}
               disabled={fixed}

@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { CvQuiz, CvQuizFinish, CvQuizSummary } from '../../api/useCvQuizzes'
 import { Banner } from '../../components/Banner'
+import { focusArrival } from '../../components/arrival'
 import { Button } from '../../components/Button'
 import { DrawnCheck } from '../../components/DrawnCheck'
 import { Icon } from '../../components/Icon'
@@ -153,19 +154,29 @@ export function AttemptSurface({
   // keyboard carries on from the top of the new page.
   const pageLine = useRef<HTMLParagraphElement>(null)
   const focusPage = useRef(false)
+  // Started or continued: "Start" and "Continue" are gone, and this is where the student is.
+  useEffect(() => focusArrival(() => pageLine.current), [])
+  // The time ran out, and only Submit is left, or nothing: the answer boxes let go of the focus.
+  const timeLine = useRef<HTMLDivElement>(null)
+  const locks = timeUp === 'grace' || timeUp === 'abandon'
   useEffect(() => {
-    if (!focusPage.current) return
+    if (locks) focusArrival(() => timeLine.current)
+  }, [locks])
+  useEffect(() => {
+    // From the summary the page changes first, and its line comes up after.
+    if (!focusPage.current || !pageLine.current) return
     focusPage.current = false
-    pageLine.current?.focus()
+    pageLine.current.focus()
   }, [state.page, view])
 
   const go = async (target: number) => {
     setDirection(target > state.page ? 1 : -1)
+    focusPage.current = true
     try {
       await state.goTo(target)
-      focusPage.current = true
       setView('questions')
     } catch (error) {
+      focusPage.current = false
       failed(error, 'pageFailed')
     }
   }
@@ -173,10 +184,11 @@ export function AttemptSurface({
   const moveOn = async () => {
     setConfirmMove(false)
     setDirection(1)
+    focusPage.current = true
     try {
       await state.moveOn()
-      focusPage.current = true
     } catch (error) {
+      focusPage.current = false
       failed(error, 'pageFailed')
     }
   }
@@ -252,7 +264,7 @@ export function AttemptSurface({
         </Banner>
       )}
       {!ended && timeUp && timeUp !== 'auto' && (
-        <div>
+        <div ref={timeLine} tabIndex={-1} className="outline-none">
           <Banner
             tone={timeUp === 'abandon' || timeUp === 'offline' ? 'error' : 'info'}
             icon="hourglassTop"
@@ -287,7 +299,10 @@ export function AttemptSurface({
           summary={summary}
           sequential={sequential}
           grace={attempt.state === 'overdue'}
-          onBack={() => setView('questions')}
+          onBack={() => {
+            focusPage.current = true
+            setView('questions')
+          }}
           onOpen={(page) => void go(page)}
           onSubmit={() => setFinishing(1)}
           closed={closed}
@@ -560,9 +575,10 @@ function Header({
     <div
       className={`sticky z-[2] -mx-1 flex flex-col gap-2 rounded-xl bg-surface-container-high px-3 py-2 ${under ? 'top-16' : 'top-0'}`}
     >
-      {said && showTimer && (
-        <VisuallyHidden live={said.urgent ? 'assertive' : true}>{said.text}</VisuallyHidden>
-      )}
+      {/* There before its words are: one that arrives with them is often not read out. */}
+      <VisuallyHidden live={said?.urgent ? 'assertive' : true}>
+        {showTimer && said?.text}
+      </VisuallyHidden>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <IconButton icon="close" label={t('quiz.leave')} onClick={onLeave} />
         <span className="min-w-0 flex-1 truncate text-title-m">
@@ -707,9 +723,16 @@ function Summary({
 }) {
   const { t } = useTranslation()
   const items = summary.questions.filter((q) => q.type !== 'description')
+  const heading = useRef<HTMLHeadingElement>(null)
+  useEffect(() => focusArrival(() => heading.current), [])
   return (
     <section aria-labelledby="quiz-summary" className="flex flex-col gap-4">
-      <h3 id="quiz-summary" className="m-0 text-title-l">
+      <h3
+        ref={heading}
+        id="quiz-summary"
+        tabIndex={-1}
+        className="m-0 scroll-mt-28 text-title-l outline-none"
+      >
         {t('quiz.summary.title')}
       </h3>
       <p className="m-0 text-body-m text-on-surface-variant">
@@ -746,7 +769,13 @@ function Summary({
                 <button
                   type="button"
                   className="cp-item cp-state w-full text-left"
-                  aria-label={t('quiz.summary.open', { number: item.number })}
+                  aria-label={[
+                    t('quiz.question', { number: item.number }),
+                    t(`quiz.state.${item.state}`),
+                    item.flagged ? t('quiz.mapFlagged') : null,
+                  ]
+                    .filter(Boolean)
+                    .join(', ')}
                   onClick={() => onOpen(item.page)}
                 >
                   {row}
@@ -790,29 +819,42 @@ function Result({
   const essay = done?.grade === null
   // Never "your answers were submitted" about some that may not have been.
   const byTime = state.unsent.size > 0 ? t('quiz.timeUp.autoSome') : t('quiz.timeUp.auto')
+  const got = done?.grade ?? null
+  const grade =
+    got !== null
+      ? t('quiz.gradeOf', { grade: num(got), max: num(result.quiz.maxGrade ?? 0) })
+      : null
+  const words = timeUp ? byTime : essay ? t('quiz.result.pending') : t('quiz.result.submitted')
+  // The focus comes here, and with it these words. When the student is busy elsewhere in the app, the
+  // words alone: the time can run out behind their back.
+  const box = useRef<HTMLElement>(null)
+  const [said, setSaid] = useState('')
+  const all = [words, grade].filter(Boolean).join(' ')
+  useEffect(
+    () =>
+      focusArrival(
+        () => box.current,
+        () => setSaid(all),
+      ),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, when the result comes up
+    [],
+  )
   return (
     <section
-      role="status"
-      className="flex flex-col items-start gap-4 rounded-xl bg-surface-container p-6"
+      ref={box}
+      tabIndex={-1}
+      aria-label={all}
+      className="flex scroll-mt-28 flex-col items-start gap-4 rounded-xl bg-surface-container p-6 outline-none"
     >
-      {done?.grade !== null && done?.grade !== undefined ? (
+      <VisuallyHidden live>{said}</VisuallyHidden>
+      <DrawnCheck size={48} />
+      {grade ? (
         <>
-          <DrawnCheck size={48} />
-          <p className="m-0 text-headline-s tabular-nums">
-            {t('quiz.gradeOf', {
-              grade: num(done.grade),
-              max: num(result.quiz.maxGrade ?? 0),
-            })}
-          </p>
+          <p className="m-0 text-headline-s tabular-nums">{grade}</p>
           {timeUp && <p className="m-0 text-body-m">{byTime}</p>}
         </>
       ) : (
-        <>
-          <DrawnCheck size={48} />
-          <p className="m-0 text-body-l">
-            {timeUp ? byTime : essay ? t('quiz.result.pending') : t('quiz.result.submitted')}
-          </p>
-        </>
+        <p className="m-0 text-body-l">{words}</p>
       )}
       <Unsent state={state} />
       <div className="flex flex-wrap gap-3">

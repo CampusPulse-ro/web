@@ -1,0 +1,67 @@
+import type { Locator, Page } from '@playwright/test'
+import { expect, openSignedIn, test } from './app.ts'
+
+/** Presses a button with the keyboard: what comes up has to take the focus itself. */
+async function press(button: Locator) {
+  await button.focus()
+  await button.page().keyboard.press('Enter')
+}
+/** The last step of starting and submitting takes no press in its first half second. */
+const readStep = (page: Page) => page.waitForTimeout(600)
+async function start(page: Page) {
+  await openSignedIn(page, '/courses/3?open=cm:90')
+  await press(page.getByRole('button', { name: 'Start attempt' }))
+  const dialog = page.getByRole('dialog', { name: /^Start/ })
+  await press(dialog.getByRole('button', { name: 'Continue' }))
+  await readStep(page)
+  await press(dialog.getByRole('button', { name: 'Start', exact: true }))
+}
+
+test('a quiz by keyboard: the focus goes along, and each question comes with its words', async ({
+  page,
+  api,
+}) => {
+  await start(page)
+  await expect(page.getByText('Page 1 of 2')).toBeFocused()
+  const first = page.getByRole('group', { name: 'Question 1 Name an amphibian:' })
+  const answer = first.getByRole('textbox', { name: 'Answer' })
+  await expect(answer).toHaveAccessibleDescription('Name an amphibian:')
+  await answer.fill('frog')
+  await press(page.getByRole('button', { name: 'Next', exact: true }))
+  await expect(page.getByText('Page 2 of 2')).toBeFocused()
+
+  // On a wide window it stands under the question map too.
+  await press(page.getByRole('button', { name: /^Finish attempt/ }).last())
+  await expect(page.getByRole('heading', { name: 'Summary of your attempt' })).toBeFocused()
+  await expect(page.getByRole('button', { name: 'Question 1, Answered' })).toBeVisible()
+  await press(page.getByRole('button', { name: 'Question 2, Not answered' }))
+  await expect(page.getByText('Page 2 of 2')).toBeFocused()
+
+  await press(page.getByRole('button', { name: /^Finish attempt/ }).last())
+  await press(page.getByRole('button', { name: 'Submit all and finish' }))
+  const dialog = page.getByRole('dialog')
+  await press(dialog.getByRole('button', { name: 'Continue' }))
+  await readStep(page)
+  await press(dialog.getByRole('button', { name: 'Submit', exact: true }))
+  await expect(page.getByRole('region', { name: '5 / 10' })).toBeFocused()
+  expect(api.quiz.texts[0]).toBe('frog')
+})
+
+test('when a quiz’s time runs out, the focus is on what became of it', async ({ page, api }) => {
+  api.quiz.seconds = 6
+  await start(page)
+  await page.getByRole('textbox', { name: 'Answer' }).fill('newt')
+  const result = page.getByRole('region', { name: /^Time's up\. Your answers were submitted\./ })
+  await expect(result).toBeFocused({ timeout: 12_000 })
+  expect(api.quiz.texts[0]).toBe('newt')
+})
+
+test('with an API that can’t see to its end, an attempt is taken on Campus Virtual', async ({
+  page,
+  api,
+}) => {
+  api.quiz.seesToTheEnd = false
+  await openSignedIn(page, '/courses/3?open=cm:90')
+  await expect(page.getByRole('link', { name: /Campus Virtual/ }).first()).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Start attempt' })).toHaveCount(0)
+})

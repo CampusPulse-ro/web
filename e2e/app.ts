@@ -1,5 +1,6 @@
 import { test as base, expect, type Page, type Route } from '@playwright/test'
 import * as data from './data.ts'
+import { MadeUpQuiz } from './quiz.ts'
 
 /** Where the built app asks (`VITE_API_BASE` of the build under test): nothing gets there. */
 const API = process.env.VITE_API_BASE ?? 'https://campuspulse-api-stage.thorsp.net'
@@ -41,6 +42,7 @@ export class MadeUpApi {
   response: Parameters<typeof data.survey>[0] = null
   survey: 'open' | 'closes' | 'showsOthers' = 'open'
   private saysNo = false
+  readonly quiz = new MadeUpQuiz()
   /** Marked in the session in progress. */
   present = false
   /** The assignment is a group's, and this is what the group has handed in. */
@@ -202,6 +204,15 @@ export class MadeUpApi {
         ? refuse(502, { type: 'campus-virtual-written', differs: [2] })
         : data.survey(this.response, false)
     },
+    'GET /me/campus-virtual/quizzes/:cmid': () => this.quiz.quiz,
+    'POST /me/campus-virtual/quizzes/:cmid/attempts': () => this.quiz.start(),
+    'GET /me/campus-virtual/quizzes/:cmid/attempts/:id': ({ query }) =>
+      this.quiz.page(Number(query.get('page') ?? 0)),
+    'PUT /me/campus-virtual/quizzes/:cmid/attempts/:id/answers': ({ body }) =>
+      this.quiz.save((body() as { answers: [] }).answers),
+    'GET /me/campus-virtual/quizzes/:cmid/attempts/:id/summary': () => this.quiz.summary,
+    'POST /me/campus-virtual/quizzes/:cmid/attempts/:id/finish': ({ body }) =>
+      this.quiz.finish((body() as { answers: [] }).answers),
     'GET /me/campus-virtual/attendance/:cmid': () => data.attendance,
     'POST /me/campus-virtual/attendance/:cmid/sessions': () => data.sessions(this.present),
     'POST /me/campus-virtual/attendance/:cmid/sessions/:session': () => {

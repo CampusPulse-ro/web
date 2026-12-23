@@ -518,7 +518,9 @@ export const activity = (cmid: number): Schemas['CampusVirtualActivity'] => ({
         ? 'attendance'
         : cmid === SURVEY
           ? 'questionnaire'
-          : 'page',
+          : cmid === 90
+            ? 'quiz'
+            : 'page',
   name:
     cmid === 84
       ? 'Lab 4 report'
@@ -526,7 +528,9 @@ export const activity = (cmid: number): Schemas['CampusVirtualActivity'] => ({
         ? 'Lab attendance'
         : cmid === SURVEY
           ? 'Course evaluation'
-          : `Lab ${cmid - 299} guide`,
+          : cmid === 90
+            ? 'Lab quiz'
+            : `Lab ${cmid - 299} guide`,
   available: true,
   restriction: null,
   dates: [],
