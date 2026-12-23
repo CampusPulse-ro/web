@@ -19,19 +19,27 @@ export type Language = (typeof languages)[number]
 export const defaultLanguage: Language = 'en'
 
 const storageKey = 'campuspulse.language'
+const unsaidKey = 'campuspulse.languageUnsaid'
 
 export function isLanguage(value: unknown): value is Language {
   return typeof value === 'string' && (languages as readonly string[]).includes(value)
 }
 
-function savedLanguage(): Language {
+/** The language kept under `key`; none where storage is blocked (private mode, disabled cookies). */
+function kept(key: string): Language | null {
   try {
-    const value = localStorage.getItem(storageKey)
-    return isLanguage(value) ? value : defaultLanguage
+    const value = localStorage.getItem(key)
+    return isLanguage(value) ? value : null
   } catch {
-    return defaultLanguage // storage blocked (private mode, disabled cookies): use the default
+    return null
   }
 }
+
+/** The language the student has chosen in this browser, if they ever did. */
+export const chosenLanguage = () => kept(storageKey)
+/** A choice the API doesn't have yet (`auth/accountLanguage.ts`). */
+export const unsaidLanguage = () => kept(unsaidKey)
+const savedLanguage = () => chosenLanguage() ?? defaultLanguage
 
 /** Each language's texts in a chunk of their own: a student downloads only the one they read. */
 const bundles: Record<Language, () => Promise<{ default: English }>> = {
@@ -80,13 +88,32 @@ export function currentLanguage(): Language {
   return isLanguage(i18n.resolvedLanguage) ? i18n.resolvedLanguage : defaultLanguage
 }
 
-/** Switch the UI language and remember it on this device. */
+const choices = new Set<() => void>()
+/** Hears of every language the student chooses here. */
+export function onLanguageChosen(listener: () => void) {
+  choices.add(listener)
+  return () => void choices.delete(listener)
+}
+
+/** The student chooses the UI's language: switched, and remembered on this device. */
 export function setLanguage(language: Language): void {
   void loadLanguage(language).then(() => i18n.changeLanguage(language))
   try {
     localStorage.setItem(storageKey, language)
+    localStorage.setItem(unsaidKey, language)
   } catch {
     // storage blocked: the choice lasts for this visit only
+  }
+  for (const listener of choices) listener()
+}
+
+/** The API has it now (unless the student has chosen another one meanwhile). */
+export function forgetUnsaidLanguage(language: Language): void {
+  if (unsaidLanguage() !== language) return
+  try {
+    localStorage.removeItem(unsaidKey)
+  } catch {
+    // Nothing was kept.
   }
 }
 
