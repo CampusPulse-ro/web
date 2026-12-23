@@ -18,6 +18,7 @@ import {
   type CvQuizQuestion,
   type CvQuizUpdate,
 } from '../../api/useCvQuizzes'
+import { fateOf } from '../../api/once'
 import { answerOf, draftOf, type Draft } from './answers'
 
 export type SaveState =
@@ -89,6 +90,25 @@ export function useAttempt(cmid: number, start: CvQuizPage) {
     latest.current = { questions, drafts, dirty, page }
   })
   const inFlight = useRef<Promise<boolean> | null>(null)
+  /** Questions whose answer went out without a word back (`answerOf`). */
+  const unheard = useRef(new Set<number>())
+  const answersOf = useCallback(
+    (asked: CvQuizQuestion[], all: Map<number, Draft>) =>
+      asked.map((q) => answerOf(q, all.get(q.slot) ?? {}, unheard.current.has(q.slot))),
+    [],
+  )
+  const sending = useCallback(async <T>(slots: number[], send: () => Promise<T>): Promise<T> => {
+    const now = slots.filter((slot) => !unheard.current.has(slot))
+    for (const slot of now) unheard.current.add(slot)
+    try {
+      const answer = await send()
+      for (const slot of slots) unheard.current.delete(slot)
+      return answer
+    } catch (error) {
+      if (fateOf(error) === 'not') for (const slot of now) unheard.current.delete(slot)
+      throw error
+    }
+  }, [])
 
   const take = useCallback(
     (info: CvQuizAttemptInfo, read: CvQuizQuestion[], keepDrafts: boolean) => {
@@ -140,11 +160,14 @@ export function useAttempt(cmid: number, start: CvQuizPage) {
       return false
     }
     const sent = new Map(slots.map((slot) => [slot, all.get(slot)]))
-    const answers = slots.map((slot) => answerOf(known.get(slot)!, all.get(slot) ?? {}))
+    const answers = answersOf(
+      slots.map((slot) => known.get(slot)!),
+      all,
+    )
     setSave({ kind: 'saving' })
     const run = (async () => {
       try {
-        const update = await saveQuizAnswers(cmid, attemptId, answers)
+        const update = await sending(slots, () => saveQuizAnswers(cmid, attemptId, answers))
         // Only what didn't change again while it was on its way is saved.
         setDirty((current) => {
           const next = new Set(current)
@@ -178,7 +201,7 @@ export function useAttempt(cmid: number, start: CvQuizPage) {
     const done = await run
     inFlight.current = null
     return done
-  }, [cmid, attemptId, take])
+  }, [cmid, attemptId, take, answersOf, sending])
 
   // What waits is kept on the device, so a closed tab or a lost connection doesn't lose it.
   useEffect(() => {
@@ -239,11 +262,14 @@ export function useAttempt(cmid: number, start: CvQuizPage) {
     try {
       const { questions: known, drafts: all, page: current } = latest.current
       const slots = pageSlots.get(current) ?? []
-      const answers = slots
-        .map((slot) => known.get(slot))
-        .filter((q): q is CvQuizQuestion => !!q && !!q.input && !q.input.readOnly)
-        .map((q) => answerOf(q, all.get(q.slot) ?? {}))
-      takePage(await moveQuizForward(cmid, attemptId, nextPage, answers))
+      const answers = answersOf(
+        slots
+          .map((slot) => known.get(slot))
+          .filter((q): q is CvQuizQuestion => !!q && !!q.input && !q.input.readOnly),
+        all,
+      )
+      const move = () => moveQuizForward(cmid, attemptId, nextPage, answers)
+      takePage(await sending(slots, move))
       setDirty((current) => {
         const next = new Set(current)
         for (const slot of slots) next.delete(slot)
@@ -252,7 +278,7 @@ export function useAttempt(cmid: number, start: CvQuizPage) {
     } finally {
       setLoading(false)
     }
-  }, [cmid, attemptId, nextPage, pageSlots, takePage])
+  }, [cmid, attemptId, nextPage, pageSlots, takePage, answersOf, sending])
 
   const applyUpdate = useCallback(
     (update: CvQuizUpdate, slot: number) => {
@@ -329,16 +355,17 @@ export function useAttempt(cmid: number, start: CvQuizPage) {
       if (!question) return
       await flush()
       const fresh = latest.current.questions.get(slot) ?? question
-      const answer = answerOf(fresh, latest.current.drafts.get(slot) ?? {})
+      const [answer] = answersOf([fresh], latest.current.drafts)
+      const change = {
+        sequenceCheck: fresh.sequenceCheck,
+        text: answer.text ?? undefined,
+        keep,
+        files,
+      }
       setSave({ kind: 'saving' })
       try {
         applyUpdate(
-          await saveQuizAttachments(cmid, attemptId, slot, {
-            sequenceCheck: fresh.sequenceCheck,
-            text: answer.text ?? undefined,
-            keep,
-            files,
-          }),
+          await sending([slot], () => saveQuizAttachments(cmid, attemptId, slot, change)),
           slot,
         )
         setSave({ kind: 'saved', at: Date.now() })
@@ -348,7 +375,7 @@ export function useAttempt(cmid: number, start: CvQuizPage) {
         throw error
       }
     },
-    [cmid, attemptId, flush, applyUpdate],
+    [cmid, attemptId, flush, applyUpdate, answersOf, sending],
   )
 
   const summary = useCallback(async () => {
@@ -360,9 +387,10 @@ export function useAttempt(cmid: number, start: CvQuizPage) {
   const finish = useCallback(
     async ({ timeUp }: { timeUp: boolean }) => {
       const { dirty: waiting, drafts: all, questions: known } = latest.current
-      const answers = [...waiting]
-        .filter((slot) => known.has(slot))
-        .map((slot) => answerOf(known.get(slot)!, all.get(slot) ?? {}))
+      const answers = answersOf(
+        [...waiting].map((slot) => known.get(slot)).filter((q): q is CvQuizQuestion => !!q),
+        all,
+      )
       const result = await finishQuizAttempt(cmid, attemptId, {
         confirm: !timeUp,
         timeUp,
@@ -378,7 +406,7 @@ export function useAttempt(cmid: number, start: CvQuizPage) {
       } else setAttempt((current) => ({ ...current, state: result.state }))
       return result
     },
-    [cmid, attemptId, take],
+    [cmid, attemptId, take, answersOf],
   )
 
   // Leaving the attempt view: the quiz panel reads its attempts again, and what waits is sent now
