@@ -53,9 +53,9 @@ async function round(build, origin) {
     await page.getByRole('heading', { level: 2, name: 'Lab 4 report' }).waitFor()
     await page.waitForTimeout(1500)
     await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 })
-    const seen = page.evaluate(
+    await page.evaluate(
       () =>
-        new Promise((done) => {
+        void (globalThis.seen = new Promise((done) => {
           const cards = () => document.querySelectorAll('aside h2, aside h3').length
           const before = cards()
           addEventListener(
@@ -83,10 +83,15 @@ async function round(build, origin) {
             },
             { capture: true, once: true },
           )
-        }),
+        })),
     )
     await page.keyboard.press('Escape')
-    const result = await seen
+    const result = await page.evaluate(() =>
+      Promise.race([
+        globalThis.seen,
+        new Promise((_, no) => setTimeout(() => no(new Error('no close seen')), 9000)),
+      ]),
+    )
     for (const [k, v] of Object.entries(result))
       ((got[`${time} close ${k.padEnd(8)}`] ??= {})[build] ??= []).push(v)
     await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 })

@@ -86,6 +86,6 @@ jobs:
           (cd ../base && bunx vite preview --port 4181 --strictPort > /dev/null &)
           bunx vite preview --port 4182 --strictPort > /dev/null &
           sleep 4
-          bun e2e/measure.ts
+          timeout 800 bun e2e/measure.ts
         env:
           VITE_API_BASE: https://campuspulse-api-stage.thorsp.net
