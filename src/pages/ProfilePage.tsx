@@ -4,7 +4,7 @@ import { LoadError, NothingSaved } from '../components/LoadStates'
 import { waitingOffline } from '../api/queryState'
 import { useTranslation } from 'react-i18next'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { ApiError, type Me } from '../api/client'
+import { ApiError, type Me, type UnlinkUptProblem } from '../api/client'
 import { useMe, useUnlinkUpt } from '../api/useAccount'
 import { useCampusVirtual } from '../api/useCampusVirtual'
 import { useApiStatus } from '../api/useApiStatus'
@@ -22,6 +22,7 @@ import { useWaitMessage } from '../auth/codeFlow'
 import { PersonalEmailPrompt } from '../auth/PersonalEmailPrompt'
 import { ProblemMessage } from '../auth/ProblemMessage'
 import { updateUser } from '../auth/session'
+import { UnlinkUpt } from '../auth/UnlinkUpt'
 import { CampusVirtualSection } from '../campusVirtual/CampusVirtualSection'
 import { StorageSection } from '../files/StorageSection'
 import { NotificationSettings } from '../notifications/NotificationSettings'
@@ -35,7 +36,6 @@ import { IconButton } from '../components/IconButton'
 import { LanguageSwitch } from '../components/LanguageSwitch'
 import { List, ListItem, SectionTitle } from '../components/List'
 import { rememberLeaving, rememberOrigin } from '../components/origin'
-import { Modal, ModalActions } from '../components/Modal'
 import { SavedDataNotice } from '../components/SavedDataNotice'
 import { Segmented } from '../components/Segmented'
 import { Skeleton } from '../components/Skeleton'
@@ -175,12 +175,18 @@ function SignInMethods({ user, startLinkingUpt }: { user: Me; startLinkingUpt: (
   // Without an email, UPT is the only way back in: the API refuses to unlink it.
   const canUnlink = user.email !== null
 
+  const refused = unlink.error instanceof ApiError ? unlink.error : null
+  const from = (refused?.body as Partial<UnlinkUptProblem> | null)?.availableAt
   const unlinkRefusal =
-    unlink.error instanceof ApiError && unlink.error.type === 'last-sign-in-method'
+    refused?.type === 'last-sign-in-method'
       ? t('account.upt.lastMethod')
-      : unlink.isError
-        ? (waitMessage(unlink.error) ?? t('account.upt.unlinkFailed'))
-        : null
+      : refused?.type === 'unlink-too-soon'
+        ? from
+          ? t('account.upt.tooSoonUntil', { date: format.dateTime(Date.parse(from)) })
+          : t('account.upt.tooSoon')
+        : unlink.isError && !confirming
+          ? (waitMessage(unlink.error) ?? t('account.upt.unlinkFailed'))
+          : null
 
   const linkUpt = () => {
     unlink.reset()
@@ -336,41 +342,18 @@ function SignInMethods({ user, startLinkingUpt }: { user: Me; startLinkingUpt: (
         onLinkUpt={linkUpt}
       />
 
-      <Modal
+      <UnlinkUpt
         open={confirming}
-        onClose={() => setConfirming(false)}
-        busy={unlink.isPending}
-        variant="dialog"
-        icon="linkOff"
-        title={t('account.upt.unlinkTitle')}
-        description={
+        body={
           // Campus Virtual was connected as this UPT account: it goes with it.
           campusVirtual.data && campusVirtual.data.status !== 'notConnected'
             ? t('account.upt.unlinkBodyCampusVirtual', { email: user.email ?? '' })
             : t('account.upt.unlinkBody', { email: user.email ?? '' })
         }
-      >
-        <ModalActions>
-          <Button
-            variant="text"
-            onClick={() => setConfirming(false)}
-            disabled={unlink.isPending}
-            data-autofocus
-          >
-            {t('account.upt.cancel')}
-          </Button>
-          <Button
-            variant="danger"
-            loading={unlink.isPending}
-            onClick={() => {
-              clearUptOutcome()
-              unlink.mutate(undefined, { onSettled: () => setConfirming(false) })
-            }}
-          >
-            {t('account.upt.unlinkConfirm')}
-          </Button>
-        </ModalActions>
-      </Modal>
+        unlink={unlink}
+        onStart={clearUptOutcome}
+        onClose={() => setConfirming(false)}
+      />
     </section>
   )
 }

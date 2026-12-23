@@ -180,6 +180,9 @@
       "unlinkBody": "You'll sign in with {{email}} from now on. Your deadlines and settings stay.",
       "unlinkBodyCampusVirtual": "You'll sign in with {{email}} from now on. Your deadlines and settings stay. Campus Virtual is disconnected too: it connects through your UPT account.",
       "cancel": "Cancel",
+      "codeFirst": "Your account's email changed a short while ago. We'll send a code to <email>{{email}}</email>, the address it had before, to check it's you.",
+      "tooSoon": "Your account's email changed a short while ago, so UPT can't be unlinked yet.",
+      "tooSoonUntil": "Your account's email changed a short while ago. You can unlink UPT from {{date}}.",
       "unlinkConfirm": "Unlink"
     }
   },

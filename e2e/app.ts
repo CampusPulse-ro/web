@@ -6,6 +6,10 @@ const API = process.env.VITE_API_BASE ?? 'https://campuspulse-api-stage.thorsp.n
 
 /** What isn't there (404). */
 const NOT_THERE = Symbol('404')
+/** The status of an answer that isn't 200. */
+const STATUS = Symbol('status')
+const refuse = (status: number, problem: object) => ({ ...problem, [STATUS]: status })
+const statusOf = (answer: object) => (answer as { [STATUS]?: number })[STATUS] ?? 200
 type Answer = object | null | typeof NOT_THERE
 type Handler = (request: { path: string[]; query: URLSearchParams; body: () => unknown }) => Answer
 
@@ -15,6 +19,9 @@ export class MadeUpApi {
   handedIn = ''
   /** The API doesn't know the browser's session any more. */
   sessionEnded = false
+  me = data.me
+  /** Unlinking UPT asks for a code first. */
+  unlinkNeedsCode = false
   /** Whether the semester's timetable has been loaded, and the student has chosen a group. */
   timetableLoaded = true
   hasGroup = true
@@ -34,7 +41,20 @@ export class MadeUpApi {
     'POST /auth/email/verify': () => data.token,
     'POST /auth/refresh': () => data.token,
     'POST /auth/sign-out': () => null,
-    'GET /me': () => data.me,
+    'GET /me': () => this.me,
+    'DELETE /me/identities/upt-microsoft': () =>
+      this.unlinkNeedsCode
+        ? refuse(409, { type: 'unlink-code-required', emailHint: 'a***@old.example' })
+        : this.unlink(),
+    'POST /me/identities/upt-microsoft/unlink/start': () => ({
+      expiresInSeconds: 600,
+      resendAfterSeconds: 60,
+      emailHint: 'a***@old.example',
+    }),
+    'POST /me/identities/upt-microsoft/unlink/verify': ({ body }) =>
+      (body() as { code: string }).code === '123456'
+        ? this.unlink()
+        : refuse(400, { type: 'invalid-code' }),
     'GET /me/settings': () => (this.hasGroup ? data.settings : data.noSettings),
     'PUT /me/settings': () => {
       this.hasGroup = true
@@ -111,6 +131,15 @@ export class MadeUpApi {
     },
   }
 
+  private unlink() {
+    this.me = {
+      ...this.me,
+      uptLinked: false,
+      identities: this.me.identities.filter(({ provider }) => provider !== 'upt-microsoft'),
+    }
+    return null
+  }
+
   async answer(route: Route) {
     const request = route.request()
     const url = new URL(request.url())
@@ -151,7 +180,15 @@ export class MadeUpApi {
     } else if (refused) this.refusal = null
     await route.fulfill({
       // An unknown request fails loudly, not as something that just isn't there.
-      status: !key ? 501 : refused ? 409 : answer === NOT_THERE ? 404 : answer === null ? 204 : 200,
+      status: !key
+        ? 501
+        : refused
+          ? 409
+          : answer === NOT_THERE
+            ? 404
+            : answer === null
+              ? 204
+              : statusOf(answer),
       headers: { 'access-control-allow-origin': '*' },
       ...(answer === null || answer === NOT_THERE ? {} : { json: answer }),
     })
