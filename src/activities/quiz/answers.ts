@@ -68,6 +68,8 @@ export function answerOf(question: CvQuizQuestion, draft: Draft, unheard = false
     case 'essay': {
       const { format, text: saved } = question.input.essay ?? { format: 'plain', text: '' }
       const text = draft.text ?? ''
+      // It takes files only: no text, not even an empty one.
+      if (format === 'none') return { ...base, text: null }
       if (format !== 'editor') return { ...base, text }
       // Not changed here: null keeps it as it was written there, with what this editor can't hold.
       const unchanged = !unheard && text === cleanEssayHtml(saved)
@@ -163,16 +165,52 @@ export function essayText(question: CvQuizQuestion, text: string): string {
   return question.input?.essay?.format === 'editor' ? htmlToPlain(text) : text
 }
 
-/** Plain text written in the essay's editor, as the HTML Moodle stores: paragraphs, line breaks. */
-export function plainToHtml(text: string): string {
-  const escape = (value: string) =>
-    value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-  return text
-    .split(/\n{2,}/)
-    .map((paragraph) => paragraph.trim())
-    .filter(Boolean)
-    .map((paragraph) => `<p>${escape(paragraph).replace(/\n/g, '<br>')}</p>`)
-    .join('')
+/** An answer in words, to read and to copy. */
+export function inWords({ input }: CvQuizQuestion, draft: Draft): string {
+  const words = (options: { value: string; html: string }[] | null | undefined, values: string[]) =>
+    values.map((value) => htmlToPlain(options?.find((one) => one.value === value)?.html ?? value))
+  switch (input?.kind) {
+    case 'oneChoice':
+      return words(input.options, draft.choice ? [draft.choice] : []).join('')
+    case 'severalChoices':
+      return words(input.options, draft.choices ?? []).join('\n')
+    case 'matching':
+      return (input.stems ?? [])
+        .filter(({ id }) => draft.parts?.[id]?.length)
+        .map(
+          ({ id, html }) =>
+            `${htmlToPlain(html)}: ${words(input.options, draft.parts![id]).join()}`,
+        )
+        .join('\n')
+    case 'gaps':
+      return (input.gaps ?? [])
+        .map(({ id, options }, at) => ({
+          at,
+          said: words(options, draft.parts?.[id] ?? []).join(),
+        }))
+        .filter(({ said }) => said)
+        .map(({ at, said }) => `${at + 1}: ${said}`)
+        .join('\n')
+    case 'ordering':
+      return (draft.order ?? [])
+        .map((key) => htmlToPlain(input.items?.find((item) => item.key === key)?.html ?? key))
+        .map((item, at) => `${at + 1}. ${item}`)
+        .join('\n')
+    case 'essay':
+      return input.essay?.format === 'editor' ? htmlToPlain(draft.text ?? '') : (draft.text ?? '')
+    default:
+      return [draft.text, draft.unit].filter(Boolean).join(' ')
+  }
+}
+
+/**
+ * What is pasted in the essay's editor, as HTML of the editor's own, or null: its plain text is what
+ * the student copied. Code copied from an editor like VS Code comes as styled boxes that keep its
+ * lines and indentation only through their styles, which don't come in.
+ */
+export function pastedHtml(html: string): string | null {
+  if (!html || (/white-space:\s*pre/i.test(html) && !/<pre\b/i.test(html))) return null
+  return cleanEssayHtml(html)
 }
 
 /** An editor essay's stored HTML as text to edit: paragraphs and breaks become new lines. */
