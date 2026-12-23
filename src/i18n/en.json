@@ -645,6 +645,8 @@
     "title": "Timetable setup",
     "stepOf": "Step {{step}} of {{steps}}",
     "previousStep": "Previous step",
+    "signedInAs": "You're signed in as {{email}}.",
+    "notYou": "Not you? Sign out",
     "programme": {
       "heading": "Your programme",
       "about": "Pick the programme you study. You can change everything here later."

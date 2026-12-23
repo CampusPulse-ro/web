@@ -645,6 +645,8 @@
     "title": "Configurarea orarului",
     "stepOf": "Pasul {{step}} din {{steps}}",
     "previousStep": "Pasul anterior",
+    "signedInAs": "Ești conectat ca {{email}}.",
+    "notYou": "Nu ești tu? Deconectează-te",
     "programme": {
       "heading": "Specializarea ta",
       "about": "Alege specializarea la care studiezi. Poți schimba totul aici mai târziu."

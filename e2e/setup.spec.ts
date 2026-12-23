@@ -22,3 +22,14 @@ test('sets up a timetable that was not there yet a moment ago', async ({ page, a
   await expect(noSemester).toBeHidden()
   expect(api.writes).toEqual(['PUT /me/settings'])
 })
+
+test('whoever signed in with the wrong account can leave the setup', async ({ page, api }) => {
+  api.hasGroup = false
+  // Made with UPT alone: the account has no email of its own.
+  const upt = api.me.identities.filter(({ provider }) => provider === 'upt-microsoft')
+  api.me = { ...api.me, email: null, identities: upt }
+  await openSignedIn(page, '/setup')
+  await expect(page.getByText(`You're signed in as ${upt[0].email}.`)).toBeVisible()
+  await page.getByRole('button', { name: 'Not you? Sign out' }).click()
+  await expect(page).toHaveURL(/\/sign-in$/)
+})
