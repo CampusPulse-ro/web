@@ -36,8 +36,34 @@ export const cvContentsKey = (courseId: number) => [root, 'course', courseId, 'c
 export const cvGradesKey = (courseId: number) => [root, 'course', courseId, 'grades'] as const
 export const cvHistoryKey = [root, 'history'] as const
 
+/** The page was loaded with the browser's reload: that is how a student asks for what is there now. */
+const [opened] =
+  'getEntriesByType' in performance
+    ? (performance.getEntriesByType('navigation') as PerformanceNavigationTiming[])
+    : []
+let wantsFresh = opened?.type === 'reload'
+
+/** The next read of the list is Campus Virtual's own, not the copy the API keeps for ten minutes. */
+export function readCoursesFresh() {
+  wantsFresh = true
+}
+
+/**
+ * The list, from the API's copy of the last ten minutes unless it was asked for on purpose: a reload,
+ * a retry, a connection just made (api #210; four calls to Campus Virtual less). What is due is always
+ * read.
+ */
 export async function fetchCvCourseList(signal?: AbortSignal): Promise<CvCourseList> {
-  return unwrap(await api.GET('/me/campus-virtual/courses', { signal }))
+  const query = wantsFresh ? {} : { fresh: false }
+  try {
+    const list = unwrap(await api.GET('/me/campus-virtual/courses', { params: { query }, signal }))
+    wantsFresh = false
+    return list
+  } catch (error) {
+    // The next one is the student's retry (or the page's, which had nothing to show).
+    if (!signal?.aborted) wantsFresh = true
+    throw error
+  }
 }
 
 /**
@@ -51,6 +77,8 @@ export function useCvCourseList(enabled: boolean) {
     enabled,
     // Courses change a few times a semester; their counts (due, new) refresh with the page.
     staleTime: 60_000,
+    // The list saved in this browser may be a minute old, and the API's copy it came from ten.
+    refetchOnMount: () => (wantsFresh ? 'always' : true),
     queryFn: ({ signal }) => fetchCvCourseList(signal),
   })
 }
