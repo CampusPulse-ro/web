@@ -173,9 +173,11 @@ export async function startConversation(userId: string, text: string) {
  */
 export async function markConversationRead(conversation: ChatConversation) {
   if (conversation.unread === 0) return
-  await api.POST('/me/campus-virtual/conversations/{conversationId}/read', {
-    params: { path: { conversationId: Number(conversation.id) } },
-  })
+  unwrap(
+    await api.POST('/me/campus-virtual/conversations/{conversationId}/read', {
+      params: { path: { conversationId: Number(conversation.id) } },
+    }),
+  )
   patchConversation({ ...conversation, unread: 0 })
   queryClient.setQueryData<InfiniteData<ChatConversationDetail>>(
     conversationKey(conversation.id),
@@ -220,9 +222,11 @@ export async function setConversationFlag(
 
 /** Deletes the conversation for the student only. */
 export async function deleteConversation(id: string) {
-  await api.DELETE('/me/campus-virtual/conversations/{conversationId}', {
-    params: { path: { conversationId: Number(id) } },
-  })
+  unwrap(
+    await api.DELETE('/me/campus-virtual/conversations/{conversationId}', {
+      params: { path: { conversationId: Number(id) } },
+    }),
+  )
   queryClient.removeQueries({ queryKey: conversationKey(id) })
   queryClient.setQueriesData<ChatPersonDetail>({ queryKey: [root, 'person'] }, (old) =>
     old && old.conversationId === id ? { ...old, conversationId: null } : old,

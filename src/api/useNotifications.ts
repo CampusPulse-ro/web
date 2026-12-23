@@ -35,9 +35,11 @@ export function useNotifications(enabled = true) {
 export async function markNotificationsRead(which: { ids: string[] } | { all: true }) {
   const all = 'all' in which
   if (!all && which.ids.length === 0) return
-  await api.POST('/me/notifications/read', {
-    body: all ? { ids: [], all: true } : { ids: which.ids, all: false },
-  })
+  unwrap(
+    await api.POST('/me/notifications/read', {
+      body: all ? { ids: [], all: true } : { ids: which.ids, all: false },
+    }),
+  )
   const ids = all ? null : new Set(which.ids)
   let marked = 0
   queryClient.setQueryData<InfiniteData<NotificationPage>>(notificationsKey, (old) => {
