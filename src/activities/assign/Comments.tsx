@@ -8,6 +8,7 @@ import {
   addComment,
   deleteComment,
   findComment,
+  reloadComments,
   useCvComments,
   type CvComment,
 } from '../../api/useCvForums'
@@ -104,14 +105,17 @@ export function Comments({
     const going = text.trim()
     const known = data.comments.map((comment) => comment.id)
     try {
-      const { became } = await postOnce(
+      const posted = await postOnce(
         `comment:${assignmentId}`,
         going,
         () => addComment(courseId, assignmentId, going),
         () => findComment(courseId, assignmentId, going, known),
       )
-      if (became === 'done') write('')
-      else
+      const { became } = posted
+      if (became === 'done') {
+        write('')
+        if (!posted.result) reloadComments(courseId, assignmentId)
+      } else
         setFailure(
           t(
             became === 'earlier'

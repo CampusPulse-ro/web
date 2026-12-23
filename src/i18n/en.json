@@ -1464,6 +1464,8 @@
     "refusedNoReason": "it gave no reason.",
     "notAllowedNow": "Campus Virtual doesn't take changes to it right now. Nothing changed.",
     "invalid": "It doesn't meet the assignment's rules, so nothing was sent:",
+    "written": "Campus Virtual has it, but couldn't be read again just now. This page may still show what was there before.",
+    "loadAgain": "Load again",
     "notHandedIn": "Not handed in. Nothing changed on Campus Virtual, and your files are still here.",
     "notArrived": "The connection dropped. Campus Virtual doesn't have it so far, and your files are still here.",
     "notKnown": "The connection dropped, and Campus Virtual can't be read right now, so it isn't known yet whether it has this. Your files are still here.",
@@ -2563,6 +2565,7 @@
       "unknown": "Campus Virtual didn't answer, so we can't tell yet whether they were sent. Your answers are still here. If you send again, we look first and don't send them twice.",
       "untold": "Campus Virtual didn't answer, and it doesn't show whether these answers arrived. They're still here. Before you send them again, see there: they could end up there twice."
     },
+    "savedNotLoaded": "This page is saved, but the other one couldn't be loaded. Try again.",
     "saveFailed": "Couldn't save this page. Your answers are still here: try again.",
     "leave": {
       "title": "Leave this page?",
@@ -2631,6 +2634,7 @@
     "marked": "Marked: {{status}}.",
     "refused": "Campus Virtual didn't record it.",
     "notMarkable": "This session can't be marked now.",
+    "recorded": "It's recorded on Campus Virtual, but the sessions couldn't be read again. Look at them again.",
     "unsure": "Campus Virtual didn't answer, so we can't tell whether it was recorded. Look at the sessions again.",
     "lookAgain": "Look again",
     "markFailed": "Couldn't mark it. Try again.",

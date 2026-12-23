@@ -1,6 +1,6 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { api, unwrap } from './client'
-import type { Counted } from './once'
+import { afterWrite, type Counted } from './once'
 import { queryClient } from './queryClient'
 import type { components } from './schema'
 
@@ -60,10 +60,11 @@ export const refreshDatabase = (cmid: number) =>
 
 /** Adds the student's entry (can't be undone here): the entry read again. */
 export async function addDatabaseEntry(cmid: number, values: CvDatabaseValueInput[]) {
-  return unwrap(
+  return afterWrite(
     await api.POST('/me/campus-virtual/databases/{cmid}/entries', {
       params: { path: { cmid } },
       body: { values, confirm: true },
     }),
+    () => refreshDatabase(cmid),
   )
 }

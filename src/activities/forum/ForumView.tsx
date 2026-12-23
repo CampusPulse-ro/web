@@ -4,6 +4,7 @@ import { SavedDataNotice } from '../../components/SavedDataNotice'
 import { cvProblemOf } from '../../api/useCampusVirtualActivities'
 import { useCvFileLinks } from '../../api/useCvCourses'
 import {
+  afterRead,
   findDiscussion,
   startDiscussion,
   useCvDiscussions,
@@ -169,7 +170,9 @@ export function ForumView({ cmid, courseId }: { cmid: number; courseId: number |
             onPosted={(discussion) => {
               setComposing(false)
               snack(t('forum.started'))
-              setOpen(discussion.id)
+              // Null: it is there, and the list is loaded again to show it.
+              if (discussion) setOpen(discussion.id)
+              else afterRead(cmid)
             }}
             onCancel={() => setComposing(false)}
           />

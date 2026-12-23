@@ -3,32 +3,54 @@
  * the API finishes a write that reached it, so it is looked for before it is called not sent, and
  * before it is sent again.
  */
-import { ApiError } from './client'
+import { ApiError, unwrap } from './client'
 
 /** When to look for a write that had no answer (ms, each after the look before it). */
 export const LOOK_AFTER = [1500, 4000, 8000]
 export const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))
 
 /**
- * A write that failed without the API saying what became of it: no answer at all, or a gateway's
- * (502, 503, 504: nginx gave up, the API restarted, Campus Virtual's own answer was lost). One that
- * never left, because the session couldn't be renewed, is not (`SessionUnavailableError`).
+ * What a write that failed did on Campus Virtual, by the API's word (api #176):
+ * - `made`: it was made, and only reading the page again failed. It is done, and never sent again.
+ * - `unknown`: nobody knows. No answer at all, a gateway's (nginx gave up, the API restarted), or
+ *   Campus Virtual didn't answer the write (`mayBeWritten`): look before it is said or sent again.
+ * - `not`: nothing was written. So also when the request never left, because the session couldn't be
+ *   renewed (`SessionUnavailableError`).
  */
-export const mayHaveHappened = (error: unknown) =>
-  error instanceof ApiError
-    ? error.status >= 500
-    : !(error instanceof Error && error.name === 'SessionUnavailableError')
+export function fateOf(error: unknown): 'made' | 'unknown' | 'not' {
+  if (!(error instanceof ApiError))
+    return error instanceof Error && error.name === 'SessionUnavailableError' ? 'not' : 'unknown'
+  const { status, type, body } = error
+  if (type === 'campus-virtual-written') return 'made'
+  // On any problem: this request was refused, but a try of it before went in.
+  if ((body as { mayBeWritten?: unknown } | null)?.mayBeWritten === true) return 'unknown'
+  if (status < 500 || type?.startsWith('campus-virtual-')) return 'not'
+  // The API's own time limit (nginx's has no problem in it).
+  return status === 504 && type !== null ? 'not' : 'unknown'
+}
 
-/** Campus Virtual itself answered with an error: its words say why. It may be the answer to the read
- * after the write, so one look says whether the write was made. */
-export const campusVirtualRefused = (error: unknown) =>
-  error instanceof ApiError && error.type === 'campus-virtual-error'
+export const mayHaveHappened = (error: unknown) => fateOf(error) === 'unknown'
+
+/** The answer of a write, which is the page as it is after it. Null: the write was made, but the page
+ * couldn't be read again, and `reload` loads it. */
+export function afterWrite<T>(
+  result: { data?: T; error?: unknown; response: Response },
+  reload: () => void,
+): T | null {
+  try {
+    return unwrap(result)
+  } catch (error) {
+    if (fateOf(error) !== 'made') throw error
+    reload()
+    return null
+  }
+}
 
 /** Campus Virtual itself didn't take it. Anything else that stops a write (too many at once, a session
  * that couldn't be renewed) is ours to say, not its. */
 export const campusVirtualSaidNo = (error: unknown) =>
-  campusVirtualRefused(error) ||
-  (error instanceof ApiError && error.type === 'campus-virtual-write-refused')
+  error instanceof ApiError &&
+  (error.type === 'campus-virtual-error' || error.type === 'campus-virtual-write-refused')
 
 /**
  * Whether two texts say the same, whatever Moodle did to one's spaces, entities and smileys: is what
@@ -40,12 +62,13 @@ export function sameWords(a: string, b: string): boolean {
 }
 
 /**
- * How a post went. `missing`: no answer, and it isn't there after about 14 s (it may still arrive, so
+ * How a post went. `done` without a result: it was made, but the page couldn't be read again and has to
+ * be loaded. `missing`: no answer, and it isn't there after about 14 s (it may still arrive, so
  * the next try looks first). `unknown`: no answer, and it couldn't be looked up. `earlier`: nothing
  * was sent, because the try before this one, with something else in it, has arrived after all.
  */
 export type Posted<T> =
-  { became: 'done'; result: T } | { became: 'missing' | 'unknown' | 'earlier' }
+  { became: 'done'; result: T | null } | { became: 'missing' | 'unknown' | 'earlier' }
 
 /** Posts without an answer, by what they are for: what went, and how to find it. */
 const unanswered = new Map<string, { what: string; find: () => Promise<unknown> }>()
@@ -77,11 +100,11 @@ export async function postOnce<T>(
   try {
     return { became: 'done', result: await post() }
   } catch (error) {
-    if (!mayHaveHappened(error)) throw error
-    const refused = campusVirtualRefused(error)
-    if (!refused) unanswered.set(key, { what, find })
+    const fate = fateOf(error)
+    if (fate === 'not') throw error
+    if (fate === 'unknown') unanswered.set(key, { what, find })
     let read = false
-    for (const pause of refused ? [0] : LOOK_AFTER) {
+    for (const pause of fate === 'made' ? [0] : LOOK_AFTER) {
       await wait(pause)
       try {
         const found = await find()
@@ -94,7 +117,9 @@ export async function postOnce<T>(
         read = false
       }
     }
-    if (refused) throw error
+    if (fate === 'made') return { became: 'done', result: null }
+    // It said no, and what may have been made before isn't there: its reason counts.
+    if (read && error instanceof ApiError && error.status < 500) throw error
     return { became: read ? 'missing' : 'unknown' }
   }
 }
@@ -145,11 +170,15 @@ export async function sendOnce(
     uncounted.delete(key)
     return 'done'
   } catch (error) {
-    if (!mayHaveHappened(error)) throw error
-    const refused = campusVirtualRefused(error)
+    const fate = fateOf(error)
+    if (fate === 'not') throw error
+    if (fate === 'made') {
+      uncounted.delete(key)
+      return 'done'
+    }
     uncounted.set(key, { before, what })
     let seen: Counted | null = null
-    for (const pause of refused ? [0] : LOOK_AFTER) {
+    for (const pause of LOOK_AFTER) {
       await wait(pause)
       seen = await count().catch(() => null)
       if (seen && seen.count > before) {
@@ -157,7 +186,7 @@ export async function sendOnce(
         return 'done'
       }
     }
-    if (refused) throw error
+    if (seen && !seen.blind && error instanceof ApiError && error.status < 500) throw error
     return seen === null ? 'unknown' : seen.blind ? 'untold' : 'missing'
   }
 }

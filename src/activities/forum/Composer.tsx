@@ -65,7 +65,8 @@ export function Composer<T>({
   /** Looks for this very post, sent `at`, on Campus Virtual: its answer never came (`postOnce`). */
   find: (draft: PostDraft, at: number) => Promise<T | null>
   onCancel?: () => void
-  onPosted: (result: T, draft: PostDraft) => void
+  /** Null: it is there, but couldn't be read again. */
+  onPosted: (result: T | null, draft: PostDraft) => void
 }) {
   const { t } = useTranslation()
   const bytes = useBytes()

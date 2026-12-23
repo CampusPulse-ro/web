@@ -1464,6 +1464,8 @@
     "refusedNoReason": "nu a spus de ce.",
     "notAllowedNow": "Campus Virtual nu primește schimbări acum. Nu s-a schimbat nimic.",
     "invalid": "Nu respectă regulile temei, așa că nu s-a trimis nimic:",
+    "written": "Campus Virtual a primit tot, dar nu a mai putut fi citit acum. Pagina poate arăta încă ce era înainte.",
+    "loadAgain": "Încarcă din nou",
     "notHandedIn": "Nu s-a predat. Nu s-a schimbat nimic în Campus Virtual, iar fișierele tale sunt tot aici.",
     "notArrived": "Conexiunea s-a întrerupt. Campus Virtual nu are lucrarea deocamdată, iar fișierele tale sunt tot aici.",
     "notKnown": "Conexiunea s-a întrerupt și Campus Virtual nu poate fi citit acum, așa că încă nu se știe dacă a ajuns acolo. Fișierele tale sunt tot aici.",
@@ -2563,6 +2565,7 @@
       "unknown": "Campus Virtual nu a răspuns, așa că nu știm încă dacă s-au trimis. Răspunsurile tale sunt încă aici. Dacă trimiți din nou, verificăm întâi și nu le trimitem de două ori.",
       "untold": "Campus Virtual nu a răspuns și nu arată dacă aceste răspunsuri au ajuns. Sunt încă aici. Înainte să le trimiți din nou, verifică acolo: ar putea ajunge de două ori."
     },
+    "savedNotLoaded": "Pagina e salvată, dar cealaltă nu s-a putut încărca. Încearcă din nou.",
     "saveFailed": "Pagina nu s-a putut salva. Răspunsurile tale sunt încă aici: încearcă din nou.",
     "leave": {
       "title": "Părăsești pagina?",
@@ -2631,6 +2634,7 @@
     "marked": "Marcat: {{status}}.",
     "refused": "Campus Virtual nu a înregistrat marcarea.",
     "notMarkable": "Această sesiune nu se mai poate marca acum.",
+    "recorded": "S-a înregistrat pe Campus Virtual, dar sesiunile nu au mai putut fi citite. Uită-te din nou la ele.",
     "unsure": "Campus Virtual nu a răspuns, așa că nu știm dacă s-a înregistrat. Uită-te din nou la sesiuni.",
     "lookAgain": "Verifică din nou",
     "markFailed": "Nu s-a putut marca. Încearcă din nou.",

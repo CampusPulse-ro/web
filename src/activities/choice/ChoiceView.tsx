@@ -124,8 +124,6 @@ export function ChoiceView({
   const group = data.kind === 'group'
   const multiple = !group && data.allowMultiple === true
   const final = data.allowUpdate === false
-  // Campus Virtual doesn't say, for groups never: the student should know before they join.
-  const maybeFinal = data.allowUpdate === null ? ` ${t('choice.maybeFinal')}` : ''
   const chosen = data.options.filter((option) => option.chosen)
   const selection = picked ?? chosen.map((option) => option.id)
   const selected = data.options.filter((option) => selection.includes(option.id))
@@ -199,8 +197,8 @@ export function ChoiceView({
     }
   }
 
-  // Once saved it can't be changed: a second, plainer question.
-  const twoSteps = confirm === 'answer' && final
+  // Once saved it can't be changed, or Campus Virtual didn't say: a second, plainer question.
+  const twoSteps = confirm === 'answer' && data.allowUpdate !== true
   return (
     <div className="flex flex-col gap-3">
       {data.introHtml && <HtmlContent html={data.introHtml} lines={4} className="text-body-m" />}
@@ -417,14 +415,16 @@ export function ChoiceView({
         }
         description={
           step === 2
-            ? t('choice.final')
+            ? final
+              ? t('choice.final')
+              : t('choice.maybeFinal')
             : confirm === 'withdraw'
               ? group
                 ? t('choice.leaveBody')
                 : t('choice.withdrawBody')
               : group
-                ? `${t('choice.joinBody', { name: data.name })}${maybeFinal}`
-                : `${t('choice.answerBody', { name: data.name })}${maybeFinal}`
+                ? t('choice.joinBody', { name: data.name })
+                : t('choice.answerBody', { name: data.name })
         }
       >
         <ModalActions>

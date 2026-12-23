@@ -7,6 +7,7 @@ let nextId: number
 let sending: (text: string) => Promise<void>
 let reading: () => Promise<void>
 const sent: string[] = []
+const reloaded = vi.fn()
 
 const put = (text: string) =>
   there.push({ id: String(nextId++), own: true, text, sentAt: new Date().toISOString() })
@@ -19,6 +20,7 @@ const savedButLost = (text: string) => {
 
 vi.mock('../api/useCvChat', () => ({
   knownMessages: () => [],
+  forgetLatest: (id: string | null) => void reloaded(id),
   conversationIdOf: () => Promise.resolve('7'),
   readLatest: () => reading().then(() => [...there]),
   sendMessage: (_id: string, text: string) => {
@@ -162,6 +164,21 @@ describe('without an answer', () => {
     expect(sent).toHaveLength(1)
     expect(waiting()).toMatchObject([{ state: 'failed', unread: true }])
   })
+})
+
+it('is done with one that was made but couldn’t be read again, and has the conversation loaded', async () => {
+  const { send, notSent } = await page()
+  const { ApiError } = await import('../api/client')
+  sending = (text) => {
+    put(text)
+    return Promise.reject(new ApiError(502, { type: 'campus-virtual-written' }))
+  }
+  reading = lost
+  send(to, 'Hello')
+  await after(0)
+  expect(waiting()).toEqual([])
+  expect(notSent).not.toHaveBeenCalled()
+  expect(reloaded).toHaveBeenCalledExactlyOnceWith('7')
 })
 
 it('knows a refusal at once, and doesn’t look for that message', async () => {

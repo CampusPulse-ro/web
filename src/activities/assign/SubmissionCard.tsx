@@ -54,6 +54,7 @@ import {
   arrivedAfterAll,
   dismissSending,
   handIn,
+  readWritten,
   savedHashes,
   stopSending,
   submitForGrading,
@@ -447,6 +448,8 @@ export function SubmissionCard({ info, frame }: { info: CvInfo; frame: Frame }) 
         return failure.reason ? t(`assign.reason.${failure.reason}`) : t('assign.notAllowedNow')
       case 'invalid':
         return t('assign.invalid')
+      case 'written':
+        return t('assign.written')
       case 'stopped':
       case 'upload':
         return t('assign.notHandedIn')
@@ -956,20 +959,27 @@ export function SubmissionCard({ info, frame }: { info: CvInfo; frame: Frame }) 
           <CvNotice problem={sending.failure.kind} context="activity" />
         ) : (
           <Banner
-            tone="error"
+            tone={sending.failure.kind === 'written' ? 'info' : 'error'}
             role="alert"
             action={
               <div className="flex flex-wrap gap-1">
-                {again && sending.failure.kind !== 'notAllowed' && (
-                  <Button
-                    variant="text"
-                    size="sm"
-                    icon="refresh"
-                    loading={checking !== null}
-                    onClick={() => void ask(again)}
-                  >
-                    {t('assign.tryAgain')}
+                {sending.failure.kind === 'written' ? (
+                  <Button variant="text" size="sm" icon="refresh" onClick={() => readWritten(cmid)}>
+                    {t('assign.loadAgain')}
                   </Button>
+                ) : (
+                  again &&
+                  sending.failure.kind !== 'notAllowed' && (
+                    <Button
+                      variant="text"
+                      size="sm"
+                      icon="refresh"
+                      loading={checking !== null}
+                      onClick={() => void ask(again)}
+                    >
+                      {t('assign.tryAgain')}
+                    </Button>
+                  )
                 )}
                 <Button variant="text" size="sm" onClick={() => dismissSending(cmid)}>
                   {t('common.dismiss')}

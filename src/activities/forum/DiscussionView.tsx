@@ -7,6 +7,7 @@ import {
   editPost,
   findEdit,
   findReply,
+  reloadDiscussion,
   replyIn,
   replyTo,
   useCvDiscussion,
@@ -193,8 +194,9 @@ function Posts({
       post: (draft: PostDraft, onProgress: (share: number) => void) =>
         replyTo(parentId, draft, onProgress),
       find: ({ message }: PostDraft) => findReply(discussion.id, { parentId, message, known }),
-      onPosted: (fresh: CvDiscussion, { message }: PostDraft) => {
-        const added = replyIn(fresh, { parentId, message, known })
+      onPosted: (fresh: CvDiscussion | null, { message }: PostDraft) => {
+        if (!fresh) reloadDiscussion(discussion.id, discussion.forumCmid)
+        const added = fresh && replyIn(fresh, { parentId, message, known })
         if (added) setHighlight(added.id)
         setReplying(null)
         snack(t('forum.posted'))
@@ -340,7 +342,7 @@ function PostCard({
     try {
       const answer = await deletePost(post.id, discussion.id, discussion.forumCmid)
       snack(t('forum.deleted'))
-      if (answer.discussionDeleted) onGone()
+      if (answer?.discussionDeleted) onGone()
     } catch {
       snack(t('forum.deleteFailed'))
     } finally {
@@ -396,7 +398,8 @@ function PostCard({
           maxBytes={null}
           post={(draft) => editPost(post.id, draft.message)}
           find={(draft) => findEdit(discussion.id, post, draft.message)}
-          onPosted={() => {
+          onPosted={(read) => {
+            if (!read) reloadDiscussion(discussion.id, discussion.forumCmid)
             setEditing(false)
             snack(t('forum.edited'))
           }}

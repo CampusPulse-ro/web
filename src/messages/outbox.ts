@@ -11,16 +11,10 @@ import { onlineManager } from '@tanstack/react-query'
 import { useSyncExternalStore } from 'react'
 import type { PanelRef } from '../activities/refs'
 import { ApiError } from '../api/client'
-import {
-  campusVirtualRefused,
-  campusVirtualSaidNo,
-  LOOK_AFTER,
-  mayHaveHappened,
-  sameWords,
-  wait,
-} from '../api/once'
+import { campusVirtualSaidNo, LOOK_AFTER, fateOf, sameWords, wait } from '../api/once'
 import {
   conversationIdOf,
+  forgetLatest,
   knownMessages,
   readLatest,
   sendMessage,
@@ -255,14 +249,19 @@ async function deliver(to: Recipient, id: string) {
       made.set(to.ref, (await startConversation(to.userId, pending.text)).conversation.id)
     drop(to.ref, id)
   } catch (error) {
-    if (!mayHaveHappened(error))
+    const fate = fateOf(error)
+    if (fate === 'made') {
+      // Read for the conversation to show it, now or when it is opened again.
+      if (!(await look(to, { ...pending, after }).catch(() => false))) forgetLatest(known)
+      return drop(to.ref, id)
+    }
+    if (fate === 'not')
       return fail({
         unsure: false,
         refused: campusVirtualSaidNo(error),
         retryAt: error instanceof ApiError ? error.retryAt : null,
       })
-    const refused = campusVirtualRefused(error)
-    for (const pause of refused ? [0] : LOOK_AFTER) {
+    for (const pause of LOOK_AFTER) {
       await wait(pause)
       try {
         if (await look(to, { ...pending, after })) return drop(to.ref, id)
@@ -271,7 +270,7 @@ async function deliver(to: Recipient, id: string) {
       }
     }
     // It may still arrive late: Try again looks first.
-    fail({ unsure: !refused, refused })
+    fail({ unsure: true })
   }
 }
 

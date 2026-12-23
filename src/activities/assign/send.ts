@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import { api, ApiError, sendForm, unwrap } from '../../api/client'
-import { campusVirtualRefused, mayHaveHappened } from '../../api/once'
+import { fateOf } from '../../api/once'
 import { queryClient } from '../../api/queryClient'
 import type { components } from '../../api/schema'
 import { cvAssignmentKey, type CvAssignmentDetail } from '../../api/useCampusVirtualActivities'
@@ -39,6 +39,8 @@ export type Failure =
   /** The API found what was sent breaks the rules. */
   | { kind: 'invalid'; problems: InputProblem[] }
   | { kind: 'stopped' }
+  /** It was handed in, but Campus Virtual couldn't be read again: the page shows what was before. */
+  | { kind: 'written' }
   /** The upload didn't get through: nothing changed. */
   | { kind: 'upload' }
   /** No answer came, and Campus Virtual, read since, doesn't have it so far. */
@@ -211,6 +213,8 @@ interface Job {
   assignmentId: number
   expected: Sent
   finish: (detail: CvAssignmentDetail) => void
+  /** Campus Virtual has it, by the API's word: what went is no longer to be sent. */
+  made: () => void
 }
 /** The last one of each assignment: an older one says nothing any more. */
 const jobs = new Map<number, Job>()
@@ -220,11 +224,13 @@ const lost = new Set<Job>()
 const neverSent = (error: unknown) =>
   error instanceof Error && error.name === 'SessionUnavailableError'
 
-/** Campus Virtual says whether it has it, now or a little later (its own error is an answer: now). */
+/** Campus Virtual says whether it has it, now or a little later. */
 async function settleLost(job: Job, error: unknown) {
   const { cmid, courseId, assignmentId, expected } = job
   const over = () => jobs.get(cmid) !== job || !lost.has(job)
   const say = (failure: Failure) => set(cmid, { phase: 'failed', failure })
+  const made = fateOf(error) === 'made'
+  if (made) job.made()
   lost.add(job)
   set(cmid, { phase: 'checking' })
   const end = await lookFor({
@@ -232,20 +238,28 @@ async function settleLost(job: Job, error: unknown) {
     judge: ({ submission }) => whatBecameOf(expected, submission),
     say: (so) =>
       say(
-        so === 'unread'
-          ? { kind: 'unknown' }
-          : campusVirtualRefused(error)
-            ? failureOf(error)
-            : { kind: 'notArrived' },
+        made
+          ? { kind: 'written' }
+          : so === 'unread'
+            ? { kind: 'unknown' }
+            : // It said no, and what may have been saved before isn't there: its reason counts.
+              error instanceof ApiError && error.status < 500
+              ? failureOf(error)
+              : { kind: 'notArrived' },
       ),
     stopped: over,
-    once: campusVirtualRefused(error),
   })
   if (!end || over()) return
   lost.delete(job)
   if (end.became === 'there') return job.finish(end.found)
   settle(courseId, assignmentId, end.found)
   say({ kind: 'differs' })
+}
+
+/** Reads it again, after one that was handed in but couldn't be read. */
+export function readWritten(cmid: number) {
+  const job = jobs.get(cmid)
+  if (job) void settleLost(job, new ApiError(502, { type: 'campus-virtual-written' }))
 }
 
 /** A fresh read, before asking to hand in again: whether it has what went without an answer. */
@@ -340,7 +354,12 @@ export async function handIn({
     set(cmid, { phase: 'done', receipt })
     onDone?.(detail.submission.text)
   }
-  const job: Job = { cmid, courseId, assignmentId, expected, finish }
+  let said = false
+  const made = () => {
+    if (!said) onDone?.(text ?? '')
+    said = true
+  }
+  const job: Job = { cmid, courseId, assignmentId, expected, finish, made }
   jobs.set(cmid, job)
   try {
     const detail = await sendForm<CvAssignmentDetail>('PUT', path, form, {
@@ -360,7 +379,7 @@ export async function handIn({
     const stopped = error instanceof DOMException && error.name === 'AbortError'
     // An answer, whatever it says, means that every byte was read.
     const allOut = uploaded || error instanceof ApiError
-    if (allOut && (stopped || mayHaveHappened(error))) void settleLost(job, error)
+    if (allOut && (stopped || fateOf(error) !== 'not')) void settleLost(job, error)
     else if (error instanceof TypeError || neverSent(error))
       set(cmid, { phase: 'failed', failure: { kind: 'upload' } })
     else fail(courseId, assignmentId, cmid, error)
@@ -390,7 +409,8 @@ export async function submitForGrading({
     settle(courseId, assignmentId, detail)
     set(cmid, { phase: 'done', receipt: receiptOf('submitted', detail, [], expected) })
   }
-  const job: Job = { cmid, courseId, assignmentId, expected, finish }
+  const made = () => undefined
+  const job: Job = { cmid, courseId, assignmentId, expected, finish, made }
   jobs.set(cmid, job)
   // The student confirmed twice: the API is to require it (api #172).
   const body = { acceptStatement, modifiedAt, confirm: true }
@@ -404,7 +424,7 @@ export async function submitForGrading({
     finish(detail)
   } catch (error) {
     if (neverSent(error)) set(cmid, { phase: 'failed', failure: { kind: 'upload' } })
-    else if (mayHaveHappened(error)) void settleLost(job, error)
+    else if (fateOf(error) !== 'not') void settleLost(job, error)
     else fail(courseId, assignmentId, cmid, error)
   }
 }

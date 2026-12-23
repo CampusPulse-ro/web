@@ -62,7 +62,7 @@ const LOOKS_MS = [1500, 10_000, 30_000]
  * Looks for a hand-in whose answer never came, the phone app's rule. `say` is told after every look
  * that didn't find it: `missing` once Campus Virtual was read, `unread` while it can't be. It goes
  * on looking after that, so one that is saved late still counts; one never read is looked for once
- * more when there is a connection. `once`: one look, now, decides. Null: it wasn't found, or
+ * more when there is a connection. Null: it wasn't found, or
  * `stopped()` said that nobody is asking any more.
  */
 export async function lookFor<T>({
@@ -70,16 +70,14 @@ export async function lookFor<T>({
   judge,
   say,
   stopped,
-  once = false,
 }: {
   read: () => Promise<T>
   judge: (found: T) => 'there' | 'missing' | 'other'
   say: (so: 'missing' | 'unread') => void
   stopped: () => boolean
-  once?: boolean
 }): Promise<{ became: 'there' | 'other'; found: T } | null> {
   let wasRead = false
-  const pauses = once ? [() => wait(0)] : [...LOOKS_MS.map((ms) => () => wait(ms)), connected]
+  const pauses = [...LOOKS_MS.map((ms) => () => wait(ms)), connected]
   for (const pause of pauses) {
     if (pause === connected && wasRead) return null
     await pause()
