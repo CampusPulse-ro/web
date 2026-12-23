@@ -16,6 +16,8 @@ export class MadeUpApi {
   /** Whether the semester's timetable has been loaded, and the student has chosen a group. */
   timetableLoaded = true
   hasGroup = true
+  /** Campus Virtual refuses the next hand-in, with these words. */
+  refusal: string | null = null
   /** Every request that would change something ("POST /me/deadlines"). */
   readonly writes: string[] = []
   /** Requests no test expected: each is a failure. */
@@ -112,10 +114,16 @@ export class MadeUpApi {
       const text = request.postData() ?? ''
       return text.startsWith('{') ? (JSON.parse(text) as unknown) : text
     }
-    const answer = key ? this.answers[key]({ path, query: url.searchParams, body }) : null
+    const refused = this.refusal !== null && what.endsWith('/submission')
+    const answer = refused
+      ? { type: 'campus-virtual-write-refused', reasons: [this.refusal] }
+      : key
+        ? this.answers[key]({ path, query: url.searchParams, body })
+        : null
+    if (refused) this.refusal = null
     await route.fulfill({
       // An unknown request isn't a 404: under `/me` that means the account is gone.
-      status: !key ? 501 : answer === NOT_THERE ? 404 : answer === null ? 204 : 200,
+      status: !key ? 501 : refused ? 409 : answer === NOT_THERE ? 404 : answer === null ? 204 : 200,
       headers: { 'access-control-allow-origin': '*' },
       ...(answer === null || answer === NOT_THERE ? {} : { json: answer }),
     })
