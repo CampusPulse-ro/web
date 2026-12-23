@@ -9,7 +9,6 @@ import {
   type ReactNode,
 } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ApiError } from '../api/client'
 import { useOnShow } from '../api/onShow'
 import { cvProblemOf } from '../api/useCampusVirtualActivities'
 import {
@@ -17,10 +16,8 @@ import {
   markConversationRead,
   messagesOf,
   sendContactRequest,
-  sendMessage,
   setBlocked,
   setConversationFlag,
-  startConversation,
   useConversation,
   usePerson,
   useUnread,
@@ -43,6 +40,8 @@ import { useSnackbar } from '../components/snackbarContext'
 import { VisuallyHidden } from '../components/VisuallyHidden'
 import { useDateTimeFormat, useMinute } from '../i18n/format'
 import { MessageComposer } from './Composer'
+import { discard, reconcile, send, tryAgain, useOutbox, type Recipient } from './outbox'
+import { useShown } from './shown'
 import { conversationIdWith } from './identity'
 import { convRef, dmRef } from '../activities/refs'
 import { useWorkspace } from '../workspace/context'
@@ -90,12 +89,6 @@ function Linked({ text }: { text: string }) {
   )
 }
 
-interface Pending {
-  key: string
-  text: string
-  failed: boolean
-}
-
 /**
  * A conversation (`courses-ux/08` §8.4–8.7), in a panel, the Messages page's pane or a phone
  * screen: who it is with, Star and Mute, ⋮ (members, block, delete); the messages by day, mine on
@@ -131,10 +124,10 @@ export function ConversationView({
   const personLine = usePersonLine()
   const online = useSyncExternalStore(subscribeOnline, () => onlineManager.isOnline())
   const person = usePerson(userId ?? null)
-  const [startedId, setStartedId] = useState<string | null>(null)
-  // The person's conversation: from their card, a list the cache has, or the first message sent.
+  // The person's conversation: from their card (the first message sent puts it there) or a list the
+  // cache has.
   const [knownId] = useState(() => (userId ? conversationIdWith(userId) : null))
-  const id = conversationId ?? person.data?.conversationId ?? knownId ?? startedId ?? null
+  const id = conversationId ?? person.data?.conversationId ?? knownId ?? null
   const conv = useConversation(id)
   const unread = useUnread(true)
   const conversation = conv.data?.pages[0]?.conversation ?? null
@@ -143,7 +136,7 @@ export function ConversationView({
     ? otherOf(conversation)
     : (person.data?.person ?? null)
   const name = conversation ? nameOf(conversation) : (person.data?.person.fullName ?? '')
-  const draftKey = other ? `dm:${other.id}` : `conv:${id ?? ''}`
+  const ref = other ? dmRef(other.id) : convRef(id ?? '')
 
   // Opened as `conv:<id>` and it is private: it becomes its person's panel (one identity, #101).
   const ws = useWorkspace()
@@ -153,7 +146,7 @@ export function ConversationView({
       ws.rename(convRef(conversationId), dmRef(otherId))
   }, [frame, conversationId, otherId, ws])
 
-  const [pending, setPending] = useState<Pending[]>([])
+  const pending = useOutbox(ref)
   const [confirm, setConfirm] = useState<'block' | 'unblock' | 'request' | 'delete' | null>(null)
   const [deleteStep, setDeleteStep] = useState<1 | 2>(1)
   const [busy, setBusy] = useState(false)
@@ -173,11 +166,15 @@ export function ConversationView({
   // Shown is read: on Campus Virtual too, and again when something arrives while it is open (not
   // while another screen covers it, on the phone).
   const onShow = useOnShow()
+  useShown(ref, onShow)
   useEffect(() => {
     if (!onShow || !conversation || conversation.unread === 0) return
     if (document.visibilityState === 'visible')
       void markConversationRead(conversation).catch(() => undefined)
   }, [conversation, onShow])
+
+  // One that wasn't known to have arrived is there after all.
+  useEffect(() => reconcile(ref, messagesOf(conv.data)), [ref, conv.data])
 
   // The badge's count rose: something new arrived, maybe here. Read the conversation again.
   const refetch = conv.refetch
@@ -296,20 +293,7 @@ export function ConversationView({
       <p className="m-0 text-body-l text-on-surface-variant">{t('msg.gone')}</p>
     )
 
-  const send = async (text: string, key = `p${Date.now()}`) => {
-    setPending((list) => [...list.filter((p) => p.key !== key), { key, text, failed: false }])
-    try {
-      if (id) await sendMessage(id, text)
-      else if (userId) {
-        const detail = await startConversation(userId, text)
-        setStartedId(detail.conversation.id)
-      }
-      setPending((list) => list.filter((p) => p.key !== key))
-    } catch (error) {
-      setPending((list) => list.map((p) => (p.key === key ? { ...p, failed: true } : p)))
-      if (error instanceof ApiError && error.status === 422) snack(t('msg.refused'))
-    }
-  }
+  const to: Recipient = { ref, conversationId: id, userId: other?.id ?? null, name }
 
   const flag = async (which: 'star' | 'mute', on: boolean) => {
     if (!conversation) return
@@ -565,45 +549,48 @@ export function ConversationView({
             })}
           </section>
         ))}
-        {pending.map((item) => (
-          <div key={item.key} className="flex flex-col items-end gap-0.5">
-            <div
-              className={`ml-12 rounded-lg-inc rounded-br-xs px-4 py-2.5 text-body-l break-words whitespace-pre-wrap ${
-                item.failed
-                  ? 'bg-error-container text-on-error-container'
-                  : 'bg-primary-container text-on-primary-container opacity-80'
-              }`}
-            >
-              {item.text}
-            </div>
-            {item.failed ? (
-              <div className="flex flex-wrap items-center justify-end gap-1 text-label-m text-error">
-                <Icon name="error" size={16} />
-                {t('msg.notSent')}
-                <Button
-                  variant="text"
-                  size="sm"
-                  icon="refresh"
-                  onClick={() => void send(item.text, item.key)}
-                >
-                  {t('msg.tryAgain')}
-                </Button>
-                <Button
-                  variant="text"
-                  size="sm"
-                  onClick={() => setPending((list) => list.filter((p) => p.key !== item.key))}
-                >
-                  {t('msg.discard')}
-                </Button>
+        {pending.map((item) => {
+          const failed = item.state === 'failed'
+          return (
+            <div key={item.id} className="flex flex-col items-end gap-0.5">
+              <div
+                className={`ml-12 rounded-lg-inc rounded-br-xs px-4 py-2.5 text-body-l break-words whitespace-pre-wrap ${
+                  failed
+                    ? 'bg-error-container text-on-error-container'
+                    : 'bg-primary-container text-on-primary-container opacity-80'
+                }`}
+              >
+                {item.text}
               </div>
-            ) : (
-              <p className="m-0 flex items-center gap-1 px-2 text-label-m text-on-surface-variant">
-                <Icon name="schedule" size={14} />
-                {t('msg.sending')}
-              </p>
-            )}
-          </div>
-        ))}
+              {failed ? (
+                <div className="flex flex-wrap items-center justify-end gap-1 text-label-m text-error">
+                  <Icon name="error" size={16} />
+                  {item.refused
+                    ? t('msg.refused')
+                    : item.unread
+                      ? t('msg.notKnown')
+                      : t('msg.notSent')}
+                  <Button
+                    variant="text"
+                    size="sm"
+                    icon="refresh"
+                    onClick={() => tryAgain(to, item.id)}
+                  >
+                    {t('msg.tryAgain')}
+                  </Button>
+                  <Button variant="text" size="sm" onClick={() => discard(ref, item.id)}>
+                    {t('msg.discard')}
+                  </Button>
+                </div>
+              ) : (
+                <p className="m-0 flex items-center gap-1 px-2 text-label-m text-on-surface-variant">
+                  <Icon name="schedule" size={14} />
+                  {t('msg.sending')}
+                </p>
+              )}
+            </div>
+          )
+        })}
       </div>
 
       <div className={`sticky z-10 -mx-2 mt-auto flex flex-col gap-2 px-2 pt-2 ${surface} ${pad}`}>
@@ -626,11 +613,11 @@ export function ConversationView({
           </Banner>
         ) : (
           <MessageComposer
-            key={draftKey}
-            draftKey={draftKey}
+            key={ref}
+            draftKey={ref}
             name={conversation?.kind === 'self' ? t('msg.yourself') : name}
             disabledReason={online ? null : t('msg.needsConnection')}
-            onSend={(text) => void send(text)}
+            onSend={(text) => send(to, text)}
             autoFocus={!id}
           />
         )}

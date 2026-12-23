@@ -25,6 +25,7 @@ import { useMinute } from '../i18n/format'
 import { ChatAvatar } from './ChatAvatar'
 import { refOfConversation } from './identity'
 import { otherOf, useContextLine, useConversationName, usePersonLine, useRowTime } from './model'
+import { useNotSent } from './outbox'
 
 /** Letters only, no diacritics, lower case: "Ionescu" finds "ionescu". */
 const plain = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
@@ -215,6 +216,7 @@ function Rows({
   const nameOf = useConversationName()
   const contextOf = useContextLine()
   const rowTime = useRowTime()
+  const waiting = useNotSent()
   const photos = useCvFileLinks(
     items.flatMap((c) => {
       const id = c.photo?.fileId ?? otherOf(c)?.photo?.fileId
@@ -227,11 +229,14 @@ function Rows({
         const ref = refOfConversation(c)
         const other = otherOf(c)
         const photoId = c.photo?.fileId ?? other?.photo?.fileId
-        const lastText = c.lastMessage
-          ? c.lastMessage.own
-            ? t('msg.youPrefix', { text: c.lastMessage.text })
-            : c.lastMessage.text
-          : t('msg.noMessages')
+        const unsent = waiting[ref]
+        const lastText = unsent
+          ? t('msg.notSentRow', { text: unsent })
+          : c.lastMessage
+            ? c.lastMessage.own
+              ? t('msg.youPrefix', { text: c.lastMessage.text })
+              : c.lastMessage.text
+            : t('msg.noMessages')
         const at = c.lastMessage?.sentAt ? Date.parse(c.lastMessage.sentAt) : null
         const context = contextOf(c)
         const name = nameOf(c)
@@ -274,7 +279,7 @@ function Rows({
                   <span className="truncate text-body-s text-on-surface-variant">{context}</span>
                 )}
                 <span
-                  className={`truncate text-body-m ${c.unread ? 'text-on-surface' : 'text-on-surface-variant'}`}
+                  className={`truncate text-body-m ${unsent ? 'text-error' : c.unread ? 'text-on-surface' : 'text-on-surface-variant'}`}
                 >
                   {lastText}
                 </span>

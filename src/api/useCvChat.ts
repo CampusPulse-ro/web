@@ -113,6 +113,34 @@ const refreshLists = () => {
   void queryClient.invalidateQueries({ queryKey: unreadKey })
 }
 
+/** The messages this tab has of a conversation (none if it was never opened here). */
+export const knownMessages = (conversationId: string): ChatMessage[] =>
+  messagesOf(
+    queryClient.getQueryData<InfiniteData<ChatConversationDetail>>(conversationKey(conversationId)),
+  )
+
+/** The conversation's latest messages, read now. */
+export async function readLatest(conversationId: string): Promise<ChatMessage[]> {
+  const detail = unwrap(
+    await api.GET('/me/campus-virtual/conversations/{conversationId}', {
+      params: { path: { conversationId: Number(conversationId) }, query: { page: 0 } },
+    }),
+  )
+  putLatest(detail)
+  return detail.messages
+}
+
+/** The private conversation with a person, read now; null while there is none. */
+export async function conversationIdOf(userId: string): Promise<string | null> {
+  const person = unwrap(
+    await api.GET('/me/campus-virtual/people/{userId}', {
+      params: { path: { userId: Number(userId) } },
+    }),
+  )
+  queryClient.setQueryData(personKey(userId), person)
+  return person.conversationId
+}
+
 /** `POST …/messages`: sends; answers the conversation's latest page. */
 export async function sendMessage(conversationId: string, text: string) {
   const detail = unwrap(
