@@ -158,6 +158,19 @@ export function dueSoon(items: DueItem[], now: number, count = 3): DueItem[] {
   return [...late.slice(-room), ...ahead].slice(0, count)
 }
 
+/** Late ones shown on Deadlines before "Show all": an assignment without a cut-off stays late for
+ * good, and a semester of them would hide what is due next (the phone app's rule too). */
+const LATE_SHOWN = 3
+
+/** The late ones, the last to pass first, and how many of them "Show all" would add. */
+export function lateFirst(late: DueItem[], all: boolean): { shown: DueItem[]; more: number } {
+  const newest = [...late].sort((a, b) => b.dueAt - a.dueAt)
+  return {
+    shown: all ? newest : newest.slice(0, LATE_SHOWN),
+    more: Math.max(0, newest.length - LATE_SHOWN),
+  }
+}
+
 export type Bucket = 'overdue' | 'today' | 'tomorrow' | 'thisWeek' | 'later'
 export const buckets: readonly Bucket[] = ['overdue', 'today', 'tomorrow', 'thisWeek', 'later']
 

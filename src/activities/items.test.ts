@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Deadline } from '../api/client'
 import type { CvAssignment, CvDeadline } from '../api/useCampusVirtualActivities'
-import { bucketOf, dueSoon, mergeDue, pastAssignments, type DueItem } from './items'
+import { bucketOf, dueSoon, lateFirst, mergeDue, pastAssignments, type DueItem } from './items'
 
 const DAY = 86_400_000
 const now = Date.parse('2026-12-15T12:00:00Z') // a Tuesday, 14:00 on campus
@@ -47,6 +47,31 @@ describe('one list of deadlines', () => {
       mergeDue([], [cv(7, -2, more)], { now, assignments })[0]
     expect(closed()).toMatchObject({ closed: true })
     expect(closed({ extensionDue: iso(1) })).toMatchObject({ closed: false })
+  })
+})
+
+describe('late work on Deadlines', () => {
+  const late = (...days: number[]) =>
+    mergeDue(
+      days.map((day) => own(`${-day}d`, day)),
+      [],
+      { now },
+    )
+
+  it('shows the newest three, and how many more there are', () => {
+    const { shown, more } = lateFirst(late(-9, -1, -30, -4, -2), false)
+    expect(keys(shown)).toEqual(['own:1d', 'own:2d', 'own:4d'])
+    expect(more).toBe(2)
+  })
+
+  it('shows every one when asked, and when there are only three', () => {
+    expect(keys(lateFirst(late(-9, -1, -30, -4), true).shown)).toEqual([
+      'own:1d',
+      'own:4d',
+      'own:9d',
+      'own:30d',
+    ])
+    expect(lateFirst(late(-1, -2, -3), false)).toMatchObject({ more: 0 })
   })
 })
 

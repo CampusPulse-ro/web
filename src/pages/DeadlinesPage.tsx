@@ -8,7 +8,7 @@ import { CvDeadlineRow } from '../activities/CvDeadlineRow'
 import { CvNotice } from '../activities/CvNotice'
 import { rememberActivity } from '../activities/hints'
 import { cachedPanelInfo } from '../activities/info'
-import { bucketOf, buckets, type Bucket, type DueItem } from '../activities/items'
+import { bucketOf, buckets, lateFirst, type Bucket, type DueItem } from '../activities/items'
 import { useDueItems } from '../activities/useDueItems'
 import { activityUrl } from '../activities/links'
 import { isRef, type PanelRef } from '../activities/refs'
@@ -56,13 +56,19 @@ export function DeadlinesPage() {
   const page = usePageArea()
   const ws = useWorkspace()
   const navigate = useNavigate()
-  const { items, ended, own, cv } = useDueItems({ past: true })
+  const { items, ended, own, cv, now } = useDueItems({ past: true })
   const twoPanes = page.wide && !compact
   const wanted = selectedParam && isRef(selectedParam) ? selectedParam : null
-  // The detail pane shows the chosen one, else the most pressing of the student's own (D: the first
-  // not done). Never a Campus Virtual one the student didn't choose: opening its panel reads it there,
+  // The detail pane shows the chosen one, else the student's own that the list shows first. Never a Campus Virtual one the student didn't choose: opening its panel reads it there,
   // and Campus Virtual logs that as the student viewing it (an assignment's feedback, say).
-  const fallback = items.find((item) => !item.done && item.source === 'own' && item.ref)
+  const undone = items.filter((item) => !item.done)
+  const fallback = [
+    ...lateFirst(
+      undone.filter((item) => item.dueAt < now),
+      false,
+    ).shown,
+    ...undone.filter((item) => item.dueAt >= now),
+  ].find((item) => item.source === 'own' && item.ref)
   // A chosen one stays even when it leaves the list (just handed in: its receipt shows).
   const selectedRef: PanelRef | null = twoPanes ? (wanted ?? fallback?.ref ?? null) : null
 
@@ -169,6 +175,7 @@ function DeadlinesList({
     }
   }
   const [editing, setEditing] = useState<Editing>(null)
+  const [allLate, setAllLate] = useState(false)
   const add = () => setEditing({ mode: 'add' })
 
   const linked = user?.uptLinked ?? false
@@ -191,6 +198,15 @@ function DeadlinesList({
     const bucket = bucketOf(item.dueAt, now)
     grouped.set(bucket, [...(grouped.get(bucket) ?? []), item])
   }
+
+  const late = grouped.get('overdue') ?? []
+  // One that is selected beside the list is in the list.
+  const lateOpen =
+    allLate ||
+    (selected !== null &&
+      late.some((item) => item.ref === selected) &&
+      !lateFirst(late, false).shown.some((item) => item.ref === selected))
+  const { shown: lateShown, more: moreLate } = lateFirst(late, lateOpen)
 
   const row = (item: DueItem) =>
     item.source === 'cv' ? (
@@ -316,8 +332,24 @@ function DeadlinesList({
                       {t(`deadlines.groups.${bucket}`)}
                     </SectionTitle>
                     <List>
-                      <AnimatePresence initial={false}>{group.map(listed)}</AnimatePresence>
+                      <AnimatePresence initial={false}>
+                        {(bucket === 'overdue' ? lateShown : group).map(listed)}
+                      </AnimatePresence>
                     </List>
+                    {bucket === 'overdue' && moreLate > 0 && (
+                      <Button
+                        variant="text"
+                        size="sm"
+                        icon={lateOpen ? 'keyboardArrowUp' : 'keyboardArrowDown'}
+                        aria-expanded={lateOpen}
+                        className="mt-1"
+                        onClick={() => setAllLate(!lateOpen)}
+                      >
+                        {lateOpen
+                          ? t('deadlines.showFewerLate')
+                          : t('deadlines.showAllLate', { count: group.length })}
+                      </Button>
+                    )}
                   </m.section>
                 )
               })}
