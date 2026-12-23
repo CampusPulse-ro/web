@@ -1,5 +1,12 @@
 import { m } from 'motion/react'
-import { startTransition, useEffect, useLayoutEffect, useMemo, useState } from 'react'
+import {
+  startTransition,
+  useDeferredValue,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useState,
+} from 'react'
 import { useTranslation } from 'react-i18next'
 import { useLocation, useNavigate, useNavigationType, useParams } from 'react-router-dom'
 import { useCourseLooks } from '../activities/courseLook'
@@ -635,6 +642,9 @@ function Body({
 
   // What was kept reads as one column: no classes or staff, its grades behind the switch.
   const side = twoColumns && !history
+  // A panel closing gives the page its side column back: the panel's way back starts first, the cards
+  // are built in the render after it.
+  const cards = useDeferredValue(side)
   // One tree for both layouts (#191): only the grid and the side column change, so a panel docking
   // (which can narrow the page past two columns) keeps the content as it is instead of building it
   // all again.
@@ -665,10 +675,14 @@ function Body({
       </div>
       {side && (
         <aside className="flex flex-col gap-6" aria-label={t('course.side')}>
-          <NextClasses classes={coming} campusNow={classes.now} />
-          <SignupsCard courseId={courseId} enabled />
-          {detail && <StaffCard course={detail} />}
-          {gradesShown && grades && <GradesCard grades={grades} courseId={courseId} />}
+          {cards && (
+            <>
+              <NextClasses classes={coming} campusNow={classes.now} />
+              <SignupsCard courseId={courseId} enabled />
+              {detail && <StaffCard course={detail} />}
+              {gradesShown && grades && <GradesCard grades={grades} courseId={courseId} />}
+            </>
+          )}
         </aside>
       )}
     </div>
