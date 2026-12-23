@@ -33,6 +33,8 @@ export class MadeUpApi {
   takesFiles = false
   /** Marked in the session in progress. */
   present = false
+  /** The assignment is a group's, and this is what the group has handed in. */
+  groupText: string | null = null
   /** Campus Virtual refuses the next hand-in, with these words. */
   refusal: string | null = null
   /** Someone hands this in the moment the student confirms: the write is refused. */
@@ -119,7 +121,11 @@ export class MadeUpApi {
           Date.parse(dueAt) <= Date.parse(query.get('to') ?? ''),
       ),
     'GET /me/campus-virtual/assignments': () =>
-      this.takesFiles ? [data.withFiles] : data.assignments,
+      this.groupText !== null
+        ? [data.groupAssignment(this.groupText).assignment]
+        : this.takesFiles
+          ? [data.withFiles]
+          : data.assignments,
     'GET /me/campus-virtual/courses': () => data.courses,
     'GET /me/campus-virtual/courses/:id': ({ path }) => data.courseDetail(Number(path[3])),
     'GET /me/campus-virtual/courses/:id/contents': ({ path }) => data.contents(Number(path[3])),
@@ -160,10 +166,12 @@ export class MadeUpApi {
     },
     'GET /me/campus-virtual/people/:id': () => ({ ...data.teacher, conversationId: '71' }),
     'GET /me/campus-virtual/courses/:id/assignments/:assignment': () =>
-      data.assignment(this.handedIn),
+      this.groupText === null
+        ? data.assignment(this.handedIn)
+        : data.groupAssignment(this.groupText),
     'GET /me/campus-virtual/courses/:id/assignments/:assignment/comments': () => ({
-      available: false,
-      canPost: false,
+      available: this.groupText !== null,
+      canPost: this.groupText !== null,
       comments: [],
     }),
     'PUT /me/campus-virtual/courses/:id/assignments/:assignment/submission': ({ body }) => {

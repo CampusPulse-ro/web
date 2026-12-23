@@ -1319,6 +1319,17 @@
     "onlineTextLimit_few": "Online text, up to {{count}} words",
     "onlineTextLimit_other": "Online text, up to {{count}} words",
     "typesUnknown": "CampusPulse can't check the file types for this assignment, so its files are handed in on Campus Virtual.",
+    "group": {
+      "title": "Your group's submission",
+      "titleOf": "Your group's submission: {{group}}",
+      "files": "Your group's files",
+      "text": "Your group's text",
+      "shared": "You aren't in exactly one group here, so Campus Virtual shares one submission between you and everyone else like that.",
+      "byYou": "You've submitted it.",
+      "waiting_one": "It waits for {{count}} more member of the group to submit it.",
+      "waiting_few": "It waits for {{count}} more members of the group to submit it.",
+      "waiting_other": "It waits for {{count}} more members of the group to submit it."
+    },
     "yourSubmission": "Your submission",
     "onCv": "On Campus Virtual",
     "textWords_one": "Online text, {{count}} word",
@@ -1336,7 +1347,7 @@
       "nothingToSubmit": "Nothing to hand in on Campus Virtual for this one.",
       "notAllowed": "Campus Virtual doesn't let you hand in here.",
       "needsCampusVirtual": "Each submission here needs something CampusPulse can't send: hand it in on Campus Virtual.",
-      "groupWork": "This is a group assignment: see your group's work and hand it in on Campus Virtual."
+      "groupWork": "This is a group assignment: hand it in or change it on Campus Virtual."
     },
     "noDrafts": "There are no drafts here: what you hand in goes straight to your teacher.",
     "problem": {
@@ -1562,10 +1573,15 @@
   },
   "comments": {
     "title": "Comments to your teacher",
+    "titleGroup": "Comments on your group's submission",
+    "whoGroup": "Your group and the teaching staff see these.",
+    "whoShared": "Everyone who shares this submission and the teaching staff see these.",
+    "deleteBodyGroup": "Campus Virtual deletes it for everyone who sees it. This can't be undone.",
     "who": "Only you and the teaching staff see these.",
     "write": "Write a comment",
     "send": "Send",
     "sending": "Sending",
+    "sendToGroup": "Send to your group and the teaching staff of {{course}}",
     "sendTo": "Send to the teaching staff of {{course}}",
     "notKnown": "The connection dropped, and it isn't known yet whether it was sent. If you send it again, we look first and don't send it twice.",
     "landedBefore": "Your first try was sent after all, as you wrote it then. Your text is still here: send it only if you want to add it.",
