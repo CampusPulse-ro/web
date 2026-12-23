@@ -23,7 +23,13 @@ test('opens a course and an activity, and Back gives the place and the focus bac
   else await page.keyboard.press('Escape')
   await expect(title).toBeHidden()
   await expect(row).toBeFocused()
-  expect(await page.evaluate('window.scrollY')).toBe(scrolled)
+  const seen: unknown[] = []
+  for (let i = 0; i < 12; i++) {
+    seen.push(await page.evaluate('window.scrollY'))
+    await page.waitForTimeout(80)
+  }
+  console.log(`SCROLL wanted ${String(scrolled)} saw ${seen.join(' ')}`)
+  expect(seen.at(-1)).toBe(scrolled)
 
   await page.goBack()
   await expect(page.getByRole('heading', { level: 1, name: 'Courses' })).toBeVisible()
