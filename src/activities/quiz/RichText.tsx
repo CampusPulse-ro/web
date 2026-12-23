@@ -4,7 +4,7 @@ import { Button } from '../../components/Button'
 import type { IconName } from '../../components/Icon'
 import { IconButton } from '../../components/IconButton'
 import { TextField } from '../../components/TextField'
-import { cleanEssayHtml, htmlToPlain } from './answers'
+import { cleanEssayHtml, htmlToPlain, pastedHtml } from './answers'
 
 /** Typing starts inside a paragraph, so what follows (lists, more paragraphs) nests right. */
 const EMPTY = '<p><br></p>'
@@ -369,10 +369,14 @@ export function RichText({
         onKeyDown={onKeyDown}
         onPaste={(event) => {
           // Pasted from Word or a page: only the editor's own formatting comes in.
-          const html = event.clipboardData.getData('text/html')
-          if (!html) return
+          const { clipboardData } = event
+          const html = pastedHtml(clipboardData.getData('text/html'))
+          const text = clipboardData.getData('text/plain')
+          if (html === null && !text) return
           event.preventDefault()
-          document.execCommand('insertHTML', false, cleanEssayHtml(html))
+          // As typed: the browser keeps its lines and spaces.
+          if (html === null) document.execCommand('insertText', false, text)
+          else document.execCommand('insertHTML', false, html)
           emit()
         }}
         style={{ minHeight: `${Math.max(4, Math.min(lines, 20)) * 1.5}rem` }}

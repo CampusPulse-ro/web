@@ -2402,6 +2402,7 @@
     "choose": "Alege…",
     "clearChoice": "Șterge alegerea",
     "essay": {
+      "embedded": "Textul are imagini adăugate pe Campus Virtual, iar CampusPulse le-ar pierde. Schimbă-l pe Campus Virtual.",
       "label": "Răspunsul tău",
       "min_one": "cel puțin {{count}} cuvânt",
       "min_few": "cel puțin {{count}} cuvinte",
@@ -2441,9 +2442,15 @@
     "saved": "Salvat la {{time}}",
     "savedOnCv": "Răspunsurile se salvează pe Campus Virtual pe parcurs",
     "notSavedYet": "Încă nesalvat",
-    "offlineSave": "Încă nesalvat: ești offline. Răspunsurile rămân pe acest dispozitiv și se trimit când revii.",
-    "saveFailed": "Nu s-a putut salva.",
+    "offlineSave": "Nesalvat încă: ești offline. Răspunsurile rămân în acest browser și se trimit când revii online cu încercarea deschisă.",
+    "saveFailed": "Nu s-a putut salva. Răspunsurile rămân în acest browser și se trimit doar cât timp încercarea e deschisă.",
     "changedElsewhere": "Încercarea a fost modificată în altă parte, poate pe Campus Virtual într-un browser. Vezi cele mai noi răspunsuri.",
+    "aside": "Aveai alt răspuns în acest browser când s-a răspuns la întrebare în altă parte.",
+    "takeBack": "Folosește răspunsul din acest browser",
+    "refused": "Campus Virtual nu primește răspunsul așa cum e. Schimbă-l, altfel nu se trimite.",
+    "unsent_one": "S-ar putea ca ultimul tău răspuns la întrebarea {{numbers}} să nu fi ajuns pe Campus Virtual. Îl vezi aici până închizi testul.",
+    "unsent_few": "S-ar putea ca ultimele tale răspunsuri la întrebările {{numbers}} să nu fi ajuns pe Campus Virtual. Le vezi aici până închizi testul.",
+    "unsent_other": "S-ar putea ca ultimele tale răspunsuri la întrebările {{numbers}} să nu fi ajuns pe Campus Virtual. Le vezi aici până închizi testul.",
     "pageOf": "Pagina {{page}} din {{count}}",
     "previous": "Înapoi",
     "next": "Înainte",
@@ -2455,6 +2462,7 @@
     "mapFlagged": "marcată",
     "mapAnswered": "cu răspuns",
     "mapItem": "Întrebarea {{number}}, {{state}}",
+    "lastSeconds": "Ultimele secunde: ce răspunzi acum se predă când expiră timpul.",
     "pageFailed": "Pagina nu s-a putut deschide. Încearcă din nou.",
     "summaryFailed": "Rezumatul încercării nu s-a putut citi. Încearcă din nou.",
     "actionFailed": "Nu a mers. Încearcă din nou.",
@@ -2480,6 +2488,9 @@
     },
     "submitAll": "Trimite tot și termină",
     "submit": {
+      "refused_one": "Răspunsul la întrebarea {{numbers}} nu va fi inclus: Campus Virtual nu îl primește așa cum e.",
+      "refused_few": "Răspunsurile la întrebările {{numbers}} nu vor fi incluse: Campus Virtual nu le primește așa cum sunt.",
+      "refused_other": "Răspunsurile la întrebările {{numbers}} nu vor fi incluse: Campus Virtual nu le primește așa cum sunt.",
       "title": "Trimiți răspunsurile?",
       "unanswered_one": "{{count}} întrebare nu are răspuns.",
       "unanswered_few": "{{count}} întrebări nu au răspuns.",
@@ -2494,12 +2505,16 @@
     },
     "submitFailed": "Nu s-a putut trimite. Răspunsurile tale sunt tot aici: încearcă din nou.",
     "timeUp": {
+      "ending": "Timpul a expirat. Trimitem răspunsurile…",
       "auto": "Timpul a expirat. Răspunsurile au fost trimise.",
+      "autoSome": "Timpul a expirat. Încercarea a fost trimisă.",
       "grace_one": "Timpul a expirat. Mai ai {{count}} minut să trimiți.",
       "grace_few": "Timpul a expirat. Mai ai {{count}} minute să trimiți.",
       "grace_other": "Timpul a expirat. Mai ai {{count}} de minute să trimiți.",
       "abandon": "Timpul a expirat. Încercarea nu mai poate fi trimisă.",
-      "offline": "Ești offline. Când expiră timpul, Campus Virtual trimite ce a salvat ultima dată."
+      "offline": "Timpul a expirat cât erai offline. Când revii, trimitem răspunsurile nesalvate, dar s-ar putea ca Campus Virtual să nu le mai primească.",
+      "sending": "Trimitem răspunsurile…",
+      "reconnect": "Timpul a expirat, dar Campus Virtual primește răspunsurile abia după ce îl conectezi din nou."
     },
     "result": {
       "pending": "Trimis. Nota apare când o publică profesorul.",
@@ -2537,7 +2552,13 @@
       "labelTimeUp": "S-a terminat timpul încercării: {{name}}. Deschide testul ca să o vezi.",
       "timeUpShort": "Timp expirat",
       "chipTimeUp": "Test · timp expirat"
-    }
+    },
+    "tooLate": "Nu mai e timp pentru asta. Ce ai răspuns se predă când expiră timpul.",
+    "uploading_one": "Fișierul tău încă se încarcă. Poți continua după ce ajunge.",
+    "uploading_few": "Fișierele tale încă se încarcă. Poți continua după ce ajung.",
+    "uploading_other": "Fișierele tale încă se încarcă. Poți continua după ce ajung.",
+    "stopUpload": "Oprește încărcarea",
+    "unsentFile": "Întrebarea {{number}}: {{name}} nu s-a încărcat la timp."
   },
   "remind": {
     "quiz": "Amintește-mi cu 10 minute înainte și când se deschide",

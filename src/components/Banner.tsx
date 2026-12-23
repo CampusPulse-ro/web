@@ -51,7 +51,9 @@ export function Banner({
   return (
     <div
       role={role}
-      className={`@container flex items-start gap-3 rounded-lg-inc py-3 pr-2 pl-4 text-body-m ${style.box} ${
+      // As wide as there is room: a container has no width by its content, so in a column that fits its
+      // items to theirs it would be as narrow as a letter.
+      className={`@container flex w-full items-start gap-3 rounded-lg-inc py-3 pr-2 pl-4 text-body-m ${style.box} ${
         onDismiss ? '' : 'pr-4'
       } ${className ?? ''}`}
     >

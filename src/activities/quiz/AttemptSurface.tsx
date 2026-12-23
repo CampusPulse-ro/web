@@ -1,14 +1,7 @@
 import { AnimatePresence, m } from 'motion/react'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { onlineManager } from '@tanstack/react-query'
-import {
-  quizProblemOf,
-  type CvQuiz,
-  type CvQuizFinish,
-  type CvQuizPage,
-  type CvQuizSummary,
-} from '../../api/useCvQuizzes'
+import type { CvQuiz, CvQuizFinish, CvQuizPage, CvQuizSummary } from '../../api/useCvQuizzes'
 import { Banner } from '../../components/Banner'
 import { Button } from '../../components/Button'
 import { DrawnCheck } from '../../components/DrawnCheck'
@@ -21,13 +14,16 @@ import { VisuallyHidden } from '../../components/VisuallyHidden'
 import { WavyProgress } from '../../components/WavyProgress'
 import { fade, springs } from '../../design/motion'
 import { useDateTimeFormat } from '../../i18n/format'
-import { answered } from './answers'
+import { CvNotice } from '../CvNotice'
+import { answered, inWords } from './answers'
+import { CLOSING_MS, ClosingError } from './attemptApi'
 import { clearRunningQuiz, countdown, markAttemptOnScreen, setRunningQuiz } from './running'
 import { useSecureWindow } from './secureWindow'
 import { STATE_LOOK } from './looks'
+import { SubmitDialog } from './SubmitDialog'
 import { QuestionFrame } from './Question'
 import { clock, num } from './time'
-import { useAttempt, type AttemptState } from './useAttempt'
+import { useAttempt, type AttemptView } from './useAttempt'
 
 type View = 'questions' | 'summary' | 'result'
 
@@ -54,10 +50,11 @@ export function AttemptSurface({
   const { t } = useTranslation()
   const snack = useSnackbar()
   const state = useAttempt(quiz.cmid, start)
-  const { attempt } = state
-  const [view, setView] = useState<View>('questions')
+  const { attempt, result, session } = state
+  const [chosenView, setView] = useState<View>('questions')
+  // However it ended (submitted here, by the time, on another device), its result shows.
+  const view: View = result ? 'result' : chosenView
   const [summary, setSummary] = useState<CvQuizSummary | null>(null)
-  const [result, setResult] = useState<CvQuizFinish | null>(null)
   const [busySlot, setBusySlot] = useState<number | null>(null)
   const [direction, setDirection] = useState(1)
   const [confirmMove, setConfirmMove] = useState(false)
@@ -65,7 +62,6 @@ export function AttemptSurface({
   const [finishing, setFinishing] = useState<0 | 1 | 2>(0)
   const [busy, setBusy] = useState(false)
   const [mapOpen, setMapOpen] = useState(false)
-  const [timeUpState, setTimeUp] = useState<'auto' | 'grace' | 'abandon' | 'offline' | null>(null)
 
   // The teacher's secure window (every UPT quiz), unless the server's open-book mode lifts it:
   // Moodle's rules inside this view only. The rest of the app stays open.
@@ -74,8 +70,11 @@ export function AttemptSurface({
 
   const now = useServerNow(state.offset)
   const endsAt =
-    attempt.state === 'overdue' && attempt.graceEndsAt
-      ? Date.parse(attempt.graceEndsAt)
+    // The grace period's end is known only once the attempt is read again: until then, not the quiz's.
+    attempt.state === 'overdue'
+      ? attempt.graceEndsAt
+        ? Date.parse(attempt.graceEndsAt)
+        : null
       : attempt.endsAt
         ? Date.parse(attempt.endsAt)
         : null
@@ -90,8 +89,11 @@ export function AttemptSurface({
   const limit = span ? span * 1000 : null
   // The grace period ran out too: Campus Virtual won't take it any more.
   const graceOver = !ended && attempt.state === 'overdue' && left !== null && left <= 0
-  const timeUp = graceOver ? 'abandon' : timeUpState
+  // A read can find the grace period begun before the clock here says so.
+  const timeUp = graceOver ? 'abandon' : attempt.state === 'overdue' ? 'grace' : state.timeUp
   const locked = timeUp !== null || attempt.state !== 'inProgress' || ended
+  /** Only Submit is left in the grace period; while the end hands it in, or once it's over, not even that. */
+  const closed = timeUp !== null && timeUp !== 'grace'
 
   // The way back from elsewhere in the app (`RunningQuizChip`): kept while the attempt runs,
   // cleared once it's handed in or over. Leaving this view doesn't end the attempt.
@@ -110,11 +112,11 @@ export function AttemptSurface({
   // Summary for the map: read once, then after each page change.
   const readSummary = useCallback(async () => {
     try {
-      setSummary(await state.summary())
+      setSummary(await session.summary())
     } catch {
       // The map shows what this page knows.
     }
-  }, [state])
+  }, [session])
   const pageRef = useRef(state.page)
   useEffect(() => {
     if (summary && pageRef.current === state.page) return
@@ -122,46 +124,22 @@ export function AttemptSurface({
     void readSummary()
   }, [state.page, summary, readSummary])
 
-  // Time's up: lock, then end it as the quiz says (§6.4 "Time runs out").
-  const endedRef = useRef(false)
-  useEffect(() => {
-    if (left === null || left > 0 || endedRef.current || attempt.state !== 'inProgress') return
-    endedRef.current = true
-    const end = async (tries: number): Promise<void> => {
-      if (!onlineManager.isOnline()) {
-        // Campus Virtual ends it by itself from what it last saved.
-        setTimeUp('offline')
-        return
-      }
-      try {
-        const finished = await state.finish({ timeUp: true })
-        if (finished.state === 'overdue') {
-          setTimeUp('grace')
-          endedRef.current = false
-        } else if (finished.state === 'abandoned') setTimeUp('abandon')
-        else {
-          setTimeUp('auto')
-          setResult(finished)
-          setView('result')
-        }
-      } catch (error) {
-        // A moment early by Moodle's clock: ask again shortly.
-        if (quizProblemOf(error)?.refusal === 'timeNotUp' && tries < 5) {
-          await new Promise((resolve) => window.setTimeout(resolve, 2000))
-          return end(tries + 1)
-        }
-        setTimeUp('offline')
-      }
-    }
-    void end(0)
-  }, [left, attempt.state, state])
+  /** Says that something didn't work, unless how the attempt ended already shows. */
+  const failed = (
+    error: unknown,
+    words: 'actionFailed' | 'pageFailed' | 'summaryFailed' | 'submitFailed',
+  ) => {
+    if (session.isRunning) snack(t(`quiz.${error instanceof ClosingError ? 'tooLate' : words}`))
+  }
 
   const run = async (slot: number, action: () => Promise<void>) => {
     setBusySlot(slot)
     try {
       await action()
-    } catch {
-      snack(t('quiz.actionFailed'))
+    } catch (error) {
+      // An upload that the student stopped: they know.
+      const stopped = error instanceof DOMException && error.name === 'AbortError'
+      if (!stopped) failed(error, 'actionFailed')
     } finally {
       setBusySlot(null)
     }
@@ -183,8 +161,8 @@ export function AttemptSurface({
       await state.goTo(target)
       focusPage.current = true
       setView('questions')
-    } catch {
-      snack(t('quiz.pageFailed'))
+    } catch (error) {
+      failed(error, 'pageFailed')
     }
   }
 
@@ -194,18 +172,20 @@ export function AttemptSurface({
     try {
       await state.moveOn()
       focusPage.current = true
-    } catch {
-      snack(t('quiz.pageFailed'))
+    } catch (error) {
+      failed(error, 'pageFailed')
     }
   }
 
   const openSummary = async () => {
     setBusy(true)
     try {
-      setSummary(await state.summary())
+      setSummary(await session.summary())
       setView('summary')
-    } catch {
-      snack(t('quiz.summaryFailed'))
+    } catch (error) {
+      // Right before the grace period ends the summary can't be read any more, but Submit still counts.
+      if (attempt.state === 'overdue') setFinishing(1)
+      else failed(error, 'summaryFailed')
     } finally {
       setBusy(false)
     }
@@ -214,20 +194,27 @@ export function AttemptSurface({
   const submit = async () => {
     setBusy(true)
     try {
-      const finished = await state.finish({ timeUp: false })
+      const submitted = await session.submit()
       setFinishing(0)
-      setResult(finished)
-      setView('result')
-    } catch {
-      snack(t('quiz.submitFailed'))
+      // Answered somewhere else meanwhile: the student looks at it first (the banner says so).
+      if (!submitted) setView('questions')
+    } catch (error) {
+      failed(error, 'submitFailed')
     } finally {
       setBusy(false)
     }
   }
 
+  // Submit and Next wait for a file on its way, which would come too late after them.
+  const uploading = !locked && state.uploading.size > 0 && (
+    <Uploading count={[...state.uploading.values()].flat().length} onStop={session.stopUploads} />
+  )
+
   const sequential = attempt.sequential
   const last = state.nextPage === null
-  const unanswered = summary?.notAnswered ?? 0
+  const refused = [...state.waiting]
+    .filter(([, waiting]) => waiting.refused)
+    .map(([slot]) => state.questions.get(slot)?.number ?? String(slot))
 
   return (
     <div
@@ -255,23 +242,42 @@ export function AttemptSurface({
           tone="info"
           icon="history"
           dismissLabel={t('common.dismiss')}
-          onDismiss={state.dismissChanged}
+          onDismiss={session.dismissChanged}
         >
           {t('quiz.changedElsewhere')}
         </Banner>
       )}
       {!ended && timeUp && timeUp !== 'auto' && (
-        <Banner tone={timeUp === 'grace' ? 'info' : 'error'} icon="hourglassTop" role="alert">
-          {timeUp === 'grace'
-            ? t('quiz.timeUp.grace', { count: Math.round((quiz.rules.graceSeconds ?? 0) / 60) })
-            : timeUp === 'abandon'
-              ? t('quiz.timeUp.abandon')
-              : t('quiz.timeUp.offline')}
-        </Banner>
+        <div>
+          <Banner
+            tone={timeUp === 'abandon' || timeUp === 'offline' ? 'error' : 'info'}
+            icon="hourglassTop"
+            role="alert"
+          >
+            {timeUp === 'grace'
+              ? t('quiz.timeUp.grace', {
+                  count: Math.max(
+                    1,
+                    Math.ceil((left ?? (quiz.rules.graceSeconds ?? 0) * 1000) / 60_000),
+                  ),
+                })
+              : t(`quiz.timeUp.${timeUp}`)}
+          </Banner>
+          {timeUp === 'reconnect' && (
+            <CvNotice problem="reconnect" context="activity" className="mt-3" />
+          )}
+        </div>
       )}
+      {!ended && <Unsent state={state} />}
 
       {view === 'result' && result ? (
-        <Result result={result} onLeave={onLeave} onReview={onReview} timeUp={timeUp === 'auto'} />
+        <Result
+          result={result}
+          state={state}
+          onLeave={onLeave}
+          onReview={onReview}
+          timeUp={timeUp === 'auto'}
+        />
       ) : view === 'summary' && summary ? (
         <Summary
           summary={summary}
@@ -280,6 +286,8 @@ export function AttemptSurface({
           onBack={() => setView('questions')}
           onOpen={(page) => void go(page)}
           onSubmit={() => setFinishing(1)}
+          closed={closed}
+          uploading={uploading}
         />
       ) : (
         <div
@@ -296,6 +304,7 @@ export function AttemptSurface({
                     onOpen={(page) => void go(page)}
                     onFinish={() => void openSummary()}
                     busy={busy}
+                    closed={closed}
                   />
                 </m.div>
               )}
@@ -338,27 +347,34 @@ export function AttemptSurface({
                   className="flex flex-col gap-4"
                   aria-busy={state.loading || undefined}
                 >
-                  {state.questions.map((question) => (
+                  {state.onPage.map((question) => (
                     <QuestionFrame
                       key={question.slot}
                       question={question}
                       draft={state.drafts.get(question.slot) ?? {}}
-                      onDraft={(draft) => state.setDraft(question.slot, draft)}
+                      aside={state.aside.has(question.slot)}
+                      refused={state.waiting.get(question.slot)?.refused === true}
+                      onTakeBack={() => session.takeBack(question.slot)}
+                      onDropAside={() => session.dropAside(question.slot)}
+                      onDraft={(draft) => session.setDraft(question.slot, draft)}
                       locked={locked}
-                      busy={busySlot === question.slot}
-                      onFlag={(flagged) => void state.flag(question.slot, flagged)}
-                      onCheck={() => void run(question.slot, () => state.check(question.slot))}
+                      // Next has taken the page's answers along: nothing on it changes any more.
+                      still={state.moving}
+                      busy={busySlot === question.slot || state.uploading.has(question.slot)}
+                      onFlag={(flagged) => void session.flag(question.slot, flagged)}
+                      onCheck={() => void run(question.slot, () => session.check(question.slot))}
                       onTryAgain={() =>
-                        void run(question.slot, () => state.tryAgain(question.slot))
+                        void run(question.slot, () => session.tryAgain(question.slot))
                       }
                       onAttach={(keep, files) =>
-                        void run(question.slot, () => state.attach(question.slot, keep, files))
+                        void run(question.slot, () => session.attach(question.slot, keep, files))
                       }
                     />
                   ))}
                 </m.div>
               </AnimatePresence>
             </div>
+            {sequential && !last && uploading}
             <div className="flex flex-wrap items-center gap-3">
               {!sequential && state.page > 0 && (
                 <Button
@@ -375,7 +391,7 @@ export function AttemptSurface({
               {!last && attempt.state === 'inProgress' && (
                 <Button
                   variant={sequential ? 'filled' : 'tonal'}
-                  disabled={state.loading || locked}
+                  disabled={state.loading || locked || (sequential && !!uploading)}
                   onClick={() =>
                     sequential
                       ? dontAsk
@@ -391,7 +407,7 @@ export function AttemptSurface({
                 <Button
                   variant={last || attempt.state === 'overdue' ? 'filled' : 'text'}
                   loading={busy}
-                  disabled={timeUp === 'abandon' || timeUp === 'offline'}
+                  disabled={closed}
                   onClick={() => void openSummary()}
                 >
                   {t('quiz.finish')}
@@ -415,6 +431,7 @@ export function AttemptSurface({
             void openSummary()
           }}
           busy={busy}
+          closed={closed}
         />
       </Modal>
 
@@ -428,10 +445,9 @@ export function AttemptSurface({
         <div className="flex flex-col gap-3">
           <p className="m-0 text-body-m text-on-surface-variant">
             {t('quiz.sequential.confirm', {
-              number:
-                state.questions.find((q) => q.type !== 'description')?.number ?? state.page + 1,
+              number: state.onPage.find((q) => q.type !== 'description')?.number ?? state.page + 1,
             })}
-            {state.questions.some(
+            {state.onPage.some(
               (q) => q.input && !q.input.readOnly && !answered(q, state.drafts.get(q.slot) ?? {}),
             ) && ` ${t('quiz.sequential.unanswered')}`}
           </p>
@@ -453,41 +469,20 @@ export function AttemptSurface({
         </ModalActions>
       </Modal>
 
-      <Modal
-        open={finishing > 0}
-        onClose={() => !busy && setFinishing(0)}
-        title={finishing === 1 ? t('quiz.submit.title') : t('quiz.submit.finalTitle')}
-        icon="upload"
-        variant="dialog"
+      <SubmitDialog
+        step={closed ? 0 : finishing}
+        onStep={setFinishing}
         busy={busy}
-      >
-        <p className="m-0 text-body-m text-on-surface-variant">
-          {finishing === 1
-            ? unanswered
-              ? t('quiz.submit.unanswered', { count: unanswered })
+        onSubmit={() => void submit()}
+        first={
+          summary
+            ? summary.notAnswered > 0
+              ? t('quiz.submit.unanswered', { count: summary.notAnswered })
               : t('quiz.submit.allAnswered')
-            : t('quiz.submit.final')}
-        </p>
-        <ModalActions>
-          {finishing === 1 ? (
-            <>
-              <Button variant="text" data-autofocus onClick={() => setFinishing(0)}>
-                {t('quiz.submit.back')}
-              </Button>
-              <Button onClick={() => setFinishing(2)}>{t('quiz.submit.continue')}</Button>
-            </>
-          ) : (
-            <>
-              <Button variant="text" data-autofocus disabled={busy} onClick={() => setFinishing(1)}>
-                {t('quiz.submit.backStep')}
-              </Button>
-              <Button icon="upload" loading={busy} onClick={() => void submit()}>
-                {t('quiz.submit.submit')}
-              </Button>
-            </>
-          )}
-        </ModalActions>
-      </Modal>
+            : undefined
+        }
+        refused={refused}
+      />
     </div>
   )
 }
@@ -511,7 +506,7 @@ function Header({
   onLeave,
   under,
 }: {
-  state: AttemptState
+  state: AttemptView
   ended: boolean
   showTimer: boolean
   left: number | null
@@ -536,14 +531,17 @@ function Header({
   }, [left, showTimer, t])
   const lastMinute = left !== null && left <= 60_000
   const save = state.save
-  const saveText =
-    save.kind === 'saving'
+  // Once the time is up, the banner says what is going on.
+  const closing = left !== null && left > 0 && left <= CLOSING_MS
+  const saveText = closing
+    ? t('quiz.lastSeconds')
+    : save.kind === 'saving'
       ? t('quiz.saving')
       : save.kind === 'offline'
         ? t('quiz.offlineSave')
         : save.kind === 'failed'
           ? t('quiz.saveFailed')
-          : state.dirty.size
+          : state.waiting.size
             ? t('quiz.notSavedYet')
             : save.at
               ? t('quiz.saved', {
@@ -558,7 +556,9 @@ function Header({
     <div
       className={`sticky z-[2] -mx-1 flex flex-col gap-2 rounded-xl bg-surface-container-high px-3 py-2 ${under ? 'top-16' : 'top-0'}`}
     >
-      {said && <VisuallyHidden live={said.urgent ? 'assertive' : true}>{said.text}</VisuallyHidden>}
+      {said && showTimer && (
+        <VisuallyHidden live={said.urgent ? 'assertive' : true}>{said.text}</VisuallyHidden>
+      )}
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <IconButton icon="close" label={t('quiz.leave')} onClick={onLeave} />
         <span className="min-w-0 flex-1 truncate text-title-m">
@@ -581,7 +581,10 @@ function Header({
           track="var(--color-surface-container-highest)"
         />
       )}
-      <div className={`flex flex-wrap items-center gap-2 ${ended ? 'hidden' : ''}`}>
+      {/* Nothing is saved any more once the attempt ended or only Submit is left. */}
+      <div
+        className={`flex flex-wrap items-center gap-2 ${ended || state.attempt.state !== 'inProgress' ? 'hidden' : ''}`}
+      >
         <span
           role="status"
           className={`text-body-s ${save.kind === 'failed' ? 'text-error' : 'text-on-surface-variant'}`}
@@ -589,7 +592,7 @@ function Header({
           {saveText}
         </span>
         {save.kind === 'failed' && (
-          <Button variant="text" size="sm" onClick={() => void state.flush()}>
+          <Button variant="text" size="sm" onClick={() => void state.session.flush()}>
             {t('saved.retry')}
           </Button>
         )}
@@ -605,12 +608,14 @@ function QuestionMap({
   onOpen,
   onFinish,
   busy,
+  closed,
 }: {
-  state: AttemptState
+  state: AttemptView
   summary: CvQuizSummary | null
   onOpen: (page: number) => void
   onFinish: () => void
   busy: boolean
+  closed: boolean
 }) {
   const { t } = useTranslation()
   const items = (summary?.questions ?? []).filter((q) => q.type !== 'description')
@@ -620,7 +625,7 @@ function QuestionMap({
       <p className="m-0 text-label-l text-on-surface-variant">{t('quiz.questions')}</p>
       <div className="flex flex-wrap gap-1.5">
         {items.map((item) => {
-          const here = state.questions.find((q) => q.slot === item.slot)
+          const here = state.onPage.find((q) => q.slot === item.slot)
           const isAnswered = here
             ? answered(here, state.drafts.get(here.slot) ?? {})
             : item.state !== 'notAnswered'
@@ -662,7 +667,13 @@ function QuestionMap({
           )
         })}
       </div>
-      <Button variant="tonal" loading={busy} className="self-start" onClick={onFinish}>
+      <Button
+        variant="tonal"
+        loading={busy}
+        disabled={closed}
+        className="self-start"
+        onClick={onFinish}
+      >
         {t('quiz.finish')}
       </Button>
     </nav>
@@ -677,6 +688,8 @@ function Summary({
   onBack,
   onOpen,
   onSubmit,
+  closed,
+  uploading,
 }: {
   summary: CvQuizSummary
   sequential: boolean
@@ -684,6 +697,9 @@ function Summary({
   onBack: () => void
   onOpen: (page: number) => void
   onSubmit: () => void
+  closed: boolean
+  /** What Submit waits for. */
+  uploading: ReactNode
 }) {
   const { t } = useTranslation()
   const items = summary.questions.filter((q) => q.type !== 'description')
@@ -736,13 +752,14 @@ function Summary({
           )
         })}
       </ul>
+      {uploading}
       <div className="flex flex-wrap gap-3">
         {!grace && (
           <Button variant="text" icon="arrowBack" onClick={onBack}>
             {t('quiz.summary.back')}
           </Button>
         )}
-        <Button icon="upload" onClick={onSubmit}>
+        <Button icon="upload" disabled={closed || !!uploading} onClick={onSubmit}>
           {t('quiz.submitAll')}
         </Button>
       </div>
@@ -753,11 +770,13 @@ function Summary({
 /** After the finish: the grade with the drawn check, or when it comes; Review when it's open now. */
 function Result({
   result,
+  state,
   onLeave,
   onReview,
   timeUp,
 }: {
   result: CvQuizFinish
+  state: AttemptView
   onLeave: () => void
   onReview: (attemptId: number) => void
   timeUp: boolean
@@ -765,6 +784,8 @@ function Result({
   const { t } = useTranslation()
   const done = result.quiz.attempts.find((a) => a.id === result.attemptId)
   const essay = done?.grade === null
+  // Never "your answers were submitted" about some that may not have been.
+  const byTime = state.unsent.size > 0 ? t('quiz.timeUp.autoSome') : t('quiz.timeUp.auto')
   return (
     <section
       role="status"
@@ -779,20 +800,17 @@ function Result({
               max: num(result.quiz.maxGrade ?? 0),
             })}
           </p>
-          {timeUp && <p className="m-0 text-body-m">{t('quiz.timeUp.auto')}</p>}
+          {timeUp && <p className="m-0 text-body-m">{byTime}</p>}
         </>
       ) : (
         <>
           <DrawnCheck size={48} />
           <p className="m-0 text-body-l">
-            {timeUp
-              ? t('quiz.timeUp.auto')
-              : essay
-                ? t('quiz.result.pending')
-                : t('quiz.result.submitted')}
+            {timeUp ? byTime : essay ? t('quiz.result.pending') : t('quiz.result.submitted')}
           </p>
         </>
       )}
+      <Unsent state={state} />
       <div className="flex flex-wrap gap-3">
         {done?.reviewAvailable !== false && done && (
           <Button variant="tonal" icon="rateReview" onClick={() => onReview(done.id)}>
@@ -804,5 +822,63 @@ function Result({
         </Button>
       </div>
     </section>
+  )
+}
+
+/** A file on its way, and what waits for it. */
+function Uploading({ count, onStop }: { count: number; onStop: () => void }) {
+  const { t } = useTranslation()
+  return (
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+      <p role="status" className="m-0 text-body-m text-on-surface-variant">
+        {t('quiz.uploading', { count: Math.max(1, count) })}
+      </p>
+      <Button variant="text" size="sm" onClick={onStop}>
+        {t('quiz.stopUpload')}
+      </Button>
+    </div>
+  )
+}
+
+/** The answers and files Campus Virtual may not have, in the student's own words, to copy. */
+function Unsent({ state }: { state: AttemptView }) {
+  const { t } = useTranslation()
+  if (state.unsent.size === 0) return null
+  const missing = [...state.unsent].map(([slot, { draft, files }]) => {
+    const question = state.questions.get(slot)
+    const text = draft && (question ? inWords(question, draft) : (draft.text ?? '')).trim()
+    return { slot, number: question?.number ?? String(slot), text, files }
+  })
+  const answers = missing.filter(({ text }) => text !== null)
+  return (
+    <Banner tone="error" icon="warning" role="alert">
+      <span className="flex flex-col gap-2">
+        {answers.length > 0 && (
+          <span>
+            {t('quiz.unsent', {
+              count: answers.length,
+              numbers: answers.map(({ number }) => number).join(', '),
+            })}
+          </span>
+        )}
+        {answers
+          .filter(({ text }) => text)
+          .map(({ slot, number, text }) => (
+            <span key={slot} className="flex flex-col gap-1">
+              <span className="text-label-l">{t('quiz.question', { number })}</span>
+              <span className="max-h-60 overflow-y-auto text-body-m whitespace-pre-wrap select-text">
+                {text}
+              </span>
+            </span>
+          ))}
+        {missing.flatMap(({ slot, number, files }) =>
+          files.map((name) => (
+            <span key={`${slot} ${name}`} className="[overflow-wrap:anywhere]">
+              {t('quiz.unsentFile', { number, name })}
+            </span>
+          )),
+        )}
+      </span>
+    </Banner>
   )
 }

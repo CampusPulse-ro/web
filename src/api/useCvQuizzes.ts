@@ -73,15 +73,16 @@ export function useCvQuizReview(cmid: number, attemptId: number | null) {
 const attemptPath = { cmid: 0, attemptId: 0 }
 
 /**
- * Starts an attempt, or continues the one in progress (`new` false), after the start dialog:
- * `confirm` says the student confirmed it there (the API refuses a start without it). A password
+ * Starts an attempt, or continues the one in progress (`new` false). `confirm`: the student confirmed
+ * a new one in the start dialog. Continuing never says it: when the attempt ended meanwhile (submitted
+ * on another device), the API then refuses instead of starting another, which would count. A password
  * quiz sends its password; a wrong one is 422 `campus-virtual-quiz-password-wrong`.
  */
-export async function startQuizAttempt(cmid: number, password: string | null) {
+export async function startQuizAttempt(cmid: number, password: string | null, confirm: boolean) {
   return unwrap(
     await api.POST('/me/campus-virtual/quizzes/{cmid}/attempts', {
       params: { path: { cmid } },
-      body: { password, confirm: true },
+      body: { password, confirm },
     }),
   )
 }
