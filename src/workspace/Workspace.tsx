@@ -157,11 +157,12 @@ function SideSheet() {
 function SidePanel({ panelRef }: { panelRef: PanelRef }) {
   const ws = useWorkspace()
   const viewport = useViewport()
+  const maximised = ws.layout.maximised === panelRef
   const { dialogProps } = useModalDialog({
-    onClose: () => ws.close(panelRef),
+    // Esc: a maximised one goes back to its size first, as on wider windows (#203).
+    onClose: () => (maximised ? ws.maximise(null) : ws.close(panelRef)),
     focusTarget: () => document.getElementById(panelTitleId(panelRef)),
   })
-  const maximised = ws.layout.maximised === panelRef
   const width = Math.min(480, viewport.w - 2 * GUTTER)
   const box: Box = maximised
     ? { x: GUTTER, y: GUTTER, w: viewport.w - 2 * GUTTER, h: viewport.h - 2 * GUTTER }
