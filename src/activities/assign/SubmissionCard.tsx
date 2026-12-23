@@ -101,7 +101,6 @@ export function SubmissionCard({ info, frame }: { info: CvInfo; frame: Frame }) 
   const [dropRect, setDropRect] = useState<DOMRect | null>(null)
   const describedBy = useId()
   const copyReceipt = useCopyReceipt()
-  const [last, setLast] = useState<(() => void) | null>(null)
   const announce = useCallback((text: string) => {
     setSaid('')
     window.requestAnimationFrame(() => setSaid(text))
@@ -356,26 +355,33 @@ export function SubmissionCard({ info, frame }: { info: CvInfo; frame: Frame }) 
   const send = (mode: HandInMode, acceptStatement: boolean) => {
     setConfirm(null)
     const courseId = rules.courseId
-    const run =
-      mode === 'submit'
-        ? () => void submitForGrading({ cmid, courseId, assignmentId: rules.id, acceptStatement })
-        : () =>
-            void handIn({
-              cmid,
-              courseId,
-              assignmentId: rules.id,
-              files:
-                rules.files && filesChanged
-                  ? { keep: kept, add: staged.map((item) => item.file) }
-                  : null,
-              text: textChanged ? text : null,
-              acceptStatement: needsStatement && stage.statement,
-              draft: mode === 'draft',
-              onDone: () => staging.clear(cmid),
-            })
-    setLast(() => run)
-    run()
+    if (mode === 'submit')
+      void submitForGrading({ cmid, courseId, assignmentId: rules.id, acceptStatement })
+    else
+      void handIn({
+        cmid,
+        courseId,
+        assignmentId: rules.id,
+        files:
+          rules.files && filesChanged ? { keep: kept, add: staged.map((item) => item.file) } : null,
+        text: textChanged ? text : null,
+        acceptStatement: needsStatement && stage.statement,
+        draft: mode === 'draft',
+        onDone: () => staging.clear(cmid),
+      })
   }
+  // After a failure: the same confirmation as the button's, with what is there now. The files and the
+  // text may have been corrected since; a draft's changes are saved before it's submitted.
+  const again: HandInMode | null =
+    filesChanged || textChanged
+      ? blocked
+        ? null
+        : rules.drafts
+          ? 'draft'
+          : 'handIn'
+      : actions.submitForGrading && !offline && !stale
+        ? 'submit'
+        : null
 
   const failureText = (failure: Failure): ReactNode => {
     switch (failure.kind) {
@@ -838,8 +844,8 @@ export function SubmissionCard({ info, frame }: { info: CvInfo; frame: Frame }) 
             role="alert"
             action={
               <div className="flex flex-wrap gap-1">
-                {last && sending.failure.kind !== 'notAllowed' && (
-                  <Button variant="text" size="sm" icon="refresh" onClick={() => last()}>
+                {again && sending.failure.kind !== 'notAllowed' && (
+                  <Button variant="text" size="sm" icon="refresh" onClick={() => setConfirm(again)}>
                     {t('assign.tryAgain')}
                   </Button>
                 )}
