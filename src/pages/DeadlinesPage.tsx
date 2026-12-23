@@ -360,6 +360,7 @@ function Collapsed({
             </span>
             <span className="cp-item-body text-body-l text-on-surface-variant">{label}</span>
             <m.span
+              initial={false}
               animate={{ rotate: open ? 180 : 0 }}
               transition={springs.spatialFast}
               className="grid text-on-surface-variant"

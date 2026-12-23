@@ -17,6 +17,7 @@ export function AccountButton() {
         to="/profile"
         className="cp-icon-btn cp-state"
         aria-label={t('nav.profileAndSettings')}
+        data-origin-key="profile"
         onClick={(event) => rememberOrigin(event.currentTarget)}
       >
         <Avatar user={user} size={32} />

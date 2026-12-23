@@ -4,7 +4,6 @@ import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { CourseAvatar } from '../activities/CourseAvatar'
 import { useCourseLooks } from '../activities/courseLook'
-import { useShrinkBack } from '../components/shrinkBack'
 import { CvNotice } from '../activities/CvNotice'
 import { cvProblemOf } from '../api/useCampusVirtualActivities'
 import {
@@ -68,8 +67,6 @@ export function CoursesPage() {
   const usable = linked && problem !== 'notConnected'
   const data = usable ? list.data : undefined
   const [searching, setSearching] = useState(false)
-  // Back from a course: its page shrinks into its card.
-  useShrinkBack(data !== undefined)
   const onActive = useCallback((active: boolean) => setSearching(active), [])
 
   const subtitle = data
@@ -330,6 +327,7 @@ function Collapsible({
         >
           <span>{title}</span>
           <m.span
+            initial={false}
             animate={{ rotate: open ? 180 : 0 }}
             transition={springs.spatialFast}
             className="grid text-on-surface-variant"
@@ -339,7 +337,9 @@ function Collapsible({
         </button>
       </Heading>
       <div id={`courses-${id}`}>
-        <Reveal show={open}>{children}</Reveal>
+        <Reveal fold show={open}>
+          {children}
+        </Reveal>
       </div>
     </section>
   )
@@ -427,6 +427,7 @@ function PastYears({ groups, compact }: { groups: CvCourseGroup[]; compact: bool
                     </span>
                   </span>
                   <m.span
+                    initial={false}
                     animate={{ rotate: shown ? 180 : 0 }}
                     transition={springs.spatialFast}
                     className="grid text-on-surface-variant"
@@ -434,7 +435,7 @@ function PastYears({ groups, compact }: { groups: CvCourseGroup[]; compact: bool
                     <Icon name="keyboardArrowDown" />
                   </m.span>
                 </button>
-                <Reveal show={shown}>
+                <Reveal fold show={shown}>
                   <ul className="m-0 list-none p-0">
                     {group.courses.map((course) => {
                       const kept = keptAt.get(course.id)
@@ -443,7 +444,9 @@ function PastYears({ groups, compact }: { groups: CvCourseGroup[]; compact: bool
                           <Link
                             to={coursePath(course.id)}
                             data-origin-key={`course:${course.id}`}
-                            onClick={(event) => rememberOrigin(event.currentTarget)}
+                            onClick={(event) =>
+                              rememberOrigin(event.currentTarget, course.fullName)
+                            }
                             className="cp-item cp-item--past cp-state"
                           >
                             <span className="cp-item-lead">

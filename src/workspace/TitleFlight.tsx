@@ -6,7 +6,7 @@ import { useTitleStyle } from './useFlight'
 /** The title on its way between a row and a heading, which waits out of sight meanwhile. */
 export function TitleFlight({
   from,
-  heading: { box, mark, className },
+  heading: { box, mark },
   progress,
   home,
 }: {
@@ -20,9 +20,10 @@ export function TitleFlight({
   return (
     <m.div
       aria-hidden="true"
-      className={`pointer-events-none ${className}`}
+      className="pointer-events-none"
       style={{
         ...style,
+        fontSize: mark.size,
         position: 'fixed',
         zIndex: 10,
         left: box.x,

@@ -160,7 +160,7 @@ export function CourseCard({ facts }: { facts: CourseFacts }) {
       to={coursePath(course.id)}
       data-origin-key={`course:${course.id}`}
       aria-label={label}
-      onClick={(event) => rememberOrigin(event.currentTarget)}
+      onClick={(event) => rememberOrigin(event.currentTarget, course.fullName)}
       className="cp-state flex h-full flex-col gap-4 rounded-xl bg-surface-container p-5"
     >
       <span className="flex items-start justify-between gap-3" aria-hidden="true">
@@ -237,7 +237,7 @@ export function CourseRow({ facts }: { facts: CourseFacts }) {
         to={coursePath(facts.course.id)}
         data-origin-key={`course:${facts.course.id}`}
         aria-label={label}
-        onClick={(event) => rememberOrigin(event.currentTarget)}
+        onClick={(event) => rememberOrigin(event.currentTarget, facts.course.fullName)}
         className="cp-item cp-item--three cp-state items-start py-3"
       >
         <span className="cp-item-lead pt-0.5" aria-hidden="true">
@@ -299,7 +299,7 @@ export function QuietRow({
       <Link
         to={coursePath(course.id)}
         data-origin-key={`course:${course.id}`}
-        onClick={(event) => rememberOrigin(event.currentTarget)}
+        onClick={(event) => rememberOrigin(event.currentTarget, course.fullName)}
         className={`cp-item cp-item--past cp-state ${note ? 'cp-item--three' : ''}`}
       >
         <span className="cp-item-lead">
@@ -338,7 +338,7 @@ export function FacultyRow({ course, look }: { course: CvCourseSummary; look: Co
       <Link
         to={coursePath(course.id)}
         data-origin-key={`course:${course.id}`}
-        onClick={(event) => rememberOrigin(event.currentTarget)}
+        onClick={(event) => rememberOrigin(event.currentTarget, course.fullName)}
         className="cp-item cp-item--three cp-state"
       >
         <span className="cp-item-lead">

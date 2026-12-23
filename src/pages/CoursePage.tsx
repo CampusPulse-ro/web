@@ -1,6 +1,7 @@
-import { useEffect, useLayoutEffect, useMemo, useState } from 'react'
+import { m } from 'motion/react'
+import { startTransition, useEffect, useLayoutEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useLocation, useNavigate, useParams } from 'react-router-dom'
+import { useLocation, useNavigate, useNavigationType, useParams } from 'react-router-dom'
 import { useCourseLooks } from '../activities/courseLook'
 import { CvNotice } from '../activities/CvNotice'
 import { cvProblemOf } from '../api/useCampusVirtualActivities'
@@ -25,7 +26,6 @@ import { api } from '../api/client'
 import { useAuth } from '../auth'
 import { Banner } from '../components/Banner'
 import { Button } from '../components/Button'
-import { ContainerTransform } from '../components/ContainerTransform'
 import { rememberLeaving } from '../components/origin'
 import { RemoveCourseDialog, SaveCourseDialog, SaveProgress } from '../files/CourseFiles'
 import { removeCourseFiles, useDeviceFiles } from '../files/device'
@@ -45,6 +45,7 @@ import { useSnackbar } from '../components/snackbarContext'
 import { TopAppBar } from '../components/TopAppBar'
 import { CourseAvatar } from '../activities/CourseAvatar'
 import { useWindowClass } from '../design/media'
+import { fade } from '../design/motion'
 import { useDateTimeFormat, useMinute } from '../i18n/format'
 import { useCourseClasses } from '../courses/classes'
 import { Contents, type ContentsFocus } from '../courses/Contents'
@@ -76,12 +77,7 @@ export function CoursePage() {
   const params = useParams()
   const courseId = Number(params.courseId)
   if (!Number.isInteger(courseId) || courseId <= 0) return <NotACourse />
-  // It grows out of the card or row it was opened from.
-  return (
-    <ContainerTransform>
-      <CourseScreen key={courseId} courseId={courseId} />
-    </ContainerTransform>
-  )
+  return <CourseScreen key={courseId} courseId={courseId} />
 }
 
 function NotACourse() {
@@ -129,8 +125,8 @@ function CourseScreen({ courseId }: { courseId: number }) {
         : null
   }, [atParam, sectionParam])
 
-  // Back can shrink this page into the card it came from (a layout cleanup: it runs before the
-  // list's layout effects read it).
+  // It grew out of its card, and Back runs it into it again (`PageFlight`). A layout cleanup: the
+  // page is still there then.
   useLayoutEffect(() => () => rememberLeaving(`course:${courseId}`), [courseId])
 
   // The visit counts when the student leaves (new items stay marked while they look), or hides
@@ -379,7 +375,9 @@ function Header({
             <span className="flex items-center gap-3">
               {look && <CourseAvatar look={look} size={40} past={history} />}
               {/* "Course" until it's known (loading, no access): never an empty heading. */}
-              <span className="truncate">{head?.fullName ?? t('course.title')}</span>
+              <span data-page-title="" className="truncate">
+                {head?.fullName ?? t('course.title')}
+              </span>
             </span>
           )
         }
@@ -584,8 +582,14 @@ function Body({
   )
   const gradesShown = grades?.available === true
   const empty = contents.sections.length === 0
+  // Opened from its card, the page starts to grow with what is at its top; the sections (hundreds
+  // of rows) are built between the frames, not before the first one (#217). Back to it, all of it
+  // is there at once, so that it can return to where the student was.
+  const navigation = useNavigationType()
+  const [built, setBuilt] = useState(navigation === 'POP')
+  useEffect(() => startTransition(() => setBuilt(true)), [])
 
-  const content = empty ? (
+  const sections = empty ? (
     <EmptyState icon="menuBook" title={t('course.emptyTitle')}>
       {t('course.empty')}
     </EmptyState>
@@ -600,6 +604,20 @@ function Body({
       sticky={compact}
       focus={focusNew ?? focus}
     />
+  )
+  // Coming after the page has begun to open, they fade in.
+  const [late] = useState(!built)
+  const content = !built ? null : late ? (
+    <m.div
+      className="flex min-w-0 flex-col gap-4"
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      transition={fade}
+    >
+      {sections}
+    </m.div>
+  ) : (
+    sections
   )
 
   const upNext = history ? null : (
@@ -643,7 +661,7 @@ function Body({
           content
         )}
         {/* On the phone the sign-ups come after the content (courses-ux/02 §2.2). */}
-        {!history && phoneLike && <SignupsCard courseId={courseId} enabled />}
+        {built && !history && phoneLike && <SignupsCard courseId={courseId} enabled />}
       </div>
       {side && (
         <aside className="flex flex-col gap-6" aria-label={t('course.side')}>
