@@ -67,9 +67,9 @@ export function ActivityView({
 }) {
   const { t } = useTranslation()
   const { info, pending, problem, missing, query } = usePanelInfo(panelRef)
-  // On the phone the heading comes first; the rest is built between the frames of the screen
-  // opening, not before its first one (#207). (A panel's frame has the heading, and does the same
-  // with the whole view.)
+  // On the phone the heading comes first, which the row's title travels to; the rest is built
+  // between the frames of the screen opening, not before its first one (#207). (A panel's frame
+  // has the heading, and does the same with the whole view.)
   const [body, setBody] = useState(frame !== 'screen')
   useEffect(() => startTransition(() => setBody(true)), [])
   // A quiz attempt on screen takes the view's whole width (no When beside it).
