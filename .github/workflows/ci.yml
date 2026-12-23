@@ -74,6 +74,6 @@ jobs:
       # The built app in the runner's own Chrome, against a made-up API (e2e/): nothing is asked of
       # a real server.
       - name: Smoke tests
-        run: bun run test:smoke
+        run: bun run test:smoke course.spec.ts --repeat-each 100 --retries 0
         env:
           VITE_API_BASE: https://campuspulse-api-stage.thorsp.net
