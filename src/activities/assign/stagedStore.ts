@@ -19,6 +19,8 @@ export interface StoredStage {
   owner: string
   files: StagedFile[]
   text: string | null
+  /** Not in what an older version stored. */
+  textBase?: string | null
   removed: string[]
   savedAt: number
 }

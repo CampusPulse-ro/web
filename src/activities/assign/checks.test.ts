@@ -110,6 +110,7 @@ describe('the whole hand-in', () => {
         files: [],
         filesChanged: false,
         text: null,
+        textBase: null,
         statementAccepted: false,
         needsStatement: false,
         ...more,
@@ -145,6 +146,19 @@ describe('the whole hand-in', () => {
     expect(check({ rules: limited, text: 'one two three four' })).toEqual(['tooManyWords'])
     const embedded = { text: 'before', textHasEmbeddedFiles: true } as CvSubmission
     expect(check({ rules: limited, submission: embedded, text: 'after' })).toEqual(['embedded'])
+  })
+
+  it('doesn’t replace a text that changed on Campus Virtual since', () => {
+    const now = { text: 'From the phone', textHasEmbeddedFiles: false } as CvSubmission
+    const takesText = rules({}, { wordLimit: null })
+    const mine = { rules: takesText, submission: now, text: 'From the laptop' }
+    expect(check({ ...mine, textBase: '' })).toEqual(['textElsewhere'])
+    expect(check({ ...mine, textBase: 'From the phone' })).toEqual([])
+    // Nothing to choose between: the same text, or none being written.
+    expect(check({ ...mine, text: 'From the phone', textBase: '' })).toEqual(['nothing'])
+    expect(check({ submission: now, textBase: '' })).toEqual(['nothing'])
+    // Started before the app noted what it was started from.
+    expect(check(mine)).toEqual([])
   })
 
   it('waits for the statement', () => {

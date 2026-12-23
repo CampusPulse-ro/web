@@ -1366,6 +1366,8 @@
     "changeFiles": "Change it",
     "copyReceipt": "Copy receipt",
     "confirm": {
+      "newer": "Campus Virtual has newer work than this page showed, saved on {{date}}. Check what stays.",
+      "newerGone": "Campus Virtual doesn't have what this page showed any more. Check what you're sending.",
       "title": "Hand in to Campus Virtual?",
       "replaceTitle": "Change what you handed in?",
       "draftTitle": "Save a draft on Campus Virtual?",
@@ -1478,6 +1480,17 @@
     "emptyAfter": "Campus Virtual can't keep an empty submission: keep a file or add one.",
     "handInChanges": "Hand in changes",
     "loading": "Loading the assignment…",
+    "changedMeanwhile": "Your submission on Campus Virtual changed in the meantime, so nothing was sent. The page shows what's there now, and what you added is still here.",
+    "elsewhere": {
+      "title": "Campus Virtual has another text",
+      "since": "It was saved on {{date}}, after you started yours. Handing yours in replaces it.",
+      "body": "It changed after you started yours. Handing yours in replaces it.",
+      "empty": "It has no text any more.",
+      "take": "Use that one",
+      "keep": "Keep mine",
+      "first": "Choose which text to hand in first.",
+      "taken": "Your text is now the one on Campus Virtual"
+    },
     "notChecked": "Couldn't check Campus Virtual just now. Try again before handing in.",
     "serverFailure": {
       "converter": "Couldn't convert {{name}}: CampusPulse's converter isn't available right now. Export it as PDF from Word or PowerPoint, then add it.",

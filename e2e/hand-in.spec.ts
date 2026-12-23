@@ -1,4 +1,5 @@
 import { expect, openSignedIn, test } from './app.ts'
+import { NOW } from './data.ts'
 
 test('hands in text only once it is confirmed', async ({ page, api }) => {
   await openSignedIn(page, '/courses/3?open=cm:84')
@@ -36,4 +37,43 @@ test('tries again with what is there now, once it is confirmed', async ({ page, 
   await dialog.getByRole('button', { name: 'Hand in' }).click()
   await expect(page.getByText(/^Handed in, /)).toBeVisible()
   expect(api.handedIn).toBe('The corrected version.')
+})
+
+test('a page left open sees what was handed in from another device', async ({ page, api }) => {
+  await openSignedIn(page, '/courses/3?open=cm:84')
+  const text = page.getByLabel('Your text')
+  const handIn = page.getByRole('button', { name: 'Hand in', exact: true })
+  const dialog = page.getByRole('dialog', { name: 'Hand in to Campus Virtual?' })
+  await text.fill('From the laptop.')
+  api.handedIn = 'From the phone.'
+
+  // It asks which one instead of replacing it.
+  await handIn.click()
+  const choice = page.getByRole('region', { name: 'Campus Virtual has another text' })
+  await expect(choice).toContainText('From the phone.')
+  await expect(dialog).toBeHidden()
+  await expect(handIn).toBeDisabled()
+
+  await choice.getByRole('button', { name: 'Keep mine' }).click()
+  await expect(choice).toBeHidden()
+  await handIn.click()
+  await dialog.getByRole('button', { name: 'Hand in' }).click()
+  await expect(page.getByText(/^Handed in, /)).toBeVisible()
+  expect(api.handedIn).toBe('From the laptop.')
+  // It named the version it replaced.
+  expect(api.versions).toEqual([NOW.toISOString()])
+})
+
+test('nothing is sent over what came in the meantime', async ({ page, api }) => {
+  await openSignedIn(page, '/courses/3?open=cm:84')
+  const text = page.getByLabel('Your text')
+  await text.fill('From the laptop.')
+  await page.getByRole('button', { name: 'Hand in', exact: true }).click()
+  api.overtakenBy = 'From the phone.'
+  const dialog = page.getByRole('dialog', { name: 'Hand in to Campus Virtual?' })
+  await dialog.getByRole('button', { name: 'Hand in' }).click()
+  await expect(page.getByText(/changed in the meantime, so nothing was sent/)).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Campus Virtual has another text' })).toBeVisible()
+  await expect(text).toHaveValue('From the laptop.')
+  expect(api.handedIn).toBe('From the phone.')
 })

@@ -27,6 +27,9 @@ export interface Stage {
   files: StagedFile[]
   /** The online text as being written, or null while it isn't being changed. */
   text: string | null
+  /** The text Campus Virtual had when that one was started: if it has another one now, someone
+   * changed it since (the student, on another device). */
+  textBase: string | null
   statement: boolean
   /** The rows a conversion is working on. */
   converting: string[]
@@ -41,6 +44,7 @@ export interface Stage {
 const empty: Stage = {
   files: [],
   text: null,
+  textBase: null,
   statement: false,
   converting: [],
   failed: null,
@@ -67,7 +71,13 @@ function set(cmid: number, change: (stage: Stage) => Stage) {
     window.setTimeout(() => {
       pending.delete(cmid)
       const stage = stages.get(cmid) ?? empty
-      void storeStage({ cmid, files: stage.files, text: stage.text, removed: stage.removed })
+      void storeStage({
+        cmid,
+        files: stage.files,
+        text: stage.text,
+        textBase: stage.textBase,
+        removed: stage.removed,
+      })
     }, 400),
   )
 }
@@ -83,8 +93,9 @@ export async function restoreStaging(userId: string) {
       ...empty,
       files: saved.files,
       text: saved.text,
+      textBase: saved.textBase ?? null,
       removed: saved.removed,
-      restored: saved.files.length > 0 || saved.removed.length > 0,
+      restored: true,
     })
     changed = true
   }
@@ -175,8 +186,21 @@ export const staging = {
   failed(cmid: number, ids: string[], reason: ConvertFailure) {
     set(cmid, (stage) => ({ ...stage, converting: [], failed: { ids, reason } }))
   },
-  text(cmid: number, text: string | null) {
-    set(cmid, (stage) => ({ ...stage, text }))
+  /** `current`: the text on Campus Virtual now, which the first change starts from. */
+  text(cmid: number, text: string, current: string) {
+    set(cmid, (stage) => ({
+      ...stage,
+      text,
+      textBase: stage.text === null ? current : stage.textBase,
+    }))
+  },
+  /** The student saw that Campus Virtual has another text now: theirs is to replace that one... */
+  keepText(cmid: number, current: string) {
+    set(cmid, (stage) => ({ ...stage, textBase: current }))
+  },
+  /** ...or they go on with that one. */
+  dropText(cmid: number) {
+    set(cmid, (stage) => ({ ...stage, text: null, textBase: null }))
   },
   /** Takes a handed-in file out of the next save (`keep` leaves it out), or puts it back. */
   removeSubmitted(cmid: number, fileId: string, removed: boolean) {

@@ -10,7 +10,13 @@ import {
   type ReactNode,
 } from 'react'
 import { useTranslation } from 'react-i18next'
-import { cvProblemOf, useCvAssignment } from '../../api/useCampusVirtualActivities'
+import { queryClient } from '../../api/queryClient'
+import {
+  cvAssignmentKey,
+  cvProblemOf,
+  useCvAssignment,
+  type CvAssignmentDetail,
+} from '../../api/useCampusVirtualActivities'
 import { Banner } from '../../components/Banner'
 import { Button } from '../../components/Button'
 import { Icon } from '../../components/Icon'
@@ -56,6 +62,7 @@ import {
 import { SendSteps } from './SendSteps'
 import { StagedList } from './StagedList'
 import { useTypesText } from './text'
+import { TextElsewhere } from './TextElsewhere'
 import { staging, useStage } from './staging'
 
 type CvInfo = Extract<PanelInfo, { kind: 'cv' }>
@@ -92,6 +99,10 @@ export function SubmissionCard({ info, frame }: { info: CvInfo; frame: Frame }) 
   const stage = useStage(cmid)
   const sending = useSending(cmid)
   const [confirm, setConfirm] = useState<HandInMode | null>(null)
+  /** Reading the submission again, to ask with what is there now. */
+  const [checking, setChecking] = useState<HandInMode | null>(null)
+  /** That read found another version than the page showed. */
+  const [newer, setNewer] = useState(false)
   /** Where CampusPulse's converter is with the row it was given (queued with its place, converting). */
   const [serverWait, setServerWait] = useState<ConversionStatus | null>(null)
   const [said, setSaid] = useState('')
@@ -225,6 +236,7 @@ export function SubmissionCard({ info, frame }: { info: CvInfo; frame: Frame }) 
     files: [...kept, ...staged.map((item) => ({ name: item.file.name }))],
     filesChanged,
     text: textChanged ? text : null,
+    textBase: stage.textBase,
     statementAccepted: stage.statement,
     needsStatement,
   })
@@ -294,6 +306,8 @@ export function SubmissionCard({ info, frame }: { info: CvInfo; frame: Frame }) 
         })
       case 'embedded':
         return t('assign.embedded')
+      case 'textElsewhere':
+        return t('assign.elsewhere.first')
       case 'statement':
         return t('assign.statementFirst')
     }
@@ -355,11 +369,35 @@ export function SubmissionCard({ info, frame }: { info: CvInfo; frame: Frame }) 
     }
   }
 
+  /**
+   * The page may have been open for hours, and the student may have handed in from another device
+   * meanwhile: what is on Campus Virtual is read again before the confirmation, which names what
+   * stays and what goes (none opens if this can't be sent any more: the page says why).
+   */
+  const ask = async (mode: HandInMode) => {
+    if (checking) return
+    setChecking(mode)
+    const before = submission.modifiedAt
+    const answered = await assignment.refetch()
+    setChecking(null)
+    if (!answered) return
+    const now = queryClient.getQueryData<CvAssignmentDetail>(
+      cvAssignmentKey(rules.courseId, rules.id),
+    )
+    setNewer(now?.submission.modifiedAt !== before)
+    setConfirm(mode)
+  }
+  // What the fresh read shows can stop it: the reason is by the button, or in its place.
+  const askable = confirm === 'submit' ? actions.submitForGrading : actions.edit && !blocked
+  if (confirm && !askable) setConfirm(null)
+
   const send = (mode: HandInMode, acceptStatement: boolean) => {
     setConfirm(null)
+    // As the dialog showed it.
+    const { modifiedAt } = submission
     const courseId = rules.courseId
     if (mode === 'submit')
-      void submitForGrading({ cmid, courseId, assignmentId: rules.id, acceptStatement })
+      void submitForGrading({ cmid, courseId, assignmentId: rules.id, acceptStatement, modifiedAt })
     else
       void handIn({
         cmid,
@@ -370,6 +408,7 @@ export function SubmissionCard({ info, frame }: { info: CvInfo; frame: Frame }) 
         text: textChanged ? text : null,
         acceptStatement: needsStatement && stage.statement,
         draft: mode === 'draft',
+        modifiedAt,
         onDone: () => staging.clear(cmid),
       })
   }
@@ -403,6 +442,8 @@ export function SubmissionCard({ info, frame }: { info: CvInfo; frame: Frame }) 
         return t('assign.notArrived')
       case 'unavailable':
         return t('assign.unavailable')
+      case 'changed':
+        return t('assign.changedMeanwhile')
       default:
         return t('assign.failed')
     }
@@ -442,7 +483,8 @@ export function SubmissionCard({ info, frame }: { info: CvInfo; frame: Frame }) 
               icon="draft"
               disabled={!!blocked}
               aria-describedby={blockedShown ? describedBy : undefined}
-              onClick={() => setConfirm('draft')}
+              loading={checking === 'draft'}
+              onClick={() => void ask('draft')}
             >
               {t('assign.saveDraft')}
             </Button>
@@ -450,7 +492,8 @@ export function SubmissionCard({ info, frame }: { info: CvInfo; frame: Frame }) 
               <Button
                 icon="upload"
                 disabled={offline || stale}
-                onClick={() => setConfirm('submit')}
+                loading={checking === 'submit'}
+                onClick={() => void ask('submit')}
               >
                 {t('assign.submitButton')}
               </Button>
@@ -461,7 +504,8 @@ export function SubmissionCard({ info, frame }: { info: CvInfo; frame: Frame }) 
             icon="upload"
             disabled={!!blocked}
             aria-describedby={blockedShown ? describedBy : undefined}
-            onClick={() => setConfirm('handIn')}
+            loading={checking === 'handIn'}
+            onClick={() => void ask('handIn')}
           >
             {staged.length > 0
               ? t('assign.handIn', { count: staged.length })
@@ -670,6 +714,13 @@ export function SubmissionCard({ info, frame }: { info: CvInfo; frame: Frame }) 
         </div>
       )}
 
+      {editing && stage.restored && (
+        <p className="m-0 flex items-center gap-1.5 text-body-s text-on-surface-variant">
+          <Icon name="history" size={16} />
+          {t('assign.restored')}
+        </p>
+      )}
+
       {editing && canStage && (
         <div className="flex flex-col gap-2">
           {submission.files.length > 0 && !filesChanged && (
@@ -756,12 +807,6 @@ export function SubmissionCard({ info, frame }: { info: CvInfo; frame: Frame }) 
               ))}
             </div>
           )}
-          {stage.restored && (
-            <p className="m-0 flex items-center gap-1.5 text-body-s text-on-surface-variant">
-              <Icon name="history" size={16} />
-              {t('assign.restored')}
-            </p>
-          )}
           {staged.length > 0 && (
             <>
               <p className="m-0 text-label-l">
@@ -790,12 +835,23 @@ export function SubmissionCard({ info, frame }: { info: CvInfo; frame: Frame }) 
         </div>
       )}
 
+      {editing && problems.some(({ kind }) => kind === 'textElsewhere') && (
+        <TextElsewhere
+          text={submission.text}
+          since={submission.modifiedAt && date(submission.modifiedAt)}
+          onKeep={() => staging.keepText(cmid, submission.text)}
+          onTake={() => {
+            staging.dropText(cmid)
+            announce(t('assign.elsewhere.taken'))
+          }}
+        />
+      )}
       {editing && rules.onlineText && (
         <div className="flex flex-col gap-1">
           <TextArea
             label={t('assign.textLabel')}
             value={text ?? submission.text}
-            onChange={(event) => staging.text(cmid, event.target.value)}
+            onChange={(event) => staging.text(cmid, event.target.value, submission.text)}
             rows={6}
             disabled={submission.textHasEmbeddedFiles}
             hint={submission.textHasEmbeddedFiles ? t('assign.embedded') : undefined}
@@ -855,7 +911,13 @@ export function SubmissionCard({ info, frame }: { info: CvInfo; frame: Frame }) 
             action={
               <div className="flex flex-wrap gap-1">
                 {again && sending.failure.kind !== 'notAllowed' && (
-                  <Button variant="text" size="sm" icon="refresh" onClick={() => setConfirm(again)}>
+                  <Button
+                    variant="text"
+                    size="sm"
+                    icon="refresh"
+                    loading={checking !== null}
+                    onClick={() => void ask(again)}
+                  >
                     {t('assign.tryAgain')}
                   </Button>
                 )}
@@ -907,6 +969,7 @@ export function SubmissionCard({ info, frame }: { info: CvInfo; frame: Frame }) 
         files={staged.map((item) => item.file)}
         kept={filesChanged ? kept : []}
         removed={filesChanged ? dropped : []}
+        newer={newer}
         text={textChanged ? text : null}
         dueAt={effectiveDue}
         now={now}

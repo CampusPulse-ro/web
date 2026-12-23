@@ -40,6 +40,8 @@ export type Failure =
   | { kind: 'upload' }
   /** The connection went after the files were sent, and the re-read shows it didn't arrive. */
   | { kind: 'notHandedIn' }
+  /** The submission isn't the version the student confirmed on any more: nothing was sent. */
+  | { kind: 'changed' }
   | { kind: 'reconnect' }
   | { kind: 'notConnected' }
   | { kind: 'unavailable' }
@@ -135,6 +137,8 @@ function failureOf(error: unknown): Failure {
         return { kind: 'notAllowed', reason: body.reason ?? null }
       case 'campus-virtual-invalid-input':
         return { kind: 'invalid', problems: body.inputProblems ?? [] }
+      case 'campus-virtual-submission-changed':
+        return { kind: 'changed' }
       case 'campus-virtual-reconnect':
         return { kind: 'reconnect' }
       case 'campus-virtual-not-connected':
@@ -178,6 +182,14 @@ function settle(courseId: number, assignmentId: number, detail: CvAssignmentDeta
   void queryClient.invalidateQueries({ queryKey: ['campusVirtual', 'assignments'] })
 }
 
+/** After a failure: when the submission isn't what the page shows, what's there now replaces it. */
+function fail(courseId: number, assignmentId: number, cmid: number, error: unknown) {
+  const failure = failureOf(error)
+  if (failure.kind === 'changed')
+    void queryClient.invalidateQueries({ queryKey: cvAssignmentKey(courseId, assignmentId) })
+  set(cmid, { phase: 'failed', failure })
+}
+
 async function reread(courseId: number, assignmentId: number): Promise<CvAssignmentDetail> {
   return unwrap(
     await api.GET('/me/campus-virtual/courses/{courseId}/assignments/{assignmentId}', {
@@ -201,6 +213,7 @@ export async function handIn({
   text,
   acceptStatement,
   draft,
+  modifiedAt,
   onDone,
 }: {
   cmid: number
@@ -211,6 +224,8 @@ export async function handIn({
   text: string | null
   acceptStatement: boolean
   draft: boolean
+  /** The submission's own, as shown when the student confirmed: if it changed since, nothing is sent. */
+  modifiedAt: string | null
   onDone?: (receipt: Receipt) => void
 }) {
   const controller = new AbortController()
@@ -237,6 +252,7 @@ export async function handIn({
   const form = new FormData()
   if (text !== null) form.append('text', text)
   if (acceptStatement) form.append('acceptStatement', 'true')
+  form.append('modifiedAt', modifiedAt ?? '')
   if (files) {
     form.append('keep', JSON.stringify(files.keep.map((file) => file.fileId)))
     form.append(
@@ -287,9 +303,7 @@ export async function handIn({
       }
     } else if (!uploaded && error instanceof TypeError) {
       set(cmid, { phase: 'failed', failure: { kind: 'upload' } })
-    } else {
-      set(cmid, { phase: 'failed', failure: failureOf(error) })
-    }
+    } else fail(courseId, assignmentId, cmid, error)
   } finally {
     controllers.delete(cmid)
   }
@@ -301,23 +315,26 @@ export async function submitForGrading({
   courseId,
   assignmentId,
   acceptStatement,
+  modifiedAt,
 }: {
   cmid: number
   courseId: number
   assignmentId: number
   acceptStatement: boolean
+  /** As in `handIn`. */
+  modifiedAt: string | null
 }) {
   set(cmid, { phase: 'handing', count: 0 })
   try {
     const detail = unwrap(
       await api.POST(
         '/me/campus-virtual/courses/{courseId}/assignments/{assignmentId}/submission/submit-for-grading',
-        { params: { path: { courseId, assignmentId } }, body: { acceptStatement } },
+        { params: { path: { courseId, assignmentId } }, body: { acceptStatement, modifiedAt } },
       ),
     )
     settle(courseId, assignmentId, detail)
     set(cmid, { phase: 'done', receipt: receiptOf('submitted', detail, [], null) })
   } catch (error) {
-    set(cmid, { phase: 'failed', failure: failureOf(error) })
+    fail(courseId, assignmentId, cmid, error)
   }
 }
