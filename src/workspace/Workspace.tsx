@@ -5,6 +5,8 @@ import { ActivityView } from '../activities/ActivityViewLazy'
 import { cachedPanelInfo, usePanelInfo } from '../activities/info'
 import { usePanelHead } from '../activities/panelHead'
 import { useSending } from '../activities/assign/send'
+import { QUIZ_BAR, RunningQuizChip } from '../activities/quiz/RunningQuizChip'
+import { useRunningQuiz } from '../activities/quiz/running'
 import { OnShowContext } from '../api/onShow'
 import { parseRef, type PanelRef } from '../activities/refs'
 import { pageTitle } from '../components/arrival'
@@ -402,6 +404,8 @@ function PhoneScreen({
   const cvUrl = info?.kind === 'cv' ? info.cvUrl : null
   // The screen ends at the on-screen keyboard, so a composer at its foot stays in sight (#101).
   const keyboard = useKeyboardInset()
+  const quiz = useRunningQuiz() !== null && !covered
+  const foot = keyboard + (quiz ? QUIZ_BAR : 0)
   const titleId = panelTitleId(panelRef)
   const viewport = useViewport()
   // The row it opens from, then the one it goes back into; null while it is the whole screen.
@@ -510,7 +514,7 @@ function PhoneScreen({
       className={`fixed inset-0 overflow-y-auto overscroll-contain bg-surface outline-none ${
         leaving ? 'z-31' : 'z-30'
       }`}
-      style={{ clipPath, backgroundColor, opacity, ...(keyboard ? { bottom: keyboard } : {}) }}
+      style={{ clipPath, backgroundColor, opacity, ...(foot ? { bottom: foot } : {}) }}
     >
       {row && (
         <SourceCopy
@@ -574,6 +578,7 @@ function PhoneScreen({
           />
         </div>
       </m.div>
+      {quiz && <RunningQuizChip as="bar" bottom={keyboard} />}
     </m.div>
   )
 }

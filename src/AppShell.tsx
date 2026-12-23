@@ -15,7 +15,7 @@ import { NavBar, NavRail } from './components/Navigation'
 import { useIsCurrent } from './components/destinations'
 import { useReducedMotion, useWindowClass } from './design/media'
 import { useWorkspace } from './workspace/context'
-import { dockWidth } from './workspace/layout'
+import { dockWidth, refsOf } from './workspace/layout'
 import { UnsentNotice } from './messages/UnsentNotice'
 import { glidePage, settlePlace } from './workspace/pagePlace'
 import { Workspace } from './workspace/Workspace'
@@ -54,6 +54,8 @@ function Shell() {
   const ws = useWorkspace()
   // Docked panels take the page area's right side.
   const dock = ws.windowClass === 'expanded' ? dockWidth(ws.layout) : 0
+  // On the phone an open panel is a screen over the page.
+  const screenOpen = refsOf(ws.layout).length > 0
 
   useTitleCount(useNotificationCount())
   useAccountLanguage(user)
@@ -79,7 +81,7 @@ function Shell() {
           }
           bottom={
             <>
-              <RunningQuizChip rail />
+              <RunningQuizChip as="rail" />
               <NotificationBell rail />
               <Link
                 to="/profile"
@@ -114,7 +116,8 @@ function Shell() {
       <PageFlight main={main} />
       {compact && !detail && <NavBar />}
       <Workspace />
-      {compact && <RunningQuizChip />}
+      {/* An opened screen has it at its own foot. */}
+      {compact && !screenOpen && <RunningQuizChip as="chip" />}
       <CampusVirtualOffer />
       <UnsentNotice />
       <QuizNotices />

@@ -1,5 +1,6 @@
 import type { Locator, Page } from '@playwright/test'
 import { expect, openSignedIn, test } from './app.ts'
+import { teacher } from './data.ts'
 
 /** Presses a button with the keyboard: what comes up has to take the focus itself. */
 async function press(button: Locator) {
@@ -64,4 +65,23 @@ test('with an API that can’t see to its end, an attempt is taken on Campus Vir
   await openSignedIn(page, '/courses/3?open=cm:90')
   await expect(page.getByRole('link', { name: /Campus Virtual/ }).first()).toBeVisible()
   await expect(page.getByRole('button', { name: 'Start attempt' })).toHaveCount(0)
+})
+
+test('while an attempt runs, the way back to it lies over nothing on a phone’s screen', async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(!isMobile, 'Wider windows have it in the rail.')
+  await start(page)
+  await expect(page.getByRole('textbox', { name: 'Answer' })).toBeVisible()
+  await page.goto(`/messages?open=dm:${teacher.person.id}`)
+  const back = page.getByRole('button', { name: /^Back to the quiz attempt/ })
+  await expect(back).toBeVisible()
+  // The field at the screen's foot keeps all of its room.
+  const write = page.getByLabel(`Write to ${teacher.person.fullName}…`)
+  await expect(write).toBeVisible()
+  const [field, way] = await Promise.all([write.boundingBox(), back.boundingBox()])
+  expect(field!.y + field!.height).toBeLessThanOrEqual(way!.y)
+  await back.click()
+  await expect(page.getByRole('heading', { level: 2, name: 'Lab quiz' })).toBeVisible()
 })
