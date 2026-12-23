@@ -142,6 +142,22 @@ export function pastAssignments(
   })
 }
 
+/** Still to do: not ticked off, and not an assignment past its cut-off. */
+export const isOpen = (item: DueItem) => !item.done && !(item.source === 'cv' && item.closed)
+
+/**
+ * Today's few rows (`items` soonest first): the latest overdue one, then what comes. More overdue
+ * ones only when nothing comes, so work left undone for weeks doesn't hide the next deadline (as on
+ * the phone, #205); all of them are on Deadlines.
+ */
+export function dueSoon(items: DueItem[], now: number, count = 3): DueItem[] {
+  const open = items.filter(isOpen)
+  const ahead = open.filter((item) => item.dueAt >= now)
+  const late = open.filter((item) => item.dueAt < now)
+  const room = Math.max(1, count - ahead.length)
+  return [...late.slice(-room), ...ahead].slice(0, count)
+}
+
 export type Bucket = 'overdue' | 'today' | 'tomorrow' | 'thisWeek' | 'later'
 export const buckets: readonly Bucket[] = ['overdue', 'today', 'tomorrow', 'thisWeek', 'later']
 
