@@ -1,5 +1,12 @@
 import { m, type HTMLMotionProps } from 'motion/react'
-import { memo, type ComponentProps, type CSSProperties } from 'react'
+import {
+  memo,
+  useCallback,
+  useLayoutEffect,
+  useRef,
+  type ComponentProps,
+  type CSSProperties,
+} from 'react'
 import { useTranslation } from 'react-i18next'
 import { capital } from '../i18n/format'
 import { Icon } from '../components/Icon'
@@ -36,6 +43,9 @@ export interface WeekGridProps {
   compact: boolean
   /** Wide windows: a cell flies into the class panel, and the calendar moves between pages. */
   morph: boolean
+  /** It has just come from the other page: its cells keep their shape on the way. One that only took
+   * the place of another week has no way to go, and plain cells cost it far less. */
+  travels?: boolean
   /** Today's week pane: the day shown on the left, and picking another. */
   selected?: string | null
   onSelectDay?: (date: string) => void
@@ -61,6 +71,7 @@ function WeekGridView({
   now,
   compact,
   morph,
+  travels = morph,
   selected,
   onSelectDay,
   onOpen,
@@ -68,6 +79,12 @@ function WeekGridView({
 }: WeekGridProps) {
   const { t } = useTranslation()
   const text = useTimetableText()
+  // The cells stay as they are while only the day picked changes: their props must too.
+  const latest = useRef(onOpen)
+  useLayoutEffect(() => {
+    latest.current = onOpen
+  })
+  const open = useCallback<WeekGridProps['onOpen']>((...args) => latest.current(...args), [])
   const hourHeight = compact ? 48 : 58
   const hours = gridHours(classes)
   const top = (minutes: number) => ((minutes - hours.from) / 60) * hourHeight
@@ -184,11 +201,13 @@ function WeekGridView({
                     now={now}
                     top={top(c.start) + 1}
                     height={top(c.end) - top(c.start) - 3}
-                    lane={lane}
+                    lane={lane.lane}
+                    lanes={lane.lanes}
                     compact={compact}
                     morph={morph}
+                    travels={travels}
                     lifted={lifted === c.key}
-                    onOpen={onOpen}
+                    onOpen={open}
                   />
                 )
               })}
@@ -196,9 +215,14 @@ function WeekGridView({
                   of it): across one, even behind the text, it looked like the class was struck out. */}
               {isToday && showNow && (
                 <>
-                  <NowMark top={top(now.minutes)} className="inset-x-0 z-5 h-0.5" />
                   <NowMark
                     top={top(now.minutes)}
+                    travels={travels}
+                    className="inset-x-0 z-5 h-0.5"
+                  />
+                  <NowMark
+                    top={top(now.minutes)}
+                    travels={travels}
                     className={`left-0 z-20 -translate-x-1/2 rounded-full ${compact ? 'size-2.5' : 'size-3'}`}
                   />
                 </>
@@ -211,10 +235,20 @@ function WeekGridView({
   )
 }
 
-/** A part of the line that marks the time now, moving with it. */
-function NowMark({ top, className }: { top: number; className: string }) {
+/** A part of the line that marks the time now, moving with it (and, like the cells, keeping its place
+ * and shape while the calendar travels between pages). */
+function NowMark({
+  top,
+  travels,
+  className,
+}: {
+  top: number
+  travels: boolean
+  className: string
+}) {
   return (
-    <span
+    <CellSurface
+      travels={travels}
       aria-hidden="true"
       className={`pointer-events-none absolute -translate-y-1/2 bg-live ${className}`}
       style={{
@@ -225,15 +259,17 @@ function NowMark({ top, className }: { top: number; className: string }) {
   )
 }
 
-function Cell({
+const Cell = memo(function Cell({
   c,
   look,
   now,
   top,
   height,
   lane,
+  lanes,
   compact,
   morph,
+  travels,
   lifted,
   onOpen,
 }: {
@@ -242,21 +278,23 @@ function Cell({
   now: Now
   top: number
   height: number
-  lane: { lane: number; lanes: number }
+  lane: number
+  lanes: number
   compact: boolean
   morph: boolean
+  travels: boolean
   lifted: boolean
   onOpen: WeekGridProps['onOpen']
 }) {
   const label = useClassLabel()
   const phase = phaseOf(c, now)
   const radius = compact ? 9 : 12
-  const gap = lane.lanes > 1 ? 2 : 0
+  const gap = lanes > 1 ? 2 : 0
   const position: CSSProperties = {
     top,
     height,
-    left: `calc(${(lane.lane / lane.lanes) * 100}% + ${lane.lane ? gap / 2 : 0}px)`,
-    width: `calc(${100 / lane.lanes}% - ${lane.lanes > 1 ? gap : 0}px)`,
+    left: `calc(${(lane / lanes) * 100}% + ${lane ? gap / 2 : 0}px)`,
+    width: `calc(${100 / lanes}% - ${gap}px)`,
     borderRadius: radius,
   }
   const elapsed =
@@ -274,7 +312,7 @@ function Cell({
       style={{ ...position, ...vars }}
     >
       <CellSurface
-        morph={morph}
+        travels={travels}
         data-cell={c.key}
         data-kind={cellKind(c)}
         data-now={phase === 'now'}
@@ -283,31 +321,31 @@ function Cell({
       >
         {/* `layout` keeps the text undistorted while its cell moves and resizes */}
         <CellSurface
-          morph={morph}
+          travels={travels}
           className={`absolute inset-0 z-1 flex flex-col ${
             compact
-              ? lane.lanes > 1
+              ? lanes > 1
                 ? 'p-1'
                 : 'py-1 pr-1.5 pl-1.5'
-              : lane.lanes > 1
+              : lanes > 1
                 ? 'p-1.5'
                 : 'py-1.5 pr-2 pl-2.5'
           }`}
         >
-          <CellText c={c} compact={compact} height={height} narrow={compact && lane.lanes > 1} />
+          <CellText c={c} compact={compact} height={height} narrow={compact && lanes > 1} />
         </CellSurface>
       </CellSurface>
     </button>
   )
-}
+})
 
 /**
- * A cell's layer: a motion span where the cell moves (wide windows: into the class panel, and
- * with the calendar between pages), a plain one on the phone, where nothing moves it and a week
- * of motion components cost the page change its speed (#131).
+ * A layer of a cell or of the time line: a motion span where it moves (wide windows: with the calendar between
+ * pages), a plain one where nothing moves it: a week of motion components cost the change its speed
+ * (#131).
  */
-function CellSurface({ morph, ...props }: { morph: boolean } & ComponentProps<'span'>) {
-  return morph ? (
+function CellSurface({ travels, ...props }: { travels: boolean } & ComponentProps<'span'>) {
+  return travels ? (
     <m.span layout transition={springs.spatialDefault} {...(props as HTMLMotionProps<'span'>)} />
   ) : (
     <span {...props} />
