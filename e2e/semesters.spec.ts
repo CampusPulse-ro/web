@@ -123,5 +123,6 @@ test('a notice about the subjects opens the step of the semester that needs them
   await page.getByRole('button', { name: /^Notifications/ }).click()
   await page.getByRole('button', { name: /^Choose your subjects for semester 2/ }).click()
   await expect(page).toHaveURL(new RegExp(`/profile/subjects\\?semester=${SEMESTER_2}`))
-  await expect(page.getByRole('switch', { name: /^Optical systems/ })).toBeVisible()
+  // A tap reaches it: on the phone too the notifications don't lie over it.
+  await page.getByRole('switch', { name: /^Optical systems/ }).click({ trial: true })
 })

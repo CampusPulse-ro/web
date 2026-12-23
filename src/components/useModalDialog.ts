@@ -11,17 +11,20 @@ export function useModalDialog({
   onClose,
   busy = false,
   focusTarget,
+  focusAfter,
 }: {
   onClose: () => void
   busy?: boolean
   /** Where focus goes on opening; the dialog's first control when it gives nothing. */
   focusTarget: () => HTMLElement | null | undefined
+  /** Where focus goes on closing; back to what opened it when this gives nothing. */
+  focusAfter?: () => HTMLElement | null | undefined
 }) {
   const ref = useRef<HTMLDialogElement>(null)
   // The latest props, for the native events and the cleanup below.
-  const latest = useRef({ onClose, busy, focusTarget })
+  const latest = useRef({ onClose, busy, focusTarget, focusAfter })
   useEffect(() => {
-    latest.current = { onClose, busy, focusTarget }
+    latest.current = { onClose, busy, focusTarget, focusAfter }
   })
   // Set while the surface closes its own dialog (after its exit animation).
   const leaving = useRef(false)
@@ -45,6 +48,7 @@ export function useModalDialog({
       if (opener?.isConnected && (!active || active === document.body || !active.isConnected)) {
         opener.focus({ preventScroll: true })
       }
+      latest.current.focusAfter?.()?.focus({ preventScroll: true })
     }
   }, [])
 

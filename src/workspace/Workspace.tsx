@@ -166,10 +166,14 @@ function SidePanel({ panelRef }: { panelRef: PanelRef }) {
   const ws = useWorkspace()
   const viewport = useViewport()
   const maximised = ws.layout.maximised === panelRef
+  const [openedOn] = useState(() => window.location.pathname)
   const { dialogProps } = useModalDialog({
     // Esc: a maximised one goes back to its size first, as on wider windows (#203).
     onClose: () => (maximised ? ws.maximise(null) : ws.close(panelRef)),
     focusTarget: () => document.getElementById(panelTitleId(panelRef)),
+    // A link in it led to another page: there, not back to what opened it.
+    focusAfter: () =>
+      window.location.pathname === openedOn ? null : document.getElementById('main'),
   })
   const width = Math.min(480, viewport.w - 2 * GUTTER)
   const box: Box = maximised

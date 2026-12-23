@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useLocation, useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate, useNavigationType } from 'react-router-dom'
 import { cachedPanelInfo } from '../activities/info'
 import { isSending } from '../activities/assign/send'
 import { isRef, parseRef, type PanelRef } from '../activities/refs'
@@ -147,6 +147,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
   const viewport = useViewport()
   const location = useLocation()
   const navigate = useNavigate()
+  const navigation = useNavigationType()
   const snack = useSnackbar()
 
   // How the student last arranged each kind of panel (#177), for the account signed in.
@@ -227,8 +228,34 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     [navigate],
   )
 
-  // The address changed: Back or Forward (a phone screen closing), a link elsewhere in the app
-  // (which drops `open`: the panels stay), or a copied link.
+  /**
+   * A link asked for a page (it drops `open`), from a panel or from beside one: the page is what shows.
+   * Beside it the panels stay. Over it they would hide it, and the student would see nothing happen: a
+   * phone's screens go (Back returns to them), a middle-sized window's sheet waits on the shelf.
+   */
+  const showPage = useCallback(
+    (refs: PanelRef[]) => {
+      if (windowClass === 'expanded') return writeUrl(refs)
+      for (const ref of refs) {
+        if (windowClass === 'medium') exits.current.set(ref, { to: 'shelf' })
+        else {
+          exits.current.delete(ref)
+          openers.current.delete(ref)
+        }
+      }
+      if (windowClass === 'medium') {
+        setLayout(refs.reduce(L.minimise, current.current))
+        writeUrl(refs)
+      } else setLayout(refs.reduce(L.close, current.current))
+      window.requestAnimationFrame(() =>
+        document.getElementById('main')?.focus({ preventScroll: true }),
+      )
+    },
+    [setLayout, windowClass, writeUrl],
+  )
+
+  // The address changed: Back or Forward (a phone screen closing), a link elsewhere in the app, or a
+  // copied link.
   useEffect(() => {
     const urlRefs = refsFromSearch(location.search)
     const refs = L.refsOf(current.current)
@@ -241,10 +268,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       return
     }
     if (sameSet(urlRefs, refs)) return
-    if (pathChanged && urlRefs.length === 0 && refs.length > 0) {
-      writeUrl(refs)
-      return
-    }
+    if ((pathChanged || navigation !== 'POP') && urlRefs.length === 0) return showPage(refs)
     // The system's Back closes a phone screen: into its row, like the arrow's.
     for (const ref of refs) {
       if (urlRefs.includes(ref)) continue
@@ -254,7 +278,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       focusOpener(ref, opener)
     }
     setLayout(L.reconcile(current.current, urlRefs, openAsRef.current))
-  }, [location, setLayout, writeUrl])
+  }, [location, navigation, setLayout, showPage])
 
   const touch = useCallback((ref: PanelRef) => {
     focusTimes.current.set(ref, performance.now())
