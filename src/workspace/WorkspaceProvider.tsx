@@ -234,6 +234,8 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     const refs = L.refsOf(current.current)
     const pathChanged = location.pathname !== lastPath.current
     lastPath.current = location.pathname
+    // Another page was asked for: a maximised panel would hide it, so it goes back to its place.
+    if (pathChanged && current.current.maximised) setLayout(L.maximise(current.current, null))
     if (pendingSearch.current === location.search) {
       pendingSearch.current = null
       return

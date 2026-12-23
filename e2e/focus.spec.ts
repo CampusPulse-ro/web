@@ -83,6 +83,12 @@ test('nothing under a maximised panel can be reached', async ({ page, isMobile }
   await expect(page.locator('#main')).toHaveAttribute('inert', '')
   await press(panel.getByRole('button', { name: 'Restore' }))
   await expect(page.locator('#main')).not.toHaveAttribute('inert')
+
+  // Another page is not hidden by it: it goes back to its place beside.
+  await press(panel.getByRole('button', { name: 'Maximise' }))
+  await press(page.getByRole('link', { name: 'Week', exact: true }).first())
+  await expect(page.getByRole('heading', { level: 1, name: /^Week/ })).toBeFocused()
+  await expect(panel.getByRole('button', { name: 'Maximise' })).toBeVisible()
 })
 
 test('F6 goes between a list and what is open beside it', async ({ page, isMobile }) => {
