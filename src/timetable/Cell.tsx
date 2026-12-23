@@ -36,8 +36,9 @@ export function CellText({
   const short = height < 40
   return (
     <>
-      <span className="flex items-start justify-between gap-1">
-        <span className="block truncate text-label-l leading-4.5 font-bold font-narrow">
+      {/* What doesn't fit on the line wraps under it, out of sight: better gone than cut short. */}
+      <span className="flex h-4.5 flex-none flex-wrap items-start justify-between gap-x-1 overflow-hidden">
+        <span className="block max-w-full truncate text-label-l leading-4.5 font-bold font-narrow">
           {shortOf(c.o)}
           {short && <span className="font-medium opacity-90">{` · ${room}`}</span>}
         </span>
@@ -55,8 +56,9 @@ export function CellText({
         </span>
       )}
       {!compact && height > 70 && (
-        <span className="mt-auto block truncate text-label-s tabular-nums opacity-90">
-          {`${t(`classKindShort.${c.o.kinds[0] ?? 'course'}`)}, ${timeRange(c)}`}
+        <span className="mt-auto flex h-4 flex-none flex-wrap gap-x-1.5 overflow-hidden text-label-s leading-4 tabular-nums opacity-90">
+          <span>{t(`classKindShort.${c.o.kinds[0] ?? 'course'}`)}</span>
+          <span>{timeRange(c)}</span>
         </span>
       )}
       {compact && height > 84 && (

@@ -497,7 +497,7 @@ function SubjectsStep({
         ? t('setup.subjects.pickTime')
         : pick.on || subject.choice === 'pickSlot'
           ? t('setup.subjects.noTimeNeeded')
-          : t('setup.subjects.notChosen')
+          : t('setup.subjects.timesToPick', { count: subject.offers.length })
     const isMissing = missing.includes(subject.id)
     return (
       <ul

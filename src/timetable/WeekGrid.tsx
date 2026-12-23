@@ -285,7 +285,13 @@ function Cell({
         <CellSurface
           morph={morph}
           className={`absolute inset-0 z-1 flex flex-col ${
-            compact ? (lane.lanes > 1 ? 'p-1' : 'py-1 pr-1.5 pl-1.5') : 'py-1.5 pr-2 pl-2.5'
+            compact
+              ? lane.lanes > 1
+                ? 'p-1'
+                : 'py-1 pr-1.5 pl-1.5'
+              : lane.lanes > 1
+                ? 'p-1.5'
+                : 'py-1.5 pr-2 pl-2.5'
           }`}
         >
           <CellText c={c} compact={compact} height={height} narrow={compact && lane.lanes > 1} />
