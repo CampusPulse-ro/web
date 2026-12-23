@@ -19,12 +19,21 @@ export function GroupWork({
   const { t } = useTranslation()
   const format = useDateTimeFormat()
   const { files, text, modifiedAt, status } = submission
+  /** Campus Virtual counts the student among those it waits for until they have submitted it too. */
+  const waitsFor = (): string | false => {
+    const count = group.waitingFor
+    if (count === 0) return false
+    if (group.submittedByYou) return t('assign.group.waiting', { count })
+    return count === 1
+      ? t('assign.group.waitingYou')
+      : t('assign.group.waitingYouAnd', { count: count - 1 })
+  }
   const notes = [
     group.isDefault && t('assign.group.shared'),
     group.submittedByYou &&
       (status !== 'submitted' || group.waitingFor > 0) &&
       t('assign.group.byYou'),
-    group.waitingFor > 0 && t('assign.group.waiting', { count: group.waitingFor }),
+    waitsFor(),
   ].filter((note) => note !== false)
   return (
     <div className="flex flex-col gap-2">

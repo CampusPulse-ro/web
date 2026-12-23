@@ -210,7 +210,7 @@ function EntryForm({
               item.kind === 'required'
                 ? t('database.problem.required')
                 : item.kind === 'tooLong'
-                  ? t('database.problem.tooLong', { max: item.max ?? 0 })
+                  ? t('database.problem.tooLong', { count: item.max ?? 0 })
                   : t('database.problem.answer')
         setProblems(found)
         if (Object.keys(found).length > 0) return focusFirst(found)

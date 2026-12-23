@@ -215,7 +215,10 @@ export const assignment = (
 })
 
 /** The same as a group's, with what the group has handed in: to read only. */
-export const groupAssignment = (text: string): Schemas['CampusVirtualAssignmentDetail'] => {
+export const groupAssignment = (
+  text: string,
+  waits: { waitingFor: number; submittedByYou: boolean },
+): Schemas['CampusVirtualAssignmentDetail'] => {
   const detail = assignment(text)
   return {
     ...detail,
@@ -224,7 +227,7 @@ export const groupAssignment = (text: string): Schemas['CampusVirtualAssignmentD
       ...detail.submission,
       status: 'draft',
       canEdit: false,
-      group: { name: 'Team 3', isDefault: false, waitingFor: 2, submittedByYou: true },
+      group: { name: 'Team 3', isDefault: false, ...waits },
     },
     actions: { edit: false, submitForGrading: false, reason: 'needsCampusVirtual' },
   }
