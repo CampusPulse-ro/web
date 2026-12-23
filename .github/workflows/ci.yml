@@ -70,3 +70,10 @@ jobs:
         env:
           # A build must name its API (vite.config.ts); CI builds against stage.
           VITE_API_BASE: https://campuspulse-api-stage.thorsp.net
+
+      # The built app in the runner's own Chrome, against a made-up API (e2e/): nothing is asked of
+      # a real server.
+      - name: Smoke tests
+        run: bun run test:smoke
+        env:
+          VITE_API_BASE: https://campuspulse-api-stage.thorsp.net

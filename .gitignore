@@ -22,3 +22,7 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Playwright (what a failed smoke test leaves)
+/test-results/
+/playwright-report/
