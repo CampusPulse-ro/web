@@ -1,6 +1,9 @@
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
+import { htmlToText } from '../activities/htmlText'
+import { editableText, isEditMade, textToHtml } from '../activities/plainHtml'
 import { api, sendForm, unwrap } from './client'
 import { ONLY_WHEN_OPENED } from './comingBack'
+import { sameWords } from './once'
 import { useOnShow } from './onShow'
 import { queryClient } from './queryClient'
 import type { components } from './schema'
@@ -131,7 +134,7 @@ export interface PostDraft {
 function formOf(draft: PostDraft): FormData {
   const form = new FormData()
   if (draft.subject !== undefined) form.append('subject', draft.subject)
-  form.append('message', draft.message)
+  form.append('message', textToHtml(draft.message))
   if (draft.groupId) form.append('groupId', String(draft.groupId))
   if (draft.files.length) {
     form.append(
@@ -141,6 +144,76 @@ function formOf(draft: PostDraft): FormData {
     for (const file of draft.files) form.append('file', file, file.name)
   }
   return form
+}
+
+/** A discussion read now (it is marked read: only for what the student has just posted in). */
+async function readDiscussion(id: number): Promise<CvDiscussion> {
+  const discussion = unwrap(
+    await api.GET('/me/campus-virtual/discussions/{discussionId}', {
+      params: { path: { discussionId: id } },
+    }),
+  )
+  queryClient.setQueryData(cvDiscussionKey(id), discussion)
+  return discussion
+}
+
+/**
+ * The reply the student sent to `parentId`, by its place and its words: another of their own may be
+ * new there too (an older copy on the page, another try). `known`: the posts there were before.
+ */
+export const replyIn = (
+  discussion: CvDiscussion,
+  { parentId, message, known }: { parentId: number; message: string; known: number[] },
+) =>
+  discussion.posts.find(
+    (post) =>
+      post.own &&
+      !known.includes(post.id) &&
+      post.parentId === parentId &&
+      sameWords(htmlToText(post.html), message),
+  )
+
+/** Whether a reply that got no answer is there after all: the discussion with it. */
+export async function findReply(id: number, reply: Parameters<typeof replyIn>[1]) {
+  const discussion = await readDiscussion(id)
+  return replyIn(discussion, reply) ? discussion : null
+}
+
+/** Whether an edit that got no answer was made after all: the discussion with it. Throws when it
+ * can't be told. */
+export async function findEdit(id: number, edited: CvPost, message: string) {
+  const discussion = await readDiscussion(id)
+  const post = discussion.posts.find((item) => item.id === edited.id)
+  if (!post) return null
+  const made = isEditMade(editableText(post.html), editableText(edited.html), message)
+  if (made === null) throw new Error('Not to be told from the text')
+  return made ? discussion : null
+}
+
+/** Campus Virtual's clock may be a little behind this device's. */
+const CLOCKS_APART = 2 * 60_000
+
+/**
+ * The student's own discussion with this subject and text, started since `since` (ms): did one that
+ * got no answer arrive? The list doesn't say whose they are, so the ones that could be it are read.
+ */
+export async function findDiscussion(cmid: number, draft: PostDraft, since: number) {
+  const page = unwrap(
+    await api.GET('/me/campus-virtual/forums/{cmid}/discussions', {
+      params: { path: { cmid }, query: { page: 0 } },
+    }),
+  )
+  for (const { id, name, createdAt } of page.discussions) {
+    if (!sameWords(name, draft.subject ?? '')) continue
+    if (createdAt === null || Date.parse(createdAt) < since - CLOCKS_APART) continue
+    const discussion = await readDiscussion(id)
+    const first = discussion.posts[0]
+    if (first?.own && sameWords(htmlToText(first.html), draft.message)) {
+      afterRead(cmid)
+      return discussion
+    }
+  }
+  return null
 }
 
 /** Starts a discussion (checked by the API first); answers it, read again. */
@@ -186,7 +259,7 @@ export async function editPost(postId: number, message: string, subject?: string
   const discussion = unwrap(
     await api.PATCH('/me/campus-virtual/posts/{postId}', {
       params: { path: { postId } },
-      body: { message, subject: subject ?? null },
+      body: { message: textToHtml(message), subject: subject ?? null },
     }),
   )
   queryClient.setQueryData(cvDiscussionKey(discussion.id), discussion)
@@ -273,6 +346,28 @@ export function useCvComments(courseId: number, assignmentId: number, enabled = 
         }),
       ),
   })
+}
+
+/** The comment the student sent, if it is there after all: one of theirs with its words that wasn't
+ * there before (`known`). */
+export async function findComment(
+  courseId: number,
+  assignmentId: number,
+  text: string,
+  known: number[],
+) {
+  const comments = unwrap(
+    await api.GET('/me/campus-virtual/courses/{courseId}/assignments/{assignmentId}/comments', {
+      params: { path: { courseId, assignmentId } },
+    }),
+  )
+  queryClient.setQueryData(cvCommentsKey(courseId, assignmentId), comments)
+  return comments.comments.some(
+    (comment) =>
+      comment.own && !known.includes(comment.id) && sameWords(htmlToText(comment.html), text),
+  )
+    ? comments
+    : null
 }
 
 export async function addComment(courseId: number, assignmentId: number, text: string) {

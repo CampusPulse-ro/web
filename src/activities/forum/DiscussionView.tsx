@@ -5,8 +5,12 @@ import { useCvFileLinks } from '../../api/useCvCourses'
 import {
   deletePost,
   editPost,
+  findEdit,
+  findReply,
+  replyIn,
   replyTo,
   useCvDiscussion,
+  type PostDraft,
   type CvDiscussion,
   type CvPost,
 } from '../../api/useCvForums'
@@ -20,6 +24,7 @@ import { NothingSaved } from '../../components/LoadStates'
 import { waitingOffline } from '../../api/queryState'
 import { ApiError } from '../../api/client'
 import { cvProblemOf } from '../../api/useCampusVirtualActivities'
+import { CvLink } from '../CvLink'
 import { CvNotice } from '../CvNotice'
 import { useSnackbar } from '../../components/snackbarContext'
 import { FILE_TYPE_ICON, fileTypeOf } from '../../courses/model'
@@ -28,7 +33,7 @@ import { useBytes } from '../../i18n/bytes'
 import { useDateTimeFormat } from '../../i18n/format'
 import { useWorkspace } from '../../workspace/context'
 import { HtmlContent } from '../assign/Intro'
-import { htmlToText } from '../htmlText'
+import { editableText, isPlainHtml } from '../plainHtml'
 import { dateTimeOptions } from '../dates'
 import { fileRef } from '../refs'
 import { Composer } from './Composer'
@@ -181,10 +186,20 @@ function Posts({
   const [highlight, setHighlight] = useState<number | null>(null)
   const locked = !discussion.canReply
 
-  const onReplied = (before: number[]) => (fresh: CvDiscussion) => {
-    const added = fresh.posts.find((post) => !before.includes(post.id) && post.own)
-    if (added) setHighlight(added.id)
-    snack(t('forum.posted'))
+  /** A reply to `parentId`: what sends it, finds it when no answer came, and shows it. */
+  const replyingTo = (parentId: number) => {
+    const known = discussion.posts.map((post) => post.id)
+    return {
+      post: (draft: PostDraft, onProgress: (share: number) => void) =>
+        replyTo(parentId, draft, onProgress),
+      find: ({ message }: PostDraft) => findReply(discussion.id, { parentId, message, known }),
+      onPosted: (fresh: CvDiscussion, { message }: PostDraft) => {
+        const added = replyIn(fresh, { parentId, message, known })
+        if (added) setHighlight(added.id)
+        setReplying(null)
+        snack(t('forum.posted'))
+      },
+    }
   }
 
   return (
@@ -243,13 +258,8 @@ function Posts({
                     canAttach={discussion.canAttach}
                     maxAttachments={discussion.maxAttachments}
                     maxBytes={discussion.maxBytes ?? null}
-                    onSend={async (draft, progress) => {
-                      const before = discussion.posts.map((p) => p.id)
-                      const fresh = await replyTo(post.id, draft, progress)
-                      onReplied(before)(fresh)
-                    }}
+                    {...replyingTo(post.id)}
                     onCancel={() => setReplying(null)}
-                    onSent={() => setReplying(null)}
                   />
                 </div>
               </Reveal>
@@ -266,11 +276,7 @@ function Posts({
             canAttach={discussion.canAttach}
             maxAttachments={discussion.maxAttachments}
             maxBytes={discussion.maxBytes ?? null}
-            onSend={async (draft, progress) => {
-              const before = discussion.posts.map((p) => p.id)
-              const fresh = await replyTo(first.id, draft, progress)
-              onReplied(before)(fresh)
-            }}
+            {...replyingTo(first.id)}
           />
         </div>
       )}
@@ -303,6 +309,7 @@ function PostCard({
   const ws = useWorkspace()
   const snack = useSnackbar()
   const [editing, setEditing] = useState(false)
+  const [formatted, setFormatted] = useState(false)
   const [deleting, setDeleting] = useState<0 | 1 | 2>(0)
   const [removing, setRemoving] = useState(false)
   const card = useRef<HTMLElement>(null)
@@ -319,10 +326,10 @@ function PostCard({
     )
   }, [highlighted])
 
+  // The editor is plain text: what it can't keep is edited on Campus Virtual.
+  const edit = () => (isPlainHtml(post.html) ? setEditing(true) : setFormatted(true))
   const menu: MenuEntry[] = [
-    ...(post.canEdit
-      ? [{ label: t('forum.edit'), icon: 'edit' as const, onSelect: () => setEditing(true) }]
-      : []),
+    ...(post.canEdit ? [{ label: t('forum.edit'), icon: 'edit' as const, onSelect: edit }] : []),
     ...(post.canDelete
       ? [{ label: t('forum.delete'), icon: 'delete' as const, onSelect: () => setDeleting(1) }]
       : []),
@@ -383,16 +390,17 @@ function PostCard({
           draftKey={`edit:${post.id}`}
           forumName={discussion.forumName}
           mode="edit"
-          initial={htmlToText(post.html)}
+          initial={editableText(post.html)}
           canAttach={false}
           maxAttachments={0}
           maxBytes={null}
-          onSend={async (draft) => {
-            await editPost(post.id, draft.message)
+          post={(draft) => editPost(post.id, draft.message)}
+          find={(draft) => findEdit(discussion.id, post, draft.message)}
+          onPosted={() => {
+            setEditing(false)
             snack(t('forum.edited'))
           }}
           onCancel={() => setEditing(false)}
-          onSent={() => setEditing(false)}
         />
       ) : (
         <HtmlContent html={post.html} lines={null} className="text-body-m" />
@@ -431,6 +439,21 @@ function PostCard({
           {t('forum.reply')}
         </Button>
       )}
+      <Modal
+        open={formatted}
+        onClose={() => setFormatted(false)}
+        variant="dialog"
+        icon="edit"
+        title={t('forum.formattedTitle')}
+        description={t('forum.formattedBody')}
+      >
+        <ModalActions>
+          <Button variant="text" onClick={() => setFormatted(false)} data-autofocus>
+            {t('forum.cancel')}
+          </Button>
+          <CvLink href={discussion.cvUrl} variant="tonal" />
+        </ModalActions>
+      </Modal>
       <Modal
         open={deleting > 0}
         onClose={() => setDeleting(0)}

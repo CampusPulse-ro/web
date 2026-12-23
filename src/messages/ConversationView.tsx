@@ -569,7 +569,9 @@ export function ConversationView({
                     ? t('msg.refused')
                     : item.unread
                       ? t('msg.notKnown')
-                      : t('msg.notSent')}
+                      : item.retryAt && item.retryAt > now
+                        ? t('msg.notSentUntil', { time: format.time(item.retryAt) })
+                        : t('msg.notSent')}
                   <Button
                     variant="text"
                     size="sm"
