@@ -2399,6 +2399,7 @@
       "countWithLimits_one": "{{count}} word ({{limits}})",
       "countWithLimits_few": "{{count}} words ({{limits}})",
       "countWithLimits_other": "{{count}} words ({{limits}})",
+      "moreFormatting": "This answer has formatting that the editor here can't keep, like tables, headings or colours. It stays as it is until you change the answer here.",
       "files": "Attached files",
       "filesMax_one": "Up to {{count}} file",
       "filesMax_few": "Up to {{count}} files",

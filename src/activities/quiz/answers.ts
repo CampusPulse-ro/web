@@ -63,14 +63,13 @@ export function answerOf(question: CvQuizQuestion, draft: Draft): CvQuizAnswer {
       return { ...base, choices: draft.choices ?? [] }
     case 'text':
       return { ...base, text: draft.text ?? '', unit: draft.unit ?? null }
-    case 'essay':
-      return {
-        ...base,
-        text:
-          question.input.essay?.format === 'editor'
-            ? cleanEssayHtml(draft.text ?? '')
-            : (draft.text ?? ''),
-      }
+    case 'essay': {
+      const { format, text: saved } = question.input.essay ?? { format: 'plain', text: '' }
+      const text = draft.text ?? ''
+      if (format !== 'editor') return { ...base, text }
+      // Not changed here: null keeps it as it was written there, with what this editor can't hold.
+      return { ...base, text: text === cleanEssayHtml(saved) ? null : cleanEssayHtml(text) }
+    }
     case 'matching':
     case 'gaps':
       return { ...base, parts: draft.parts ?? {} }
@@ -108,17 +107,52 @@ export function answered(question: CvQuizQuestion, draft: Draft): boolean {
 /** What the essay editor may keep: paragraphs, bold, italic, lists, code and links (http, mail). */
 const ESSAY_TAGS = ['p', 'br', 'strong', 'b', 'em', 'i', 'ul', 'ol', 'li', 'code', 'pre', 'a']
 
+/** What stands on a line of its own without being a paragraph of the editor's. */
+const LINES = 'h1, h2, h3, h4, h5, h6, div, blockquote, section, article, dt, dd, caption, tr'
+
+/** Headings, table rows and the like as paragraphs: only their looks go, and no two lines (or cells)
+ * run into one word. */
+function linesAsParagraphs(html: string): string {
+  const { body } = new DOMParser().parseFromString(html, 'text/html')
+  for (const cell of body.querySelectorAll('td, th')) cell.replaceWith(...cell.childNodes, ' ')
+  for (const line of body.querySelectorAll(LINES)) {
+    // One with lines of its own inside: those are the paragraphs.
+    if (line.querySelector(`p, ul, ol, pre, ${LINES}`)) continue
+    const paragraph = document.createElement('p')
+    paragraph.append(...line.childNodes)
+    line.replaceWith(paragraph)
+  }
+  // Paragraphs left in a table would be moved out of it when this is read again.
+  for (const part of body.querySelectorAll('table, thead, tbody, tfoot, tr'))
+    part.replaceWith(...part.childNodes)
+  return body.innerHTML
+}
+
 /**
  * An editor essay's HTML as it is kept and sent: only the editor's own formatting, links to web
  * and mail addresses; anything else (scripts, styles, other tags) goes, its text stays.
  */
 export function cleanEssayHtml(html: string): string {
   if (!html) return ''
-  return DOMPurify.sanitize(html, {
+  return DOMPurify.sanitize(linesAsParagraphs(html), {
     ALLOWED_TAGS: ESSAY_TAGS,
     ALLOWED_ATTR: ['href'],
     ALLOWED_URI_REGEXP: /^(?:https?:|mailto:)/i,
   })
+}
+
+/** Says nothing: Campus Virtual's own editors put it on every paragraph. */
+const PLAIN_STYLE = /^\s*(text-align:\s*(left|start);?\s*)?$/
+
+/** Whether an essay has formatting that the editor here can't hold (a table, a heading, a colour), so
+ * that changing the answer here takes it away. */
+export function hasMoreFormatting(html: string): boolean {
+  const { body } = new DOMParser().parseFromString(html, 'text/html')
+  return [...body.querySelectorAll('*')].some(
+    (element) =>
+      ![...ESSAY_TAGS, 'div', 'span'].includes(element.localName) ||
+      !PLAIN_STYLE.test(element.getAttribute('style') ?? ''),
+  )
 }
 
 /** The essay's words as text (the editor's HTML read as text), for counting and "answered". */

@@ -86,12 +86,14 @@ export function RichText({
   value,
   onChange,
   label,
+  describedBy,
   disabled,
   lines,
 }: {
   value: string
   onChange: (html: string) => void
   label: string
+  describedBy?: string
   disabled: boolean
   lines: number
 }) {
@@ -357,12 +359,13 @@ export function RichText({
         role="textbox"
         aria-multiline="true"
         aria-label={label}
+        aria-describedby={describedBy}
         aria-disabled={disabled || undefined}
         contentEditable={!disabled}
         suppressContentEditableWarning
         tabIndex={disabled ? -1 : 0}
+        // Only what the student does: passing through must not save (and so clean) the answer.
         onInput={emit}
-        onBlur={emit}
         onKeyDown={onKeyDown}
         onPaste={(event) => {
           // Pasted from Word or a page: only the editor's own formatting comes in.
@@ -373,7 +376,7 @@ export function RichText({
           emit()
         }}
         style={{ minHeight: `${Math.max(4, Math.min(lines, 20)) * 1.5}rem` }}
-        className="cp-essay max-h-[60vh] overflow-auto px-4 py-3 text-body-l outline-none focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-primary"
+        className="cp-essay max-h-[60vh] overflow-auto px-4 py-3 text-body-l outline-offset-[-2px] outline-primary focus-visible:outline-2"
       />
     </div>
   )
