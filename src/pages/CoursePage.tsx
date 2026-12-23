@@ -72,6 +72,8 @@ const leaving = new Map<number, number>()
 /** Page-area widths (`courses-ux/02` §2.1): two columns from here, the phone layout below 720. */
 const TWO_COLUMNS = 1100
 const ONE_COLUMN = 720
+/** From here the bar has room for "Open on Campus Virtual" beside the course's name; else it is in ⋮. */
+const LINK_IN_BAR = 760
 
 /**
  * A course's page (`courses-ux/02`): its header (name, code in words, staff with their timetable
@@ -190,6 +192,7 @@ function CourseScreen({ courseId }: { courseId: number }) {
         courseId={courseId}
         head={head}
         compact={compact}
+        linkInBar={!compact && page.width >= LINK_IN_BAR}
         onBack={back}
         history={history}
         retagged={shownContents ? allRetags(shownContents) : false}
@@ -277,6 +280,7 @@ function Header({
   courseId,
   head,
   compact,
+  linkInBar,
   onBack,
   history,
   retagged,
@@ -286,6 +290,7 @@ function Header({
   courseId: number
   head: { id: number; fullName: string; shortName: string; code: CvCourseCode } | null
   compact: boolean
+  linkInBar: boolean
   onBack: () => void
   history: boolean
   retagged: boolean
@@ -310,7 +315,7 @@ function Header({
   const metaLine = head ? meta(head.code, head.shortName) : undefined
 
   const entries: MenuEntry[] = [
-    ...(compact && cvUrl && !history
+    ...(!linkInBar && cvUrl && !history
       ? [
           {
             label: t('course.openOnCv'),
@@ -393,7 +398,7 @@ function Header({
         leading={<IconButton icon="arrowBack" label={t('course.back')} onClick={onBack} />}
         actions={
           <>
-            {!compact && cvUrl && !history && (
+            {linkInBar && cvUrl && !history && (
               <Button
                 variant="text"
                 icon="openInNew"

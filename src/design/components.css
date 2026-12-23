@@ -317,7 +317,6 @@
     inset: 0 0 auto;
     height: var(--b-elapsed, 0%);
     background: color-mix(in srgb, var(--color-scrim) 24%, transparent);
-    border-bottom: 1px dashed color-mix(in srgb, var(--b-ink) 45%, transparent);
   }
 
   /* ── Lists: grouped ("segmented") lists, no borders; 2 px gaps, big outer corners ───────── */
@@ -429,6 +428,26 @@
     flex-direction: column;
     align-items: flex-end;
     text-align: right;
+  }
+
+  /* A deadline in a narrow list (the phone, the list beside a detail): when it is due goes under its
+     name, on one line. Beside it, the name got half the width and was cut short. */
+  @container (width < 28rem) {
+    .cp-item--due {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      row-gap: 0;
+    }
+    .cp-item--due > :not(.cp-item-body, .cp-item-trail, .absolute) {
+      grid-row: 1 / span 2;
+    }
+    .cp-item--due > .cp-item-trail {
+      grid-column: 2;
+      flex-flow: row wrap;
+      align-items: baseline;
+      gap: 0 8px;
+      text-align: left;
+    }
   }
 
   .cp-section-title {

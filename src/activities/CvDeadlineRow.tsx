@@ -33,7 +33,7 @@ export function CvDeadlineRow({
   return (
     <button
       type="button"
-      className={`cp-item cp-item--three cp-state w-full text-left ${
+      className={`cp-item cp-item--three cp-item--due cp-state w-full text-left ${
         selected ? 'cp-item--selected' : ''
       }`}
       aria-current={selected ? 'true' : undefined}

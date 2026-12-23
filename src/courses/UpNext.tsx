@@ -183,18 +183,19 @@ function useSinceDay() {
   }
 }
 
-/** The side column's Next classes card: the course's next three classes. */
+/** The side column's Next classes card: the course's next three classes (Up next has one on now). */
 export function NextClasses({ classes, campusNow }: { classes: Cls[]; campusNow: Now }) {
   const { t } = useTranslation()
   const text = useTimetableText()
-  if (classes.length === 0) return null
+  const next = classes.filter((c) => phaseOf(c, campusNow) !== 'now')
+  if (next.length === 0) return null
   return (
     <section aria-labelledby="next-classes" className="flex flex-col">
       <h2 id="next-classes" className="cp-section-title">
         {t('course.nextClasses')}
       </h2>
       <ul className="cp-list">
-        {classes.slice(0, 3).map((c) => {
+        {next.slice(0, 3).map((c) => {
           const day = text.relativeDay(c.date, campusNow.date)
           return (
             <li key={c.key}>

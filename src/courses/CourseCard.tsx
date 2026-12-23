@@ -117,9 +117,9 @@ function NextClass({ facts }: { facts: CourseFacts }) {
   const { t } = useTranslation()
   if (!facts.nextLine && facts.inTimetable) return null
   return (
-    <span className="flex min-w-0 items-center gap-2 text-body-m">
-      <Icon name="schedule" size={18} className="flex-none text-on-surface-variant" />
-      <span className={`truncate ${facts.nextLine ? '' : 'text-on-surface-variant'}`}>
+    <span className="flex min-w-0 items-start gap-2 text-body-m">
+      <Icon name="schedule" size={18} className="mt-0.5 flex-none text-on-surface-variant" />
+      <span className={`line-clamp-2 ${facts.nextLine ? '' : 'text-on-surface-variant'}`}>
         {facts.nextLine ?? t('courses.card.notInTimetable')}
       </span>
     </span>
@@ -244,7 +244,11 @@ export function CourseRow({ facts }: { facts: CourseFacts }) {
           <CourseAvatar look={facts.look} />
         </span>
         <span className="cp-item-body gap-0.5" aria-hidden="true">
-          <span className="line-clamp-2 text-body-l">{facts.course.fullName}</span>
+          {/* The chip shares only the name's line: the lines under it have the row's whole width. */}
+          <span className="flex items-start justify-between gap-2">
+            <span className="line-clamp-2 text-body-l">{facts.course.fullName}</span>
+            {chip && <span className="flex-none">{chip.node}</span>}
+          </span>
           <NextClass facts={facts} />
           {signups > 0 && (
             <span className="flex items-center gap-1.5 text-body-m text-live">
@@ -260,11 +264,6 @@ export function CourseRow({ facts }: { facts: CourseFacts }) {
             </span>
           )}
         </span>
-        {chip && (
-          <span className="cp-item-trail" aria-hidden="true">
-            {chip.node}
-          </span>
-        )}
       </Link>
     </li>
   )

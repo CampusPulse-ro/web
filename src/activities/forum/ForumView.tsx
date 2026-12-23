@@ -227,11 +227,10 @@ function DiscussionList({
       {discussions.map((d) => {
         const fresh = d.unread ?? (d.isNew ? 1 : 0)
         const last = d.modifiedAt ?? d.createdAt
-        const line = t('forum.row', {
-          author: d.authorName,
-          count: d.replies,
-          when: last ? relative(Date.parse(last), now) : '',
-        })
+        const when = last ? relative(Date.parse(last), now) : ''
+        const line = d.replies
+          ? t('forum.row', { author: d.authorName, count: d.replies, when })
+          : t('forum.rowQuiet', { author: d.authorName, when })
         return (
           <li key={d.id}>
             <button
