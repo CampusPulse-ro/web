@@ -9,6 +9,8 @@ import { LoadingIndicator } from '../../components/Shape'
 import { VisuallyHidden } from '../../components/VisuallyHidden'
 import { springs } from '../../design/motion'
 import { useBytes } from '../../i18n/bytes'
+import { inTab } from '../../files/inTab'
+import { saveBlob } from '../../files/links'
 import { fileProblems } from './checks'
 import { FILE_ICON, kindOfFile } from './files'
 import { rowOffer, type Offer } from './offers'
@@ -16,9 +18,12 @@ import type { ConversionStatus } from '../../files/preview'
 import { staging, type Stage, type StagedFile } from './staging'
 import { useProblemText } from './text'
 
-/** Opens a staged file in a new tab, so the student sees what is about to go. */
+/** Opens a staged file in a new tab, so the student sees what is about to go; one that a tab can't
+ * show is saved, to be opened from there. */
 function preview(file: File) {
-  const url = URL.createObjectURL(file)
+  const shown = inTab(file)
+  if (!shown) return saveBlob(file, file.name)
+  const url = URL.createObjectURL(shown)
   window.open(url, '_blank', 'noopener')
   window.setTimeout(() => URL.revokeObjectURL(url), 60_000)
 }
