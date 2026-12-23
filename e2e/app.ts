@@ -4,13 +4,18 @@ import * as data from './data.ts'
 /** Where the built app asks (`VITE_API_BASE` of the build under test): nothing gets there. */
 const API = process.env.VITE_API_BASE ?? 'https://campuspulse-api-stage.thorsp.net'
 
-type Answer = object | null
+/** What isn't there (404). Never for `/me`: there it means that the account is gone. */
+const NOT_THERE = Symbol('404')
+type Answer = object | null | typeof NOT_THERE
 type Handler = (request: { path: string[]; query: URLSearchParams; body: () => unknown }) => Answer
 
 /** The API as these tests need it: answers from `data.ts`, and what was written, in order. */
 export class MadeUpApi {
   deadlines = data.ownDeadlines()
   handedIn = ''
+  /** Whether the semester's timetable has been loaded, and the student has chosen a group. */
+  timetableLoaded = true
+  hasGroup = true
   /** Every request that would change something ("POST /me/deadlines"). */
   readonly writes: string[] = []
   /** Requests no test expected: each is a failure. */
@@ -21,9 +26,14 @@ export class MadeUpApi {
     'POST /auth/email/verify': () => data.token,
     'POST /auth/refresh': () => data.token,
     'GET /me': () => data.me,
-    'GET /me/settings': () => data.settings,
+    'GET /me/settings': () => (this.hasGroup ? data.settings : data.noSettings),
+    'PUT /me/settings': () => {
+      this.hasGroup = true
+      return data.settings
+    },
     'GET /me/subjects': () => [],
-    'GET /semesters/current': () => data.semester,
+    'GET /semesters/current': () => (this.timetableLoaded ? data.semester : NOT_THERE),
+    'GET /timetable/programmes': () => (this.timetableLoaded ? data.programmes : NOT_THERE),
     'GET /timetable/groups/:id/choices': () => [],
     'GET /me/timetable': ({ query }) =>
       data.timetable(query.get('from') ?? '', query.get('to') ?? ''),
@@ -104,10 +114,10 @@ export class MadeUpApi {
     }
     const answer = key ? this.answers[key]({ path, query: url.searchParams, body }) : null
     await route.fulfill({
-      // Not a 404: under `/me` that means the account is gone.
-      status: key ? (answer === null ? 204 : 200) : 501,
+      // An unknown request isn't a 404: under `/me` that means the account is gone.
+      status: !key ? 501 : answer === NOT_THERE ? 404 : answer === null ? 204 : 200,
       headers: { 'access-control-allow-origin': '*' },
-      ...(answer === null ? {} : { json: answer }),
+      ...(answer === null || answer === NOT_THERE ? {} : { json: answer }),
     })
   }
 }
