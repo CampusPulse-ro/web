@@ -920,6 +920,8 @@
   "upNext": {
     "classNow": "{{kind}} acum, până la {{end}}, {{room}}",
     "classNowNoRoom": "{{kind}} acum, până la {{end}}",
+    "signup": "{{name}}, deschisă acum",
+    "signupCloses": "{{name}}, deschisă până {{when}}",
     "due": "{{name}}, {{when}}",
     "late": "{{name}}, {{when}}",
     "new_one": "{{count}} nou de la ultima vizită:",

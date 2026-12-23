@@ -65,7 +65,7 @@ export function CvDeadlineRow({
           </span>
         )}
         <span className="text-body-s text-on-surface-variant tabular-nums">
-          {label(item.dueAt, now, item.ended)}
+          {label(item.dueAt, now, { dated: item.ended })}
         </span>
       </span>
     </button>

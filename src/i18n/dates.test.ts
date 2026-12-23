@@ -91,7 +91,10 @@ describe('when something is due', () => {
     expect(en(at('2026-12-15T22:00:00Z'), now)).toBe('Tomorrow, 00:00')
     expect(en(at('2026-12-14T10:00:00Z'), now)).toBe('Yesterday, 12:00')
     expect(en(at('2026-12-17T09:00:00Z'), now)).toBe('Thu, 11:00')
-    expect(en(at('2026-12-17T09:00:00Z'), now, true)).toBe('Thu 17 Dec, 11:00')
+    expect(en(at('2026-12-17T09:00:00Z'), now, { dated: true })).toBe('Thu 17 Dec, 11:00')
+    // In the middle of a sentence; a weekday keeps its capital.
+    expect(en(at('2026-12-15T22:00:00Z'), now, { inside: true })).toBe('tomorrow, 00:00')
+    expect(en(at('2026-12-17T09:00:00Z'), now, { inside: true })).toBe('Thu, 11:00')
     expect(en(at('2026-12-29T21:59:00Z'), now)).toBe('Tue 29 Dec, 23:59')
     expect(en(at('2027-01-04T21:59:00Z'), now)).toMatch(/^Mon,? 4 Jan 2027, 23:59$/)
     const ro = await hookIn('ro', useDueLabel)

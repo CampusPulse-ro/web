@@ -38,7 +38,10 @@ export function useDueLine() {
       late,
       text: late
         ? t('courses.dueLate', { name: item.title, late: relative(item.dueAt, now) })
-        : t('courses.dueLine', { name: item.title, when: label(item.dueAt, now) }),
+        : t('courses.dueLine', {
+            name: item.title,
+            when: label(item.dueAt, now, { inside: true }),
+          }),
     }
   }
 }

@@ -56,6 +56,7 @@ import { GradeList, GradesCard } from '../courses/Grades'
 import { StaffCard, StaffChips } from '../courses/Staff'
 import { AnnouncementsRow } from '../courses/Announcements'
 import { SignupsCard } from '../courses/Signups'
+import { useOpenSignups } from '../courses/signupState'
 import { NextClasses, UpNext } from '../courses/UpNext'
 import { usePageArea } from '../workspace/context'
 
@@ -568,6 +569,7 @@ function Body({
   const now = useMinute()
   const classes = useCourseClasses()
   const due = useCourseDue()
+  const openSignups = useOpenSignups(courseId, !history)
   const [view, setView] = useState<View>('content')
   const [focusNew, setFocusNew] = useState<ContentsFocus | null>(null)
   const coming = history ? [] : classes.of({ id: courseId, shortName: '', fullName: '' }, code)
@@ -629,6 +631,7 @@ function Body({
     <UpNext
       classes={coming}
       extraClasses={twoColumns ? 0 : 1}
+      signups={phoneLike ? openSignups : []}
       due={open[0] ?? null}
       fresh={fresh}
       lastVisitAt={lastVisitAt ? Date.parse(lastVisitAt) : null}
@@ -665,7 +668,8 @@ function Body({
         ) : (
           content
         )}
-        {/* On the phone the sign-ups come after the content (courses-ux/02 §2.2). */}
+        {/* On the phone the sign-ups come after the content (courses-ux/02 §2.2); an open one is in
+            "Up next" too, since that can be a very long way down. */}
         {built && !history && phoneLike && <SignupsCard courseId={courseId} enabled />}
       </div>
       {side && (

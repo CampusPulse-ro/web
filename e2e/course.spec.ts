@@ -1,4 +1,5 @@
 import { expect, openSignedIn, test } from './app.ts'
+import { labSlot } from './data.ts'
 
 test('opens a course and an activity, and Back gives the place and the focus back', async ({
   page,
@@ -33,4 +34,18 @@ test('opens a course and an activity, and Back gives the place and the focus bac
   await page.goBack()
   await expect(page.getByRole('heading', { level: 1, name: 'Courses' })).toBeVisible()
   await expect(card).toBeFocused()
+})
+
+test('an open sign-up is at the top of its course', async ({ page, api, isMobile }) => {
+  api.signups = [labSlot]
+  await openSignedIn(page, '/courses')
+  await page.locator('#main [data-origin-key="course:3"]').click()
+  const place = isMobile
+    ? page.getByRole('region', { name: 'Up next' })
+    : page.getByRole('region', { name: 'Sign-ups' })
+  const slot = place.getByRole('button', { name: /^Pick your lab slot/ })
+  await expect(slot).toBeInViewport()
+  await expect(slot).toContainText(isMobile ? /open until tomorrow/ : /Open now/)
+  await slot.click()
+  await expect(page).toHaveURL(/open=cm%3A170|open=cm:170/)
 })
