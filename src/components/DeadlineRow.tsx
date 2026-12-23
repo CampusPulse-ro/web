@@ -35,7 +35,7 @@ export function DeadlineRow({
 
   return (
     <div
-      className={`cp-item cp-item--three relative ${deadline.done ? 'cp-item--past' : ''} ${
+      className={`cp-item cp-item--three cp-item--due relative ${deadline.done ? 'cp-item--past' : ''} ${
         selected ? 'cp-item--selected' : ''
       }`}
       data-panel-origin={deadlineRef(deadline.id)}
