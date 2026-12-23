@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { useCourseLooks } from '../activities/courseLook'
 import { CvDeadlineRow } from '../activities/CvDeadlineRow'
 import { rememberActivity } from '../activities/hints'
-import { type DueItem } from '../activities/items'
+import { dueSoon, type DueItem } from '../activities/items'
 import { useDueItems } from '../activities/useDueItems'
 import { activityUrl } from '../activities/links'
 import { useWorkspace } from '../workspace/context'
@@ -15,9 +15,9 @@ import { LoadError, NothingSaved } from './LoadStates'
 import { Skeleton } from './Skeleton'
 
 /**
- * Today's "Due soon": the next three deadlines that aren't done, the student's own and Campus
- * Virtual's (overdue ones first), each opening in place (a panel, or a screen on the phone), and
- * a way to all of them.
+ * Today's "Due soon": three deadlines that aren't done, the student's own and Campus Virtual's: the
+ * latest overdue one, then what comes next (`dueSoon`). Each opens in place (a panel, or a screen
+ * on the phone), with a way to all of them.
  */
 export function DueSoon() {
   const { t } = useTranslation()
@@ -29,9 +29,7 @@ export function DueSoon() {
     cvProblem !== 'notLinked' && cvProblem !== 'notConnected' && cv.isPending && !cv.data
   const cvFailed =
     cvProblem !== 'notLinked' && cvProblem !== 'notConnected' && cv.isError && !cv.data
-  const next = items
-    .filter((item) => !item.done && !(item.source === 'cv' && item.closed))
-    .slice(0, 3)
+  const next = dueSoon(items, now)
 
   const open = (item: DueItem, from: HTMLElement) => {
     if (item.source === 'cv') {
