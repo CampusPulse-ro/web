@@ -3,6 +3,14 @@
 /** Characters that show nothing: leaving them out changes nothing the reader sees. */
 const INVISIBLE = /[\p{Cc}\p{Cf}\u{FE00}-\u{FE0F}]/u
 
+/** A text with only the spaces and line ends every font has: a thin or an em space the font lacks
+ * would be left out and join two words. A tab is four spaces. */
+export const plainSpaces = (text: string) =>
+  text
+    .replace(/\r\n?|[\u2028\u2029]/g, '\n')
+    .replace(/\t/g, '    ')
+    .replace(/[^\S\n\ufeff]/g, ' ')
+
 /** The characters a font can't draw, once each, in the order they come. */
 export function missingIn(text: string, draws: (code: number) => boolean): string[] {
   const missing = new Set<string>()

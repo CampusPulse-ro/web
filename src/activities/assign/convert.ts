@@ -1,6 +1,6 @@
 import { jpegOrientation } from './exif'
 import { baseName, kindOfFile } from './files'
-import { missingIn, wrap } from './textLayout'
+import { missingIn, plainSpaces, wrap } from './textLayout'
 
 /**
  * Conversions done in the browser (spec 05 §5.5), loaded only when one runs: text or code to PDF
@@ -49,13 +49,11 @@ async function textToPdf(file: File, without: boolean): Promise<Uint8Array> {
   const leading = size * 1.45
   const glyphs = new Set(font.getCharacterSet())
   const draws = (code: number) => glyphs.has(code)
-  const text = (await decodeText(file, null)).text.replace(/\r\n?/g, '\n')
+  const text = plainSpaces((await decodeText(file, null)).text)
   const missing = missingIn(text, draws)
   if (missing.length > 0 && !without) throw new SymbolsMissingError(missing)
   const drawable = (line: string) =>
-    [...line.replace(/\t/g, '    ')]
-      .filter((char) => char === ' ' || draws(char.codePointAt(0) ?? 0))
-      .join('')
+    [...line].filter((char) => char === ' ' || draws(char.codePointAt(0) ?? 0)).join('')
   const lines = text.split('\n').flatMap((line) =>
     wrap(drawable(line), {
       width: A4[0] - 2 * MARGIN,

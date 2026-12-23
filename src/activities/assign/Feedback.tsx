@@ -268,7 +268,17 @@ function HandedIn({ files, text }: { files: SubmittedFile[]; text: string }) {
           )}
         </ul>
       )}
-      {text && <HtmlContent html={text} lines={4} className="text-body-m" />}
+      {text && (
+        // Plain text: code in it isn't HTML.
+        <p
+          tabIndex={0}
+          role="group"
+          aria-label={t('assign.textLabel')}
+          className="m-0 max-h-60 overflow-y-auto rounded-md bg-surface-container-high p-3 text-body-m break-words whitespace-pre-wrap"
+        >
+          {text}
+        </p>
+      )}
     </div>
   )
 }
