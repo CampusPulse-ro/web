@@ -25,6 +25,8 @@ export class MadeUpApi {
   /** Whether the semester's timetable has been loaded, and the student has chosen a group. */
   timetableLoaded = true
   hasGroup = true
+  /** The assignment takes PDFs too. */
+  takesFiles = false
   /** Campus Virtual refuses the next hand-in, with these words. */
   refusal: string | null = null
   /** Someone hands this in the moment the student confirms: the write is refused. */
@@ -104,7 +106,8 @@ export class MadeUpApi {
           Date.parse(dueAt) >= Date.parse(query.get('from') ?? '') &&
           Date.parse(dueAt) <= Date.parse(query.get('to') ?? ''),
       ),
-    'GET /me/campus-virtual/assignments': () => data.assignments,
+    'GET /me/campus-virtual/assignments': () =>
+      this.takesFiles ? [data.withFiles] : data.assignments,
     'GET /me/campus-virtual/courses': () => data.courses,
     'GET /me/campus-virtual/courses/:id': ({ path }) => data.courseDetail(Number(path[3])),
     'GET /me/campus-virtual/courses/:id/contents': ({ path }) => data.contents(Number(path[3])),

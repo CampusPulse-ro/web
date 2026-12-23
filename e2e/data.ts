@@ -166,6 +166,12 @@ const assignmentRules: Schemas['CampusVirtualAssignment'] = {
 }
 export const assignments = [assignmentRules]
 
+/** The same, taking PDFs too. */
+export const withFiles = {
+  ...assignmentRules,
+  files: { maxFiles: 3, maxBytes: 5_000_000, types: ['.pdf'], unknownTypes: false },
+}
+
 /** The assignment as Campus Virtual has it, with `text` handed in (or nothing yet). */
 export const assignment = (text = ''): Schemas['CampusVirtualAssignmentDetail'] => ({
   assignment: assignmentRules,
