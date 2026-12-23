@@ -8,7 +8,7 @@ import { useBytes } from '../../i18n/bytes'
 import { useRelativeDue } from '../../i18n/due'
 import { useDateTimeFormat } from '../../i18n/format'
 import { dateTimeOptions } from '../dates'
-import { countWords } from './checks'
+import { changeableUntil, countWords, handInWindow } from './checks'
 
 export type HandInMode = 'handIn' | 'draft' | 'submit'
 
@@ -66,9 +66,9 @@ export function HandInDialog({
   }
 
   const late = mode !== 'submit' && dueAt !== null && dueAt < now
-  const lastChance = mode === 'handIn' && rules.cutoffAt === null && late
-  const twoSteps = mode === 'submit' || lastChance
-  const until = rules.cutoffAt ?? (submission.extensionDueAt || rules.dueAt)
+  // Only submitting a draft for grading is for good: the rest can be changed while work is taken.
+  const twoSteps = mode === 'submit'
+  const until = changeableUntil(handInWindow(rules, submission, now))
   const replacing = submission.files.length > 0 && (files.length > 0 || removed.length > 0)
   const total = kept.length + files.length
   const needsStatement = mode === 'submit' && !!rules.statement
@@ -76,9 +76,7 @@ export function HandInDialog({
 
   const title =
     step === 2
-      ? mode === 'submit'
-        ? t('assign.confirm.submitTitle')
-        : t('assign.confirm.finalTitle')
+      ? t('assign.confirm.submitTitle')
       : mode === 'draft'
         ? t('assign.confirm.draftTitle')
         : mode === 'submit'
@@ -168,10 +166,10 @@ export function HandInDialog({
                 {words !== null && (
                   <p className="m-0 text-body-m">{t('assign.confirm.text', { count: words })}</p>
                 )}
-                {mode === 'handIn' && !lastChance && until && (
+                {mode === 'handIn' && until && (
                   <p className="m-0 text-body-m text-on-surface-variant">
-                    {t('assign.confirm.until', {
-                      date: format.custom(Date.parse(until), dateTimeOptions),
+                    {t(until.onTime ? 'assign.confirm.onTime' : 'assign.confirm.until', {
+                      date: format.custom(Date.parse(until.at), dateTimeOptions),
                     })}
                   </p>
                 )}
@@ -207,7 +205,7 @@ export function HandInDialog({
                 {t('assign.confirm.back')}
               </Button>
               <Button icon="upload" onClick={() => onConfirm(accepted)}>
-                {mode === 'submit' ? t('assign.submitForGrading') : t('assign.confirm.handIn')}
+                {t('assign.submitForGrading')}
               </Button>
             </ModalActions>
           </div>

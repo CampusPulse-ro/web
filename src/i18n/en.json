@@ -581,7 +581,7 @@
     "backToThisWeek": "This week",
     "keys": "← → weeks, T this week",
     "subjects": "Subjects and kinds",
-    "inNumbers": "This week",
+    "inNumbers": "The week in numbers",
     "facts": {
       "classes": "Classes",
       "hours": "Hours",
@@ -590,6 +590,8 @@
     },
     "dueThisWeek": "Due this week",
     "nothingDue": "Nothing of yours is due this week.",
+    "dueThatWeek": "Due that week",
+    "nothingDueThatWeek": "Nothing of yours is due that week.",
     "notes": "For your year",
     "swipe": "Swipe sideways to change the week.",
     "noGroupTitle": "Your week at a glance",
@@ -1284,6 +1286,7 @@
     "textWords_other": "Online text, {{count}} words",
     "extension": "You have an extension until {{date}}.",
     "lateAccepted": "Late work is still accepted until {{date}}. Campus Virtual marks it late.",
+    "lateAcceptedNoEnd": "Late work is still accepted, with no end date. Campus Virtual marks it late.",
     "reason": {
       "notOpen": "It isn't open for handing in yet.",
       "notOpenOn": "Opens {{date}}.",
@@ -1334,7 +1337,8 @@
       "has_one": "Campus Virtual has {{count}} file:",
       "has_few": "Campus Virtual has {{count}} files:",
       "has_other": "Campus Virtual has {{count}} files:",
-      "until": "You can change it until {{date}}."
+      "until": "You can change it until {{date}}.",
+      "onTime": "You can change it until {{date}} without it counting as late."
     },
     "receiptText": {
       "title": "{{assignment}} ({{course}})",
@@ -1357,7 +1361,6 @@
       "draftTitle": "Save a draft on Campus Virtual?",
       "statementTitle": "Submit for grading",
       "submitTitle": "Submit for grading?",
-      "finalTitle": "Hand it in for good?",
       "body_one": "Your teacher sees this file at once:",
       "body_few": "Your teacher sees these {{count}} files at once:",
       "body_other": "Your teacher sees these {{count}} files at once:",
@@ -1373,6 +1376,7 @@
       "removed": "removed",
       "late": "Campus Virtual marks it late: it's {{late}}.",
       "until": "You can change it until {{date}}.",
+      "onTime": "You can change it until {{date}} without it counting as late.",
       "acceptStatement": "I accept this statement",
       "final": "After this you can't change it unless your teacher reopens it.",
       "cancel": "Cancel",
@@ -1410,6 +1414,7 @@
     "sentFromHere": "Handed in from this device: the receipt has each file's SHA-256.",
     "onCvSince": "On Campus Virtual since {{date}}:",
     "noDraftsUntil": "There are no drafts here: what you hand in goes straight to your teacher. You can change it until {{date}}.",
+    "noDraftsOnTime": "There are no drafts here: what you hand in goes straight to your teacher. You can change it until {{date}} without it counting as late.",
     "handIn_one": "Hand in {{count}} file",
     "handIn_few": "Hand in {{count}} files",
     "handIn_other": "Hand in {{count}} files",

@@ -21,14 +21,15 @@ export function Receipt({
   receipt,
   assignment,
   course,
-  until,
+  changes,
   onChange,
 }: {
   receipt: ReceiptData
   assignment: string
   course: string
   /** Until when it can still be changed, if it can. */
-  until: string | null
+  /** Until when it can be changed, in words. */
+  changes: string | null
   onChange: (() => void) | null
 }) {
   const { t } = useTranslation()
@@ -83,11 +84,7 @@ export function Receipt({
         {receipt.words !== null && (
           <p className="m-0 text-body-m">{t('assign.textWords', { count: receipt.words })}</p>
         )}
-        {until && (
-          <p className="m-0 text-body-m text-on-surface-variant">
-            {t('assign.receipt.until', { date: until })}
-          </p>
-        )}
+        {changes && <p className="m-0 text-body-m text-on-surface-variant">{changes}</p>}
         <div className="flex flex-wrap gap-2">
           {onChange && (
             <Button variant="tonal" icon="edit" onClick={onChange}>

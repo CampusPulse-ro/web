@@ -581,7 +581,7 @@
     "backToThisWeek": "Săptămâna aceasta",
     "keys": "← → săptămâni, T săptămâna aceasta",
     "subjects": "Materii și tipuri",
-    "inNumbers": "Săptămâna aceasta",
+    "inNumbers": "Săptămâna în cifre",
     "facts": {
       "classes": "Ore",
       "hours": "Ore pe ceas",
@@ -590,6 +590,8 @@
     },
     "dueThisWeek": "De predat săptămâna aceasta",
     "nothingDue": "Nu ai nimic de predat săptămâna aceasta.",
+    "dueThatWeek": "De predat în acea săptămână",
+    "nothingDueThatWeek": "Nu ai nimic de predat în acea săptămână.",
     "notes": "Pentru anul tău",
     "swipe": "Glisează lateral ca să schimbi săptămâna.",
     "noGroupTitle": "Săptămâna ta dintr-o privire",
@@ -1284,6 +1286,7 @@
     "textWords_other": "Text online, {{count}} de cuvinte",
     "extension": "Ai o prelungire până la {{date}}.",
     "lateAccepted": "Până la {{date}} se mai primesc teme întârziate. Campus Virtual o marchează ca întârziată.",
+    "lateAcceptedNoEnd": "Se mai primesc teme întârziate, fără dată limită. Campus Virtual o marchează ca întârziată.",
     "reason": {
       "notOpen": "Încă nu se poate preda.",
       "notOpenOn": "Se deschide {{date}}.",
@@ -1334,7 +1337,8 @@
       "has_one": "Campus Virtual are {{count}} fișier:",
       "has_few": "Campus Virtual are {{count}} fișiere:",
       "has_other": "Campus Virtual are {{count}} de fișiere:",
-      "until": "Îl poți schimba până la {{date}}."
+      "until": "Îl poți schimba până la {{date}}.",
+      "onTime": "O poți schimba până la {{date}} fără să fie considerată întârziată."
     },
     "receiptText": {
       "title": "{{assignment}} ({{course}})",
@@ -1357,7 +1361,6 @@
       "draftTitle": "Salvezi o ciornă pe Campus Virtual?",
       "statementTitle": "Trimite pentru notare",
       "submitTitle": "Trimiți pentru notare?",
-      "finalTitle": "Predai definitiv?",
       "body_one": "Profesorul vede imediat acest fișier:",
       "body_few": "Profesorul vede imediat aceste {{count}} fișiere:",
       "body_other": "Profesorul vede imediat aceste {{count}} de fișiere:",
@@ -1373,6 +1376,7 @@
       "removed": "eliminat",
       "late": "Campus Virtual o marchează ca întârziată: termenul a fost {{late}}.",
       "until": "O poți schimba până la {{date}}.",
+      "onTime": "O poți schimba până la {{date}} fără să fie considerată întârziată.",
       "acceptStatement": "Accept această declarație",
       "final": "După asta nu mai poți schimba nimic decât dacă profesorul redeschide tema.",
       "cancel": "Anulează",
@@ -1410,6 +1414,7 @@
     "sentFromHere": "Predată de pe acest dispozitiv: dovada are SHA-256 al fiecărui fișier.",
     "onCvSince": "În Campus Virtual din {{date}}:",
     "noDraftsUntil": "Aici nu există ciorne: ce predai ajunge direct la profesor. Poți schimba până la {{date}}.",
+    "noDraftsOnTime": "Aici nu există ciorne: ce predai ajunge direct la profesor. Poți schimba până la {{date}} fără să fie considerată întârziată.",
     "handIn_one": "Predă {{count}} fișier",
     "handIn_few": "Predă {{count}} fișiere",
     "handIn_other": "Predă {{count}} de fișiere",

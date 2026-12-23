@@ -21,6 +21,41 @@ export type SetProblem =
   | { kind: 'embedded' }
   | { kind: 'statement' }
 
+/** Whether Campus Virtual takes work for an assignment now, and until when. */
+export type HandInWindow =
+  /** `closes`: nothing is taken after it (null: never closes). `due`: late after it. */
+  | { state: 'onTime'; due: string | null; closes: string | null }
+  | { state: 'late'; closes: string | null }
+  | { state: 'closed' }
+
+/**
+ * By Moodle's own rule (`assign::submissions_open`): only a cut-off date closes an assignment, and
+ * an extension past it moves it. After the due date alone work is taken with no end, marked late,
+ * and what was handed in can still be changed.
+ */
+export function handInWindow(
+  { dueAt, cutoffAt }: Pick<CvAssignment, 'dueAt' | 'cutoffAt'>,
+  { extensionDueAt }: Pick<CvSubmission, 'extensionDueAt'>,
+  now: number,
+): HandInWindow {
+  const later = (a: string | null, b: string | null) =>
+    a !== null && (b === null || Date.parse(a) >= Date.parse(b)) ? a : b
+  const closes = cutoffAt && later(cutoffAt, extensionDueAt)
+  if (closes !== null && now > Date.parse(closes)) return { state: 'closed' }
+  const due = dueAt && later(dueAt, extensionDueAt)
+  return due !== null && now > Date.parse(due)
+    ? { state: 'late', closes }
+    : { state: 'onTime', due, closes }
+}
+
+/** Until when what is handed in can be changed, as far as there is a date to say: while work is
+ * taken at all, or (with no cut-off) while a change still counts as on time. */
+export function changeableUntil(taken: HandInWindow): { at: string; onTime: boolean } | null {
+  if (taken.state === 'closed') return null
+  if (taken.closes) return { at: taken.closes, onTime: false }
+  return taken.state === 'onTime' && taken.due ? { at: taken.due, onTime: true } : null
+}
+
 /** Words as Moodle counts them (`count_words`): apostrophes and dashes join, `_` splits, 1.5 is one. */
 export function countWords(text: string): number {
   const plain = text

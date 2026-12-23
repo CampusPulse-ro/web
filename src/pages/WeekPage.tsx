@@ -306,7 +306,7 @@ export function WeekPage() {
                 <WeekSummary classes={classes} />
               </>
             )}
-            <DueThisWeek from={monday} to={addDays(monday, 6)} />
+            <WeekDue from={monday} to={addDays(monday, 6)} current={monday === thisWeek} />
             {classes.length > 0 && (
               <>
                 <h2 className="cp-section-title">{t('week.subjects')}</h2>
@@ -354,7 +354,7 @@ function WeekSummary({ classes }: { classes: Cls[] }) {
 }
 
 /** The student's own deadlines due this week. */
-function DueThisWeek({ from, to }: { from: string; to: string }) {
+function WeekDue({ from, to, current }: { from: string; to: string; current: boolean }) {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const deadlines = useDeadlines()
@@ -369,9 +369,11 @@ function DueThisWeek({ from, to }: { from: string; to: string }) {
   if (!deadlines.data) return null
   return (
     <>
-      <SectionTitle>{t('week.dueThisWeek')}</SectionTitle>
+      <SectionTitle>{t(current ? 'week.dueThisWeek' : 'week.dueThatWeek')}</SectionTitle>
       {due.length === 0 ? (
-        <p className="m-0 px-1 text-body-m text-on-surface-variant">{t('week.nothingDue')}</p>
+        <p className="m-0 px-1 text-body-m text-on-surface-variant">
+          {t(current ? 'week.nothingDue' : 'week.nothingDueThatWeek')}
+        </p>
       ) : (
         <List>
           {due.map((d) => (
