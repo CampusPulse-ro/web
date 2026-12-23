@@ -60,7 +60,7 @@
     "uptWhy": "Your deadlines and Campus Virtual come with it.",
     "uptWaiting": "Finish signing in in the Microsoft window. Closed it? Select Continue with UPT again.",
     "reasons": {
-      "sessionExpired": "Your session has expired. Sign in again.",
+      "sessionExpired": "Your session has expired. Sign in again: anything you hadn't sent is still here.",
       "accountGone": "Your account was deleted, so you've been signed out.",
       "accountDeleted": "Your account was deleted."
     },

@@ -21,13 +21,3 @@ export function writeDraft(key: string, text: string) {
     // Storage blocked: the draft lives as long as the page.
   }
 }
-
-/** Every draft on this device (sign-out). */
-export function forgetDrafts() {
-  try {
-    for (const key of Object.keys(localStorage))
-      if (key.startsWith(prefix)) localStorage.removeItem(key)
-  } catch {
-    // Storage blocked: nothing was kept.
-  }
-}

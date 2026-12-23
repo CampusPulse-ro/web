@@ -47,16 +47,6 @@ function writePending(attemptId: number, drafts: Record<number, Draft>) {
   }
 }
 
-/** Every quiz attempt's answers kept on this device (sign-out). */
-export function forgetQuizPending() {
-  try {
-    for (const key of Object.keys(localStorage))
-      if (key.startsWith('campuspulse.quiz.pending.')) localStorage.removeItem(key)
-  } catch {
-    // Nothing was kept.
-  }
-}
-
 /** Saves this long after the last change (§6.4 "Autosave"), and every minute while something waits. */
 const SAVE_AFTER_MS = 3000
 const SAVE_EVERY_MS = 60_000

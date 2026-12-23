@@ -31,15 +31,6 @@ function rememberOff(cmid: number, off: boolean) {
   }
 }
 
-/** Forgotten at sign-out with the rest of the device's data. */
-export function forgetRemindOff() {
-  try {
-    localStorage.removeItem(OFF_KEY)
-  } catch {
-    // Nothing kept.
-  }
-}
-
 /**
  * "Remind me" for one opening (api #100 watches): whether it's on (`watched`, from the activity's
  * own read, api #102; shown at once while it saves), and a setter that says a refusal plainly and

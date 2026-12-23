@@ -13,6 +13,8 @@ type Handler = (request: { path: string[]; query: URLSearchParams; body: () => u
 export class MadeUpApi {
   deadlines = data.ownDeadlines()
   handedIn = ''
+  /** The API doesn't know the browser's session any more. */
+  sessionEnded = false
   /** Whether the semester's timetable has been loaded, and the student has chosen a group. */
   timetableLoaded = true
   hasGroup = true
@@ -27,6 +29,7 @@ export class MadeUpApi {
     'POST /auth/email/start': () => ({ expiresInSeconds: 600, resendAfterSeconds: 60 }),
     'POST /auth/email/verify': () => data.token,
     'POST /auth/refresh': () => data.token,
+    'POST /auth/sign-out': () => null,
     'GET /me': () => data.me,
     'GET /me/settings': () => (this.hasGroup ? data.settings : data.noSettings),
     'PUT /me/settings': () => {
@@ -34,6 +37,15 @@ export class MadeUpApi {
       return data.settings
     },
     'GET /me/subjects': () => [],
+    'GET /health/ready': () => ({ status: 'Healthy' }),
+    'GET /me/reminders': () => ({ minutesBefore: 30 }),
+    'GET /me/notification-settings': () => ({
+      messages: true,
+      grades: true,
+      announcements: true,
+      campusVirtual: true,
+      reminders: true,
+    }),
     'GET /semesters/current': () => (this.timetableLoaded ? data.semester : NOT_THERE),
     'GET /timetable/programmes': () => (this.timetableLoaded ? data.programmes : NOT_THERE),
     'GET /timetable/groups/:id/choices': () => [],
@@ -114,6 +126,8 @@ export class MadeUpApi {
       const text = request.postData() ?? ''
       return text.startsWith('{') ? (JSON.parse(text) as unknown) : text
     }
+    if (this.sessionEnded && url.pathname === '/auth/refresh')
+      return route.fulfill({ status: 401, headers: { 'access-control-allow-origin': '*' } })
     const refused = this.refusal !== null && what.endsWith('/submission')
     const answer = refused
       ? { type: 'campus-virtual-write-refused', reasons: [this.refusal] }
@@ -134,6 +148,9 @@ export class MadeUpApi {
 export async function openSignedIn(page: Page, address: string) {
   await page.addInitScript(
     (session) => {
+      // Once: a page loaded anew after signing out stays signed out.
+      if (sessionStorage.getItem('test.signedIn')) return
+      sessionStorage.setItem('test.signedIn', 'true')
       localStorage.setItem('campuspulse.session', JSON.stringify(session))
     },
     { refreshToken: 'made-up', userId: data.me.id },
