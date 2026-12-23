@@ -2538,6 +2538,13 @@
     "problems_few": "{{count}} questions need your attention.",
     "problems_other": "{{count}} questions need your attention.",
     "refused": "Campus Virtual didn't save this page: {{reason}}",
+    "notSent": {
+      "missing": "Campus Virtual didn't answer, and your answers aren't there so far. They're still here. If you send them again, we look first and don't send them twice.",
+      "unread": "Couldn't reach Campus Virtual, so nothing was sent. Your answers are still here: try again.",
+      "earlier": "The answers you sent before have arrived after all. These weren't sent: send them only if you want to answer again.",
+      "unknown": "Campus Virtual didn't answer, so we can't tell yet whether they were sent. Your answers are still here. If you send again, we look first and don't send them twice.",
+      "untold": "Campus Virtual didn't answer, and it doesn't show whether these answers arrived. They're still here. Before you send them again, see there: they could end up there twice."
+    },
     "saveFailed": "Couldn't save this page. Your answers are still here: try again.",
     "leave": {
       "title": "Leave this page?",
@@ -2550,6 +2557,7 @@
       "body": "They go to your teacher on Campus Virtual.",
       "finalTitle": "Send them for good?",
       "final": "Once sent, you can't change these answers.",
+      "twice": "Your last try got no answer, and Campus Virtual doesn't show whether it arrived: they could end up there twice.",
       "back": "Back",
       "continue": "Continue"
     },
@@ -2605,6 +2613,8 @@
     "marked": "Marked: {{status}}.",
     "refused": "Campus Virtual didn't record it.",
     "notMarkable": "This session can't be marked now.",
+    "unsure": "Campus Virtual didn't answer, so we can't tell whether it was recorded. Look at the sessions again.",
+    "lookAgain": "Look again",
     "markFailed": "Couldn't mark it. Try again.",
     "notHere": "This session can't be marked from CampusPulse: it may be closed, or limited to the campus network (CampusPulse marks from its own server). Mark it on Campus Virtual from the campus network."
   },
@@ -2714,6 +2724,13 @@
       "final": "CampusPulse can't change or remove it after; Campus Virtual can, if the database allows it.",
       "back": "Back",
       "continue": "Continue"
+    },
+    "notAdded": {
+      "missing": "Campus Virtual didn't answer, and the entry isn't there so far. What you wrote is still here. If you add it again, we look first and don't add it twice.",
+      "unread": "Couldn't reach Campus Virtual, so nothing was added. What you wrote is still here: try again.",
+      "earlier": "The entry you added before has arrived after all. This one wasn't added: add it only if you want both.",
+      "unknown": "Campus Virtual didn't answer, so we can't tell yet whether the entry was added. What you wrote is still here. If you add it again, we look first and don't add it twice.",
+      "untold": "Campus Virtual didn't answer, and it doesn't show whether the entry arrived. What you wrote is still here. Before you add it again, see there: it could end up there twice."
     },
     "added": "Entry added.",
     "entries": "Entries",

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError } from './client'
-import { postOnce, sameWords } from './once'
+import { postOnce, sameWords, sendOnce, type Counted } from './once'
 import { replyIn, type CvDiscussion } from './useCvForums'
 
 beforeEach(() => void vi.useFakeTimers())
@@ -120,5 +120,62 @@ describe('which post is the reply', () => {
     ['one that was there before', post(2, 1, 'I agree')],
   ])('but not: %s', (_which, other) => {
     expect(replyIn(discussion(other), reply)).toBeUndefined()
+  })
+})
+
+describe('something that can only be counted', () => {
+  /** Entries on Campus Virtual, added one try at a time. */
+  function adding(start: Counted = { count: 0 }) {
+    const name = `entry ${key++}`
+    const there = { ...start }
+    let readable = true
+    const post = vi.fn(() => Promise.resolve(void there.count++))
+    return {
+      there,
+      post,
+      canRead: (yes: boolean) => (readable = yes),
+      try: (what: string) =>
+        sendOnce(name, what, () => (readable ? Promise.resolve({ ...there }) : lost()), post),
+    }
+  }
+
+  it('has arrived when there is one more', async () => {
+    const { there, post, ...it } = adding({ count: 2 })
+    post.mockImplementationOnce(() => {
+      there.count++
+      return lost()
+    })
+    const end = it.try('mine')
+    await looked()
+    expect(await end).toBe('done')
+  })
+
+  it('isn’t added twice when it arrives late', async () => {
+    const { there, post, ...it } = adding()
+    post.mockImplementationOnce(lost)
+    const first = it.try('mine')
+    await looked()
+    expect(await first).toBe('missing')
+    there.count++
+    expect(await it.try('mine')).toBe('done')
+    expect(await it.try('another')).toBe('done')
+    expect(post).toHaveBeenCalledTimes(2)
+  })
+
+  it('isn’t sent before it is known what is there', async () => {
+    const { post, canRead, ...it } = adding()
+    canRead(false)
+    expect(await it.try('mine')).toBe('unread')
+    expect(post).not.toHaveBeenCalled()
+  })
+
+  it('can’t be told where Campus Virtual doesn’t show it', async () => {
+    const { post, ...it } = adding({ count: 1, blind: true })
+    post.mockImplementationOnce(lost)
+    const end = it.try('anonymous')
+    await looked()
+    expect(await end).toBe('untold')
+    // The student looked there and decided.
+    expect(await it.try('anonymous')).toBe('done')
   })
 })

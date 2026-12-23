@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ApiError } from '../../api/client'
+import { sendOnce } from '../../api/once'
+import { useWaitMessage } from '../../auth/codeFlow'
 import {
   saveQuestionnairePage,
   submitQuestionnaire,
-  type CvQuestionnaire,
+  countResponses,
   type CvQuestionnaireMove,
   type CvQuestionnairePage,
 } from '../../api/useCvQuestionnaires'
@@ -12,6 +14,7 @@ import { Banner } from '../../components/Banner'
 import { Button } from '../../components/Button'
 import { Modal, ModalActions } from '../../components/Modal'
 import { VisuallyHidden } from '../../components/VisuallyHidden'
+import { CvLink } from '../CvLink'
 import { answersOf, draftsOf, isAnswered, type Draft, type Drafts } from './answers'
 import { QuestionnaireQuestion, type Problem } from './Question'
 
@@ -26,22 +29,27 @@ type InputProblem = { kind?: string; questionId?: number | null }
  */
 export function Answering({
   cmid,
+  cvUrl,
   start,
   onLeave,
   onSent,
 }: {
   cmid: number
+  cvUrl: string
   start: CvQuestionnairePage
   onLeave: () => void
-  onSent: (questionnaire: CvQuestionnaire) => void
+  onSent: () => void
 }) {
   const { t } = useTranslation()
+  const waitMessage = useWaitMessage()
   const [page, setPage] = useState(start)
   const initial = useMemo(() => draftsOf(page.questions), [page])
   const [drafts, setDrafts] = useState<Drafts>(initial)
   const [shownFor, setShownFor] = useState(page)
   const [problems, setProblems] = useState<Record<number, Problem>>({})
   const [failure, setFailure] = useState<string | null>(null)
+  /** Sent without an answer, and Campus Virtual doesn't show whether it is there. */
+  const [untold, setUntold] = useState(false)
   const [busy, setBusy] = useState<CvQuestionnaireMove | 'send' | null>(null)
   const [sending, setSending] = useState<0 | 1 | 2>(0)
   const [leaving, setLeaving] = useState(false)
@@ -134,7 +142,7 @@ export function Answering({
             (error.type === 'campus-virtual-not-allowed' ||
               error.type === 'campus-virtual-questionnaire-unsupported')
           ? (body?.detail ?? t('questionnaire.notAllowed'))
-          : t('questionnaire.saveFailed'),
+          : (waitMessage(error) ?? t('questionnaire.saveFailed')),
     )
   }
 
@@ -165,14 +173,18 @@ export function Answering({
 
   const send = async () => {
     setBusy('send')
+    const answers = answersOf(page.questions, drafts)
     try {
-      const questionnaire = await submitQuestionnaire(
-        cmid,
-        page.page,
-        answersOf(page.questions, drafts),
+      const sent = await sendOnce(
+        `questionnaire:${cmid}`,
+        JSON.stringify(answers),
+        () => countResponses(cmid),
+        () => submitQuestionnaire(cmid, page.page, answers),
       )
       setSending(0)
-      onSent(questionnaire)
+      if (sent === 'done') return onSent()
+      setUntold(sent === 'untold')
+      setFailure(t(`questionnaire.notSent.${sent}`))
     } catch (error) {
       setSending(0)
       refused(error)
@@ -201,7 +213,11 @@ export function Answering({
       {page.notice && <Banner tone="info">{page.notice}</Banner>}
       {failure && (
         <div ref={failureBox} tabIndex={-1} className="outline-none">
-          <Banner tone="error" role="alert">
+          <Banner
+            tone="error"
+            role="alert"
+            action={untold ? <CvLink href={cvUrl} variant="tonal" /> : undefined}
+          >
             {failure}
           </Banner>
         </div>
@@ -265,6 +281,9 @@ export function Answering({
         <p className="m-0 text-body-m text-on-surface-variant">
           {sending === 1 ? t('questionnaire.sendStep.body') : t('questionnaire.sendStep.final')}
         </p>
+        {sending === 2 && untold && (
+          <p className="m-0 mt-3 text-body-m">{t('questionnaire.sendStep.twice')}</p>
+        )}
         <ModalActions>
           {sending === 1 ? (
             <>

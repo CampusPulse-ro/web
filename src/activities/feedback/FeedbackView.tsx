@@ -1,11 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ApiError } from '../../api/client'
+import { sendOnce } from '../../api/once'
+import { useWaitMessage } from '../../auth/codeFlow'
 import { waitingOffline } from '../../api/queryState'
 import { cvProblemOf } from '../../api/useCampusVirtualActivities'
 import {
   feedbackPage,
   saveFeedbackPage,
+  countAnswers,
   submitFeedback,
   useCvFeedback,
   type CvFeedback,
@@ -90,6 +93,7 @@ export function FeedbackView({
     return (
       <Answering
         cmid={cmid}
+        cvUrl={data.cvUrl}
         start={page}
         onLeave={() => {
           setPage(null)
@@ -105,7 +109,7 @@ export function FeedbackView({
   return (
     <div className="flex flex-col gap-4">
       <SavedDataNotice query={feedback} />
-      {thanks && (
+      {thanks !== null && (
         <div
           role="status"
           className="flex flex-col gap-2 rounded-xl bg-success-container p-4 text-on-success-container"
@@ -190,22 +194,27 @@ function AnswerCard({
 
 function Answering({
   cmid,
+  cvUrl,
   start,
   onLeave,
   onSent,
 }: {
   cmid: number
+  cvUrl: string
   start: CvFeedbackPage
   onLeave: () => void
   onSent: (messageHtml: string) => void
 }) {
   const { t } = useTranslation()
+  const waitMessage = useWaitMessage()
   const [page, setPage] = useState(start)
   const initial = useMemo(() => draftsOf(page.items), [page])
   const [drafts, setDrafts] = useState<Record<number, Draft>>(initial)
   const [shownFor, setShownFor] = useState(page)
   const [problems, setProblems] = useState<Record<number, Problem>>({})
   const [failure, setFailure] = useState<string | null>(null)
+  /** Sent without an answer, and Campus Virtual doesn't show whether it is there. */
+  const [untold, setUntold] = useState(false)
   // Moodle would submit after this page (nothing after it to show): Submit instead of Next.
   const [lastHere, setLastHere] = useState(false)
   const [busy, setBusy] = useState<CvFeedbackMove | 'send' | null>(null)
@@ -291,7 +300,7 @@ function Answering({
         ? t('feedbackActivity.refused')
         : error instanceof ApiError && error.type === 'campus-virtual-not-allowed'
           ? (body?.detail ?? t('feedbackActivity.notAllowed'))
-          : t('feedbackActivity.saveFailed'),
+          : (waitMessage(error) ?? t('feedbackActivity.saveFailed')),
     )
   }
 
@@ -320,10 +329,19 @@ function Answering({
 
   const send = async () => {
     setBusy('send')
+    const answers = answersOf(page.items, drafts)
+    let message = ''
     try {
-      const submitted = await submitFeedback(cmid, page.page, answersOf(page.items, drafts))
+      const sent = await sendOnce(
+        `feedback:${cmid}`,
+        JSON.stringify(answers),
+        () => countAnswers(cmid),
+        async () => (message = (await submitFeedback(cmid, page.page, answers)).messageHtml),
+      )
       setSending(0)
-      onSent(submitted.messageHtml)
+      if (sent === 'done') return onSent(message)
+      setUntold(sent === 'untold')
+      setFailure(t(`questionnaire.notSent.${sent}`))
     } catch (error) {
       setSending(0)
       refused(error, 'send')
@@ -351,7 +369,11 @@ function Answering({
       </div>
       {failure && (
         <div ref={failureBox} tabIndex={-1} className="outline-none">
-          <Banner tone={lastHere ? 'info' : 'error'} role="alert">
+          <Banner
+            tone={lastHere ? 'info' : 'error'}
+            role="alert"
+            action={untold ? <CvLink href={cvUrl} variant="tonal" /> : undefined}
+          >
             {failure}
           </Banner>
         </div>
@@ -429,6 +451,9 @@ function Answering({
             ? t('feedbackActivity.sendStep.body')
             : t('feedbackActivity.sendStep.final')}
         </p>
+        {sending === 2 && untold && (
+          <p className="m-0 mt-3 text-body-m">{t('questionnaire.sendStep.twice')}</p>
+        )}
         <ModalActions>
           {sending === 1 ? (
             <>

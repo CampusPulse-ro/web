@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { api, unwrap } from './client'
+import type { Counted } from './once'
 import { queryClient } from './queryClient'
 import type { components } from './schema'
 
@@ -56,6 +57,18 @@ export async function saveFeedbackPage(
       body: { answers, move },
     }),
   )
+}
+
+/** When the student last answered, read now: a later time is one more. For anonymous answers Campus
+ * Virtual gives no time, so a second one doesn't show. */
+export async function countAnswers(cmid: number): Promise<Counted> {
+  const feedback = unwrap(
+    await api.GET('/me/campus-virtual/feedbacks/{cmid}', { params: { path: { cmid } } }),
+  )
+  queryClient.setQueryData(cvFeedbackKey(cmid), feedback)
+  const { submitted, submittedAt } = feedback
+  const at = submittedAt === null ? null : Date.parse(submittedAt)
+  return { count: submitted ? (at ?? 1) : 0, blind: submitted && at === null }
 }
 
 /** Saves the last page and submits (can't be undone): the activity again and Moodle's page after. */

@@ -1,6 +1,8 @@
 import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ApiError } from '../../api/client'
+import { campusVirtualRefused, mayHaveHappened } from '../../api/once'
+import { useWaitMessage } from '../../auth/codeFlow'
 import { waitingOffline } from '../../api/queryState'
 import { cvProblemOf } from '../../api/useCampusVirtualActivities'
 import {
@@ -286,6 +288,7 @@ function SessionCard({
   const { t } = useTranslation()
   const format = useDateTimeFormat()
   const snack = useSnackbar()
+  const waitMessage = useWaitMessage()
   const name = useId()
   const titleId = useId()
   const [statusId, setStatusId] = useState<number | null>(null)
@@ -293,6 +296,8 @@ function SessionCard({
   const [problem, setProblem] = useState<string | null>(null)
   const [confirming, setConfirming] = useState(false)
   const [busy, setBusy] = useState(false)
+  /** Marked without an answer: only the sessions, looked at again, say whether it was recorded. */
+  const [unsure, setUnsure] = useState(false)
   const marking = session.marking
   // "Tue 8 Dec, 20:16–22:16" (campus time), or Campus Virtual's own words when it gave no times.
   const when = session.startsAt
@@ -301,6 +306,18 @@ function SessionCard({
       }`
     : session.time
   const status = marking?.statuses.find((item) => item.id === statusId) ?? null
+
+  const lookAgain = async () => {
+    setBusy(true)
+    try {
+      onChange(await openAttendance(cmid))
+      setUnsure(false)
+    } catch {
+      snack(t('attendance.openFailed'))
+    } finally {
+      setBusy(false)
+    }
+  }
 
   const ask = () => {
     if (statusId === null) return setProblem(t('attendance.chooseStatus'))
@@ -325,6 +342,7 @@ function SessionCard({
       onChange(next)
     } catch (error) {
       setConfirming(false)
+      if (mayHaveHappened(error) && !campusVirtualRefused(error)) return setUnsure(true)
       const body = (error instanceof ApiError ? error.body : null) as {
         reasons?: string[]
         inputProblems?: { kind?: string; name?: string }[]
@@ -338,7 +356,7 @@ function SessionCard({
               : t('attendance.chooseStatus')
             : error instanceof ApiError && error.type === 'campus-virtual-not-allowed'
               ? t('attendance.notMarkable')
-              : t('attendance.markFailed'),
+              : (waitMessage(error) ?? t('attendance.markFailed')),
       )
     } finally {
       setBusy(false)
@@ -428,9 +446,29 @@ function SessionCard({
               {problem}
             </p>
           )}
-          <Button icon="check" className="self-start" loading={busy} onClick={ask}>
-            {t('attendance.mark')}
-          </Button>
+          {unsure ? (
+            <Banner
+              tone="info"
+              role="alert"
+              action={
+                <Button
+                  variant="text"
+                  size="sm"
+                  icon="refresh"
+                  loading={busy}
+                  onClick={() => void lookAgain()}
+                >
+                  {t('attendance.lookAgain')}
+                </Button>
+              }
+            >
+              {t('attendance.unsure')}
+            </Banner>
+          ) : (
+            <Button icon="check" className="self-start" loading={busy} onClick={ask}>
+              {t('attendance.mark')}
+            </Button>
+          )}
         </>
       ) : (
         !session.status && (

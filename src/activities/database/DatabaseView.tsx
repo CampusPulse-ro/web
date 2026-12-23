@@ -1,10 +1,14 @@
 import { useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ApiError } from '../../api/client'
+import { sendOnce } from '../../api/once'
+import { useWaitMessage } from '../../auth/codeFlow'
 import { waitingOffline } from '../../api/queryState'
 import { cvProblemOf } from '../../api/useCampusVirtualActivities'
 import {
   addDatabaseEntry,
+  countEntries,
+  refreshDatabase,
   useCvDatabase,
   useCvDatabaseEntries,
   type CvDatabase,
@@ -131,6 +135,7 @@ function EntryForm({
   onDone: (added: boolean) => void
 }) {
   const { t } = useTranslation()
+  const waitMessage = useWaitMessage()
   const snack = useSnackbar()
   const titleId = useId()
   const [drafts, setDrafts] = useState<Record<number, Draft>>({})
@@ -175,9 +180,18 @@ function EntryForm({
 
   const add = async () => {
     setBusy(true)
+    const entry = values()
     try {
-      await addDatabaseEntry(database.cmid, values())
+      const sent = await sendOnce(
+        `database:${database.cmid}`,
+        JSON.stringify(entry),
+        () => countEntries(database.cmid),
+        () => addDatabaseEntry(database.cmid, entry),
+      )
       setStep(0)
+      // Also when it is an earlier one that arrived: the list has it now.
+      if (sent === 'done' || sent === 'earlier') refreshDatabase(database.cmid)
+      if (sent !== 'done') return setFailure(t(`database.notAdded.${sent}`))
       snack(t('database.added'))
       onDone(true)
     } catch (error) {
@@ -210,7 +224,7 @@ function EntryForm({
             ? body?.reason === 'needsCampusVirtual'
               ? t('database.reason.needsCampusVirtual')
               : (body?.detail ?? t('database.notAllowed'))
-            : t('database.addFailed'),
+            : (waitMessage(error) ?? t('database.addFailed')),
       )
     } finally {
       setBusy(false)

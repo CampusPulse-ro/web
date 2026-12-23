@@ -98,3 +98,66 @@ export async function postOnce<T>(
     return { became: read ? 'missing' : 'unknown' }
   }
 }
+
+/** How many of the student's own Campus Virtual has. */
+export interface Counted {
+  count: number
+  /** One more wouldn't show in `count` (anonymous answers, ones it doesn't list). */
+  blind?: boolean
+}
+
+/**
+ * How something that can only be counted went: as `Posted`, and `untold` (no answer, and Campus
+ * Virtual doesn't show whether it is there: only the student can decide to send it again) or
+ * `unread` (nothing was sent, because what is there now couldn't be read).
+ */
+export type SentOnce = Posted<unknown>['became'] | 'untold' | 'unread'
+
+/** Sends without an answer, by what they are for: how many there were before, and what went. */
+const uncounted = new Map<string, { before: number; what: string }>()
+
+/**
+ * Sends something that can't be taken back and has no words to be found by (an entry, a response).
+ * `count` reads how many of the student's own there are: right before it goes, never from a saved
+ * copy, and again when no answer comes, where one more means that it arrived. After a send without
+ * an answer the next one looks first, also when the student left and came back.
+ */
+export async function sendOnce(
+  key: string,
+  what: string,
+  count: () => Promise<Counted>,
+  post: () => Promise<unknown>,
+): Promise<SentOnce> {
+  const last = uncounted.get(key)
+  let before: number
+  try {
+    const now = (await count()).count
+    if (last && now > last.before) {
+      uncounted.delete(key)
+      return last.what === what ? 'done' : 'earlier'
+    }
+    before = now
+  } catch {
+    return last ? 'unknown' : 'unread'
+  }
+  try {
+    await post()
+    uncounted.delete(key)
+    return 'done'
+  } catch (error) {
+    if (!mayHaveHappened(error)) throw error
+    const refused = campusVirtualRefused(error)
+    uncounted.set(key, { before, what })
+    let seen: Counted | null = null
+    for (const pause of refused ? [0] : LOOK_AFTER) {
+      await wait(pause)
+      seen = await count().catch(() => null)
+      if (seen && seen.count > before) {
+        uncounted.delete(key)
+        return 'done'
+      }
+    }
+    if (refused) throw error
+    return seen === null ? 'unknown' : seen.blind ? 'untold' : 'missing'
+  }
+}
