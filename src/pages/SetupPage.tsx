@@ -16,6 +16,7 @@ import { LoadError, NothingSaved } from '../components/LoadStates'
 import { Steps } from '../components/Steps'
 import { SwitchRow } from '../components/Switch'
 import { TopAppBar } from '../components/TopAppBar'
+import { capital } from '../i18n/format'
 import { useWaitMessage } from '../auth/codeFlow'
 import { waitingOffline } from '../api/queryState'
 import { radioFocusKeyDown, radioKeyDown, radioTabIndex } from '../components/radioKeys'
@@ -435,7 +436,7 @@ function SubjectsStep({
   const monday = mondayOf(now.date)
   const describe = (offer: OfferedSlot) => {
     const day = text.weekday(addDays(monday, FROM_MONDAY[offer.weekday]))
-    const when = `${day} ${offer.startsAt.slice(0, 5)}–${offer.endsAt.slice(0, 5)}`
+    const when = `${capital(day)} ${offer.startsAt.slice(0, 5)}–${offer.endsAt.slice(0, 5)}`
     const weeks =
       offer.weeks.length > 0 && offer.weeks.length < allWeeks
         ? t('setup.subjects.weeks', { weeks: offer.weeks.join(', ') })

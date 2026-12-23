@@ -1,6 +1,7 @@
 import { m, type HTMLMotionProps } from 'motion/react'
 import { memo, type ComponentProps, type CSSProperties } from 'react'
 import { useTranslation } from 'react-i18next'
+import { capital } from '../i18n/format'
 import { Icon } from '../components/Icon'
 import { List } from '../components/List'
 import { SubjectAvatar } from '../components/Shape'
@@ -387,7 +388,7 @@ function WeekAgendaView({
           <section key={d} aria-label={text.longDate(d)}>
             <h3 className={`cp-section-title ${isToday ? '' : 'text-on-surface-variant'}`}>
               <span className="flex items-center gap-2">
-                {text.longDate(d)}
+                {capital(text.longDate(d))}
                 {isToday && (
                   <span className="cp-chip cp-chip--small bg-secondary-container text-on-secondary-container">
                     {t('nav.today')}

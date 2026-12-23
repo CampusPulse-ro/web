@@ -13,6 +13,7 @@ import {
   type Cls,
   type Now,
   type SubjectLook,
+  isOnline,
 } from './model'
 
 function campusNow(): Now {
@@ -149,6 +150,16 @@ export function useTimetableText() {
         ? t('time.hoursMinutes', { hours, minutes: rest })
         : t('time.hours', { count: hours })
     },
+    /** Where a class is, after its kind or subject: " in A204", ", online", nothing without a room. */
+    place: (room: string | null) =>
+      room === null
+        ? ''
+        : isOnline(room)
+          ? t('timetable.place.online')
+          : t('timetable.place.room', { room }),
+    /** "room A204", "online" */
+    room: (room: string) =>
+      isOnline(room) ? t('timetable.online') : t('timetable.inRoom', { room }),
     /** "Lab / Project" */
     kinds: (kinds: ActivityKind[]) => kinds.map((kind) => t(`classKind.${kind}`)).join(' / '),
     /** A holiday's or a break's name in the UI language. */
@@ -166,7 +177,7 @@ export function useClassLabel() {
       text.kinds(c.o.kinds),
       withDay ? text.longDate(c.date) : null,
       t('timetable.fromTo', { from: hhmm(c.start), to: hhmm(c.end) }),
-      c.o.room ? t('timetable.inRoom', { room: c.o.room }) : null,
+      c.o.room ? text.room(c.o.room) : null,
       phaseOf(c, now) === 'now'
         ? t('timetable.now')
         : phaseOf(c, now) === 'past'

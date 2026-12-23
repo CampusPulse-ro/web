@@ -50,9 +50,10 @@ export function ClassRow({
         <span className="flex items-center gap-1.5 truncate text-body-m text-on-surface-variant">
           <Icon name={KIND_ICON[classKind(c)]} size={16} />
           <span className="truncate">
-            {c.o.room
-              ? t('timetable.kindInRoom', { kind: text.kinds(c.o.kinds), room: c.o.room })
-              : text.kinds(c.o.kinds)}
+            {t('timetable.kindAt', {
+              kind: text.kinds(c.o.kinds),
+              place: text.place(c.o.room),
+            })}
           </span>
         </span>
       </span>

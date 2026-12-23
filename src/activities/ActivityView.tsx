@@ -5,7 +5,7 @@ import { Icon } from '../components/Icon'
 import { Skeleton } from '../components/Skeleton'
 import { NothingSaved } from '../components/LoadStates'
 import { waitingOffline } from '../api/queryState'
-import { useDateTimeFormat } from '../i18n/format'
+import { useDateTimeFormat, useMinute } from '../i18n/format'
 import { AssignmentDates } from './AssignmentDates'
 import { GradeCard, PreviousAttempts } from './assign/Feedback'
 import { Intro } from './assign/Intro'
@@ -237,7 +237,7 @@ export function ActivityView({
               ) : info.activity === 'forum' ? (
                 <ForumView cmid={info.cmid} courseId={info.course?.id ?? null} />
               ) : info.activity === 'choice' || info.activity === 'choicegroup' ? (
-                <ChoiceView cmid={info.cmid} />
+                <ChoiceView cmid={info.cmid} dated={info.dated} />
               ) : info.activity === 'quiz' ? (
                 <QuizView cmid={info.cmid} frame={frame} onAttempting={setAttempting} />
               ) : info.activity === 'questionnaire' ? (
@@ -377,6 +377,8 @@ function WhenList({ info }: { info: Extract<PanelInfo, { kind: 'cv' }> }) {
   const format = useDateTimeFormat()
   const word: EventWord = eventWordOf(info.deadline.eventType)
   const dueAt = Date.parse(info.deadline.dueAt)
+  const past = dueAt < useMinute()
+  const gone = past && word === 'close' ? 'closed' : past && word === 'open' ? 'opened' : word
   return (
     <section aria-labelledby={`when-${info.cmid}`} className="flex min-w-0 flex-col">
       <h3 id={`when-${info.cmid}`} className="cp-section-title mt-0">
@@ -386,7 +388,7 @@ function WhenList({ info }: { info: Extract<PanelInfo, { kind: 'cv' }> }) {
         <WhenRow
           icon="schedule"
           date={format.custom(dueAt, dateTimeOptions)}
-          meaning={t(`activity.event.${word}`)}
+          meaning={t(`activity.event.${gone}`)}
         />
         {info.activity === 'assign' && <AssignmentDates info={info} />}
       </ul>

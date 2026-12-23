@@ -44,6 +44,9 @@ export function classesOn(classes: Cls[], date: string): Cls[] {
 }
 
 /** A subject's short name, or its name when the timetable gives none. */
+/** UPT writes "Online" where a room would be. */
+export const isOnline = (room: string) => /^on-?line\b/i.test(room.trim())
+
 export const shortOf = (o: Pick<Occurrence, 'shortName' | 'subject'>) => o.shortName ?? o.subject
 
 /** Course, or an "activity" (lab, seminar, project): the two treatments a calendar cell has. */

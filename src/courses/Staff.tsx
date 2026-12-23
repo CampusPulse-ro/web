@@ -233,7 +233,7 @@ function PersonSheet({
             <div className="min-w-0">
               <p className="m-0 text-body-l text-on-surface-variant">
                 {t('person.roleIn', {
-                  role: role(person),
+                  role: role(person).toLocaleLowerCase(),
                   course: course.code.code ?? course.shortName,
                 })}
               </p>

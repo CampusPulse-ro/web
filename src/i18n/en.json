@@ -475,7 +475,7 @@
     "free": "{{duration}} free",
     "offNoClasses": "{{name}}: no classes.",
     "weekendNoClasses": "Weekend: no classes.",
-    "offNext": "{{why}} Next: {{when}} {{time}}, {{short}} in {{room}}.",
+    "offNext": "{{why}} Next: {{when}} {{time}}, {{short}}{{place}}.",
     "pickDay": "Pick a day to see it on the left",
     "updated": "From the official timetable. Updated at {{time}}.",
     "refresh": "Refresh",
@@ -502,16 +502,17 @@
       "onlyToday": "Your only class today",
       "lastToday": "Your last class today",
       "nextLine": "{{lead}} {{when}}<b>{{time}}</b> {{short}} in <b>{{room}}</b>",
+      "nextLineOnline": "{{lead}} {{when}}<b>{{time}}</b> {{short}}, <b>online</b>",
       "nothingAhead": "No more classes in the next few weeks.",
-      "shortInRoom": "{{short}} in {{room}}",
+      "shortAt": "{{short}}{{place}}",
       "subjectUntil": "{{subject}}, {{kind}} until {{time}}",
       "kindTime": "{{kind}}, {{time}}",
       "kindTimeTeacher": "{{kind}}, {{time}}, with {{teacher}}",
       "holidayIs": "{{day}} is {{name}}, no classes",
       "progress": "How far into the class",
       "leftSpoken": "{{left}} left",
-      "announceAt": "{{short}} in {{room}} at {{time}}",
-      "announceUntil": "{{short}} in {{room}} until {{time}}",
+      "announceAt": "{{short}}{{place}} at {{time}}",
+      "announceUntil": "{{short}}{{place}} until {{time}}",
       "announceNext": "next class {{when}} at {{time}}",
       "details": "Details: {{subject}}, {{time}}, {{room}}",
       "units": {
@@ -529,9 +530,9 @@
       "allOver_few": "All {{count}} classes are over",
       "allOver_other": "All {{count}} classes are over"
     },
-    "otherDay_one": "One class, at {{time}} in {{room}}.",
-    "otherDay_few": "{{count}} classes, the first at {{time}} in {{room}}.",
-    "otherDay_other": "{{count}} classes, the first at {{time}} in {{room}}."
+    "otherDay_one": "One class, at {{time}}{{place}}.",
+    "otherDay_few": "{{count}} classes, the first at {{time}}{{place}}.",
+    "otherDay_other": "{{count}} classes, the first at {{time}}{{place}}."
   },
   "timetable": {
     "now": "Now",
@@ -539,9 +540,14 @@
     "until": "until {{time}}",
     "fromTo": "{{from}} to {{to}}",
     "inRoom": "room {{room}}",
-    "kindInRoom": "{{kind}} in {{room}}",
+    "online": "online",
+    "place": {
+      "room": " in {{room}}",
+      "online": ", online"
+    },
+    "kindAt": "{{kind}}{{place}}",
     "noRoom": "No room yet",
-    "cellHeader": "{{time}}, room {{room}}",
+    "cellHeader": "{{time}}, {{room}}",
     "dayToday": "{{day}}, today",
     "break": "Break",
     "noClasses": "No classes",
@@ -717,10 +723,8 @@
       "lastYearMaterial": "What's there now may be from last year",
       "facultyPage": "Faculty page"
     },
-    "classLine": "{{day}} {{time}}, {{kind}} in {{room}}",
-    "classLineNoRoom": "{{day}} {{time}}, {{kind}}",
-    "classNow": "Now, {{kind}} in {{room}}, until {{end}}",
-    "classNowNoRoom": "Now, {{kind}}, until {{end}}",
+    "classLine": "{{day}} {{time}}, {{kind}}{{place}}",
+    "classNow": "Now, {{kind}}{{place}}, until {{end}}",
     "dueLine": "{{name}}, {{when}}",
     "dueLate": "{{name}}, {{late}}",
     "search": {
@@ -786,7 +790,6 @@
     "empty": "Your teacher hasn't added anything to this course on Campus Virtual.",
     "upNext": "Up next",
     "nextClasses": "Next classes",
-    "classIn": "{{kind}} in {{room}}",
     "new": "New",
     "thisWeek": "This week",
     "parts": {
@@ -897,7 +900,7 @@
   "person": {
     "title": "Person",
     "online": "Online",
-    "roleIn": "{{role}}, {{course}}",
+    "roleIn": "{{course}}: {{role}}",
     "contactsOnly": "{{name}} accepts messages from contacts only: the conversation lets you send a contact request.",
     "cannotMessage": "You can't message {{name}} on Campus Virtual.",
     "profileOnCv": "Their profile on Campus Virtual",
@@ -1223,7 +1226,9 @@
     "event": {
       "due": "Due",
       "close": "Closes",
+      "closed": "Closed",
       "open": "Opens",
+      "opened": "Opened",
       "expectcompletionon": "Expected done",
       "other": "Date"
     },
@@ -1269,7 +1274,9 @@
       "reopened": "Reopened",
       "nothing": "Nothing handed in"
     },
-    "limits": "{{files}}, up to {{size}} each, {{types}}",
+    "limits_one": "{{files}}, up to {{size}}, {{types}}",
+    "limits_few": "{{files}}, up to {{size}} each, {{types}}",
+    "limits_other": "{{files}}, up to {{size}} each, {{types}}",
     "limitsNoSize": "{{files}}, {{types}}",
     "fileCount_one": "{{count}} file",
     "fileCount_few": "{{count}} files",
@@ -1604,7 +1611,7 @@
     "tryAgain": "Try again",
     "sending": "Sending",
     "attach": "Attach files",
-    "limits_one": "Up to {{count}} file, {{size}} each",
+    "limits_one": "{{count}} file, up to {{size}}",
     "limits_few": "Up to {{count}} files, {{size}} each",
     "limits_other": "Up to {{count}} files, {{size}} each",
     "limitsCount_one": "Up to {{count}} file",
@@ -1859,8 +1866,6 @@
   },
   "notif": {
     "title": "Notifications",
-    "short": "Alerts",
-    "kind": "Inbox",
     "bellUnread_one": "Notifications, {{count}} unread",
     "bellUnread_few": "Notifications, {{count}} unread",
     "bellUnread_other": "Notifications, {{count}} unread",
@@ -2052,6 +2057,9 @@
       "subjectsChosen_one": "{{count}} chosen",
       "subjectsChosen_few": "{{count}} chosen",
       "subjectsChosen_other": "{{count}} chosen",
+      "subjectsGone_one": "{{count}} no longer offered",
+      "subjectsGone_few": "{{count}} no longer offered",
+      "subjectsGone_other": "{{count}} no longer offered",
       "loading": "Loading your group…",
       "loadFailed": "Couldn't load your group."
     }

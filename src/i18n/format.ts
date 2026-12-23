@@ -66,6 +66,10 @@ export function useDateTimeFormat() {
   }
 }
 
+/** A date at the start of a line: Romanian writes days and months small ("miercuri"), but a line or a
+ * title still starts with a capital. */
+export const capital = (text: string) => text.charAt(0).toLocaleUpperCase() + text.slice(1)
+
 /** The current time, moved on every minute (so a deadline turns overdue while a page is open). */
 export function useMinute(): number {
   const [now, setNow] = useState(() => Date.now())

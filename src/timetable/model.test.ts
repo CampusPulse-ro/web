@@ -11,6 +11,7 @@ import {
   subjectLooks,
   toClasses,
   weekOf,
+  isOnline,
 } from './model'
 
 const occurrence = (date: string, from: string, to: string, subject = 'DSA') =>
@@ -148,5 +149,12 @@ describe('the calendar', () => {
     const looks = [...subjectLooks(names).values()].map((look) => `${look.tone} ${look.shape}`)
     expect(new Set(looks).size).toBe(20)
     expect(subjectLooks([...names].reverse())).toEqual(subjectLooks(names))
+  })
+})
+
+describe('where a class is', () => {
+  it('knows an online class from a room', () => {
+    expect(['Online', 'ONLINE', 'on-line', ' online (Teams)'].every(isOnline)).toBe(true)
+    expect(['A204', 'Onl 3', 'SPM202', 'Sala Online'].some(isOnline)).toBe(false)
   })
 })
