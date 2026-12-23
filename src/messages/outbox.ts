@@ -143,6 +143,10 @@ function subscribe(listener: () => void) {
 export const useOutbox = (ref: PanelRef): Pending[] =>
   useSyncExternalStore(subscribe, () => listOf(ref))
 
+/** How many messages wait, in every conversation: being sent, or not sent. */
+export const waitingMessages = () =>
+  waitingRefs().reduce((count, ref) => count + listOf(ref).length, 0)
+
 type NotSent = Partial<Record<PanelRef, string>>
 let notSent: NotSent = {}
 

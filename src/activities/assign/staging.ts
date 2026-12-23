@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react'
-import { forgetStagedStore, stagedFor, storeStage } from './stagedStore'
+import { forgetStagedStore, stagedFor, storedStages, storeStage } from './stagedStore'
 
 /**
  * Our own staging area for a hand-in (spec 05 §5.3): the files the student has collected, the
@@ -121,6 +121,22 @@ export function forgetStaging(): Promise<void> {
   stages.clear()
   notify()
   return forgetStagedStore()
+}
+
+/** Work the student would lose with this staging area: files, a text that isn't Campus Virtual's. */
+const holdsWork = (stage: Pick<Stage, 'files' | 'text' | 'removed'> & Partial<Stage>) =>
+  stage.files.length > 0 ||
+  stage.removed.length > 0 ||
+  !!stage.textAside?.trim() ||
+  (stage.text !== null && stage.text !== (stage.textBase ?? ''))
+
+/** The assignments (by course module id) with work that isn't handed in, other tabs' too. */
+export async function notHandedIn(): Promise<number[]> {
+  const found = new Map<number, boolean>()
+  for (const stage of await storedStages()) found.set(stage.cmid, holdsWork(stage))
+  // What this page has is newer than what it stored.
+  for (const [cmid, stage] of stages) found.set(cmid, holdsWork(stage))
+  return [...found].filter(([, holds]) => holds).map(([cmid]) => cmid)
 }
 
 const subscribe = (listener: () => void) => {

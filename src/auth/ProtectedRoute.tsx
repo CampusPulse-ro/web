@@ -5,6 +5,7 @@ import { EmptyState } from '../components/EmptyState'
 import { LoadingIndicator } from '../components/Shape'
 import { useAuth } from './context'
 import { SignInScreen } from './SignInScreen'
+import { SignOutButton } from './SignOutButton'
 
 export interface ProtectedRouteProps {
   children: ReactNode
@@ -36,7 +37,7 @@ export function CheckingSession() {
 /** A stored session that couldn't be resumed because the API didn't answer: still signed in. */
 function SessionUnreachable() {
   const { t } = useTranslation()
-  const { retryResume, signOut, isLoading } = useAuth()
+  const { retryResume, isLoading } = useAuth()
   return (
     <div className="flex min-h-dvh items-center justify-center" role="alert">
       <EmptyState
@@ -49,9 +50,7 @@ function SessionUnreachable() {
             <Button icon="refresh" onClick={retryResume} loading={isLoading}>
               {t('auth.retry')}
             </Button>
-            <Button variant="text" icon="logout" onClick={() => void signOut()}>
-              {t('auth.signOut')}
-            </Button>
+            <SignOutButton variant="text" />
           </div>
         }
       >

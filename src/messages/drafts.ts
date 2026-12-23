@@ -21,3 +21,14 @@ export function writeDraft(key: string, text: string) {
     // Storage blocked: the draft lives as long as the page.
   }
 }
+
+/** How many messages were started and not sent. */
+export function startedMessages(): number {
+  try {
+    return Object.keys(localStorage).filter(
+      (key) => key.startsWith(prefix) && localStorage.getItem(key)?.trim(),
+    ).length
+  } catch {
+    return 0
+  }
+}

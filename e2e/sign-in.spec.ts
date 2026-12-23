@@ -39,10 +39,22 @@ async function writeText(page: Page) {
   await expect.poll(() => kept(page)).toEqual(['Not sent yet.'])
 }
 
-test('signing out leaves nothing of the student in the browser', async ({ page }) => {
+test('signing out names what isn’t sent, then leaves nothing of it in the browser', async ({
+  page,
+}) => {
   await writeText(page)
   await page.goto('/profile')
-  await page.getByRole('button', { name: 'Sign out', exact: true }).click()
+  const signOut = page.getByRole('button', { name: 'Sign out', exact: true })
+  await signOut.click()
+  const dialog = page.getByRole('dialog', { name: 'Sign out and lose this?' })
+  await expect(dialog.getByText('Your work for “Lab 4 report”, not handed in yet')).toBeVisible()
+  await expect(dialog.getByRole('button', { name: 'Stay' })).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(dialog).toBeHidden()
+  expect(await kept(page)).toEqual(['Not sent yet.'])
+
+  await signOut.click()
+  await dialog.getByRole('button', { name: 'Sign out' }).click()
   await expect(page).toHaveURL(/\/sign-in$/)
   await expect(page.getByRole('button', { name: 'Continue with email' })).toBeVisible()
   await expect

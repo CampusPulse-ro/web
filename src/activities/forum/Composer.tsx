@@ -1,4 +1,4 @@
-import { useRef, useState, useSyncExternalStore } from 'react'
+import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ApiError } from '../../api/client'
 import type { PostDraft } from '../../api/useCvForums'
@@ -10,29 +10,7 @@ import { LinearProgress } from '../../components/LinearProgress'
 import { Modal, ModalActions } from '../../components/Modal'
 import { TextArea, TextField } from '../../components/TextField'
 import { useBytes } from '../../i18n/bytes'
-
-/**
- * Drafts kept while the page is open (closing the panel keeps them), by what they answer: the
- * forum (a new discussion), a post (a reply) or a post being edited.
- */
-const drafts = new Map<string, { subject: string; message: string; files: File[] }>()
-const listeners = new Set<() => void>()
-const empty = { subject: '', message: '', files: [] as File[] }
-function setDraft(key: string, draft: typeof empty | null) {
-  if (draft) drafts.set(key, draft)
-  else drafts.delete(key)
-  for (const listener of listeners) listener()
-}
-function useDraft(key: string, initial: string) {
-  const draft = useSyncExternalStore(
-    (listener) => {
-      listeners.add(listener)
-      return () => listeners.delete(listener)
-    },
-    () => drafts.get(key) ?? null,
-  )
-  return draft ?? { ...empty, message: initial }
-}
+import { setDraft, useDraft } from './drafts'
 
 /** What Campus Virtual (or the API's checks) said when a post didn't go. */
 function refusalOf(error: unknown): string | null {
@@ -94,7 +72,7 @@ export function Composer({
   const picker = useRef<HTMLInputElement>(null)
   const offline = typeof navigator !== 'undefined' && navigator.onLine === false
 
-  const update = (change: Partial<typeof empty>) =>
+  const update = (change: Partial<typeof draft>) =>
     setDraft(draftKey, { ...draft, subject, ...change })
   const tooBig = maxBytes ? draft.files.filter((file) => file.size > maxBytes) : []
   const tooMany = draft.files.length > maxAttachments
