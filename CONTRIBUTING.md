@@ -114,6 +114,11 @@ the same for everyone.
   `bunx vitest` to keep them running): anything that reads, counts, sorts or words something. Write
   what it should answer in the test's name. A bug fixed in such code gets the test that would have
   caught it. `src/test/hook.tsx` answers what a hook says in either language.
+- **A few whole flows run in a real browser** (`e2e/`, Playwright: `bun run build`, then
+  `bun run test:smoke`; it uses the Chrome you have). The API is made up in `e2e/app.ts` and
+  `e2e/data.ts`: a flow that asks for something new fails until it has an answer there. Keep them
+  few, and only for what unit tests can't see. A test that fails now and then blocks everyone's PR:
+  before adding one, run it many times (`--repeat-each=20 --retries=0`).
 - **No secrets in the code or the repo:** no passwords, tokens or `.env` files. Everything in this
   app ends up public in the browser.
 - **Accessible basics:** real `<button>`s and `<a>`s (not clickable `<div>`s), `alt` text on images,

@@ -31,6 +31,7 @@ bun run build        # tsc -b && vite build  -> dist/
 bun run preview      # serve the production build locally
 bun run lint         # oxlint
 bun run test         # the unit tests (Vitest)
+bun run test:smoke   # a few flows in Chrome, on the built app (Playwright)
 bun run format       # prettier, rewrites files
 bun run format:check # what CI runs
 ```

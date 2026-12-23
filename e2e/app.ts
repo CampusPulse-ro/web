@@ -1,0 +1,141 @@
+import { test as base, expect, type Page, type Route } from '@playwright/test'
+import * as data from './data.ts'
+
+/** Where the built app asks (`VITE_API_BASE` of the build under test): nothing gets there. */
+const API = process.env.VITE_API_BASE ?? 'https://campuspulse-api-stage.thorsp.net'
+
+type Answer = object | null
+type Handler = (request: { path: string[]; query: URLSearchParams; body: () => unknown }) => Answer
+
+/** The API as these tests need it: answers from `data.ts`, and what was written, in order. */
+export class MadeUpApi {
+  deadlines = data.ownDeadlines()
+  handedIn = ''
+  /** Every request that would change something ("POST /me/deadlines"). */
+  readonly writes: string[] = []
+  /** Requests no test expected: each is a failure. */
+  readonly unexpected: string[] = []
+
+  private readonly answers: Record<string, Handler> = {
+    'POST /auth/email/start': () => ({ expiresInSeconds: 600, resendAfterSeconds: 60 }),
+    'POST /auth/email/verify': () => data.token,
+    'POST /auth/refresh': () => data.token,
+    'GET /me': () => data.me,
+    'GET /me/settings': () => data.settings,
+    'GET /me/subjects': () => [],
+    'GET /semesters/current': () => data.semester,
+    'GET /timetable/groups/:id/choices': () => [],
+    'GET /me/timetable': ({ query }) =>
+      data.timetable(query.get('from') ?? '', query.get('to') ?? ''),
+    'GET /me/deadlines': () => this.deadlines,
+    'POST /me/deadlines': ({ body }) => {
+      const added = {
+        ...data.ownDeadlines()[0],
+        ...(body() as object),
+        id: `00000000-0000-4000-8000-0000000001${this.deadlines.length}0`,
+      }
+      this.deadlines = [...this.deadlines, added]
+      return added
+    },
+    'PATCH /me/deadlines/:id': ({ path, body }) => {
+      this.deadlines = this.deadlines.map((deadline) =>
+        deadline.id === path[2] ? { ...deadline, ...(body() as object) } : deadline,
+      )
+      return this.deadlines.find(({ id }) => id === path[2]) ?? null
+    },
+    'GET /me/campus-virtual': () => data.cvStatus,
+    'GET /me/campus-virtual/unread': () => ({ messages: 0, notifications: 0, polledAt: null }),
+    'GET /me/campus-virtual/deadlines': ({ query }) =>
+      data.cvDeadlines.filter(
+        ({ dueAt }) =>
+          Date.parse(dueAt) >= Date.parse(query.get('from') ?? '') &&
+          Date.parse(dueAt) <= Date.parse(query.get('to') ?? ''),
+      ),
+    'GET /me/campus-virtual/assignments': () => data.assignments,
+    'GET /me/campus-virtual/courses': () => data.courses,
+    'GET /me/campus-virtual/courses/:id': ({ path }) => data.courseDetail(Number(path[3])),
+    'GET /me/campus-virtual/courses/:id/contents': ({ path }) => data.contents(Number(path[3])),
+    'GET /me/campus-virtual/courses/:id/grades': ({ path }) => ({
+      courseId: Number(path[3]),
+      available: true,
+      categories: [],
+      courseTotal: null,
+      takenAt: data.NOW.toISOString(),
+    }),
+    'POST /me/campus-virtual/courses/:id/visits': () => null,
+    'GET /me/campus-virtual/announcements': () => ({ items: [], courses: [] }),
+    'GET /me/campus-virtual/signups': () => ({ items: [] }),
+    'GET /me/campus-virtual/activities/:cmid': ({ path }) => data.activity(Number(path[3])),
+    'GET /me/campus-virtual/people/:id': () => data.teacher,
+    'GET /me/campus-virtual/courses/:id/assignments/:assignment': () =>
+      data.assignment(this.handedIn),
+    'GET /me/campus-virtual/courses/:id/assignments/:assignment/comments': () => ({
+      available: false,
+      canPost: false,
+      comments: [],
+    }),
+    'PUT /me/campus-virtual/courses/:id/assignments/:assignment/submission': ({ body }) => {
+      this.handedIn = /name="text"\r\n\r\n([^\r]*)/.exec(String(body()))?.[1] ?? ''
+      return data.assignment(this.handedIn)
+    },
+  }
+
+  async answer(route: Route) {
+    const request = route.request()
+    const url = new URL(request.url())
+    const path = url.pathname.split('/').filter(Boolean)
+    const key = Object.keys(this.answers).find((pattern) => {
+      const [method, template] = pattern.split(' ')
+      const parts = template.split('/').filter(Boolean)
+      return (
+        method === request.method() &&
+        parts.length === path.length &&
+        parts.every((part, i) => part.startsWith(':') || part === path[i])
+      )
+    })
+    const what = `${request.method()} ${url.pathname}`
+    // Reading marks nothing: a course page only says it was opened.
+    if (request.method() !== 'GET' && !/^\/auth\/|\/visits$/.test(url.pathname))
+      this.writes.push(what)
+    if (!key) this.unexpected.push(what)
+    const body = () => {
+      const text = request.postData() ?? ''
+      return text.startsWith('{') ? (JSON.parse(text) as unknown) : text
+    }
+    const answer = key ? this.answers[key]({ path, query: url.searchParams, body }) : null
+    await route.fulfill({
+      // Not a 404: under `/me` that means the account is gone.
+      status: key ? (answer === null ? 204 : 200) : 501,
+      headers: { 'access-control-allow-origin': '*' },
+      ...(answer === null ? {} : { json: answer }),
+    })
+  }
+}
+
+/** Opens `address` as the student, whose session this browser kept. */
+export async function openSignedIn(page: Page, address: string) {
+  await page.addInitScript(
+    (session) => {
+      localStorage.setItem('campuspulse.session', JSON.stringify(session))
+    },
+    { refreshToken: 'made-up', userId: data.me.id },
+  )
+  await page.goto(address)
+}
+
+export const test = base.extend<{ api: MadeUpApi }>({
+  api: [
+    async ({ page }, use) => {
+      const api = new MadeUpApi()
+      const errors: string[] = []
+      page.on('pageerror', (error) => errors.push(error.message))
+      await page.clock.setFixedTime(data.NOW)
+      await page.route(`${API}/**`, (route) => api.answer(route))
+      await use(api)
+      expect(api.unexpected, 'requests these tests have no answer for').toEqual([])
+      expect(errors, 'errors on the page').toEqual([])
+    },
+    { auto: true },
+  ],
+})
+export { expect }

@@ -11,6 +11,7 @@
     "format:check": "prettier --check .",
     "preview": "vite preview",
     "test": "vitest run",
+    "test:smoke": "playwright test",
     "design:tokens": "bun scripts/design-tokens.ts",
     "api:types": "bun scripts/fetch-contract.ts && openapi-typescript src/api/openapi.json -o src/api/schema.d.ts"
   },
@@ -39,6 +40,8 @@
     "react-router-dom": "^7.18.8"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.66.1",
     "@tailwindcss/vite": "^4.3.5",
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",

@@ -423,7 +423,22 @@ function PhoneScreen({
     setHeading(exit.source.title && headingOf(own))
     fly(0, () => safeToRemove?.())
   }, [leaving, reduced, panelRef, fly])
-  // While its copy travels, the heading is transparent, not hidden: it takes focus on opening.
+  // The heading takes focus on opening. Until the view (its code, or its name) has come, the screen
+  // itself holds it: under it, the row that had it is inert.
+  useEffect(() => {
+    const screen = frame.current
+    if (!screen || covered || document.getElementById(titleId)) return
+    screen.focus({ preventScroll: true })
+    const waiting = new MutationObserver(() => {
+      const own = document.getElementById(titleId)
+      if (!own) return
+      waiting.disconnect()
+      if (document.activeElement === screen) own.focus({ preventScroll: true })
+    })
+    waiting.observe(screen, { childList: true, subtree: true })
+    return () => waiting.disconnect()
+  }, [covered, titleId])
+  // While its copy travels, the heading is transparent, not hidden: it can take focus.
   useLayoutEffect(() => {
     if (!heading) return
     const own = document.getElementById(titleId)
@@ -464,12 +479,13 @@ function PhoneScreen({
       ref={frame}
       role="dialog"
       aria-modal="true"
+      tabIndex={-1}
       inert={covered}
       // Named by the kind in the app bar and the view's own heading; the kind alone while the
       // view is still loading (the heading isn't there yet).
       aria-labelledby={`${titleId}-kind ${titleId}`}
       data-activity-frame=""
-      className={`fixed inset-0 overflow-y-auto overscroll-contain bg-surface ${
+      className={`fixed inset-0 overflow-y-auto overscroll-contain bg-surface outline-none ${
         leaving ? 'z-31' : 'z-30'
       }`}
       style={{ clipPath, backgroundColor, opacity, ...(keyboard ? { bottom: keyboard } : {}) }}
