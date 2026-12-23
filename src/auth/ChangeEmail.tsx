@@ -169,7 +169,7 @@ export function ChangeEmail({
       onClose={close}
       busy={start.isPending || verify.isPending}
       title={personal ? t('account.email.personalTitle') : t('account.email.changeTitle')}
-      description={description}
+      description={description && `${description} ${t('account.devices.onEmailChange')}`}
     >
       <Steps step={step.name} direction={step.name === 'code' ? 1 : -1}>
         {step.name === 'code' ? (

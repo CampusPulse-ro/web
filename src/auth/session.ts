@@ -357,6 +357,13 @@ async function refreshHoldingLock(): Promise<RefreshOutcome | 'stale'> {
   return 'unreachable' // 429, 5xx: the session may well be fine; try again later
 }
 
+/** A new access token now, for a call that needs one that says which session it belongs to
+ * (`session-unknown`): one from before the API wrote that in lasts up to 15 minutes. */
+export async function renewAccess(): Promise<void> {
+  access = null
+  await refresh()
+}
+
 /** Resumes the stored session (page load, or another tab signed in). */
 let resuming: Promise<void> | null = null
 

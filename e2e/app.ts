@@ -20,6 +20,7 @@ export class MadeUpApi {
   /** The API doesn't know the browser's session any more. */
   sessionEnded = false
   me = data.me
+  refreshes = 0
   /** Unlinking UPT asks for a code first. */
   unlinkNeedsCode = false
   /** Whether the semester's timetable has been loaded, and the student has chosen a group. */
@@ -46,8 +47,14 @@ export class MadeUpApi {
   private readonly answers: Record<string, Handler> = {
     'POST /auth/email/start': () => ({ expiresInSeconds: 600, resendAfterSeconds: 60 }),
     'POST /auth/email/verify': () => data.token,
-    'POST /auth/refresh': () => data.token,
+    'POST /auth/refresh': () => {
+      this.refreshes++
+      return data.token
+    },
     'POST /auth/sign-out': () => null,
+    // The first token is from before the API wrote the session in it.
+    'POST /me/sessions/sign-out-others': () =>
+      this.refreshes > 1 ? { signedOut: 2 } : refuse(409, { type: 'session-unknown' }),
     'GET /me': () => this.me,
     'DELETE /me/identities/upt-microsoft': () =>
       this.unlinkNeedsCode

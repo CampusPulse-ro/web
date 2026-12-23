@@ -19,6 +19,7 @@ import { useAuth } from '../auth'
 import { AddEmail } from '../auth/AddEmail'
 import { ChangeEmail } from '../auth/ChangeEmail'
 import { useWaitMessage } from '../auth/codeFlow'
+import { OtherDevices } from '../auth/OtherDevices'
 import { PersonalEmailPrompt } from '../auth/PersonalEmailPrompt'
 import { ProblemMessage } from '../auth/ProblemMessage'
 import { updateUser } from '../auth/session'
@@ -317,6 +318,7 @@ function SignInMethods({ user, startLinkingUpt }: { user: Me; startLinkingUpt: (
             )
           }
         />
+        <OtherDevices />
       </List>
       {upt && !canUnlink && (
         <p className="m-0 px-1 pt-2 text-body-s text-on-surface-variant">
