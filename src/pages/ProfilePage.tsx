@@ -46,6 +46,8 @@ import { SwitchRow } from '../components/Switch'
 import { TopAppBar } from '../components/TopAppBar'
 import { useWindowClass } from '../design/media'
 import { useMySubjects, useSettings } from '../timetable/api'
+import { useTimetableText } from '../timetable/hooks'
+import { groupLabel, stepPath, type Ahead } from '../timetable/semesters'
 import { useDateTimeFormat } from '../i18n/format'
 
 /**
@@ -360,8 +362,12 @@ function TimetableSettings() {
   const navigate = useNavigate()
   const settings = useSettings()
   const subjects = useMySubjects()
-  const gone = subjects.data?.filter((s) => s.noLongerOffered).length ?? 0
+  const text = useTimetableText()
+  // The coming semester's are chosen beside this one's.
+  const mine = subjects.data?.filter((s) => !s.fromAnotherSemester)
+  const gone = mine?.filter((s) => s.noLongerOffered).length ?? 0
   const group = settings.data?.studyGroup
+  const ahead = settings.data?.nextSemester
   const warning = settings.data?.fromAnotherSemester
     ? t('setup.prompt.fromAnotherSemester')
     : settings.data?.noLongerOffered
@@ -391,7 +397,7 @@ function TimetableSettings() {
                 ? t('profile.timetable.group', {
                     programme: group.programmeCode,
                     year: group.year,
-                    group: group.series ? `${group.series} ${group.label}` : group.label,
+                    group: groupLabel(group),
                   })
                 : t('profile.timetable.noGroup')
             }
@@ -425,25 +431,84 @@ function TimetableSettings() {
               }
               headline={t('profile.timetable.subjects')}
               supporting={
-                subjects.data &&
-                // Not the ones everyone takes and only picks a time for.
-                [
-                  t('profile.timetable.subjectsChosen', {
-                    count: subjects.data.filter(
-                      (s) => s.choice === 'optional' && !s.noLongerOffered,
-                    ).length,
-                  }),
-                  gone > 0 && t('profile.timetable.subjectsGone', { count: gone }),
-                ]
-                  .filter(Boolean)
-                  .join(', ')
+                settings.data?.chooseSubjects ? (
+                  <span className="text-error">{t('profile.timetable.subjectsMissing')}</span>
+                ) : (
+                  mine &&
+                  // Not the ones everyone takes and only picks a time for.
+                  [
+                    t('profile.timetable.subjectsChosen', {
+                      count: mine.filter((s) => s.choice === 'optional' && !s.noLongerOffered)
+                        .length,
+                    }),
+                    gone > 0 && t('profile.timetable.subjectsGone', { count: gone }),
+                  ]
+                    .filter(Boolean)
+                    .join(', ')
+                )
               }
               trailing={<Icon name="chevronRight" className="text-on-surface-variant" />}
             />
           )}
         </List>
       )}
+      {group && ahead && (
+        <>
+          <p className="m-0 px-1 pt-5 pb-2 text-label-l text-on-surface-variant">
+            {t('profile.timetable.aheadTitle', {
+              number: ahead.number,
+              date: text.dayMonth(ahead.startsOn),
+            })}
+          </p>
+          <SemesterAhead ahead={ahead} />
+        </>
+      )}
     </section>
+  )
+}
+
+/** The same two rows for the coming semester, once its timetable is there. */
+function SemesterAhead({ ahead }: { ahead: Ahead }) {
+  const { t } = useTranslation()
+  const { studyGroup: group, pickGroupAgain, chooseSubjects } = ahead
+  const chevron = <Icon name="chevronRight" className="text-on-surface-variant" />
+  return (
+    <List>
+      <ListItem
+        icon="groups"
+        to={stepPath('group', ahead)}
+        headline={
+          group && !pickGroupAgain
+            ? t('profile.timetable.group', {
+                programme: group.programmeCode,
+                year: group.year,
+                group: groupLabel(group),
+              })
+            : t('setup.prompt.pickAhead')
+        }
+        supporting={
+          pickGroupAgain ? (
+            <span className="text-error">{t('profile.timetable.groupMissing')}</span>
+          ) : (
+            group?.programmeName
+          )
+        }
+        trailing={chevron}
+      />
+      {group && !pickGroupAgain && (
+        <ListItem
+          icon="school"
+          to={stepPath('subjects', ahead)}
+          headline={t('profile.timetable.subjects')}
+          supporting={
+            chooseSubjects && (
+              <span className="text-error">{t('profile.timetable.subjectsMissing')}</span>
+            )
+          }
+          trailing={chevron}
+        />
+      )}
+    </List>
   )
 }
 

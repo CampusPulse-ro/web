@@ -7,16 +7,20 @@ export type Destination =
   | { kind: 'external'; url: string }
   /** Campus Virtual's access has ended: connect it again. */
   | { kind: 'connect' }
+  /** A semester's timetable needs the student's group, or their subjects. */
+  | { kind: 'timetable'; step: 'group' | 'subjects' }
 
 /**
  * An inbox item's `target` (api #93): `conversation:<id>`, `grades:<courseId>`,
  * `discussion:<id>`, `quiz:<cmid>` / `choice:<cmid>` (a reminder that it opens, api #100),
- * `connect` (Campus Virtual's access has ended, api #181), or a
- * Campus Virtual address, which opens here when it names an activity, a course or the messages.
+ * `connect` (Campus Virtual's access has ended, api #181), `group` / `subjects` (what a semester's
+ * timetable needs, api #187), or a Campus Virtual address, which opens here when it names an
+ * activity, a course or the messages.
  */
 export function destinationOf(target: string | null): Destination | null {
   if (!target) return null
   if (target === 'connect') return { kind: 'connect' }
+  if (target === 'group' || target === 'subjects') return { kind: 'timetable', step: target }
   const conversation = /^conversation:(\d{1,12})$/.exec(target)
   if (conversation) return { kind: 'panel', ref: convRef(conversation[1]) }
   const grades = /^grades:(\d{1,12})$/.exec(target)

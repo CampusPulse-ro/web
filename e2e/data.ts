@@ -570,3 +570,11 @@ export const accessEnded: Schemas['NotificationItem'] = {
   createdAt: NOW.toISOString(),
   read: false,
 }
+
+export const subjectsNotice: Schemas['NotificationItem'] = {
+  ...accessEnded,
+  id: '5f0c0a52-0000-4000-8000-000000000187',
+  title: 'Choose your subjects for semester 2',
+  body: 'Semester 2 has optional subjects or lab times for you to pick.',
+  target: 'subjects',
+}

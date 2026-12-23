@@ -4,6 +4,7 @@
  * refreshed together after setup); the semester and the programmes are the same for everyone.
  */
 import {
+  queryOptions,
   useMutation,
   useQueries,
   useQuery,
@@ -12,6 +13,7 @@ import {
 } from '@tanstack/react-query'
 import { useCallback } from 'react'
 import { api, unwrap } from '../api/client'
+import { queryClient } from '../api/queryClient'
 import type { components } from '../api/schema'
 import { addDays, BLOCK_DAYS, blocksCovering } from './dates'
 
@@ -32,13 +34,16 @@ type TimetableBlock = Schemas['TimetableResponse']
 
 const hour = 60 * 60_000
 
-/** `GET /me/settings`: the student's study group, and whether it still applies. */
-export function useSettings() {
-  return useQuery({
-    queryKey: ['me', 'settings'],
-    queryFn: async ({ signal }) => unwrap(await api.GET('/me/settings', { signal })),
-  })
-}
+const settingsQuery = queryOptions({
+  queryKey: ['me', 'settings'],
+  queryFn: async ({ signal }) => unwrap(await api.GET('/me/settings', { signal })),
+})
+
+/** `GET /me/settings`: the student's study group, whether it still applies, and what the semesters need. */
+export const useSettings = () => useQuery(settingsQuery)
+
+/** The settings as they are now, for something that may be newer than the ones read. */
+export const fetchSettings = () => queryClient.fetchQuery({ ...settingsQuery, staleTime: 0 })
 
 /**
  * "There is none yet" changes the moment a semester's timetable is loaded, so it's asked again every
@@ -64,12 +69,16 @@ export function useSemester() {
   return askAgainWhenNone(query, noSemester)
 }
 
-/** `GET /timetable/programmes`: programmes → years → groups; empty without a semester (404). */
-export function useProgrammes() {
+/** `GET /timetable/programmes`: programmes → years → groups, this semester's or `semesterId`'s; empty
+ * without a semester (404). */
+export function useProgrammes(semesterId?: string) {
   const query = useQuery({
-    queryKey: ['timetable', 'programmes'],
+    queryKey: ['timetable', 'programmes', ...(semesterId ? [semesterId] : [])],
     queryFn: async ({ signal }) => {
-      const result = await api.GET('/timetable/programmes', { signal })
+      const result = await api.GET('/timetable/programmes', {
+        params: { query: { semesterId } },
+        signal,
+      })
       return result.response.status === 404 ? [] : unwrap(result)
     },
     staleTime: ({ state }) => (state.data?.length ? hour : 0),
@@ -158,7 +167,8 @@ export interface SubjectPick {
 
 /**
  * Saves the setup: the group first (subjects are checked against it), then each chosen subject,
- * then drops the ones turned off. Then everything under `['me']` is read again.
+ * then drops the ones turned off, and last that the semester's subjects are answered, also with none
+ * chosen: until then the app asks. Then everything under `['me']` is read again.
  */
 export function useSaveSetup() {
   const queryClient = useQueryClient()
@@ -167,12 +177,16 @@ export function useSaveSetup() {
       groupId,
       picks,
       drops,
+      answers,
     }: {
-      groupId: string
+      /** Null: it stays. A coming semester's group is kept for that semester alone. */
+      groupId: string | null
       picks: SubjectPick[]
       drops: string[]
+      /** The semester whose subjects step this was. */
+      answers: string | null
     }) => {
-      unwrap(await api.PUT('/me/settings', { body: { studyGroupId: groupId } }))
+      if (groupId) unwrap(await api.PUT('/me/settings', { body: { studyGroupId: groupId } }))
       for (const { subjectId, offeredSlotId } of picks) {
         unwrap(
           await api.PUT('/me/subjects/{subjectId}', {
@@ -184,6 +198,12 @@ export function useSaveSetup() {
       for (const subjectId of drops) {
         unwrap(await api.DELETE('/me/subjects/{subjectId}', { params: { path: { subjectId } } }))
       }
+      if (answers)
+        unwrap(
+          await api.PUT('/me/semesters/{semesterId}/subjects-answered', {
+            params: { path: { semesterId: answers } },
+          }),
+        )
     },
     onSettled: () => queryClient.invalidateQueries({ queryKey: ['me'] }),
   })
