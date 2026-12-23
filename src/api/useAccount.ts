@@ -1,7 +1,7 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { updateUser } from '../auth/session'
+import { renewAccess, updateUser } from '../auth/session'
 import type { Language } from '../i18n'
-import { api, unwrap } from './client'
+import { api, ApiError, unwrap } from './client'
 import { queryClient } from './queryClient'
 import { campusVirtualKey, notConnected } from './useCampusVirtual'
 
@@ -49,6 +49,21 @@ export function useStartUnlinkUpt() {
   return useMutation({
     mutationFn: async (language: Language) =>
       unwrap(await api.POST('/me/identities/upt-microsoft/unlink/start', { body: { language } })),
+  })
+}
+
+/** `POST /me/sessions/sign-out-others`: signs every other device out; how many there were. */
+export function useSignOutOthers() {
+  return useMutation({
+    mutationFn: async () => {
+      const ask = () => api.POST('/me/sessions/sign-out-others')
+      let answer = await ask()
+      if (new ApiError(answer.response.status, answer.error).type === 'session-unknown') {
+        await renewAccess()
+        answer = await ask()
+      }
+      return unwrap(answer).signedOut
+    },
   })
 }
 

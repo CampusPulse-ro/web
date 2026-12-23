@@ -163,6 +163,19 @@
       "addSubmit": "Add email",
       "added": "{{email}} is added: you can now sign in with it."
     },
+    "devices": {
+      "title": "Sign out other devices",
+      "why": "Still signed in on a lab computer? Sign out everywhere but here.",
+      "confirmTitle": "Sign out your other devices?",
+      "confirmBody": "Every other phone, computer and browser signed in to your account is signed out. You stay signed in here.",
+      "confirm": "Sign them out",
+      "done_one": "{{count}} other device signed out",
+      "done_few": "{{count}} other devices signed out",
+      "done_other": "{{count}} other devices signed out",
+      "none": "You weren't signed in anywhere else",
+      "failed": "Couldn't sign them out. Try again.",
+      "onEmailChange": "Changing it signs out your other devices."
+    },
     "upt": {
       "label": "UPT account",
       "linkedNoEmail": "Linked",
