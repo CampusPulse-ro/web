@@ -7,8 +7,7 @@ import type { ViewerKind } from './kinds'
 import type { FileInfo } from './meta'
 import { ArchiveView } from './viewers/ArchiveView'
 import type { ConvertedPdf } from './usePreview'
-import { ConvertedView, DocxExact, SheetWithPrint } from './viewers/ConvertedView'
-import { DocxView } from './viewers/DocxView'
+import { ConvertedView, SheetWithPrint } from './viewers/ConvertedView'
 import { HtmlFileView } from './viewers/HtmlFileView'
 import { ImageView } from './viewers/ImageView'
 import { MarkdownView } from './viewers/MarkdownView'
@@ -99,18 +98,13 @@ export function FileBody({
         <SheetView blob={blob} name={name} format={format} />
       )
     }
+    // Without the quick view for now (#357): the converted PDF, or the download.
     case 'docx':
-      if (!blob) return null
-      return info ? (
-        <DocxExact info={info} blob={blob} onDownload={onDownload} onConverted={onConverted} />
-      ) : (
-        <DocxView blob={blob} />
-      )
     case 'office':
       return info ? (
         <ConvertedView info={info} onDownload={onDownload} onConverted={onConverted} />
       ) : (
-        <FileCard name={name} kind={kind} onDownload={onDownload} />
+        <FileCard name={name} kind="office" onDownload={onDownload} />
       )
     case 'archive':
       return <ArchiveView blob={blob} link={blob ? null : (link ?? null)} name={name} />
