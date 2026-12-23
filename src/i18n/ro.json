@@ -60,7 +60,7 @@
     "uptWhy": "Odată cu el vin termenele și Campus Virtual.",
     "uptWaiting": "Termină conectarea în fereastra Microsoft. Ai închis-o? Apasă din nou Continuă cu UPT.",
     "reasons": {
-      "sessionExpired": "Sesiunea a expirat. Conectează-te din nou.",
+      "sessionExpired": "Sesiunea a expirat. Conectează-te din nou: ce nu ai trimis încă e tot aici.",
       "accountGone": "Contul tău a fost șters, așa că ai fost deconectat.",
       "accountDeleted": "Contul tău a fost șters."
     },

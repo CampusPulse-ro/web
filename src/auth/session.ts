@@ -9,6 +9,8 @@
  *   expires, or once after the API refuses it.
  * - Other tabs follow along through `storage` events: signing out in one signs out all; signing
  *   in in one signs in the others.
+ * - What the browser keeps for the account goes when the student signs out, and the page loads
+ *   anew; when the session ends by itself, what they hadn't sent waits for them (`onDevice.ts`).
  *
  * Kept free of React: `useSession()` reads it through `useSyncExternalStore`.
  */
@@ -17,12 +19,18 @@ import { api, setSessionHooks, type Me, type TokenResponse } from '../api/client
 import { queryClient } from '../api/queryClient'
 import { offerPersonalEmail } from './personalEmailState'
 import { forgetSavedCache, keepCacheFor, savedCacheOwner, stopSavingCache } from '../api/savedCache'
-import { deviceFilesFor, forgetDeviceFiles } from '../files/device'
+import { deviceFilesFor } from '../files/device'
 import { forgetFileLinks } from '../files/links'
-import { forgetDrafts } from '../messages/drafts'
-import { forgetStaging, restoreStaging } from '../activities/assign/staging'
-import { forgetQuizPending } from '../activities/quiz/useAttempt'
-import { forgetRemindOff } from '../activities/remind'
+import { anySending } from '../activities/assign/send'
+import { restoreStaging } from '../activities/assign/staging'
+import { freshPage } from './freshPage'
+import {
+  forgetAccount,
+  forgetLeftovers,
+  keepUnsentFor,
+  unsentClaimed,
+  unsentKeptFor,
+} from './onDevice'
 
 /** Why the student was signed out; the sign-in card says so. */
 export type SignedOutReason = 'sessionExpired' | 'accountGone' | 'accountDeleted'
@@ -86,6 +94,15 @@ function writeStored(value: StoredSession | null) {
   }
 }
 
+/** Whether a page loaded anew would find the session. */
+function isStored(): boolean {
+  try {
+    return localStorage.getItem(storageKey) !== null
+  } catch {
+    return false
+  }
+}
+
 /** Runs `task` while holding the lock every tab of this site shares (or plainly, without locks). */
 function withLock<T>(task: () => Promise<T>): Promise<T> {
   if (typeof navigator !== 'undefined' && 'locks' in navigator) {
@@ -97,13 +114,30 @@ function withLock<T>(task: () => Promise<T>): Promise<T> {
 // ---------------------------------------------------------------------------------------------
 // State.
 
+/** Why the session ended, kept over loading the page anew. */
+const reasonKey = 'campuspulse.signedOutReason'
+
+function takeReason(): SignedOutReason | null {
+  try {
+    const reason = sessionStorage.getItem(reasonKey)
+    sessionStorage.removeItem(reasonKey)
+    return reason === 'accountGone' || reason === 'accountDeleted' ? reason : null
+  } catch {
+    return null
+  }
+}
+
 let state: SessionState = readStored()
   ? { status: 'loading', user: null }
-  : { status: 'signedOut', reason: null }
+  : { status: 'signedOut', reason: takeReason() }
 let access: { token: string; expiresAt: number } | null = null
 /** Bumped whenever the session starts or ends here, so an answer for an older one is dropped. */
 let generation = 0
 const listeners = new Set<() => void>()
+/** Whose things this page may still hold in memory (receipts, comments being written): anyone else
+ * gets a page of their own. `'left'`: they signed out, so anyone does. */
+let pageOf: string | null = null
+const LEFT = 'left'
 
 function setState(next: SessionState) {
   state = next
@@ -141,7 +175,8 @@ function savedUser(userId: string): Me | null {
  */
 export async function restoreSavedSession(): Promise<void> {
   const stored = readStored()
-  if (!stored) return
+  if (!stored) return forgetLeftovers()
+  pageOf = stored.userId
   await keepCache(stored.userId)
   if (state.status === 'loading' && !state.user && readStored()?.userId === stored.userId) {
     setState({ status: 'loading', user: savedUser(stored.userId) })
@@ -178,6 +213,8 @@ function adopt(tokens: TokenResponse) {
   // its saved copy had an account entry) the one whose saved copy was restored.
   const cacheFor = currentUserId() ?? savedCacheOwner()
   if (cacheFor !== tokens.user.id) queryClient.clear()
+  pageOf = tokens.user.id
+  unsentClaimed()
   void keepCache(tokens.user.id)
   queryClient.setQueryData(meKey, tokens.user)
   writeStored({ refreshToken: tokens.refreshToken, userId: tokens.user.id })
@@ -185,28 +222,68 @@ function adopt(tokens: TokenResponse) {
   setState({ status: 'signedIn', user: tokens.user })
 }
 
-/** Ends the session in this tab (memory only). */
-function endHere(reason: SignedOutReason | null) {
+/**
+ * Ends the session in this tab. `expired`: it ended by itself, so what the student hadn't sent
+ * stays for them, in this page too. Otherwise nothing of the account stays; the promise is done
+ * when that's so.
+ */
+function endHere(reason: SignedOutReason | null, expired: string | null): Promise<void> {
   generation += 1
   access = null
   // Stop saving first, so clearing the cache can't write an empty copy back.
   forgetSavedCache()
   queryClient.clear()
-  // The copies of Campus Virtual files, and the links that name the account.
-  void forgetDeviceFiles()
-  forgetFileLinks()
-  // Message drafts name people and say things: they go too, with staged hand-ins.
-  forgetDrafts()
-  forgetStaging()
-  forgetQuizPending()
-  forgetRemindOff()
+  forgetFileLinks() // they name the account
+  let forgotten = Promise.resolve()
+  if (expired !== null) keepUnsentFor(expired)
+  else {
+    pageOf = LEFT
+    forgotten = forgetAccount()
+  }
   setState({ status: 'signedOut', reason })
+  return forgotten
 }
 
-/** Ends the session in this tab and forgets it on this device. */
-function end(reason: SignedOutReason | null) {
+/** The account is gone: nothing of it stays on this device. */
+async function endForGood(reason: SignedOutReason) {
   writeStored(null)
-  endHere(reason)
+  const started = Date.now()
+  await endHere(reason, null)
+  leavePage(reason, started)
+}
+
+/** The API doesn't know the session any more, though nobody signed out. */
+function expire(userId: string) {
+  // First the note of whose the work is, then the session: other tabs look for it when that goes.
+  void endHere('sessionExpired', userId)
+  writeStored(null)
+}
+
+/** Another tab ended the session, one way or the other. */
+async function endedElsewhere() {
+  if (state.status === 'signedOut') return
+  const kept = unsentKeptFor()
+  if (kept !== null) return void endHere('sessionExpired', kept)
+  await endHere(null, null)
+  leavePage(null, Date.now())
+}
+
+/** Signing out this fast, nobody has started to sign in on the page yet. */
+const soonMs = 2000
+
+/**
+ * After a sign-out: a page of its own for whoever is next, since this one may still hold what the
+ * student was writing. Not in the middle of someone's sign-in (a sign-out that took long), nor while
+ * a hand-in is still on its way: the next sign-in loads it then (`startSession`).
+ */
+function leavePage(reason: SignedOutReason | null, since: number) {
+  if (state.status !== 'signedOut' || Date.now() - since > soonMs || anySending()) return
+  try {
+    if (reason) sessionStorage.setItem(reasonKey, reason)
+  } catch {
+    // Storage blocked: the sign-in card just doesn't say why.
+  }
+  freshPage('/sign-in')
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -256,7 +333,7 @@ async function refreshHoldingLock(): Promise<RefreshOutcome | 'stale'> {
   // Read under the lock: another tab may have rotated it while this one waited.
   const stored = readStored()
   if (!stored) {
-    if (state.status !== 'signedOut') end(null)
+    void endedElsewhere()
     return 'signedOut'
   }
 
@@ -274,7 +351,7 @@ async function refreshHoldingLock(): Promise<RefreshOutcome | 'stale'> {
     return 'ok'
   }
   if (result.response.status === 401) {
-    end('sessionExpired')
+    expire(stored.userId)
     return 'signedOut'
   }
   return 'unreachable' // 429, 5xx: the session may well be fine; try again later
@@ -338,10 +415,16 @@ function currentAccessToken(): string | null {
 setSessionHooks({
   accessToken,
   replaceRejected,
-  sessionRefused: () => void signOut('sessionExpired'),
+  sessionRefused: () => {
+    const stored = readStored()
+    const userId = stored?.userId ?? currentUserId()
+    if (userId === null) return
+    expire(userId)
+    if (stored) void revoke(stored.refreshToken)
+  },
   accountGone: (token) => {
     // A late answer for whoever was signed in before says nothing about the one who is now.
-    if (state.status === 'signedIn' && access?.token === token) end('accountGone')
+    if (state.status === 'signedIn' && access?.token === token) void endForGood('accountGone')
   },
 })
 
@@ -350,46 +433,66 @@ setSessionHooks({
 
 /** A sign-in succeeded (`/auth/email/verify` or `/auth/microsoft`): this is the session now. */
 export async function startSession(tokens: TokenResponse): Promise<void> {
+  const userId = tokens.user.id
+  const others = pageOf !== null && pageOf !== userId
+  const kept = unsentKeptFor()
+  if (others || (kept !== null && kept !== userId)) void forgetAccount()
   // Made just now with a UPT email: suggest a personal address for the codes (#74).
   if (tokens.isNew && tokens.user.emailIsUpt) offerPersonalEmail(tokens.user.id)
   generation += 1
   // Under the lock, so a refresh of an older session in another tab can't write over it.
-  await withLock(async () => adopt(tokens))
+  await withLock(async () => {
+    if (others) writeStored({ refreshToken: tokens.refreshToken, userId })
+    // The page is someone else's: a new one takes the session over (unless it can't be stored).
+    if (others && isStored()) freshPage('/today')
+    else adopt(tokens)
+  })
+}
+
+/** Asks the API to end the session. `keepalive`: the page may go before the answer. */
+async function revoke(refreshToken: string) {
+  try {
+    await api.POST('/auth/sign-out', { body: { refreshToken }, keepalive: true })
+  } catch {
+    // Unreachable: the token is gone from this device anyway.
+  }
 }
 
 let signingOut: Promise<void> | null = null
+const inAMoment = () => new Promise<void>((resolve) => setTimeout(resolve, soonMs / 2))
 
 /**
  * Signs out on this device: the screen changes and the stored token is forgotten at once, since the
  * lock may be held as long as the API takes to answer a refresh, and the student may close the
  * browser. Then, under the lock, a token that refresh wrote back is forgotten too, and the API asked
- * to revoke the session, best effort: unreachable, it's forgotten here all the same.
+ * to revoke the session, best effort: unreachable, it's forgotten here all the same. Last, the page
+ * loads anew.
  */
-export function signOut(reason: SignedOutReason | null = null): Promise<void> {
+export function signOut(): Promise<void> {
   const before = readStored()
+  const started = Date.now()
   writeStored(null)
-  endHere(reason)
+  const forgotten = endHere(null, null)
   signingOut ??= (async () => {
     const refreshToken = await withLock(async () => {
       const newer = readStored() // this session's, if another tab rotated its token meanwhile
       writeStored(null)
       return (newer ?? before)?.refreshToken ?? null
     })
-    if (!refreshToken) return
-    try {
-      await api.POST('/auth/sign-out', { body: { refreshToken } })
-    } catch {
-      // Unreachable: the token is gone from this device anyway.
-    }
+    await Promise.race([
+      Promise.all([forgotten, refreshToken ? revoke(refreshToken) : null]),
+      inAMoment(),
+    ])
   })().finally(() => {
     signingOut = null
+    leavePage(null, started)
   })
   return signingOut
 }
 
 /** The account was deleted (`DELETE /me` answered 204): its sessions are gone server-side too. */
 export function accountDeleted() {
-  end('accountDeleted')
+  void endForGood('accountDeleted')
 }
 
 /** A newer copy of the account (`GET /me`, linking UPT). */
@@ -411,10 +514,11 @@ if (typeof window !== 'undefined') {
     if ((event.key !== storageKey && event.key !== null) || signingOut) return
     const stored = readStored()
     if (!stored) {
-      // Signed out (or expired, or deleted) in another tab.
-      if (state.status !== 'signedOut') endHere(null)
+      void endedElsewhere()
       return
     }
+    // The page may still hold someone else's things.
+    if (pageOf !== null && pageOf !== stored.userId) return freshPage('/today')
     // Signed in, maybe as someone else, in another tab: take that session (with a token of our own).
     if (stored.userId !== currentUserId()) {
       generation += 1

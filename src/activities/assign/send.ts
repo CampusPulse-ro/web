@@ -84,6 +84,9 @@ export function isSending(cmid: number): boolean {
   return phase === 'uploading' || phase === 'handing' || phase === 'checking'
 }
 
+/** Whether any hand-in is on its way. */
+export const anySending = () => [...states.keys()].some(isSending)
+
 /** Stops an upload (only while uploading: once handed over, Campus Virtual decides). */
 export function stopSending(cmid: number) {
   if (states.get(cmid)?.phase === 'uploading') controllers.get(cmid)?.abort()

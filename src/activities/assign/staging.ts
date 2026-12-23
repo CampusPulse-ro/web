@@ -92,12 +92,12 @@ export async function restoreStaging(userId: string) {
 }
 
 /** Sign-out: every staging area, in the page and on the device. */
-export function forgetStaging() {
+export function forgetStaging(): Promise<void> {
   for (const timer of pending.values()) window.clearTimeout(timer)
   pending.clear()
   stages.clear()
   notify()
-  void forgetStagedStore()
+  return forgetStagedStore()
 }
 
 const subscribe = (listener: () => void) => {
