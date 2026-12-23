@@ -610,7 +610,10 @@ function SubjectsStep({
       {body}
       {fixed.length > 0 && (
         <p className="m-0 mt-4 px-1 text-body-s text-on-surface-variant">
-          {t('setup.subjects.fixed', { count: fixed.length })}
+          {t('setup.subjects.fixed', {
+            count: fixed.length,
+            subjects: fixed.map((s) => s.name).join(', '),
+          })}
         </p>
       )}
       {missing.length > 0 && (

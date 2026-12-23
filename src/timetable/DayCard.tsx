@@ -72,9 +72,12 @@ export function DayCard({
     const rest = minutes % 60
     return {
       big: Math.floor(minutes / 60),
+      hours: true,
       unit: rest
         ? t(`today.card.units.${unit}Hours`, { minutes: rest })
-        : t(`today.card.units.${unit}HoursOnly`),
+        : unit === 'min'
+          ? null
+          : t(`today.card.units.${unit}HoursOnly`),
     }
   }
   const number = (minutes: number, unit: Unit) => {
@@ -83,6 +86,7 @@ export function DayCard({
       <span className={`flex flex-col items-center ${look.onBadge}`}>
         <NumberFlow
           value={value.big}
+          suffix={value.hours ? ` ${t('today.card.units.hour')}` : undefined}
           trend={-1}
           className="font-semibold font-narrow tabular-nums"
           style={{ fontSize: compact ? 36 : 40, lineHeight: 1 }}
@@ -90,7 +94,7 @@ export function DayCard({
           spinTiming={{ duration: 410, easing: easing.spatialDefault }}
           transformTiming={{ duration: 410, easing: easing.spatialDefault }}
         />
-        <span className="mt-0.5 text-label-m font-narrow">{value.unit}</span>
+        {value.unit && <span className="mt-0.5 text-label-m font-narrow">{value.unit}</span>}
       </span>
     )
   }

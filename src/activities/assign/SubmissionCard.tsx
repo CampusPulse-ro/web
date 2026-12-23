@@ -755,7 +755,11 @@ export function SubmissionCard({ info, frame }: { info: CvInfo; frame: Frame }) 
         <div className="flex flex-col gap-2">
           {submission.files.length > 0 && !filesChanged && (
             <p className="m-0 text-body-s text-on-surface-variant">
-              {unkeepable ? t('assign.replaceNote') : t('assign.keepNote')}
+              {unkeepable
+                ? t('assign.replaceNote')
+                : submission.status === 'draft'
+                  ? t('assign.keepNoteDraft')
+                  : t('assign.keepNote')}
             </p>
           )}
           {!touch ? (
