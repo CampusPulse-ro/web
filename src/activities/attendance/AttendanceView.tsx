@@ -1,7 +1,7 @@
 import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ApiError } from '../../api/client'
-import { campusVirtualRefused, mayHaveHappened } from '../../api/once'
+import { fateOf } from '../../api/once'
 import { useWaitMessage } from '../../auth/codeFlow'
 import { waitingOffline } from '../../api/queryState'
 import { cvProblemOf } from '../../api/useCampusVirtualActivities'
@@ -296,8 +296,9 @@ function SessionCard({
   const [problem, setProblem] = useState<string | null>(null)
   const [confirming, setConfirming] = useState(false)
   const [busy, setBusy] = useState(false)
-  /** Marked without an answer: only the sessions, looked at again, say whether it was recorded. */
-  const [unsure, setUnsure] = useState(false)
+  /** Marked, but the sessions couldn't be read after it (`made`), or without an answer: only the
+   * sessions, looked at again, say whether it was recorded. */
+  const [unsure, setUnsure] = useState<'made' | 'unknown' | null>(null)
   const marking = session.marking
   // "Tue 8 Dec, 20:16–22:16" (campus time), or Campus Virtual's own words when it gave no times.
   const when = session.startsAt
@@ -311,7 +312,7 @@ function SessionCard({
     setBusy(true)
     try {
       onChange(await openAttendance(cmid))
-      setUnsure(false)
+      setUnsure(null)
     } catch {
       snack(t('attendance.openFailed'))
     } finally {
@@ -342,7 +343,8 @@ function SessionCard({
       onChange(next)
     } catch (error) {
       setConfirming(false)
-      if (mayHaveHappened(error) && !campusVirtualRefused(error)) return setUnsure(true)
+      const fate = fateOf(error)
+      if (fate !== 'not') return setUnsure(fate)
       const body = (error instanceof ApiError ? error.body : null) as {
         reasons?: string[]
         inputProblems?: { kind?: string; name?: string }[]
@@ -462,7 +464,7 @@ function SessionCard({
                 </Button>
               }
             >
-              {t('attendance.unsure')}
+              {unsure === 'made' ? t('attendance.recorded') : t('attendance.unsure')}
             </Banner>
           ) : (
             <Button icon="check" className="self-start" loading={busy} onClick={ask}>

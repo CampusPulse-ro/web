@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ApiError } from '../../api/client'
-import { sendOnce } from '../../api/once'
+import { fateOf, sendOnce } from '../../api/once'
 import { useWaitMessage } from '../../auth/codeFlow'
 import { waitingOffline } from '../../api/queryState'
 import { cvProblemOf } from '../../api/useCampusVirtualActivities'
@@ -300,7 +300,9 @@ function Answering({
         ? t('feedbackActivity.refused')
         : error instanceof ApiError && error.type === 'campus-virtual-not-allowed'
           ? (body?.detail ?? t('feedbackActivity.notAllowed'))
-          : (waitMessage(error) ?? t('feedbackActivity.saveFailed')),
+          : fateOf(error) === 'made'
+            ? t('questionnaire.savedNotLoaded')
+            : (waitMessage(error) ?? t('feedbackActivity.saveFailed')),
     )
   }
 
@@ -336,7 +338,9 @@ function Answering({
         `feedback:${cmid}`,
         JSON.stringify(answers),
         () => countAnswers(cmid),
-        async () => (message = (await submitFeedback(cmid, page.page, answers)).messageHtml),
+        async () => {
+          message = (await submitFeedback(cmid, page.page, answers))?.messageHtml ?? ''
+        },
       )
       setSending(0)
       if (sent === 'done') return onSent(message)

@@ -100,6 +100,27 @@ test('a hand-in whose answer never came is looked for', async ({ page, api }) =>
   expect(api.writes).toHaveLength(2)
 })
 
+test('a hand-in that was made but can’t be read again is done, and only read', async ({
+  page,
+  api,
+}) => {
+  await openSignedIn(page, '/courses/3?open=cm:84')
+  await page.getByLabel('Your text').fill('The only try.')
+  await page.getByRole('button', { name: 'Hand in', exact: true }).click()
+  const dialog = page.getByRole('dialog', { name: 'Hand in to Campus Virtual?' })
+  await expect(dialog).toBeVisible()
+  api.unreadable = true
+  await dialog.getByRole('button', { name: 'Hand in' }).click()
+  await expect(page.getByText(/^Campus Virtual has it, but couldn't be read again/)).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Try again' })).toHaveCount(0)
+
+  api.unreadable = false
+  await page.getByRole('button', { name: 'Load again' }).click()
+  await expect(page.getByText(/^Handed in, /)).toBeVisible()
+  expect(api.handedIn).toBe('The only try.')
+  expect(api.writes).toHaveLength(1)
+})
+
 test('a group assignment shows what the group handed in, to read', async ({ page, api }) => {
   api.groupText = 'Our design, by the three of us.'
   await openSignedIn(page, '/courses/3?open=cm:84')

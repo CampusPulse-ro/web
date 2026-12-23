@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { api, unwrap } from './client'
-import type { Counted } from './once'
+import { afterWrite, type Counted } from './once'
 import { queryClient } from './queryClient'
 import type { components } from './schema'
 
@@ -77,14 +77,14 @@ export async function submitQuestionnaire(
   page: number,
   answers: CvQuestionnaireAnswer[],
 ) {
-  const questionnaire = unwrap(
+  const questionnaire = afterWrite(
     await api.POST('/me/campus-virtual/questionnaires/{cmid}/submit', {
       params: { path: { cmid } },
       body: { page, answers, confirm: true },
     }),
+    () => void queryClient.invalidateQueries({ queryKey: cvQuestionnaireKey(cmid) }),
   )
-  queryClient.setQueryData(cvQuestionnaireKey(cmid), questionnaire)
-  return questionnaire
+  if (questionnaire) queryClient.setQueryData(cvQuestionnaireKey(cmid), questionnaire)
 }
 
 /** A submitted response read back, every answer. */

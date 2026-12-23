@@ -331,7 +331,7 @@ export function ConversationView({
         snack(
           confirm === 'unblock'
             ? t('msg.unblocked')
-            : after.person.blocked
+            : (after?.person.blocked ?? true)
               ? t('msg.blocked', { name: other.fullName })
               : t('msg.cantBlock', { name: other.fullName }),
         )

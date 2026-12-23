@@ -43,6 +43,8 @@ export class MadeUpApi {
   overtakenBy: string | null = null
   /** The answer to the next hand-in never comes: it is saved, or it isn't. */
   answerLost: 'saved' | 'notSaved' | null = null
+  /** Campus Virtual takes the next hand-in, and can't be read after it until this is false again. */
+  unreadable = false
   /** What the student's writes said they were changing. */
   versions: string[] = []
   /** What the student has written to the teacher, and whether Campus Virtual takes the next one. */
@@ -224,6 +226,15 @@ export class MadeUpApi {
         this.answers[key]({ path, query: url.searchParams, body })
       this.answerLost = null
       return route.fulfill({ status: 502, headers: { 'access-control-allow-origin': '*' } })
+    }
+    if (this.unreadable && (writes || /\/assignments\/\d+$/.test(url.pathname))) {
+      if (writes && key) this.answers[key]({ path, query: url.searchParams, body })
+      const type = writes ? 'campus-virtual-written' : 'campus-virtual-unavailable'
+      return route.fulfill({
+        status: 502,
+        headers: { 'access-control-allow-origin': '*' },
+        json: { type, status: 502 },
+      })
     }
     const overtaken = writes && this.overtakenBy !== null
     const refused = overtaken || (writes && this.refusal !== null)

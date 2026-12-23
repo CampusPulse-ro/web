@@ -1,5 +1,6 @@
 import { useInfiniteQuery, useQuery, type InfiniteData } from '@tanstack/react-query'
 import { api, unwrap } from './client'
+import { afterWrite } from './once'
 import { queryClient } from './queryClient'
 import type { components } from './schema'
 
@@ -119,6 +120,14 @@ export const knownMessages = (conversationId: string): ChatMessage[] =>
     queryClient.getQueryData<InfiniteData<ChatConversationDetail>>(conversationKey(conversationId)),
   )
 
+/** A message is there, but couldn't be read: the conversation (null: one not known yet) is read again. */
+export function forgetLatest(conversationId: string | null) {
+  void queryClient.invalidateQueries({
+    queryKey: conversationId ? conversationKey(conversationId) : [root, 'person'],
+  })
+  refreshLists()
+}
+
 /** The conversation's latest messages, read now. */
 export async function readLatest(conversationId: string): Promise<ChatMessage[]> {
   const detail = unwrap(
@@ -173,10 +182,11 @@ export async function startConversation(userId: string, text: string) {
  */
 export async function markConversationRead(conversation: ChatConversation) {
   if (conversation.unread === 0) return
-  unwrap(
+  afterWrite(
     await api.POST('/me/campus-virtual/conversations/{conversationId}/read', {
       params: { path: { conversationId: Number(conversation.id) } },
     }),
+    refreshLists,
   )
   patchConversation({ ...conversation, unread: 0 })
   queryClient.setQueryData<InfiniteData<ChatConversationDetail>>(
@@ -206,7 +216,10 @@ export async function setConversationFlag(
     flag === 'star'
       ? ('/me/campus-virtual/conversations/{conversationId}/star' as const)
       : ('/me/campus-virtual/conversations/{conversationId}/mute' as const)
-  const answer = unwrap(on ? await api.PUT(path, params) : await api.DELETE(path, params))
+  const answer = afterWrite(
+    on ? await api.PUT(path, params) : await api.DELETE(path, params),
+    refreshLists,
+  ) ?? { ...conversation, [flag === 'star' ? 'starred' : 'muted']: on }
   patchConversation(answer)
   queryClient.setQueryData<InfiniteData<ChatConversationDetail>>(
     conversationKey(conversation.id),
@@ -222,10 +235,11 @@ export async function setConversationFlag(
 
 /** Deletes the conversation for the student only. */
 export async function deleteConversation(id: string) {
-  unwrap(
+  afterWrite(
     await api.DELETE('/me/campus-virtual/conversations/{conversationId}', {
       params: { path: { conversationId: Number(id) } },
     }),
+    refreshLists,
   )
   queryClient.removeQueries({ queryKey: conversationKey(id) })
   queryClient.setQueriesData<ChatPersonDetail>({ queryKey: [root, 'person'] }, (old) =>
@@ -264,20 +278,23 @@ export function usePerson(userId: string | null) {
   })
 }
 
-function putPerson(detail: ChatPersonDetail) {
-  queryClient.setQueryData(personKey(detail.person.id), detail)
+/** What a write about a person answered (null: it was made, and they have to be read again). */
+function putPerson(userId: string, detail: ChatPersonDetail | null) {
+  if (detail) queryClient.setQueryData(personKey(detail.person.id), detail)
+  else void queryClient.invalidateQueries({ queryKey: personKey(userId) })
   void queryClient.invalidateQueries({ queryKey: [root, 'conversations'] })
   void queryClient.invalidateQueries({ queryKey: [root, 'conversation'] })
 }
 
 export async function setBlocked(userId: string, blocked: boolean) {
   const params = { params: { path: { userId: Number(userId) } } }
-  const detail = unwrap(
+  const detail = afterWrite(
     blocked
       ? await api.PUT('/me/campus-virtual/people/{userId}/block', params)
       : await api.DELETE('/me/campus-virtual/people/{userId}/block', params),
+    refreshLists,
   )
-  putPerson(detail)
+  putPerson(userId, detail)
   return detail
 }
 
@@ -291,22 +308,26 @@ export function useContactRequests(enabled = true) {
 }
 
 export async function sendContactRequest(userId: string) {
-  const detail = unwrap(await api.POST('/me/campus-virtual/contact-requests', { body: { userId } }))
-  putPerson(detail)
+  const detail = afterWrite(
+    await api.POST('/me/campus-virtual/contact-requests', { body: { userId } }),
+    refreshLists,
+  )
+  putPerson(userId, detail)
   return detail
 }
 
 export async function answerContactRequest(userId: string, accept: boolean) {
   const params = { params: { path: { userId: Number(userId) } } }
-  const detail = unwrap(
+  const detail = afterWrite(
     accept
       ? await api.POST('/me/campus-virtual/contact-requests/{userId}/accept', params)
       : await api.POST('/me/campus-virtual/contact-requests/{userId}/decline', params),
+    refreshLists,
   )
   queryClient.setQueryData<ChatContactRequest[]>(contactRequestsKey, (old) =>
     old?.filter((request) => request.from.id !== userId),
   )
-  putPerson(detail)
+  putPerson(userId, detail)
   return detail
 }
 

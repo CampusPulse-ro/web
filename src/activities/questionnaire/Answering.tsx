@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ApiError } from '../../api/client'
-import { sendOnce } from '../../api/once'
+import { fateOf, sendOnce } from '../../api/once'
 import { useWaitMessage } from '../../auth/codeFlow'
 import {
   saveQuestionnairePage,
@@ -142,7 +142,9 @@ export function Answering({
             (error.type === 'campus-virtual-not-allowed' ||
               error.type === 'campus-virtual-questionnaire-unsupported')
           ? (body?.detail ?? t('questionnaire.notAllowed'))
-          : (waitMessage(error) ?? t('questionnaire.saveFailed')),
+          : fateOf(error) === 'made'
+            ? t('questionnaire.savedNotLoaded')
+            : (waitMessage(error) ?? t('questionnaire.saveFailed')),
     )
   }
 

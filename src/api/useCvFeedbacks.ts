@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { api, unwrap } from './client'
-import type { Counted } from './once'
+import { afterWrite, type Counted } from './once'
 import { queryClient } from './queryClient'
 import type { components } from './schema'
 
@@ -73,12 +73,13 @@ export async function countAnswers(cmid: number): Promise<Counted> {
 
 /** Saves the last page and submits (can't be undone): the activity again and Moodle's page after. */
 export async function submitFeedback(cmid: number, page: number, answers: CvFeedbackAnswer[]) {
-  const submitted = unwrap(
+  const submitted = afterWrite(
     await api.POST('/me/campus-virtual/feedbacks/{cmid}/submit', {
       params: { path: { cmid } },
       body: { page, answers, confirm: true },
     }),
+    () => void queryClient.invalidateQueries({ queryKey: cvFeedbackKey(cmid) }),
   )
-  queryClient.setQueryData(cvFeedbackKey(cmid), submitted.feedback)
+  if (submitted) queryClient.setQueryData(cvFeedbackKey(cmid), submitted.feedback)
   return submitted
 }

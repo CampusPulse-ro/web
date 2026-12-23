@@ -3,7 +3,7 @@ import { htmlToText } from '../activities/htmlText'
 import { editableText, isEditMade, textToHtml } from '../activities/plainHtml'
 import { api, sendForm, unwrap } from './client'
 import { ONLY_WHEN_OPENED } from './comingBack'
-import { sameWords } from './once'
+import { afterWrite, sameWords } from './once'
 import { useOnShow } from './onShow'
 import { queryClient } from './queryClient'
 import type { components } from './schema'
@@ -87,8 +87,14 @@ export function useCvDiscussion(id: number, enabled = true) {
   })
 }
 
+/** A post was made, but the discussion couldn't be read again: it is loaded. */
+export function reloadDiscussion(id: number, forumCmid: number) {
+  void queryClient.invalidateQueries({ queryKey: cvDiscussionKey(id) })
+  afterRead(forumCmid)
+}
+
 /** Counts that change once a discussion was read or written to. */
-function afterRead(forumCmid: number) {
+export function afterRead(forumCmid: number) {
   void queryClient.invalidateQueries({ queryKey: cvDiscussionsKey(forumCmid) })
   void queryClient.invalidateQueries({ queryKey: [root, 'announcements'] })
   void queryClient.invalidateQueries({ queryKey: [root, 'courseList'] })
@@ -112,12 +118,13 @@ export function useCvAnnouncements(courseId: number | null, enabled = true) {
 
 /** "Mark all as read" (of one course, or every one): answers the feed with nothing new. */
 export async function markAnnouncementsRead(courseId: number | null) {
-  const feed = unwrap(
+  const feed = afterWrite(
     await api.POST('/me/campus-virtual/announcements/read', {
       params: { query: { course: courseId ?? undefined } },
     }),
+    () => undefined, // Below, with the others.
   )
-  queryClient.setQueryData(cvAnnouncementsKey(courseId), feed)
+  if (feed) queryClient.setQueryData(cvAnnouncementsKey(courseId), feed)
   void queryClient.invalidateQueries({ queryKey: [root, 'announcements'] })
   void queryClient.invalidateQueries({ queryKey: [root, 'courseList'] })
   return feed
@@ -266,11 +273,14 @@ export async function editPost(postId: number, message: string, subject?: string
   return discussion
 }
 
-/** Deletes one of the student's posts (a discussion's first post takes the discussion with it). */
+/** Deletes one of the student's posts (a discussion's first post takes the discussion with it). Null:
+ * it is deleted, and the discussion is being loaded again. */
 export async function deletePost(postId: number, discussionId: number, forumCmid: number) {
-  const answer = unwrap(
+  const answer = afterWrite(
     await api.DELETE('/me/campus-virtual/posts/{postId}', { params: { path: { postId } } }),
+    () => reloadDiscussion(discussionId, forumCmid),
   )
+  if (!answer) return null
   if (answer.discussion) queryClient.setQueryData(cvDiscussionKey(discussionId), answer.discussion)
   else queryClient.removeQueries({ queryKey: cvDiscussionKey(discussionId) })
   afterRead(forumCmid)
@@ -296,25 +306,25 @@ export function useCvChoice(cmid: number, enabled = true) {
 
 /** Answers a choice (joins a group); answers it read again. */
 export async function answerChoice(cmid: number, optionIds: number[]) {
-  const choice = unwrap(
+  const choice = afterWrite(
     await api.PUT('/me/campus-virtual/choices/{cmid}/answer', {
       params: { path: { cmid } },
       body: { optionIds },
     }),
+    () => void queryClient.invalidateQueries({ queryKey: cvChoiceKey(cmid) }),
   )
-  queryClient.setQueryData(cvChoiceKey(cmid), choice)
+  if (choice) queryClient.setQueryData(cvChoiceKey(cmid), choice)
   void queryClient.invalidateQueries({ queryKey: [root, 'signups'] })
-  return choice
 }
 
 /** Withdraws the answer (leaves the group). */
 export async function withdrawChoice(cmid: number) {
-  const choice = unwrap(
+  const choice = afterWrite(
     await api.DELETE('/me/campus-virtual/choices/{cmid}/answer', { params: { path: { cmid } } }),
+    () => void queryClient.invalidateQueries({ queryKey: cvChoiceKey(cmid) }),
   )
-  queryClient.setQueryData(cvChoiceKey(cmid), choice)
+  if (choice) queryClient.setQueryData(cvChoiceKey(cmid), choice)
   void queryClient.invalidateQueries({ queryKey: [root, 'signups'] })
-  return choice
 }
 
 /** `GET /me/campus-virtual/signups?course=`: open sign-ups first, then the upcoming ones. */
@@ -370,6 +380,9 @@ export async function findComment(
     : null
 }
 
+export const reloadComments = (courseId: number, assignmentId: number) =>
+  void queryClient.invalidateQueries({ queryKey: cvCommentsKey(courseId, assignmentId) })
+
 export async function addComment(courseId: number, assignmentId: number, text: string) {
   const comments = unwrap(
     await api.POST('/me/campus-virtual/courses/{courseId}/assignments/{assignmentId}/comments', {
@@ -382,12 +395,12 @@ export async function addComment(courseId: number, assignmentId: number, text: s
 }
 
 export async function deleteComment(courseId: number, assignmentId: number, commentId: number) {
-  const comments = unwrap(
+  const comments = afterWrite(
     await api.DELETE(
       '/me/campus-virtual/courses/{courseId}/assignments/{assignmentId}/comments/{commentId}',
       { params: { path: { courseId, assignmentId, commentId } } },
     ),
+    () => reloadComments(courseId, assignmentId),
   )
-  queryClient.setQueryData(cvCommentsKey(courseId, assignmentId), comments)
-  return comments
+  if (comments) queryClient.setQueryData(cvCommentsKey(courseId, assignmentId), comments)
 }

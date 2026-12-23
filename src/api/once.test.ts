@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError } from './client'
-import { postOnce, sameWords, sendOnce, type Counted } from './once'
+import { afterWrite, fateOf, postOnce, sameWords, sendOnce, type Counted } from './once'
 import { replyIn, type CvDiscussion } from './useCvForums'
 
 beforeEach(() => void vi.useFakeTimers())
@@ -76,20 +76,89 @@ describe('a post without an answer', () => {
   })
 })
 
-it('throws a refusal, without looking', async () => {
-  const { post, ...it } = posting()
-  const refusal = new ApiError(422, { type: 'campus-virtual-write-refused' })
-  post.mockRejectedValueOnce(refusal)
-  await expect(it.try('hello')).rejects.toBe(refusal)
+describe('what a write that failed did, by the API’s word', () => {
+  const problem = (status: number, type: string | null, more = {}) =>
+    new ApiError(status, type === null ? '<h1>502 Bad Gateway</h1>' : { type, ...more })
+  const session = Object.assign(new Error('expired'), { name: 'SessionUnavailableError' })
+
+  it.each([
+    ['made, only not read again', problem(502, 'campus-virtual-written'), 'made'],
+    ['no answer at all', new TypeError('Failed to fetch'), 'unknown'],
+    ['nginx gave up', problem(502, null), 'unknown'],
+    ['nginx waited too long', problem(504, null), 'unknown'],
+    ['the API failed in the middle', problem(500, 'https://rfc/9110#15.6.1'), 'unknown'],
+    [
+      'Campus Virtual didn’t answer the write',
+      problem(502, 'campus-virtual-unavailable', { mayBeWritten: true }),
+      'unknown',
+    ],
+    [
+      'refused, but a try before it went in',
+      problem(409, 'campus-virtual-not-allowed', { mayBeWritten: true }),
+      'unknown',
+    ],
+    ['Campus Virtual not reached', problem(502, 'campus-virtual-unavailable'), 'not'],
+    ['Campus Virtual’s own error', problem(502, 'campus-virtual-error'), 'not'],
+    ['the API’s time limit', problem(504, 'https://rfc/9110#15.6.5'), 'not'],
+    ['refused', problem(422, 'campus-virtual-write-refused'), 'not'],
+    ['too many at once', problem(429, 'rate-limited'), 'not'],
+    ['never left', session, 'not'],
+  ])('%s', (_which, error, fate) => expect(fateOf(error)).toBe(fate))
+
+  it('and its answer: the page, or that it has to be loaded again', () => {
+    const reload = vi.fn()
+    const answer = (status: number, body: unknown) => ({
+      response: new Response(null, { status }),
+      ...(status === 200 ? { data: body } : { error: body }),
+    })
+    expect(afterWrite(answer(200, 'page'), reload)).toBe('page')
+    expect(reload).not.toHaveBeenCalled()
+    expect(afterWrite(answer(502, { type: 'campus-virtual-written' }), reload)).toBeNull()
+    expect(reload).toHaveBeenCalledOnce()
+    expect(() => afterWrite(answer(502, { type: 'campus-virtual-error' }), reload)).toThrow()
+  })
 })
 
-it('takes Campus Virtual’s own error for an answer, after one look', async () => {
-  const { post, ...it } = posting()
-  const error = new ApiError(502, { type: 'campus-virtual-error' })
-  post.mockRejectedValueOnce(error)
-  const end = it.try('hello').catch((thrown: unknown) => thrown)
-  await vi.advanceTimersByTimeAsync(0)
-  expect(await end).toBe(error)
+describe('a post that failed', () => {
+  it.each([
+    ['refused', 422, 'campus-virtual-write-refused'],
+    ['Campus Virtual’s own error', 502, 'campus-virtual-error'],
+  ])('%s: thrown without looking', async (_which, status, type) => {
+    const { post, ...it } = posting()
+    const refusal = new ApiError(status, { type })
+    post.mockRejectedValueOnce(refusal)
+    await expect(it.try('hello')).rejects.toBe(refusal)
+  })
+
+  it('but was made is done, also when it can’t be read, and never posted again', async () => {
+    const { there, post, canRead, ...it } = posting()
+    const made = () => {
+      there.push('hello')
+      return Promise.reject(new ApiError(502, { type: 'campus-virtual-written' }))
+    }
+    post.mockImplementationOnce(made)
+    const read = it.try('hello')
+    await vi.advanceTimersByTimeAsync(0)
+    expect(await read).toEqual({ became: 'done', result: 'hello' })
+    canRead(false)
+    post.mockImplementationOnce(made)
+    const unread = it.try('hello')
+    await vi.advanceTimersByTimeAsync(0)
+    expect(await unread).toEqual({ became: 'done', result: null })
+  })
+
+  it('though a try before it went in is done; if not, its reason counts', async () => {
+    const { there, post, ...it } = posting()
+    const refusal = new ApiError(409, { type: 'campus-virtual-not-allowed', mayBeWritten: true })
+    post.mockRejectedValue(refusal)
+    const refused = it.try('hello').catch((thrown: unknown) => thrown)
+    await looked()
+    expect(await refused).toBe(refusal)
+    there.push('hello again')
+    const done = it.try('hello again')
+    await looked()
+    expect(await done).toEqual({ became: 'done', result: 'hello again' })
+  })
 })
 
 it('knows the same words after Moodle has changed their spaces and entities', () => {
@@ -160,6 +229,12 @@ describe('something that can only be counted', () => {
     expect(await it.try('mine')).toBe('done')
     expect(await it.try('another')).toBe('done')
     expect(post).toHaveBeenCalledTimes(2)
+  })
+
+  it('is done when the API says so, though it can’t be counted', async () => {
+    const { post, ...it } = adding({ count: 1, blind: true })
+    post.mockRejectedValueOnce(new ApiError(502, { type: 'campus-virtual-written' }))
+    expect(await it.try('anonymous')).toBe('done')
   })
 
   it('isn’t sent before it is known what is there', async () => {
