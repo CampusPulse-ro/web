@@ -46,9 +46,15 @@ export function SubmissionComments({
   // After the submission's own read: Campus Virtual only makes the submission (which comments
   // hang on) when its status is first read, so an earlier ask says comments aren't available.
   const { rules, detail } = useCvAssignment(courseId, cmid)
-  return rules && detail ? (
-    <Comments courseId={rules.courseId} assignmentId={rules.id} course={course} />
-  ) : null
+  if (!rules || !detail) return null
+  const readers = !rules.groupWork
+    ? 'teacher'
+    : detail.submission.group?.isDefault
+      ? 'sharers'
+      : 'group'
+  return (
+    <Comments courseId={rules.courseId} assignmentId={rules.id} course={course} readers={readers} />
+  )
 }
 
 /**
@@ -61,11 +67,15 @@ export function Comments({
   courseId,
   assignmentId,
   course,
+  readers,
 }: {
   courseId: number
   assignmentId: number
   /** The course's short name, for Send's accessible name. */
   course: string
+  /** Who reads them beside the student. On a group assignment they hang on the shared submission:
+   * everyone who shares it reads them all, also those written before. */
+  readers: 'teacher' | 'group' | 'sharers'
 }) {
   const { t } = useTranslation()
   const snack = useSnackbar()
@@ -138,7 +148,7 @@ export function Comments({
   return (
     <section aria-labelledby={`comments-${assignmentId}`} className="flex flex-col gap-2">
       <h3 id={`comments-${assignmentId}`} className="m-0 text-title-m">
-        {t('comments.title')}
+        {readers === 'teacher' ? t('comments.title') : t('comments.titleGroup')}
       </h3>
       {data.comments.length > 0 && (
         <ol className="m-0 flex list-none flex-col gap-2 p-0">
@@ -182,7 +192,13 @@ export function Comments({
       )}
       {data.canPost && (
         <div className="flex flex-col gap-2 rounded-lg-inc bg-surface-container p-3">
-          <p className="m-0 text-body-m text-on-surface-variant">{t('comments.who')}</p>
+          <p className="m-0 text-body-m text-on-surface-variant">
+            {readers === 'teacher'
+              ? t('comments.who')
+              : readers === 'group'
+                ? t('comments.whoGroup')
+                : t('comments.whoShared')}
+          </p>
           <TextArea
             label={t('comments.write')}
             value={text}
@@ -213,7 +229,11 @@ export function Comments({
               icon="send"
               loading={sending}
               disabled={!text.trim() || offline}
-              aria-label={t('comments.sendTo', { course })}
+              aria-label={
+                readers === 'teacher'
+                  ? t('comments.sendTo', { course })
+                  : t('comments.sendToGroup', { course })
+              }
               onClick={() => void send()}
             >
               {sending ? t('comments.sending') : t('comments.send')}
@@ -229,7 +249,9 @@ export function Comments({
         icon="delete"
         iconTone="error"
         title={t('comments.deleteTitle')}
-        description={t('comments.deleteBody')}
+        description={
+          readers === 'teacher' ? t('comments.deleteBody') : t('comments.deleteBodyGroup')
+        }
       >
         {deleting && (
           <p className="m-0 line-clamp-4 rounded-md bg-surface-container-high p-3 text-body-m whitespace-pre-line">

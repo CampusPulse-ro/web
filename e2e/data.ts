@@ -196,6 +196,22 @@ export const assignment = (text = ''): Schemas['CampusVirtualAssignmentDetail'] 
   previousAttempts: [],
 })
 
+/** The same as a group's, with what the group has handed in: to read only. */
+export const groupAssignment = (text: string): Schemas['CampusVirtualAssignmentDetail'] => {
+  const detail = assignment(text)
+  return {
+    ...detail,
+    assignment: { ...assignmentRules, groupWork: true },
+    submission: {
+      ...detail.submission,
+      status: 'draft',
+      canEdit: false,
+      group: { name: 'Team 3', isDefault: false, waitingFor: 2, submittedByYou: true },
+    },
+    actions: { edit: false, submitForGrading: false, reason: 'needsCampusVirtual' },
+  }
+}
+
 const course = (
   id: number,
   code: string,

@@ -60,6 +60,7 @@ import {
   useSending,
   type Failure,
 } from './send'
+import { GroupWork } from './GroupWork'
 import { SendSteps } from './SendSteps'
 import { StagedList } from './StagedList'
 import { useTypesText } from './text'
@@ -202,6 +203,8 @@ export function SubmissionCard({ info, frame }: { info: CvInfo; frame: Frame }) 
   }
 
   const { submission, actions } = detail
+  // Not in a copy saved by an older version.
+  const group = submission.group ?? null
   if (actions.reason === 'nothingToSubmit')
     return <p className="m-0 text-body-m text-on-surface-variant">{t('assign.nothingToSubmit')}</p>
 
@@ -261,8 +264,8 @@ export function SubmissionCard({ info, frame }: { info: CvInfo; frame: Frame }) 
             ? t('assign.status.draft')
             : submission.status === 'reopened'
               ? t('assign.status.reopened')
-              : // The group's work isn't in the student's own record: "nothing handed in" may be wrong.
-                rules.groupWork
+              : // A copy saved before the group's work was read: "nothing handed in" may be wrong.
+                rules.groupWork && !group
                 ? null
                 : t('assign.status.nothing')
 
@@ -562,7 +565,11 @@ export function SubmissionCard({ info, frame }: { info: CvInfo; frame: Frame }) 
       )}
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
         <h3 id={`submission-${cmid}`} className="m-0 text-title-m">
-          {t('assign.yourSubmission')}
+          {!group
+            ? t('assign.yourSubmission')
+            : group.name
+              ? t('assign.group.titleOf', { group: group.name })
+              : t('assign.group.title')}
         </h3>
         {!showReceipt && <span className="text-label-l text-on-surface-variant">{status}</span>}
       </div>
@@ -581,6 +588,8 @@ export function SubmissionCard({ info, frame }: { info: CvInfo; frame: Frame }) 
           }
           onChange={actions.edit ? () => dismissSending(cmid) : null}
         />
+      ) : group ? (
+        <GroupWork submission={submission} group={group} />
       ) : (
         hasSomething && (
           <div className="flex flex-col gap-1">
@@ -687,7 +696,8 @@ export function SubmissionCard({ info, frame }: { info: CvInfo; frame: Frame }) 
         )
       )}
 
-      {limits.length > 0 && !showReceipt && (
+      {/* A group's work isn't handed in here: what it takes is on Campus Virtual. */}
+      {limits.length > 0 && !showReceipt && !group && (
         <p className="m-0 text-body-m text-on-surface-variant">{limits.join('. ')}</p>
       )}
 

@@ -99,3 +99,19 @@ test('a hand-in whose answer never came is looked for', async ({ page, api }) =>
   await expect(page.getByText(/^Handed in, /)).toBeVisible()
   expect(api.writes).toHaveLength(2)
 })
+
+test('a group assignment shows what the group handed in, to read', async ({ page, api }) => {
+  api.groupText = 'Our design, by the three of us.'
+  await openSignedIn(page, '/courses/3?open=cm:84')
+  const card = page.getByRole('region', { name: "Your group's submission: Team 3" })
+  await expect(card.getByText('Our design, by the three of us.')).toBeVisible()
+  await expect(card.getByText("You've submitted it.")).toBeVisible()
+  await expect(
+    card.getByText('It waits for 2 more members of the group to submit it.'),
+  ).toBeVisible()
+  await expect(card.getByRole('link', { name: /Open on Campus Virtual/ })).toBeVisible()
+  await expect(card.getByRole('textbox')).toHaveCount(0)
+  // Teammates read the comments too.
+  const comments = page.getByRole('region', { name: "Comments on your group's submission" })
+  await expect(comments.getByText('Your group and the teaching staff see these.')).toBeVisible()
+})

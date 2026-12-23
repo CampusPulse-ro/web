@@ -232,41 +232,45 @@ function FeedbackBody({
   )
 }
 
+/** Files that were handed in, each opening in the viewer (one without an id only listed). */
+export function HandedInFiles({ files, label }: { files: SubmittedFile[]; label: string }) {
+  const bytes = useBytes()
+  return (
+    <ul className="m-0 flex list-none flex-col gap-1 p-0" aria-label={label}>
+      {files.map((file) =>
+        file.fileId ? (
+          <FileRow key={file.fileId} file={asFileRef(file, file.fileId)} />
+        ) : (
+          <li
+            key={file.name}
+            className="flex items-center gap-3 rounded-md bg-surface-container-high px-3 py-2.5"
+          >
+            <Icon
+              name={FILE_ICON[kindOfFile(file.name)]}
+              size={20}
+              className="text-on-surface-variant"
+            />
+            <span className="min-w-0 flex-1 truncate text-body-m">{file.name}</span>
+            <span className="text-body-s text-on-surface-variant tabular-nums">
+              {bytes(file.bytes)}
+            </span>
+          </li>
+        ),
+      )}
+    </ul>
+  )
+}
+
 /** What an earlier attempt handed in: its files (they open when Campus Virtual lets us read them)
  * and its online text. */
 function HandedIn({ files, text }: { files: SubmittedFile[]; text: string }) {
   const { t } = useTranslation()
-  const bytes = useBytes()
   if (files.length === 0 && !text)
     return <p className="m-0 text-body-m text-on-surface-variant">{t('assign.status.nothing')}</p>
   return (
     <div className="flex flex-col gap-2">
       {files.length > 0 && (
-        <ul
-          className="m-0 flex list-none flex-col gap-1 p-0"
-          aria-label={t('assign.feedback.handedInFiles')}
-        >
-          {files.map((file) =>
-            file.fileId ? (
-              <FileRow key={file.fileId} file={asFileRef(file, file.fileId)} />
-            ) : (
-              <li
-                key={file.name}
-                className="flex items-center gap-3 rounded-md bg-surface-container-high px-3 py-2.5"
-              >
-                <Icon
-                  name={FILE_ICON[kindOfFile(file.name)]}
-                  size={20}
-                  className="text-on-surface-variant"
-                />
-                <span className="min-w-0 flex-1 truncate text-body-m">{file.name}</span>
-                <span className="text-body-s text-on-surface-variant tabular-nums">
-                  {bytes(file.bytes)}
-                </span>
-              </li>
-            ),
-          )}
-        </ul>
+        <HandedInFiles files={files} label={t('assign.feedback.handedInFiles')} />
       )}
       {text && (
         // Plain text: code in it isn't HTML.

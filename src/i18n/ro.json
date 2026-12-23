@@ -1319,6 +1319,17 @@
     "onlineTextLimit_few": "Text online, maximum {{count}} cuvinte",
     "onlineTextLimit_other": "Text online, maximum {{count}} de cuvinte",
     "typesUnknown": "CampusPulse nu poate verifica tipurile de fișiere ale acestei teme, așa că fișierele ei se predau în Campus Virtual.",
+    "group": {
+      "title": "Lucrarea grupului tău",
+      "titleOf": "Lucrarea grupului tău: {{group}}",
+      "files": "Fișierele grupului",
+      "text": "Textul grupului",
+      "shared": "Nu ești într-un singur grup aici, așa că pe Campus Virtual ai o lucrare comună cu toți cei în aceeași situație.",
+      "byYou": "Tu ai trimis-o.",
+      "waiting_one": "Mai trebuie să o trimită {{count}} membru al grupului.",
+      "waiting_few": "Mai trebuie să o trimită {{count}} membri ai grupului.",
+      "waiting_other": "Mai trebuie să o trimită {{count}} de membri ai grupului."
+    },
     "yourSubmission": "Ce ai predat",
     "onCv": "În Campus Virtual",
     "textWords_one": "Text online, {{count}} cuvânt",
@@ -1336,7 +1347,7 @@
       "nothingToSubmit": "Pentru aceasta nu se predă nimic în Campus Virtual.",
       "notAllowed": "Campus Virtual nu te lasă să predai aici.",
       "needsCampusVirtual": "Fiecare predare de aici are nevoie de ceva ce CampusPulse nu poate trimite: predă pe Campus Virtual.",
-      "groupWork": "E o temă de grup: vezi lucrarea grupului și pred-o pe Campus Virtual."
+      "groupWork": "E o temă de grup: pred-o sau schimb-o pe Campus Virtual."
     },
     "noDrafts": "Aici nu există ciorne: ce predai ajunge direct la profesor.",
     "problem": {
@@ -1562,10 +1573,15 @@
   },
   "comments": {
     "title": "Comentarii pentru profesor",
+    "titleGroup": "Comentarii la lucrarea grupului",
+    "whoGroup": "Grupul tău și cadrele didactice le văd.",
+    "whoShared": "Le văd toți cei cu care ai lucrarea comună și cadrele didactice.",
+    "deleteBodyGroup": "Campus Virtual îl șterge pentru toți cei care îl văd. Nu se poate anula.",
     "who": "Doar tu și cadrele didactice le vedeți.",
     "write": "Scrie un comentariu",
     "send": "Trimite",
     "sending": "Se trimite",
+    "sendToGroup": "Trimite grupului și cadrelor didactice de la {{course}}",
     "sendTo": "Trimite cadrelor didactice de la {{course}}",
     "notKnown": "Conexiunea s-a întrerupt și încă nu se știe dacă s-a trimis. Dacă îl trimiți din nou, verificăm întâi și nu-l trimitem de două ori.",
     "landedBefore": "Prima încercare s-a trimis până la urmă, așa cum era scrisă atunci. Textul tău e încă aici: trimite-l doar dacă vrei să-l adaugi.",
