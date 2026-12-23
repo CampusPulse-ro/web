@@ -65,9 +65,11 @@ export async function countResponses(cmid: number): Promise<Counted> {
     await api.GET('/me/campus-virtual/questionnaires/{cmid}', { params: { path: { cmid } } }),
   )
   queryClient.setQueryData(cvQuestionnaireKey(cmid), questionnaire)
+  // One that can't be answered any more says nothing: it may have closed just then, and Campus Virtual
+  // then lists a response that was only begun among the sent ones (measured on the test Moodle).
+  if (!questionnaire.canAnswer) return { count: 0, blind: true }
+  // One that lists none of the student's own may just not show them.
   const { length } = questionnaire.submissions
-  // One that lists none of the student's own may just not show them. That it can't be answered any
-  // more says nothing: it may have closed just then, and Moodle gives the reason only in words.
   return { count: length, blind: length === 0 }
 }
 
