@@ -630,6 +630,7 @@
     "dueThatWeek": "De predat în acea săptămână",
     "nothingDueThatWeek": "Nu ai nimic de predat în acea săptămână.",
     "notes": "Pentru anul tău",
+    "goThere": "Mergi la acea săptămână",
     "swipe": "Glisează lateral ca să schimbi săptămâna.",
     "noGroupTitle": "Săptămâna ta dintr-o privire",
     "noGroupBody": "După ce îți alegi grupa, aici apare toată săptămâna: alege o zi ca s-o vezi în stânga.",
@@ -756,6 +757,7 @@
       "lastYearMaterial": "Ce găsești acum poate fi de anul trecut",
       "facultyPage": "Pagina facultății"
     },
+    "fromTimetable": "Materiile tale, din orar",
     "classLine": "{{day}} {{time}}, {{kind}}{{place}}",
     "classNow": "Acum, {{kind}}{{place}}, până la {{end}}",
     "dueLine": "{{name}}, {{when}}",

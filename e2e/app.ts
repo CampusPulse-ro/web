@@ -25,6 +25,7 @@ export class MadeUpApi {
   /** The API doesn't know the browser's session any more. */
   sessionEnded = false
   me = data.me
+  semester = data.semester
   refreshes = 0
   /** Unlinking UPT asks for a code first. */
   unlinkNeedsCode = false
@@ -60,7 +61,7 @@ export class MadeUpApi {
     'POST /auth/email/verify': () => data.token,
     'POST /auth/refresh': () => {
       this.refreshes++
-      return data.token
+      return { ...data.token, user: this.me }
     },
     'POST /auth/sign-out': () => null,
     // The first token is from before the API wrote the session in it.
@@ -95,7 +96,7 @@ export class MadeUpApi {
       campusVirtual: true,
       reminders: true,
     }),
-    'GET /semesters/current': () => (this.timetableLoaded ? data.semester : NOT_THERE),
+    'GET /semesters/current': () => (this.timetableLoaded ? this.semester : NOT_THERE),
     'GET /timetable/programmes': () => (this.timetableLoaded ? data.programmes : NOT_THERE),
     'GET /timetable/groups/:id/choices': () => [],
     'GET /me/timetable': ({ query }) =>

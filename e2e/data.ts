@@ -70,6 +70,18 @@ export const semester: Schemas['SemesterResponse'] = {
   todayWeek: 12,
 }
 
+/** The same with a break from Monday 14 December: classes start again on Monday 4 January. */
+export const inBreak: Schemas['SemesterResponse'] = {
+  ...semester,
+  weeks: semester.weeks.map((week) =>
+    week.number < 12
+      ? week
+      : { ...week, startsOn: ['2027-01-04', '2027-01-11', '2027-01-18'][week.number - 12] },
+  ),
+  breaks: [{ from: '2026-12-14', to: '2027-01-03', name: null }],
+  todayWeek: null,
+}
+
 const cls = (
   date: string,
   [startsAt, endsAt]: [string, string],

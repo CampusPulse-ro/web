@@ -6,6 +6,7 @@ import { Trans, useTranslation } from 'react-i18next'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useDeadlines } from '../api/useDeadlines'
 import { AccountButton } from '../components/AccountButton'
+import { Button } from '../components/Button'
 import { DeadlineRow } from '../components/DeadlineRow'
 import { EmptyState } from '../components/EmptyState'
 import { Icon } from '../components/Icon'
@@ -146,6 +147,17 @@ export function WeekPage() {
         icon="weekend"
         shape="clover4"
         title={off.name ? text.calendarName(off.name) : t('timetable.break')}
+        action={
+          off.resumesOn && (
+            <Button
+              variant="tonal"
+              icon="arrowForward"
+              onClick={() => off.resumesOn && goWeek(mondayOf(off.resumesOn))}
+            >
+              {t('week.goThere')}
+            </Button>
+          )
+        }
       >
         {off.resumesOn ? t('today.card.breakLine', { day: text.longDate(off.resumesOn) }) : null}
       </EmptyState>
