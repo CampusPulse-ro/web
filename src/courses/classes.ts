@@ -40,7 +40,7 @@ export function useCourseClasses() {
       coming.filter((c) => isOfCourse(c, course, code)),
     [coming],
   )
-  return { of, now, hasTimetable: enabled }
+  return { of, coming, now, hasTimetable: enabled }
 }
 
 /** "Today 16:00, lab in B515" (or "Now, lab in B515, until 18:00"): a class in one line. */

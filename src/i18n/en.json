@@ -634,6 +634,7 @@
     "dueThatWeek": "Due that week",
     "nothingDueThatWeek": "Nothing of yours is due that week.",
     "notes": "For your year",
+    "goThere": "Go to that week",
     "swipe": "Swipe sideways to change the week.",
     "noGroupTitle": "Your week at a glance",
     "noGroupBody": "Once you've chosen your group, your whole week shows here: pick a day to see it on the left.",
@@ -760,6 +761,7 @@
       "lastYearMaterial": "What's there now may be from last year",
       "facultyPage": "Faculty page"
     },
+    "fromTimetable": "Your subjects, from the timetable",
     "classLine": "{{day}} {{time}}, {{kind}}{{place}}",
     "classNow": "Now, {{kind}}{{place}}, until {{end}}",
     "dueLine": "{{name}}, {{when}}",

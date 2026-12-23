@@ -39,6 +39,7 @@ import { AnnouncementsChip } from '../courses/Announcements'
 import { CourseSearch } from '../courses/CourseSearch'
 import { useCourseDue, useDueLine } from '../courses/due'
 import { academicYear } from '../courses/format'
+import { TimetableSubjects } from '../courses/TimetableSubjects'
 import { usePageArea } from '../workspace/context'
 
 /** A group's heading ("Year 4"), above its section titles ("This semester"). */
@@ -116,7 +117,9 @@ export function CoursesPage() {
         {data && !problem && <SavedDataNotice query={list} className="mb-3" />}
         {!(searching && compact) && <AnnouncementsChip enabled={usable} />}
 
-        {searching && compact ? null : !usable ? null : list.isPending ? (
+        {searching && compact ? null : !usable ? (
+          <TimetableSubjects />
+        ) : list.isPending ? (
           list.fetchStatus === 'paused' ? (
             <NothingSaved />
           ) : (
