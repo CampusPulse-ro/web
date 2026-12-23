@@ -2503,7 +2503,6 @@
       "flagged_one": "{{count}} marcată",
       "flagged_few": "{{count}} marcate",
       "flagged_other": "{{count}} marcate",
-      "open": "Mergi la întrebarea {{number}}",
       "back": "Înapoi la încercare"
     },
     "submitAll": "Trimite tot și termină",

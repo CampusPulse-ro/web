@@ -2503,7 +2503,6 @@
       "flagged_one": "{{count}} flagged",
       "flagged_few": "{{count}} flagged",
       "flagged_other": "{{count}} flagged",
-      "open": "Go to question {{number}}",
       "back": "Back to the attempt"
     },
     "submitAll": "Submit all and finish",
