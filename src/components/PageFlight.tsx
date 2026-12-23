@@ -143,8 +143,14 @@ export function PageFlight({ main }: { main: RefObject<HTMLElement | null> }) {
   const { progress, fly } = useFlight(1)
 
   const now = useRef({ pathname, key })
+  // Kept, not read when the address changes: reading it then lays the whole page out once more, on
+  // every other day or week picked.
+  const scrolled = useRef(0)
   useEffect(() => {
-    const onScroll = () => scrolls.set(now.current.key, window.scrollY)
+    const onScroll = () => {
+      scrolled.current = window.scrollY
+      scrolls.set(now.current.key, scrolled.current)
+    }
     window.addEventListener('scroll', onScroll, { passive: true })
     return () => window.removeEventListener('scroll', onScroll)
   }, [])
@@ -157,11 +163,12 @@ export function PageFlight({ main }: { main: RefObject<HTMLElement | null> }) {
     if (!page) return
     // The same page under a new address (a panel opened): it stays where it is.
     if (before.pathname === pathname) {
-      if (before.key !== key) scrolls.set(key, window.scrollY)
+      if (before.key !== key) scrolls.set(key, scrolled.current)
       return
     }
     const back = navigation === 'POP'
-    window.scrollTo(0, back ? (scrolls.get(key) ?? 0) : 0)
+    scrolled.current = back ? (scrolls.get(key) ?? 0) : 0
+    window.scrollTo(0, scrolled.current)
     const next = tripFor(page, back)
     focus.current = next.card ?? page
     const taken = reduced ? null : next.trip

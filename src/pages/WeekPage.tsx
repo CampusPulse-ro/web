@@ -121,6 +121,9 @@ export function WeekPage() {
   const title = week ? t('week.title', { week }) : off?.name ? text.calendarName(off.name) : range
   // The title moves with the calendar between Today and Week where the calendar does (#104).
   const moving = !compact && group !== null
+  // The week the page came with: only its calendar has travelled here.
+  const [arrived, setArrived] = useState<string | null>(monday)
+  if (arrived !== null && arrived !== monday) setArrived(null)
 
   let content
   if (settings.data === undefined) {
@@ -186,6 +189,7 @@ export function WeekPage() {
                   now={now}
                   compact={compact}
                   morph={!compact}
+                  travels={!compact && arrived === monday}
                   onOpen={open}
                   lifted={lifted}
                 />,
