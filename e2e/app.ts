@@ -20,6 +20,10 @@ export class MadeUpApi {
   hasGroup = true
   /** Campus Virtual refuses the next hand-in, with these words. */
   refusal: string | null = null
+  /** Someone hands this in the moment the student confirms: the write is refused. */
+  overtakenBy: string | null = null
+  /** What the student's writes said they were changing. */
+  versions: string[] = []
   /** Every request that would change something ("POST /me/deadlines"). */
   readonly writes: string[] = []
   /** Requests no test expected: each is a failure. */
@@ -99,7 +103,10 @@ export class MadeUpApi {
       comments: [],
     }),
     'PUT /me/campus-virtual/courses/:id/assignments/:assignment/submission': ({ body }) => {
-      this.handedIn = /name="text"\r\n\r\n([^\r]*)/.exec(String(body()))?.[1] ?? ''
+      const field = (name: string) =>
+        new RegExp(`name="${name}"\r\n\r\n([^\r]*)`).exec(String(body()))?.[1] ?? ''
+      this.versions.push(field('modifiedAt'))
+      this.handedIn = field('text')
       return data.assignment(this.handedIn)
     },
   }
@@ -128,13 +135,20 @@ export class MadeUpApi {
     }
     if (this.sessionEnded && url.pathname === '/auth/refresh')
       return route.fulfill({ status: 401, headers: { 'access-control-allow-origin': '*' } })
-    const refused = this.refusal !== null && what.endsWith('/submission')
+    const writes = what.endsWith('/submission')
+    const overtaken = writes && this.overtakenBy !== null
+    const refused = overtaken || (writes && this.refusal !== null)
     const answer = refused
-      ? { type: 'campus-virtual-write-refused', reasons: [this.refusal] }
+      ? overtaken
+        ? { type: 'campus-virtual-submission-changed' }
+        : { type: 'campus-virtual-write-refused', reasons: [this.refusal] }
       : key
         ? this.answers[key]({ path, query: url.searchParams, body })
         : null
-    if (refused) this.refusal = null
+    if (overtaken) {
+      this.handedIn = this.overtakenBy ?? ''
+      this.overtakenBy = null
+    } else if (refused) this.refusal = null
     await route.fulfill({
       // An unknown request fails loudly, not as something that just isn't there.
       status: !key ? 501 : refused ? 409 : answer === NOT_THERE ? 404 : answer === null ? 204 : 200,

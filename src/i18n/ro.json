@@ -1366,6 +1366,8 @@
     "changeFiles": "Schimbă",
     "copyReceipt": "Copiază dovada",
     "confirm": {
+      "newer": "Pe Campus Virtual e ceva mai nou decât arăta pagina, salvat pe {{date}}. Verifică ce rămâne.",
+      "newerGone": "Pe Campus Virtual nu mai e ce arăta pagina. Verifică ce trimiți.",
       "title": "Predai pe Campus Virtual?",
       "replaceTitle": "Schimbi ce ai predat?",
       "draftTitle": "Salvezi o ciornă pe Campus Virtual?",
@@ -1478,6 +1480,17 @@
     "emptyAfter": "Campus Virtual nu păstrează o predare goală: păstrează un fișier sau adaugă unul.",
     "handInChanges": "Predă modificările",
     "loading": "Se încarcă tema…",
+    "changedMeanwhile": "Ce ai predat pe Campus Virtual s-a schimbat între timp, așa că nu s-a trimis nimic. Pagina arată ce e acolo acum, iar ce ai adăugat e tot aici.",
+    "elsewhere": {
+      "title": "Pe Campus Virtual e alt text",
+      "since": "A fost salvat pe {{date}}, după ce l-ai început pe al tău. Dacă îl predai pe al tău, îl înlocuiește.",
+      "body": "S-a schimbat după ce l-ai început pe al tău. Dacă îl predai pe al tău, îl înlocuiește.",
+      "empty": "Nu mai are niciun text.",
+      "take": "Folosește-l pe acela",
+      "keep": "Păstrează-l pe al meu",
+      "first": "Alege întâi ce text predai.",
+      "taken": "Textul tău e acum cel de pe Campus Virtual"
+    },
     "notChecked": "Campus Virtual nu s-a putut verifica acum. Încearcă din nou înainte să predai.",
     "serverFailure": {
       "converter": "{{name}} nu s-a putut converti: convertorul CampusPulse nu e disponibil acum. Exportă-l ca PDF din Word sau PowerPoint, apoi adaugă-l.",

@@ -129,9 +129,10 @@ export function useCvAssignment(courseId: number | null, cmid: number, enabled =
     error: list.error ?? detail.error,
     isFetching: list.isFetching || detail.isFetching,
     dataUpdatedAt: detail.dataUpdatedAt || list.dataUpdatedAt,
+    /** Reads both again; whether Campus Virtual answered. */
     refetch: async () => {
-      await list.refetch()
-      if (rules) await detail.refetch()
+      if ((await list.refetch()).isError) return false
+      return rules === null || !(await detail.refetch()).isError
     },
   }
 }

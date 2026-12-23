@@ -1,6 +1,7 @@
 import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { CvAssignment, CvSubmission } from '../../api/useCampusVirtualActivities'
+import { Banner } from '../../components/Banner'
 import { Button } from '../../components/Button'
 import { Modal, ModalActions } from '../../components/Modal'
 import { Steps } from '../../components/Steps'
@@ -26,6 +27,7 @@ export function HandInDialog({
   files,
   kept,
   removed,
+  newer,
   text,
   dueAt,
   now,
@@ -42,6 +44,8 @@ export function HandInDialog({
   kept: { name: string; bytes: number }[]
   /** The handed-in files that go. */
   removed: { name: string }[]
+  /** The student hasn't seen this version yet: it was found a moment ago. */
+  newer: boolean
   text: string | null
   /** The effective due date (an extension's when there is one). */
   dueAt: number | null
@@ -127,6 +131,15 @@ export function HandInDialog({
               <p className="m-0 text-body-m text-error">
                 {t('assign.confirm.late', { late: relative(dueAt ?? now, now) })}
               </p>
+            )}
+            {newer && (
+              <Banner tone="info">
+                {submission.modifiedAt
+                  ? t('assign.confirm.newer', {
+                      date: format.custom(Date.parse(submission.modifiedAt), dateTimeOptions),
+                    })
+                  : t('assign.confirm.newerGone')}
+              </Banner>
             )}
             {mode === 'submit' ? (
               <>

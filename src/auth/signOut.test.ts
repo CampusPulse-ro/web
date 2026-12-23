@@ -62,7 +62,7 @@ async function signedIn() {
   const page = await load()
   await page.resumeSession()
   expect(page.getSessionState().status).toBe('signedIn')
-  page.staging.text(84, 'My essay')
+  page.staging.text(84, 'My essay', '')
   return page
 }
 

@@ -19,6 +19,8 @@ export type SetProblem =
   | { kind: 'empty' }
   | { kind: 'tooManyWords'; words: number; limit: number }
   | { kind: 'embedded' }
+  /** Campus Virtual has another text than the one the student started from. */
+  | { kind: 'textElsewhere' }
   | { kind: 'statement' }
 
 /** Whether Campus Virtual takes work for an assignment now, and until when. */
@@ -88,7 +90,8 @@ export function fileProblems(
 /**
  * What stops the whole hand-in, beyond the files' own problems: unknown types (nothing is
  * uploaded), too many files (the kept ones count), nothing to send, nothing left, the word limit,
- * text with images added on Campus Virtual, the statement not accepted.
+ * text with images added on Campus Virtual, a text that changed there since this one was started
+ * (handing in would replace it unseen), the statement not accepted.
  */
 export function setProblems({
   rules,
@@ -97,6 +100,7 @@ export function setProblems({
   files,
   filesChanged,
   text,
+  textBase,
   statementAccepted,
   needsStatement,
 }: {
@@ -110,6 +114,8 @@ export function setProblems({
   filesChanged: boolean
   /** The edited online text, or null when it isn't being changed. */
   text: string | null
+  /** The text Campus Virtual had when that one was started (null: not known). */
+  textBase: string | null
   statementAccepted: boolean
   needsStatement: boolean
 }): SetProblem[] {
@@ -123,6 +129,8 @@ export function setProblems({
   else if (filesChanged && files.length === 0 && !(text ?? submission.text).trim())
     problems.push({ kind: 'empty' })
   if (text !== null && rules.onlineText) {
+    if (textBase !== null && textBase !== submission.text && text !== submission.text)
+      problems.push({ kind: 'textElsewhere' })
     const words = countWords(text)
     const limit = rules.onlineText.wordLimit
     if (limit !== null && words > limit) problems.push({ kind: 'tooManyWords', words, limit })
