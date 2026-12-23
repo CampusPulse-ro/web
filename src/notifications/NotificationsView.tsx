@@ -42,7 +42,7 @@ type Bucket = 'today' | 'week' | 'earlier'
  * This week / Earlier (kept 90 days). An item opens what it is about in place and is marked read;
  * Mark all as read; the settings are in Profile.
  */
-export function NotificationsView({ onLeave }: { onLeave?: () => void }) {
+export function NotificationsView() {
   const { t } = useTranslation()
   const snack = useSnackbar()
   const ws = useWorkspace()
@@ -67,7 +67,6 @@ export function NotificationsView({ onLeave }: { onLeave?: () => void }) {
   const connectAgain = async () => {
     const now = await fetchCampusVirtual().catch(() => null)
     if (supported && now?.status !== 'connected') return connect('notice')
-    onLeave?.()
     navigate('/profile')
   }
 
@@ -76,7 +75,6 @@ export function NotificationsView({ onLeave }: { onLeave?: () => void }) {
     const known = stepFor(step, settings.data)
     const now =
       known || !navigator.onLine ? undefined : await fetchSettings().catch(() => undefined)
-    onLeave?.()
     navigate(known ?? stepFor(step, now) ?? stepPath(step, null))
   }
 
@@ -86,10 +84,8 @@ export function NotificationsView({ onLeave }: { onLeave?: () => void }) {
     if (!destination) return
     // A second item shows in the panel the first opened (its Back returns), not a new one (#175).
     if (destination.kind === 'panel') ws.open(destination.ref, from, { slot: 'inbox' })
-    else if (destination.kind === 'page') {
-      onLeave?.()
-      navigate(destination.path)
-    } else if (destination.kind === 'timetable') void openTimetable(destination.step)
+    else if (destination.kind === 'page') navigate(destination.path)
+    else if (destination.kind === 'timetable') void openTimetable(destination.step)
     else if (destination.kind === 'connect') void connectAgain()
     else window.open(destination.url, '_blank', 'noopener,noreferrer')
   }
@@ -214,11 +210,7 @@ export function NotificationsView({ onLeave }: { onLeave?: () => void }) {
           </Button>
         )}
         <span className="flex-1" />
-        <Link
-          to="/profile#notifications"
-          className="cp-link flex items-center gap-1 text-label-l"
-          onClick={onLeave}
-        >
+        <Link to="/profile#notifications" className="cp-link flex items-center gap-1 text-label-l">
           <Icon name="notifications" size={18} />
           {t('notif.settingsLink')}
         </Link>
