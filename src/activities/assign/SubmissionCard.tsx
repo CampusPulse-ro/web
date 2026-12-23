@@ -51,6 +51,7 @@ import { orderMatters, setOffers, type Offer } from './offers'
 import { Receipt } from './Receipt'
 import { useCopyReceipt } from './receiptText'
 import {
+  arrivedAfterAll,
   dismissSending,
   handIn,
   savedHashes,
@@ -384,6 +385,8 @@ export function SubmissionCard({ info, frame }: { info: CvInfo; frame: Frame }) 
     const now = queryClient.getQueryData<CvAssignmentDetail>(
       cvAssignmentKey(rules.courseId, rules.id),
     )
+    // One that went without an answer may be there by now: then there's nothing to ask.
+    if (now && arrivedAfterAll(cmid, now)) return
     setNewer(now?.submission.modifiedAt !== before)
     setConfirm(mode)
   }
@@ -409,7 +412,8 @@ export function SubmissionCard({ info, frame }: { info: CvInfo; frame: Frame }) 
         acceptStatement: needsStatement && stage.statement,
         draft: mode === 'draft',
         modifiedAt,
-        onDone: () => staging.clear(cmid),
+        onDone: (current) =>
+          staging.sent(cmid, { files: staged, text, removed: removedIds }, current),
       })
   }
   // After a failure: the same confirmation as the button's, with what is there now. The files and the
@@ -428,7 +432,7 @@ export function SubmissionCard({ info, frame }: { info: CvInfo; frame: Frame }) 
   const failureText = (failure: Failure): ReactNode => {
     switch (failure.kind) {
       case 'refused':
-        return t('assign.refused', {
+        return t(failure.changed ? 'assign.refusedPartly' : 'assign.refused', {
           message: failure.reasons.join(' ') || t('assign.refusedNoReason'),
         })
       case 'notAllowed':
@@ -438,8 +442,12 @@ export function SubmissionCard({ info, frame }: { info: CvInfo; frame: Frame }) 
       case 'stopped':
       case 'upload':
         return t('assign.notHandedIn')
-      case 'notHandedIn':
+      case 'notArrived':
         return t('assign.notArrived')
+      case 'unknown':
+        return t('assign.notKnown')
+      case 'differs':
+        return t('assign.differs')
       case 'unavailable':
         return t('assign.unavailable')
       case 'changed':
@@ -841,10 +849,27 @@ export function SubmissionCard({ info, frame }: { info: CvInfo; frame: Frame }) 
           since={submission.modifiedAt && date(submission.modifiedAt)}
           onKeep={() => staging.keepText(cmid, submission.text)}
           onTake={() => {
-            staging.dropText(cmid)
+            staging.setTextAside(cmid)
             announce(t('assign.elsewhere.taken'))
           }}
         />
+      )}
+      {editing && stage.textAside !== null && (
+        <p className="m-0 flex flex-wrap items-center gap-x-1.5 text-body-s text-on-surface-variant">
+          <Icon name="history" size={16} />
+          {t('assign.elsewhere.aside', { count: countWords(stage.textAside) })}
+          <Button
+            variant="text"
+            size="sm"
+            icon="undo"
+            onClick={() => {
+              staging.takeTextBack(cmid, submission.text)
+              announce(t('assign.elsewhere.backSaid'))
+            }}
+          >
+            {t('assign.elsewhere.back')}
+          </Button>
+        </p>
       )}
       {editing && rules.onlineText && (
         <div className="flex flex-col gap-1">

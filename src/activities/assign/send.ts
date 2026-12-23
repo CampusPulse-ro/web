@@ -1,8 +1,11 @@
 import { useSyncExternalStore } from 'react'
 import { api, ApiError, sendForm, unwrap } from '../../api/client'
+import { campusVirtualRefused, mayHaveHappened } from '../../api/once'
 import { queryClient } from '../../api/queryClient'
 import type { components } from '../../api/schema'
 import { cvAssignmentKey, type CvAssignmentDetail } from '../../api/useCampusVirtualActivities'
+import { holds, lookFor, whatBecameOf, type Sent } from './arrived'
+import { cleanName, countWords } from './checks'
 
 type InputProblem = components['schemas']['CampusVirtualInputProblem']
 type NotEditable = components['schemas']['CampusVirtualNotEditable']
@@ -29,8 +32,8 @@ export interface Receipt {
 }
 
 export type Failure =
-  /** Campus Virtual answered but didn't make the change: its words. */
-  | { kind: 'refused'; reasons: string[] }
+  /** Campus Virtual answered but didn't make the change: its words. `changed`: some of it, maybe. */
+  | { kind: 'refused'; reasons: string[]; changed: boolean }
   /** A fresh read says it can't be changed now. */
   | { kind: 'notAllowed'; reason: NotEditable | null }
   /** The API found what was sent breaks the rules. */
@@ -38,8 +41,12 @@ export type Failure =
   | { kind: 'stopped' }
   /** The upload didn't get through: nothing changed. */
   | { kind: 'upload' }
-  /** The connection went after the files were sent, and the re-read shows it didn't arrive. */
-  | { kind: 'notHandedIn' }
+  /** No answer came, and Campus Virtual, read since, doesn't have it so far. */
+  | { kind: 'notArrived' }
+  /** No answer came, and Campus Virtual can't be read: it may have it. */
+  | { kind: 'unknown' }
+  /** No answer came, and Campus Virtual has something else now. */
+  | { kind: 'differs' }
   /** The submission isn't the version the student confirmed on any more: nothing was sent. */
   | { kind: 'changed' }
   | { kind: 'reconnect' }
@@ -127,12 +134,16 @@ function failureOf(error: unknown): Failure {
   if (error instanceof ApiError) {
     const body = (error.body ?? {}) as {
       reasons?: string[]
+      changed?: boolean
+      detail?: string
       reason?: NotEditable
       inputProblems?: InputProblem[]
     }
     switch (error.type) {
       case 'campus-virtual-write-refused':
-        return { kind: 'refused', reasons: body.reasons ?? [] }
+        return { kind: 'refused', reasons: body.reasons ?? [], changed: body.changed === true }
+      case 'campus-virtual-error':
+        return { kind: 'refused', reasons: body.detail ? [body.detail] : [], changed: false }
       case 'campus-virtual-not-allowed':
         return { kind: 'notAllowed', reason: body.reason ?? null }
       case 'campus-virtual-invalid-input':
@@ -152,26 +163,18 @@ function failureOf(error: unknown): Failure {
 
 function receiptOf(
   kind: Receipt['kind'],
-  detail: CvAssignmentDetail,
+  { submission }: CvAssignmentDetail,
   sent: SentFile[],
-  /** The files Campus Virtual should list now (kept, then new), or null if they weren't sent. */
-  expected: { name: string; bytes: number }[] | null,
+  /** What Campus Virtual should have now. */
+  expected: Sent,
 ): Receipt {
-  const files = detail.submission.files.map(({ name, bytes }) => ({ name, bytes }))
-  const matches =
-    !expected ||
-    (files.length === expected.length &&
-      expected.every((file) =>
-        files.some((had) => had.name === file.name && had.bytes === file.bytes),
-      ))
-  const text = detail.submission.text.trim()
   return {
     kind,
-    at: detail.submission.modifiedAt ? Date.parse(detail.submission.modifiedAt) : Date.now(),
-    files,
+    at: submission.modifiedAt ? Date.parse(submission.modifiedAt) : Date.now(),
+    files: submission.files.map(({ name, bytes }) => ({ name, bytes })),
     sent,
-    matches,
-    words: text ? text.split(/\s+/).length : null,
+    matches: expected.submits || holds(expected, submission),
+    words: submission.text.trim() ? countWords(submission.text) : null,
   }
 }
 
@@ -182,10 +185,10 @@ function settle(courseId: number, assignmentId: number, detail: CvAssignmentDeta
   void queryClient.invalidateQueries({ queryKey: ['campusVirtual', 'assignments'] })
 }
 
-/** After a failure: when the submission isn't what the page shows, what's there now replaces it. */
+/** After a failure: when the submission may not be what the page shows, it is read again. */
 function fail(courseId: number, assignmentId: number, cmid: number, error: unknown) {
   const failure = failureOf(error)
-  if (failure.kind === 'changed')
+  if (failure.kind === 'changed' || (failure.kind === 'refused' && failure.changed))
     void queryClient.invalidateQueries({ queryKey: cvAssignmentKey(courseId, assignmentId) })
   set(cmid, { phase: 'failed', failure })
 }
@@ -198,12 +201,66 @@ async function reread(courseId: number, assignmentId: number): Promise<CvAssignm
   )
 }
 
+/** A hand-in under way, or one whose answer never came. */
+interface Job {
+  cmid: number
+  courseId: number
+  assignmentId: number
+  expected: Sent
+  finish: (detail: CvAssignmentDetail) => void
+}
+/** The last one of each assignment: an older one says nothing any more. */
+const jobs = new Map<number, Job>()
+const lost = new Set<Job>()
+
+/** The session couldn't be renewed, so the request didn't leave (`SessionUnavailableError`). */
+const neverSent = (error: unknown) =>
+  error instanceof Error && error.name === 'SessionUnavailableError'
+
+/** Campus Virtual says whether it has it, now or a little later (its own error is an answer: now). */
+async function settleLost(job: Job, error: unknown) {
+  const { cmid, courseId, assignmentId, expected } = job
+  const over = () => jobs.get(cmid) !== job || !lost.has(job)
+  const say = (failure: Failure) => set(cmid, { phase: 'failed', failure })
+  lost.add(job)
+  set(cmid, { phase: 'checking' })
+  const end = await lookFor({
+    read: () => reread(courseId, assignmentId),
+    judge: ({ submission }) => whatBecameOf(expected, submission),
+    say: (so) =>
+      say(
+        so === 'unread'
+          ? { kind: 'unknown' }
+          : campusVirtualRefused(error)
+            ? failureOf(error)
+            : { kind: 'notArrived' },
+      ),
+    stopped: over,
+    once: campusVirtualRefused(error),
+  })
+  if (!end || over()) return
+  lost.delete(job)
+  if (end.became === 'there') return job.finish(end.found)
+  settle(courseId, assignmentId, end.found)
+  say({ kind: 'differs' })
+}
+
+/** A fresh read, before asking to hand in again: whether it has what went without an answer. */
+export function arrivedAfterAll(cmid: number, detail: CvAssignmentDetail): boolean {
+  const job = jobs.get(cmid)
+  if (!job || !lost.has(job) || whatBecameOf(job.expected, detail.submission) !== 'there')
+    return false
+  lost.delete(job)
+  job.finish(detail)
+  return true
+}
+
 /**
  * Hands in (or saves a draft): `PUT …/submission` with the handed-in files to keep (by `fileId`)
  * and the new ones (a save sets exactly those) and/or the text, uploading with a real percentage.
  * The API checks it against the rules, saves, and answers Campus Virtual's re-read, which becomes
- * the receipt. If the connection goes after every byte was sent, a fresh read decides whether it
- * arrived.
+ * the receipt. If no answer comes after every byte was sent, Campus Virtual says whether it arrived
+ * (`lookFor`).
  */
 export async function handIn({
   cmid,
@@ -226,28 +283,30 @@ export async function handIn({
   draft: boolean
   /** The submission's own, as shown when the student confirmed: if it changed since, nothing is sent. */
   modifiedAt: string | null
-  onDone?: (receipt: Receipt) => void
+  /** Campus Virtual has it, with this text now: what went is no longer to be sent. */
+  onDone?: (text: string) => void
 }) {
   const controller = new AbortController()
   controllers.set(cmid, controller)
   const added = files?.add ?? []
   const count = added.length
   set(cmid, { phase: 'uploading', loaded: 0, total: 0, count })
-  const expected = files
-    ? [
-        ...files.keep.map(({ name, bytes }) => ({ name, bytes })),
-        ...added.map((file) => ({ name: file.name, bytes: file.size })),
-      ]
-    : null
-  const sent: SentFile[] = files
-    ? await Promise.all(
-        added.map(async (file) => ({
-          name: file.name,
-          bytes: file.size,
-          sha256: await sha256(file),
-        })),
-      )
-    : []
+  const expected: Sent = {
+    before: modifiedAt,
+    files: files && [
+      ...files.keep.map(({ name, bytes }) => ({ name, bytes })),
+      ...added.map((file) => ({ name: cleanName(file.name), bytes: file.size })),
+    ],
+    text,
+    submits: false,
+  }
+  const sent: SentFile[] = await Promise.all(
+    added.map(async (file) => ({
+      name: cleanName(file.name),
+      bytes: file.size,
+      sha256: await sha256(file),
+    })),
+  )
 
   const form = new FormData()
   if (text !== null) form.append('text', text)
@@ -276,12 +335,18 @@ export async function handIn({
       // storage blocked: Copy receipt has no hashes after a reload
     }
     set(cmid, { phase: 'done', receipt })
-    onDone?.(receipt)
+    onDone?.(detail.submission.text)
   }
+  const job: Job = { cmid, courseId, assignmentId, expected, finish }
+  jobs.set(cmid, job)
   try {
     const detail = await sendForm<CvAssignmentDetail>('PUT', path, form, {
       signal: controller.signal,
-      onProgress: ({ loaded, total }) => set(cmid, { phase: 'uploading', loaded, total, count }),
+      onProgress: ({ loaded, total }) => {
+        // Every byte is out: from here Stop can't call it back.
+        uploaded = total > 0 && loaded >= total
+        set(cmid, { phase: 'uploading', loaded, total, count })
+      },
       onSent: () => {
         uploaded = true
         set(cmid, { phase: 'handing', count })
@@ -289,21 +354,13 @@ export async function handIn({
     })
     finish(detail)
   } catch (error) {
-    const lost = error instanceof TypeError || (error instanceof ApiError && error.status >= 502)
-    if (uploaded && lost) {
-      // The files went out and then the answer didn't come: what does Campus Virtual have?
-      set(cmid, { phase: 'checking' })
-      try {
-        const detail = await reread(courseId, assignmentId)
-        const receipt = receiptOf(draft ? 'draft' : 'handedIn', detail, sent, expected)
-        if (receipt.matches && expected !== null) finish(detail)
-        else set(cmid, { phase: 'failed', failure: { kind: 'notHandedIn' } })
-      } catch {
-        set(cmid, { phase: 'failed', failure: { kind: 'notHandedIn' } })
-      }
-    } else if (!uploaded && error instanceof TypeError) {
+    const stopped = error instanceof DOMException && error.name === 'AbortError'
+    // An answer, whatever it says, means that every byte was read.
+    const allOut = uploaded || error instanceof ApiError
+    if (allOut && (stopped || mayHaveHappened(error))) void settleLost(job, error)
+    else if (error instanceof TypeError || neverSent(error))
       set(cmid, { phase: 'failed', failure: { kind: 'upload' } })
-    } else fail(courseId, assignmentId, cmid, error)
+    else fail(courseId, assignmentId, cmid, error)
   } finally {
     controllers.delete(cmid)
   }
@@ -325,6 +382,13 @@ export async function submitForGrading({
   modifiedAt: string | null
 }) {
   set(cmid, { phase: 'handing', count: 0 })
+  const expected: Sent = { before: modifiedAt, files: null, text: null, submits: true }
+  const finish = (detail: CvAssignmentDetail) => {
+    settle(courseId, assignmentId, detail)
+    set(cmid, { phase: 'done', receipt: receiptOf('submitted', detail, [], expected) })
+  }
+  const job: Job = { cmid, courseId, assignmentId, expected, finish }
+  jobs.set(cmid, job)
   try {
     const detail = unwrap(
       await api.POST(
@@ -332,9 +396,10 @@ export async function submitForGrading({
         { params: { path: { courseId, assignmentId } }, body: { acceptStatement, modifiedAt } },
       ),
     )
-    settle(courseId, assignmentId, detail)
-    set(cmid, { phase: 'done', receipt: receiptOf('submitted', detail, [], null) })
+    finish(detail)
   } catch (error) {
-    fail(courseId, assignmentId, cmid, error)
+    if (neverSent(error)) set(cmid, { phase: 'failed', failure: { kind: 'upload' } })
+    else if (mayHaveHappened(error)) void settleLost(job, error)
+    else fail(courseId, assignmentId, cmid, error)
   }
 }

@@ -58,13 +58,14 @@ export function changeableUntil(taken: HandInWindow): { at: string; onTime: bool
   return taken.state === 'onTime' && taken.due ? { at: taken.due, onTime: true } : null
 }
 
-/** Words as Moodle counts them (`count_words`): apostrophes and dashes join, `_` splits, 1.5 is one. */
+/** Words as Moodle counts them: what stands between spaces and long dashes, a link or a bullet too. */
 export function countWords(text: string): number {
-  const plain = text
-    .replace(/_/g, ' ')
-    .replace(/['"’-]/g, '')
-    .replace(/([0-9])[.,]([0-9])/g, '$1$2')
-  return plain.match(/[\p{L}\p{N}]+/gu)?.length ?? 0
+  return text.split(/[\p{Z}\p{Cc}–—]+/u).filter(Boolean).length
+}
+
+/** A file's name as Moodle keeps it: it drops these characters ("Lab 3 & 4.pdf" has none after it). */
+export function cleanName(name: string): string {
+  return name.replace(/[\p{Cc}&<>"`|':\\/]/gu, '')
 }
 
 /** One staged file's problems against the assignment's limits. */
@@ -81,8 +82,8 @@ export function fileProblems(
   if (file.size === 0) problems.push({ kind: 'emptyFile' })
   else if (limits.maxBytes > 0 && file.size > limits.maxBytes)
     problems.push({ kind: 'tooBig', max: limits.maxBytes })
-  const lower = file.name.toLowerCase()
-  if (all.filter((other) => other.name.toLowerCase() === lower).length > 1)
+  const kept = (name: string) => cleanName(name).toLowerCase()
+  if (all.filter((other) => kept(other.name) === kept(file.name)).length > 1)
     problems.push({ kind: 'duplicate' })
   return problems
 }
