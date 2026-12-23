@@ -115,6 +115,8 @@ export function PanelFrame({
   const look = course ? looks(course) : null
   const cvUrl = info?.kind === 'cv' ? info.cvUrl : null
   const where = ws.layout
+  // Not `mode`: a maximised side sheet is still a side sheet (#203).
+  const maximised = where.maximised === panelRef
 
   // Leaving: back to its row, into the shelf, or out to the right (a fade under reduced motion).
   const exit = !isPresent && !reduced && mode !== 'side' ? ws.exitTo(panelRef) : null
@@ -198,7 +200,7 @@ export function PanelFrame({
     window.addEventListener('keydown', onKey, true)
   }
 
-  const toggleMaximise = () => ws.maximise(mode === 'max' ? null : panelRef)
+  const toggleMaximise = () => ws.maximise(maximised ? null : panelRef)
 
   /** Move or resize with the keyboard (§3.6): arrows, Shift for 64 px, D/B/S/F, Enter or Esc. */
   const onKeyboardMode = (event: KeyboardEvent<HTMLElement>) => {
@@ -359,8 +361,8 @@ export function PanelFrame({
     { separator: true },
     { label: t('panel.minimise'), icon: 'minimize', onSelect: () => ws.minimise(panelRef) },
     {
-      label: mode === 'max' ? t('panel.restore') : t('panel.maximise'),
-      icon: mode === 'max' ? 'closeFullscreen' : 'openInFull',
+      label: maximised ? t('panel.restore') : t('panel.maximise'),
+      icon: maximised ? 'closeFullscreen' : 'openInFull',
       onSelect: toggleMaximise,
     },
     { label: t('common.close'), icon: 'close', onSelect: () => ws.close(panelRef) },
@@ -480,8 +482,8 @@ export function PanelFrame({
               </span>
               <MenuButton label={t('panel.more', { title })} entries={entries} />
               <IconButton
-                icon={mode === 'max' ? 'closeFullscreen' : 'openInFull'}
-                label={mode === 'max' ? t('panel.restore') : t('panel.maximise')}
+                icon={maximised ? 'closeFullscreen' : 'openInFull'}
+                label={maximised ? t('panel.restore') : t('panel.maximise')}
                 onClick={toggleMaximise}
               />
               <IconButton
