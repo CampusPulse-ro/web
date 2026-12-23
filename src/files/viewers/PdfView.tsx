@@ -7,7 +7,8 @@ import { Icon } from '../../components/Icon'
 import { IconButton } from '../../components/IconButton'
 import { MenuButton } from '../../components/Menu'
 import { useViewerZoom } from '../zoom'
-import { LoadingIndicator } from '../../components/Shape'
+import { PagePlaceholder } from './PagePlaceholder'
+import { rememberShape } from './pageShape'
 import { loadPdfJs } from './pdfjs'
 
 /** pdf.js asks for ranges this big: few requests while a short-lived link lasts. */
@@ -53,6 +54,7 @@ export function PdfView({
   const viewerRef = useRef<PDFViewer | null>(null)
   const busRef = useRef<EventBus | null>(null)
   const [state, setState] = useState<'loading' | 'ready' | 'password' | 'failed'>('loading')
+  const [laid, setLaid] = useState(false)
   const [page, setPage] = useState(1)
   const [pages, setPages] = useState(0)
   const [scale, setScale] = useState(1)
@@ -125,6 +127,9 @@ export function PdfView({
           viewer.currentPageNumber = remembered
           setResumed(remembered)
         }
+        const first = viewer.getPageView(0) as { width: number; height: number } | undefined
+        if (first?.height) rememberShape(fileId, first.width / first.height)
+        setLaid(true)
       })
       eventBus.on('pagechanging', ({ pageNumber }: { pageNumber: number }) => {
         setPage(pageNumber)
@@ -204,6 +209,7 @@ export function PdfView({
       setOutline(null)
       setShowOutline(false)
       destroy?.()
+      setLaid(false)
     }
   }, [fileId, url, blob, slides])
 
@@ -359,10 +365,9 @@ export function PdfView({
         <div className="pdfViewer" />
       </div>
 
-      {state === 'loading' && (
-        <div className="absolute inset-0 grid place-items-center">
-          <LoadingIndicator label={t('file.loading')} />
-        </div>
+      {/* Until pdf.js has laid its pages out (a moment after the file is read). */}
+      {!laid && (state === 'loading' || state === 'ready') && (
+        <PagePlaceholder fileId={fileId} slides={slides} />
       )}
       {(state === 'failed' || state === 'password') && (
         <div className="absolute inset-0 flex flex-col items-start gap-3 bg-surface-container-low p-6">

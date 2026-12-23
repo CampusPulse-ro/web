@@ -18,6 +18,7 @@ import { downloadFile, fetchFileInfo, fileLink, saveBlob } from './links'
 import { rememberFiles, type FileInfo } from './meta'
 import { useFileSource } from './useFileSource'
 import type { ConvertedPdf } from './usePreview'
+import { PagePlaceholder } from './viewers/PagePlaceholder'
 import { ZoomContext, type ZoomControl } from './zoom'
 
 /** What a converted preview was made from, by the original's extension ("converted from Word"). */
@@ -49,6 +50,9 @@ const TALL = new Set([
   'video',
 ])
 
+/** Viewers that can zoom. */
+const ZOOMED = new Set(['pdf', 'image', 'docx'])
+
 /**
  * A Campus Virtual file in the app (`courses-ux/04`): its name, type, size and date, Download and
  * Save for offline, then the right viewer on a dark canvas. It reads from the device when it can
@@ -79,6 +83,13 @@ export function FileViewer({
     [fileId],
   )
   const device = useDeviceFile(info.fileId)
+  // The device's index says so before the copy is read: the line is there from the start.
+  const fromDevice =
+    source.state === 'ready'
+      ? source.fromDevice
+      : source.state === 'loading' &&
+        device !== null &&
+        (!info.modifiedAt || device.modifiedAt === info.modifiedAt)
   const [slow, setSlow] = useState(false)
   /** A converted PDF on show (office files): its own download, and the header says so. */
   const [converted, setConverted] = useState<ConvertedPdf | null>(null)
@@ -149,17 +160,28 @@ export function FileViewer({
             </h2>
           )}
           <p className="m-0 text-body-m text-on-surface-variant">{meta}</p>
-          {source.state === 'ready' && source.fromDevice && (
+          {fromDevice && (
             <p className="m-0 mt-0.5 flex items-center gap-1 text-label-m text-on-surface-variant">
               <Icon name="cloudDone" size={16} />
               {device?.saved ? t('file.fromDeviceSaved') : t('file.fromDevice')}
             </p>
           )}
         </div>
-        {zoom && (
+        {/* In their place from the start for what will have them, waiting for the viewer. */}
+        {(zoom || (ZOOMED.has(kind) && source.state !== 'error')) && (
           <>
-            <IconButton icon="zoomOut" label={t('file.zoomOut')} onClick={zoom.zoomOut} />
-            <IconButton icon="zoomIn" label={t('file.zoomIn')} onClick={zoom.zoomIn} />
+            <IconButton
+              icon="zoomOut"
+              label={t('file.zoomOut')}
+              disabled={!zoom}
+              onClick={zoom?.zoomOut}
+            />
+            <IconButton
+              icon="zoomIn"
+              label={t('file.zoomIn')}
+              disabled={!zoom}
+              onClick={zoom?.zoomIn}
+            />
           </>
         )}
         {/* One Download (#181): to the device; a converted file offers its PDF beside it. Keeping
@@ -223,6 +245,8 @@ export function FileViewer({
               onDownload={download}
               onConverted={setConverted}
             />
+          ) : source.state === 'loading' && kind === 'pdf' ? (
+            <PagePlaceholder fileId={info.fileId} progress={source.progress} />
           ) : source.state === 'loading' ? (
             <div
               role="status"
