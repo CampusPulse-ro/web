@@ -5,14 +5,18 @@ export type Destination =
   | { kind: 'panel'; ref: PanelRef }
   | { kind: 'page'; path: string }
   | { kind: 'external'; url: string }
+  /** Campus Virtual's access has ended: connect it again. */
+  | { kind: 'connect' }
 
 /**
  * An inbox item's `target` (api #93): `conversation:<id>`, `grades:<courseId>`,
- * `discussion:<id>`, `quiz:<cmid>` / `choice:<cmid>` (a reminder that it opens, api #100), or a
+ * `discussion:<id>`, `quiz:<cmid>` / `choice:<cmid>` (a reminder that it opens, api #100),
+ * `connect` (Campus Virtual's access has ended, api #181), or a
  * Campus Virtual address, which opens here when it names an activity, a course or the messages.
  */
 export function destinationOf(target: string | null): Destination | null {
   if (!target) return null
+  if (target === 'connect') return { kind: 'connect' }
   const conversation = /^conversation:(\d{1,12})$/.exec(target)
   if (conversation) return { kind: 'panel', ref: convRef(conversation[1]) }
   const grades = /^grades:(\d{1,12})$/.exec(target)

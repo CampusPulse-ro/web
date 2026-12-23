@@ -33,6 +33,8 @@ export class MadeUpApi {
   hasGroup = true
   /** The assignment takes PDFs too. */
   takesFiles = false
+  /** Campus Virtual doesn't accept the student's access any more. */
+  accessEnded = false
   /** Marked in the session in progress. */
   present = false
   /** The assignment is a group's, and this is what the group has handed in. */
@@ -116,7 +118,13 @@ export class MadeUpApi {
       )
       return this.deadlines.find(({ id }) => id === path[2]) ?? null
     },
-    'GET /me/campus-virtual': () => data.cvStatus,
+    'GET /me/campus-virtual': () => (this.accessEnded ? data.endedStatus : data.cvStatus),
+    'GET /me/notifications': () => ({
+      items: this.accessEnded ? [data.accessEnded] : [],
+      unread: this.accessEnded ? 1 : 0,
+      more: false,
+    }),
+    'POST /me/notifications/read': () => null,
     'GET /me/campus-virtual/unread': () => ({ messages: 0, notifications: 0, polledAt: null }),
     'GET /me/campus-virtual/deadlines': ({ query }) =>
       data.cvDeadlines.filter(
@@ -220,6 +228,12 @@ export class MadeUpApi {
     }
     if (this.sessionEnded && url.pathname === '/auth/refresh')
       return route.fulfill({ status: 401, headers: { 'access-control-allow-origin': '*' } })
+    if (this.accessEnded && /^\/me\/campus-virtual\/(?!unread$)/.test(url.pathname))
+      return route.fulfill({
+        status: 409,
+        headers: { 'access-control-allow-origin': '*' },
+        json: { type: 'campus-virtual-reconnect', status: 409 },
+      })
     const writes = /\/submission$|\/sessions\/\d+$/.test(url.pathname)
     if (writes && this.answerLost !== null) {
       if (this.answerLost === 'saved' && key)

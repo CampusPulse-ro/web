@@ -208,6 +208,7 @@ export function ChoiceView({
           cmid={cmid}
           kind="signupOpens"
           watched={data.watched}
+          opensAt={opensAt}
           onOpen={() => void choice.refetch()}
           className="cp-list"
         />

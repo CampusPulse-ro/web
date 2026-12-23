@@ -461,3 +461,21 @@ export const cvStatus: Schemas['CampusVirtualStatus'] = {
   expiresAt: inDays(54),
   refusedAt: null,
 }
+/** Campus Virtual refused the access an hour ago, and the inbox says so. */
+export const endedStatus: Schemas['CampusVirtualStatus'] = {
+  ...cvStatus,
+  status: 'reconnect',
+  connected: false,
+  expiresAt: null,
+  refusedAt: new Date(NOW.getTime() - 3_600_000).toISOString(),
+}
+export const accessEnded: Schemas['NotificationItem'] = {
+  id: '5f0c0a52-0000-4000-8000-000000000181',
+  kind: 'campusVirtual',
+  courseId: null,
+  title: 'Campus Virtual access ended',
+  body: 'Connect again to keep getting your grades and messages.',
+  target: 'connect',
+  createdAt: NOW.toISOString(),
+  read: false,
+}

@@ -207,7 +207,11 @@ export function ActivityView({
       {/* Linking or connecting is the panel's to say; how fresh the data is, each view says for
           its own (one line, not two that disagree: #115). */}
       {(problem === 'notLinked' || problem === 'notConnected' || problem === 'reconnect') && (
-        <CvNotice problem={problem} context="activity" />
+        <CvNotice
+          problem={problem}
+          context="activity"
+          savedAt={query.data ? query.dataUpdatedAt : undefined}
+        />
       )}
       {body && (
         <div className="@container">

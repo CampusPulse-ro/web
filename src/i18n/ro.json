@@ -433,6 +433,8 @@
       "connected": "Conectat",
       "connectedAs": "Conectat ca {{name}}",
       "connectedSince": "Din {{date}}",
+      "connectedUntil": "Cel mult până pe {{date}}",
+      "connectedUntilWhy": "Campus Virtual îl poate încheia mai devreme. Atunci te conectezi din nou.",
       "notConnected": "Neconectat",
       "notConnectedBody": "Conectează-l ca să ai cursurile, termenele și notele în CampusPulse.",
       "connect": "Conectează",
@@ -458,9 +460,11 @@
     "notice": {
       "linkUpt": "Asociază contul UPT",
       "connect": "Conectează",
-      "reconnect": "Reconectează",
-      "expired": "Campus Virtual îți cere să te conectezi din nou: accesul a expirat.",
-      "expiredOn": "Campus Virtual îți cere să te conectezi din nou: accesul a expirat pe {{date}}."
+      "reconnect": "Conectează din nou",
+      "ended": "Accesul tău la Campus Virtual s-a încheiat.",
+      "endedOn": "Accesul tău la Campus Virtual s-a încheiat pe {{date}}.",
+      "endedSaved": "Vezi ce s-a salvat la {{when}}.",
+      "endedNothing": "Conectează-te din nou ca să vezi asta."
     }
   },
   "time": {
@@ -2515,6 +2519,7 @@
   "remind": {
     "quiz": "Amintește-mi cu 10 minute înainte și când se deschide",
     "signup": "Amintește-mi când se deschide",
+    "accessEnds": "Accesul tău la Campus Virtual se încheie pe {{date}}, înainte să se deschidă. Conectează-te din nou până atunci, altfel mementoul nu poate veni.",
     "where": "În Notificări aici și pe telefon, dacă ai CampusPulse acolo",
     "pushOff": "În Notificări aici. Mementourile pe telefon sunt oprite din Profil.",
     "toggle": "Amintește-mi când se deschide {{name}}",

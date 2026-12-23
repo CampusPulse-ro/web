@@ -55,6 +55,8 @@ export function CvNotice({
         user={user}
         linkUpt={t(`cvState.notLinked.${context}`)}
         connect={t(`cvState.notConnected.${context}`)}
+        // Something to load again and no copy of it: nothing is shown.
+        savedAt={savedAt ?? (onRetry ? null : undefined)}
         className={className}
       />
     ) : null

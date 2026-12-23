@@ -6,6 +6,7 @@ import { useAuth } from '../auth'
 import { Banner } from '../components/Banner'
 import { Button } from '../components/Button'
 import { useDateTimeFormat } from '../i18n/format'
+import { useSavedWhen } from '../i18n/savedWhen'
 import { useCampusVirtualConnect } from './connectContext'
 
 /**
@@ -19,16 +20,20 @@ export function CampusVirtualNotice({
   user,
   linkUpt: linkUptLine,
   connect: connectLine,
+  savedAt,
   className,
 }: {
   user: Me
   linkUpt: string
   connect: string
+  /** When the copy on screen was saved; null: nothing is shown; left out: it isn't about that. */
+  savedAt?: number | null
   className?: string
 }) {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const format = useDateTimeFormat()
+  const savedWhen = useSavedWhen()
   const { linkUpt, uptBusy } = useAuth()
   const { supported, connect, leaving } = useCampusVirtualConnect()
   const status = useCampusVirtual(user.uptLinked)
@@ -62,9 +67,18 @@ export function CampusVirtualNotice({
   if (state !== 'notConnected' && state !== 'reconnect') return null
   const expired = state === 'reconnect'
   const refusedAt = status.data?.refusedAt
-  const expiredLine = refusedAt
-    ? t('campusVirtual.notice.expiredOn', { date: format.date(Date.parse(refusedAt)) })
-    : t('campusVirtual.notice.expired')
+  const expiredLine = [
+    refusedAt
+      ? t('campusVirtual.notice.endedOn', { date: format.date(Date.parse(refusedAt)) })
+      : t('campusVirtual.notice.ended'),
+    savedAt
+      ? t('campusVirtual.notice.endedSaved', { when: savedWhen(savedAt) })
+      : savedAt === null
+        ? t('campusVirtual.notice.endedNothing')
+        : '',
+  ]
+    .join(' ')
+    .trim()
 
   return (
     <Banner
