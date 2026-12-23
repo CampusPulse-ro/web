@@ -6,6 +6,7 @@ import { ErrorBoundary } from './components/ErrorBoundary'
 import { PageFlight } from './components/PageFlight'
 import { PageLoading } from './components/PageLoading'
 import { ProtectedRoute, useAuth } from './auth'
+import { useAccountLanguage } from './auth/accountLanguage'
 import { CampusVirtualOffer } from './campusVirtual/CampusVirtualConnect'
 import { Avatar } from './components/Avatar'
 import { Logo } from './components/Logo'
@@ -54,6 +55,7 @@ function Shell() {
   const dock = ws.windowClass === 'expanded' ? dockWidth(ws.layout) : 0
 
   useTitleCount(useNotificationCount())
+  useAccountLanguage(user)
 
   return (
     <>

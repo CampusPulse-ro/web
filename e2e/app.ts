@@ -75,6 +75,10 @@ export class MadeUpApi {
     'POST /me/sessions/sign-out-others': () =>
       this.refreshes > 1 ? { signedOut: 2 } : refuse(409, { type: 'session-unknown' }),
     'GET /me': () => this.me,
+    'PUT /me/language': ({ body }) => {
+      this.me = { ...this.me, ...(body() as Pick<typeof data.me, 'language'>) }
+      return null
+    },
     'DELETE /me/identities/upt-microsoft': () =>
       this.unlinkNeedsCode
         ? refuse(409, { type: 'unlink-code-required', emailHint: 'a***@old.example' })
