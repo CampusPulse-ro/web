@@ -28,7 +28,7 @@ export const fade: Transition = { duration: 0.15, ease: [0.2, 0, 0, 1] }
 /** The springs as CSS easing strings, for animations that take one (WAAPI: NumberFlow, the page's
  * glide beside a docking panel). */
 export const easing = {
-  /** `PANEL_FLIGHT` (`workspace/PanelFrame.tsx`), sampled over the time it takes to land. */
+  /** `PANEL_FLIGHT` (`workspace/flight.ts`), sampled over the time it takes to land. */
   panelFlight: {
     ms: 340,
     curve:

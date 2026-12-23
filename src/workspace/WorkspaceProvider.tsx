@@ -20,6 +20,7 @@ import {
   type WindowClass,
   type WorkspaceApi,
 } from './context'
+import { rowSelector, sourceOf } from './flight'
 import { placePanels, type Zone } from './geometry'
 import * as L from './layout'
 import { kindOf, loadMemory, saveMemory, type KindMemory, type PanelMemory } from './memory'
@@ -58,16 +59,38 @@ const widthFor = (memory: KindMemory | undefined, viewport: { w: number }) =>
     ? Math.max(L.COLUMN_MIN, Math.min(memory.width, L.columnMax(viewport.w)))
     : L.COLUMN_DEFAULT
 
-const rowSelector = (ref: PanelRef) => `[data-panel-origin="${CSS.escape(ref)}"]`
-
-/** The row a panel opened from, if it is on screen now (the flight back lands there). */
-function originRow(ref: PanelRef): L.Box | null {
-  const row = document.querySelector(rowSelector(ref))
-  if (!row) return null
+const onScreen = (row: Element) => {
   const rect = row.getBoundingClientRect()
-  const visible =
-    rect.width > 0 && rect.bottom > 0 && rect.top < window.innerHeight && rect.right > 0
-  return visible ? { x: rect.left, y: rect.top, w: rect.width, h: rect.height } : null
+  return rect.width > 0 && rect.bottom > 0 && rect.top < window.innerHeight && rect.right > 0
+}
+
+/**
+ * Where a closing panel goes: into what it was opened from, if that is on screen now, else into
+ * another row that names it.
+ */
+function wayBack(ref: PanelRef, opener: Element | undefined): Exit | null {
+  const row =
+    opener?.isConnected && onScreen(opener)
+      ? opener
+      : [...document.querySelectorAll(rowSelector(ref))].find(onScreen)
+  return row ? { to: 'row', row, source: sourceOf(row, cachedPanelInfo(ref)?.title) } : null
+}
+
+/**
+ * Focus goes back to what opened a panel, or to the page. The page may have laid itself out again
+ * meanwhile (narrower beside the dock): then the row that names this panel stands in for the one
+ * that opened it (#103).
+ */
+function focusOpener(ref: PanelRef, opener: Element | undefined) {
+  window.requestAnimationFrame(() => {
+    const row = opener?.isConnected ? opener : document.querySelector(`#main ${rowSelector(ref)}`)
+    // A row that isn't a button itself (the student's own deadline) has the one that opens it.
+    const target = row?.matches('a, button')
+      ? row
+      : (row?.querySelector<HTMLElement>('a, button') ?? row)
+    if (target instanceof HTMLElement) target.focus({ preventScroll: true })
+    else document.getElementById('main')?.focus({ preventScroll: true })
+  })
 }
 
 /** The `open` parameter: the open panels, in order. */
@@ -283,18 +306,25 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
   const focus = useCallback(
     (ref: PanelRef) => {
       let next = current.current
-      if (L.placeOf(next, ref) === 'min') {
+      const shelved = L.placeOf(next, ref) === 'min'
+      if (shelved) {
         // It grows back out of its shelf chip.
-        const chip = document.querySelector(`[data-shelf-chip="${CSS.escape(ref)}"]`)
+        const chip = document.querySelector(`[data-shelf-chip="${CSS.escape(ref)}"]`)?.parentElement
         if (chip)
-          origins.current.set(ref, { rect: chip.getBoundingClientRect(), at: performance.now() })
+          origins.current.set(ref, {
+            source: sourceOf(chip, cachedPanelInfo(ref)?.title),
+            at: performance.now(),
+          })
         exits.current.delete(ref)
-        next = fitNow(L.restore(next, ref), ref).layout
+        const fitted = fitNow(L.restore(next, ref), ref)
+        for (const gone of fitted.minimised) exits.current.set(gone, { to: 'shelf' })
+        next = fitted.layout
       }
       next = L.bringToFront(next, ref)
       focusTimes.current.set(ref, performance.now())
       if (next !== current.current) setLayout(next, ref)
-      flash(ref)
+      // Which one it is: said by its coming out of the shelf, else by a flash of its header.
+      if (!shelved) flash(ref)
       focusTitle(ref)
     },
     [fitNow, flash, focusTitle, setLayout],
@@ -374,10 +404,12 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     focusTimes.current.set(ref, performance.now())
     exits.current.delete(ref)
     if (from) {
-      origins.current.set(ref, { rect: from.getBoundingClientRect(), at: performance.now() })
+      const title = cachedPanelInfo(ref)?.title
+      origins.current.set(ref, { source: sourceOf(from, title), at: performance.now() })
       openers.current.set(ref, from)
     }
     const { layout: next, minimised } = fitNow(L.openRef(before, ref, openAs(ref, before)), ref)
+    for (const gone of minimised) exits.current.set(gone, { to: 'shelf' })
     setLayout(next, ref)
     if (!place) writeUrl(L.refsOf(next), windowClass === 'compact', { panel: ref })
     if (place === 'min') flash(ref)
@@ -403,8 +435,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
 
   const closeNow = (ref: PanelRef) => {
     // Measured now, while the row is where the student sees it: the panel flies back there.
-    const row = originRow(ref)
-    exits.current.set(ref, row ? { to: 'row', box: row } : null)
+    exits.current.set(ref, wayBack(ref, openers.current.get(ref)))
     origins.current.delete(ref)
     setSwaps((all) => {
       if (!(ref in all)) return all
@@ -421,18 +452,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       pendingSearch.current = null
       navigate(-1)
     } else writeUrl(L.refsOf(next))
-    // Focus goes back to what opened it, or to the page.
-    // The page may have laid itself out again meanwhile (narrower beside the dock): then the
-    // row that names this panel stands in for the one that opened it (#103).
-    window.requestAnimationFrame(() => {
-      const row = opener?.isConnected ? opener : document.querySelector(`#main ${rowSelector(ref)}`)
-      // A row that isn't a button itself (the student's own deadline) has the one that opens it.
-      const target = row?.matches('a, button')
-        ? row
-        : (row?.querySelector<HTMLElement>('a, button') ?? row)
-      if (target instanceof HTMLElement) target.focus({ preventScroll: true })
-      else document.getElementById('main')?.focus({ preventScroll: true })
-    })
+    focusOpener(ref, opener)
   }
 
   // A narrower window: the dock gives way as it would for a new panel (no snackbar).
@@ -479,12 +499,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     frameKey: (ref) => swaps[ref]?.frame ?? ref,
     focus,
     minimise: (ref) => {
-      // It shrinks into the shelf, at the page area's bottom right.
-      const right = viewport.w - (windowClass === 'expanded' ? L.dockWidth(current.current) : 0)
-      exits.current.set(ref, {
-        to: 'shelf',
-        box: { x: right - 216, y: viewport.h - 64, w: 200, h: 48 },
-      })
+      exits.current.set(ref, { to: 'shelf' })
       setLayout(L.minimise(current.current, ref), ref)
       announce(t('panel.said.minimised', { title: titleOf(ref) }))
       window.requestAnimationFrame(() => document.getElementById('main')?.focus())

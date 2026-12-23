@@ -1,12 +1,11 @@
-import { useEffect, useState } from 'react'
+import { startTransition, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { Icon } from '../components/Icon'
 import { Skeleton } from '../components/Skeleton'
 import { NothingSaved } from '../components/LoadStates'
 import { waitingOffline } from '../api/queryState'
-import { useRelativeDue } from '../i18n/due'
-import { useDateTimeFormat, useMinute } from '../i18n/format'
+import { useDateTimeFormat } from '../i18n/format'
 import { AssignmentDates } from './AssignmentDates'
 import { GradeCard, PreviousAttempts } from './assign/Feedback'
 import { Intro } from './assign/Intro'
@@ -21,9 +20,9 @@ import { shortCodeOf, useCourseLooks, type CourseLook, type CourseRef } from './
 import { CvLink } from './CvLink'
 import { CvNotice } from './CvNotice'
 import { dateTimeOptions } from './dates'
+import { DueLine } from './DueLine'
 import { rememberActivity } from './hints'
 import { usePanelInfo, type PanelInfo } from './info'
-import { useCvAssignment } from '../api/useCampusVirtualActivities'
 import { eventWordOf, KIND_ICON, materialKinds, type EventWord } from './kinds'
 import { MaterialView } from './MaterialView'
 import { ChoiceView } from './choice/ChoiceView'
@@ -68,6 +67,11 @@ export function ActivityView({
 }) {
   const { t } = useTranslation()
   const { info, pending, problem, missing, query } = usePanelInfo(panelRef)
+  // On the phone the heading comes first; the rest is built between the frames of the screen
+  // opening, not before its first one (#207). (A panel's frame has the heading, and does the same
+  // with the whole view.)
+  const [body, setBody] = useState(frame !== 'screen')
+  useEffect(() => startTransition(() => setBody(true)), [])
   // A quiz attempt on screen takes the view's whole width (no When beside it).
   const [attempting, setAttempting] = useState(false)
   // Kept for this tab, so the view stays when the activity leaves the timeline (handed in). Only
@@ -91,7 +95,7 @@ export function ActivityView({
         {frame !== 'panel' && (
           <GradesHeading info={info} titleId={titleId} linkCourse={frame === 'pane'} />
         )}
-        <GradesView courseId={info.courseId} />
+        {body && <GradesView courseId={info.courseId} />}
       </div>
     )
 
@@ -118,7 +122,7 @@ export function ActivityView({
             {info.title}
           </h2>
         )}
-        <NotificationsView />
+        {body && <NotificationsView />}
       </div>
     )
 
@@ -146,7 +150,7 @@ export function ActivityView({
         {problem ? (
           <CvNotice problem={problem} context="activity" />
         ) : (
-          <NewsView courseId={info.courseId} />
+          body && <NewsView courseId={info.courseId} />
         )}
       </div>
     )
@@ -206,52 +210,54 @@ export function ActivityView({
           {t('activity.leftTimeline')}
         </p>
       )}
-      <div className="@container">
-        <div
-          className={`grid gap-6 ${
-            info.dated && !attempting
-              ? '@min-[720px]:grid-cols-[minmax(0,1fr)_280px] @min-[720px]:gap-10'
-              : ''
-          }`}
-        >
-          <div className="flex min-w-0 flex-col gap-4">
-            {frame === 'panel' && info.dated && <DueLine info={info} />}
-            {info.activity === 'assign' ? (
-              <>
-                {/* Graded: the grade and the teacher's feedback first (spec 05 §5.9). */}
-                <GradeCard info={info} />
-                <Intro cmid={info.cmid} />
-                <SubmissionCard info={info} frame={frame} />
-                <PreviousAttempts info={info} />
-                <SubmissionComments
-                  courseId={info.course?.id ?? null}
-                  cmid={info.cmid}
-                  course={info.course ? shortCodeOf(info.course) : info.title}
-                />
-              </>
-            ) : info.activity === 'forum' ? (
-              <ForumView cmid={info.cmid} courseId={info.course?.id ?? null} />
-            ) : info.activity === 'choice' || info.activity === 'choicegroup' ? (
-              <ChoiceView cmid={info.cmid} />
-            ) : info.activity === 'quiz' ? (
-              <QuizView cmid={info.cmid} frame={frame} onAttempting={setAttempting} />
-            ) : info.activity === 'questionnaire' ? (
-              <QuestionnaireView cmid={info.cmid} onAnswering={setAttempting} />
-            ) : info.activity === 'attendance' ? (
-              <AttendanceView cmid={info.cmid} />
-            ) : info.activity === 'feedback' ? (
-              <FeedbackView cmid={info.cmid} onAnswering={setAttempting} />
-            ) : info.activity === 'data' ? (
-              <DatabaseView cmid={info.cmid} />
-            ) : material ? (
-              <MaterialView info={info} />
-            ) : (
-              <CvOnlyCard info={info} />
-            )}
+      {body && (
+        <div className="@container">
+          <div
+            className={`grid gap-6 ${
+              info.dated && !attempting
+                ? '@min-[720px]:grid-cols-[minmax(0,1fr)_280px] @min-[720px]:gap-10'
+                : ''
+            }`}
+          >
+            <div className="flex min-w-0 flex-col gap-4">
+              {frame === 'panel' && info.dated && <DueLine info={info} />}
+              {info.activity === 'assign' ? (
+                <>
+                  {/* Graded: the grade and the teacher's feedback first (spec 05 §5.9). */}
+                  <GradeCard info={info} />
+                  <Intro cmid={info.cmid} />
+                  <SubmissionCard info={info} frame={frame} />
+                  <PreviousAttempts info={info} />
+                  <SubmissionComments
+                    courseId={info.course?.id ?? null}
+                    cmid={info.cmid}
+                    course={info.course ? shortCodeOf(info.course) : info.title}
+                  />
+                </>
+              ) : info.activity === 'forum' ? (
+                <ForumView cmid={info.cmid} courseId={info.course?.id ?? null} />
+              ) : info.activity === 'choice' || info.activity === 'choicegroup' ? (
+                <ChoiceView cmid={info.cmid} />
+              ) : info.activity === 'quiz' ? (
+                <QuizView cmid={info.cmid} frame={frame} onAttempting={setAttempting} />
+              ) : info.activity === 'questionnaire' ? (
+                <QuestionnaireView cmid={info.cmid} onAnswering={setAttempting} />
+              ) : info.activity === 'attendance' ? (
+                <AttendanceView cmid={info.cmid} />
+              ) : info.activity === 'feedback' ? (
+                <FeedbackView cmid={info.cmid} onAnswering={setAttempting} />
+              ) : info.activity === 'data' ? (
+                <DatabaseView cmid={info.cmid} />
+              ) : material ? (
+                <MaterialView info={info} />
+              ) : (
+                <CvOnlyCard info={info} />
+              )}
+            </div>
+            {info.dated && !attempting && <WhenList info={info} />}
           </div>
-          {info.dated && !attempting && <WhenList info={info} />}
         </div>
-      </div>
+      )}
     </div>
   )
 }
@@ -362,37 +368,6 @@ function GradesHeading({
         </h2>
       </div>
     </div>
-  )
-}
-
-/**
- * "Due in 7 days" in primary; once passed, the date it was due in error. An assignment with an
- * extension counts to the extension (the original due date stays in the When list).
- */
-export function DueLine({ info }: { info: Extract<PanelInfo, { kind: 'cv' }> }) {
-  const { t } = useTranslation()
-  const now = useMinute()
-  const relative = useRelativeDue()
-  const format = useDateTimeFormat()
-  const { detail } = useCvAssignment(info.course?.id ?? null, info.cmid, info.activity === 'assign')
-  const timeline = Date.parse(info.deadline.dueAt)
-  const extension = detail?.submission.extensionDueAt
-    ? Date.parse(detail.submission.extensionDueAt)
-    : null
-  const extended = extension !== null && extension > timeline
-  const dueAt = extended ? extension : timeline
-  const word = eventWordOf(info.deadline.eventType)
-  const past = dueAt < now
-  return (
-    <p className={`m-0 text-title-m tabular-nums ${past ? 'text-error' : 'text-primary'}`}>
-      {extended
-        ? past
-          ? t('activity.extendedPast', { date: format.custom(dueAt, dateTimeOptions) })
-          : t('activity.extendedFuture', { when: relative(dueAt, now) })
-        : past
-          ? t(`activity.past.${word}`, { date: format.custom(dueAt, dateTimeOptions) })
-          : t(`activity.future.${word}`, { when: relative(dueAt, now) })}
-    </p>
   )
 }
 

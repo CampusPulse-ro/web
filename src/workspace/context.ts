@@ -1,23 +1,22 @@
 import { createContext, useContext } from 'react'
 import type { PanelRef } from '../activities/refs'
+import type { Source } from './flight'
 import type { Zone } from './geometry'
 import { emptyLayout, type Box, type Layout } from './layout'
 
 /** The id of a panel's title (its heading, focused when it opens). */
 export const panelTitleId = (ref: PanelRef) => `panel-title-${ref.replace(/[^a-zA-Z0-9-]/g, '-')}`
 
-/** Where a panel opened from, for the flight back to it. */
+/** What a panel has just grown out of. */
 export interface Origin {
-  rect: DOMRect
+  source: Source
   at: number
 }
 
 export type WindowClass = 'compact' | 'medium' | 'expanded'
 
-export interface Exit {
-  to: 'row' | 'shelf'
-  box: Box
-}
+/** Where a leaving panel goes: back into its row, or into its chip on the shelf. */
+export type Exit = { to: 'row'; row: Element; source: Source } | { to: 'shelf' }
 
 export interface WorkspaceApi {
   layout: Layout

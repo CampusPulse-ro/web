@@ -1,7 +1,8 @@
-import { m, usePresence } from 'motion/react'
+import { m, useMotionValue, useMotionValueEvent, usePresence, useTransform } from 'motion/react'
 import {
   startTransition,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   type KeyboardEvent,
@@ -9,6 +10,7 @@ import {
 } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ActivityView } from '../activities/ActivityViewLazy'
+import { DueLine } from '../activities/DueLine'
 import { CourseAvatar } from '../activities/CourseAvatar'
 import { useCourseLooks } from '../activities/courseLook'
 import { cachedPanelInfo, usePanelInfo } from '../activities/info'
@@ -21,9 +23,28 @@ import { useSnackbar } from '../components/snackbarContext'
 import { useReducedMotion } from '../design/media'
 import { springs } from '../design/motion'
 import { panelTitleId, useWorkspace } from './context'
+import {
+  boxBetween,
+  clampOf,
+  colorBetween,
+  copyShownAt,
+  cornersBetween,
+  mix,
+  PANEL_FLIGHT,
+  PANEL_RADIUS,
+  rowSelector,
+  shownAt,
+  sourceOf,
+  titleBetween,
+  widthAt,
+  type Source,
+  type TitleMark,
+} from './flight'
 import { zoneAt, type Zone } from './geometry'
 import { canStackBelow, keepInside, type Box } from './layout'
 import { glideOffset } from './pagePlace'
+import { SourceCopy } from './SourceCopy'
+import { useFlight, useGlide } from './useFlight'
 import { useViewport } from './viewport'
 
 export type PanelMode = 'dock' | 'float' | 'max' | 'side'
@@ -38,39 +59,53 @@ function linkTo(ref: PanelRef) {
   return url.toString()
 }
 
-const rectBox = (rect: DOMRect): Box => ({
-  x: rect.left,
-  y: rect.top,
-  w: rect.width,
-  h: rect.height,
-})
-
-/** The rectangle of the row a panel came from, when it is on screen: where the row will be once
- * the page has stopped gliding. */
-function rowBoxOf(ref: PanelRef): Box | null {
-  const row = document.querySelector(`[data-panel-origin="${CSS.escape(ref)}"]`)
-  const rect = row?.getBoundingClientRect()
-  if (!rect || rect.width === 0 || rect.bottom <= 0 || rect.top >= window.innerHeight) return null
-  const glide = row?.closest('main') ? glideOffset() : { x: 0, y: 0 }
+/** The row's rectangle, if it is on screen: where the row will be once the page has stopped
+ * gliding. */
+function rowBoxOf(row: Element): Box | null {
+  const rect = row.getBoundingClientRect()
+  if (rect.width === 0 || rect.bottom <= 0 || rect.top >= window.innerHeight) return null
+  const glide = row.closest('main') ? glideOffset() : { x: 0, y: 0 }
   return { x: rect.left - glide.x, y: rect.top - glide.y, w: rect.width, h: rect.height }
 }
 
-/** The panel's flight to and from its row: quicker than the page's springs, no overshoot. */
-const PANEL_FLIGHT = {
-  type: 'spring',
-  stiffness: 620,
-  damping: 2 * 0.92 * Math.sqrt(620),
-  mass: 1,
-} as const
+/** The rectangle of a panel's chip on the shelf (past four: the shelf's last one). */
+function chipBoxOf(ref: PanelRef): Box | null {
+  const chip =
+    document.querySelector(`[data-shelf-chip="${CSS.escape(ref)}"]`)?.parentElement ??
+    document.querySelector('[data-shelf]')?.lastElementChild
+  // Its own size, not the size it is popping in from.
+  if (!(chip instanceof HTMLElement)) return null
+  const rect = chip.getBoundingClientRect()
+  const [w, h] = [chip.offsetWidth, chip.offsetHeight]
+  return { x: rect.left + (rect.width - w) / 2, y: rect.top + (rect.height - h) / 2, w, h }
+}
+
+/** The panel's title (`text-title-l`, under the 56 px header), from the panel's corner. */
+const TITLE: TitleMark = { x: 24, y: 56 + 14, size: 22, line: 28, spacing: 0, width: 0, lines: 2 }
+
+const SURFACE = 'var(--color-surface-container-low)'
+
+/** Where a flight starts or ends when it isn't the panel's place. */
+interface Away {
+  box: Box
+  /** The row or chip there, whose look it takes on. */
+  source: Source | null
+  /** Into its chip on the shelf, which comes up as the panel goes. */
+  fades?: boolean
+}
 
 /**
  * A workspace panel (`courses-ux/03` §3.4): a labelled region with a 56 px header (course chip,
  * kind, ⋮, maximise, minimise, close) that is also its drag handle, the activity's name as its
  * title, and the activity view scrolling below. Non-modal: the page and the other panels stay
- * usable. Opened from a row, the row's rectangle grows into the whole panel in one motion and the
- * content fades in as it lands; without one it slides in from the right. Closing shrinks the whole
- * panel back into its row (where the row is once the page has its new width) when it is on screen.
- * Reduced motion: it fades.
+ * usable.
+ *
+ * One object moves (#207): the row (or shelf chip) it is opened from grows into the panel, and
+ * the row's title travels to be the panel's. What the list already knew (the course, the kind,
+ * when it's due) and the buttons are there from the start, laid out at the size the panel will
+ * have, so nothing moves inside it; the rest of the row fades off it. Closing runs it all back
+ * into the row, where the row is once the page has its new width. Without a row it slides in
+ * from the right. Reduced motion: it fades.
  */
 export function PanelFrame({
   panelRef,
@@ -96,9 +131,6 @@ export function PanelFrame({
   const titleId = panelTitleId(panelRef)
   const section = useRef<HTMLElement>(null)
 
-  // Opened from a row (or a shelf chip): that rectangle flies into the header.
-  const [origin] = useState(() => (mode === 'side' || reduced ? null : ws.takeOrigin(panelRef)))
-  const [flyingIn, setFlyingIn] = useState(origin !== null)
   // While dragged by its header: the panel's box under the pointer.
   const [drag, setDrag] = useState<Box | null>(null)
   const [keyboard, setKeyboard] = useState<'move' | 'resize' | null>(null)
@@ -110,6 +142,8 @@ export function PanelFrame({
   const [content, setContent] = useState(false)
   useEffect(() => startTransition(() => setContent(true)), [])
   const previous = ws.backOf(panelRef)
+  /** The list knew when it's due: said while the rest is built, where the view will say it. */
+  const known = info?.kind === 'cv' && info.dated ? <DueLine info={info} /> : undefined
 
   const title =
     info?.title ?? (panelRef.startsWith('cm:') ? t('panel.activity') : t('panel.untitled'))
@@ -120,18 +154,107 @@ export function PanelFrame({
   // Not `mode`: a maximised side sheet is still a side sheet (#203).
   const maximised = where.maximised === panelRef
 
-  // Leaving: back to its row, into the shelf, or out to the right (a fade under reduced motion).
-  const exit = !isPresent && !reduced && mode !== 'side' ? ws.exitTo(panelRef) : null
+  const leaving = !isPresent
   const fullBox = drag ?? box
-  // One object both ways: the row's rectangle grows into the whole panel, and the whole panel
-  // shrinks back into its row (the panel's own surface and content hide under it meanwhile).
-  const flight =
-    exit?.to === 'row'
-      ? { from: fullBox, to: exit.box, back: true }
-      : flyingIn && origin
-        ? { from: rectBox(origin.rect), to: fullBox, back: false }
+  const { progress, fly } = useFlight(reduced ? 1 : 0)
+  // Where it comes from (a row, a shelf chip, else the right edge), then where it goes; null while
+  // it is in its place.
+  const [away, setAway] = useState<Away | null>(() => {
+    if (reduced) return null
+    const source = ws.takeOrigin(panelRef)?.source ?? null
+    return { box: source?.box ?? { ...box, x: viewport.w + 16 }, source }
+  })
+  const latest = useRef({ ws, title, box, viewport, safeToRemove })
+  useLayoutEffect(() => {
+    latest.current = { ws, title, box, viewport, safeToRemove }
+  })
+  useLayoutEffect(() => {
+    const page = section.current?.ownerDocument
+    if (reduced || !page) return
+    if (!leaving) {
+      fly(1, () => setAway(null))
+      return
+    }
+    // Looked up as it leaves, once the page has its new width: the row may be elsewhere, with
+    // other lines, and the chip is only there now.
+    const { ws, title, box, viewport, safeToRemove } = latest.current
+    const exit = ws.exitTo(panelRef)
+    // Built anew in the page's new layout, it is found by its name.
+    const row =
+      exit?.to === 'row'
+        ? exit.row.isConnected
+          ? exit.row
+          : page.querySelector(rowSelector(panelRef))
         : null
-  const landed = !flyingIn && !(exit?.to === 'row')
+    const chip = exit?.to === 'shelf' ? chipBoxOf(panelRef) : null
+    const home = row && rowBoxOf(row)
+    setAway(
+      row && home
+        ? { box: home, source: sourceOf(row, title) }
+        : chip
+          ? { box: chip, source: null, fades: true }
+          : { box: { ...box, x: viewport.w + 16 }, source: null },
+    )
+    fly(0, () => safeToRemove?.())
+  }, [leaving, reduced, panelRef, fly])
+
+  // The box: read from the flight while it is away, moved from place to place else (docked, a
+  // divider dragged, maximised).
+  const start = away ? away.box : box
+  const left = useMotionValue(start.x)
+  const top = useMotionValue(start.y)
+  const width = useMotionValue(start.w)
+  const height = useMotionValue(start.h)
+  const opacity = useMotionValue(reduced ? 0 : 1)
+  const draw = () => {
+    if (!away) return
+    const p = progress.get()
+    const now = boxBetween(away.box, fullBox, p)
+    left.set(now.x)
+    top.set(now.y)
+    width.set(now.w)
+    height.set(now.h)
+    opacity.set(away.fades ? shownAt(p) : 1)
+  }
+  useLayoutEffect(draw)
+  useMotionValueEvent(progress, 'change', draw)
+  const still = away === null
+  // It follows the pointer; leaving the dock, it eases to its floating size.
+  const move = reduced || drag ? { duration: 0 } : PANEL_FLIGHT
+  const size = reduced ? { duration: 0 } : drag ? springs.spatialFast : PANEL_FLIGHT
+  useGlide(left, fullBox.x, move, still)
+  useGlide(top, fullBox.y, move, still)
+  useGlide(width, fullBox.w, size, still)
+  useGlide(height, fullBox.h, size, still)
+  useGlide(
+    opacity,
+    reduced && leaving ? 0 : 1,
+    { duration: 0.15, onComplete: () => (reduced && leaving ? safeToRemove?.() : undefined) },
+    reduced,
+  )
+
+  // What is on it.
+  const source = away?.source ?? null
+  const backgroundColor = useTransform(progress, (p) =>
+    source ? colorBetween(source.color, SURFACE, p) : SURFACE,
+  )
+  const borderRadius = useTransform(progress, (p) =>
+    source ? cornersBetween(source.radius, PANEL_RADIUS, p) : PANEL_RADIUS,
+  )
+  const shown = useTransform(progress, (p) => (source ? shownAt(p) : 1))
+  const copyShown = useTransform(progress, copyShownAt)
+  // The title travels, and what is around it moves up or down as far, so it never crosses it.
+  const named = source?.title ?? null
+  const around = useTransform(progress, (p) => (named ? mix(named.y - TITLE.y, 0, p) : 0))
+  const titled = (p: number) => titleBetween(named ?? TITLE, TITLE, named ? p : 1)
+  const titleX = useTransform(progress, (p) => titled(p).x)
+  const titleY = useTransform(
+    progress,
+    (p) => titled(p).y - (named ? mix(named.y - TITLE.y, 0, p) : 0),
+  )
+  const titleScale = useTransform(progress, (p) => titled(p).scale)
+  const titleSpacing = useTransform(progress, (p) => titled(p).letterSpacing)
+  const titleLine = useTransform(progress, (p) => `${titled(p).lineHeight}px`)
 
   const finishDrag = (zone: Zone, dropped: Box) => {
     switch (zone.action) {
@@ -370,71 +493,29 @@ export function PanelFrame({
     { label: t('common.close'), icon: 'close', onSelect: () => ws.close(panelRef) },
   ]
 
-  const place = { left: fullBox.x, top: fullBox.y, width: fullBox.w, height: fullBox.h }
-  const slideFrom = { ...place, left: viewport.w + 16 }
-  const exitTarget =
-    exit?.to === 'row'
-      ? { opacity: 1, transition: { duration: 0 } }
-      : exit?.to === 'shelf'
-        ? {
-            left: exit.box.x,
-            top: exit.box.y,
-            width: exit.box.w,
-            height: exit.box.h,
-            opacity: 0,
-            transition: { ...springs.spatialDefault, opacity: springs.effectsDefault },
-          }
-        : reduced || mode === 'side'
-          ? { opacity: 0, transition: springs.effectsFast }
-          : { ...slideFrom, transition: springs.effectsDefault }
-
   return (
-    <>
-      <m.section
-        ref={section}
-        role="region"
-        aria-labelledby={titleId}
-        data-panel={panelRef}
-        tabIndex={-1}
-        className={`fixed flex flex-col rounded-xl outline-none ${
-          mode === 'float' || mode === 'max' ? 'cp-panel--raised' : ''
-        } ${keyboard ? 'cp-panel--keyboard' : ''}`}
-        style={{ zIndex: drag ? 40 : z }}
-        initial={origin ? place : reduced || mode === 'side' ? { ...place, opacity: 0 } : slideFrom}
-        animate={{ ...place, opacity: 1 }}
-        exit={exitTarget}
-        transition={
-          drag
-            ? // It follows the pointer; leaving the dock, it eases to its floating size.
-              reduced
-              ? { duration: 0 }
-              : {
-                  default: { duration: 0 },
-                  width: springs.spatialFast,
-                  height: springs.spatialFast,
-                }
-            : reduced
-              ? { default: { duration: 0 }, opacity: { duration: 0.15 } }
-              : springs.spatialDefault
-        }
-        onFocusCapture={() => ws.touch(panelRef)}
-        onPointerDownCapture={() => ws.touch(panelRef)}
-        onKeyDown={onKeyDown}
-        onAnimationComplete={() => {
-          if (!isPresent && exit?.to !== 'row') safeToRemove?.()
-        }}
-      >
-        {/* the surface: under the flight while it flies (the same colour where they meet) */}
-        <div
-          aria-hidden="true"
-          className="absolute inset-0 rounded-xl bg-surface-container-low"
-          style={{ opacity: landed ? 1 : 0 }}
-        />
+    <m.section
+      ref={section}
+      role="region"
+      aria-labelledby={titleId}
+      data-panel={panelRef}
+      tabIndex={-1}
+      className={`fixed rounded-xl outline-none ${
+        mode === 'float' || mode === 'max' ? 'cp-panel--raised' : ''
+      } ${keyboard ? 'cp-panel--keyboard' : ''}`}
+      style={{ left, top, width, height, opacity, zIndex: drag ? 40 : z }}
+      onFocusCapture={() => ws.touch(panelRef)}
+      onPointerDownCapture={() => ws.touch(panelRef)}
+      onKeyDown={onKeyDown}
+    >
+      {/* The moving box: its fill and corners go from the row's to the panel's, and what is on it
+          is cut at its edges. */}
+      <m.div className="absolute inset-0 overflow-hidden" style={{ backgroundColor, borderRadius }}>
+        {source && <SourceCopy source={source} opacity={copyShown} />}
+        {/* The size it will have, not the box's as it moves: nothing in it is laid out again. */}
         <m.div
-          className="relative flex min-h-0 flex-1 flex-col"
-          initial={{ opacity: origin ? 0 : 1 }}
-          animate={{ opacity: landed && exit?.to !== 'shelf' ? 1 : 0 }}
-          transition={landed ? springs.effectsFast : { duration: 0 }}
+          className="relative flex flex-col"
+          style={{ width: fullBox.w, height: fullBox.h, y: around }}
         >
           <div className="relative flex flex-none flex-col rounded-t-xl">
             <m.div
@@ -449,7 +530,9 @@ export function PanelFrame({
               animate={{ backgroundColor: 'rgba(0,0,0,0)' }}
               transition={springs.effectsSlow}
             />
-            <div
+            <m.div
+              // As wide as the box is now: its buttons stay at the edge as it moves.
+              style={{ opacity: shown, width }}
               className={`relative flex h-14 items-center gap-1 pr-1 pl-4 ${
                 mode === 'side' ? '' : 'cursor-grab touch-none select-none active:cursor-grabbing'
               }`}
@@ -498,105 +581,58 @@ export function PanelFrame({
                 label={t('panel.closeNamed', { title })}
                 onClick={() => ws.close(panelRef)}
               />
-            </div>
-            <h2
+            </m.div>
+            <m.h2
               id={titleId}
               tabIndex={-1}
               className="m-0 line-clamp-2 px-6 pb-3 text-title-l outline-none focus-visible:underline"
+              style={{
+                x: titleX,
+                y: titleY,
+                scale: titleScale,
+                letterSpacing: titleSpacing,
+                lineHeight: titleLine,
+                opacity: named ? 1 : shown,
+                originX: `${TITLE.x}px`,
+                originY: `${TITLE.y - 56}px`,
+                ...(leaving && named
+                  ? { ...clampOf(named), width: widthAt(named, TITLE) + 2 * TITLE.x }
+                  : {}),
+              }}
             >
               {title}
-            </h2>
+            </m.h2>
           </div>
-          <m.div
-            key={panelRef}
-            className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 pt-1 pb-6"
-            initial={{ opacity: origin || panelRef !== firstRef ? 0 : 1 }}
-            animate={{ opacity: landed ? 1 : 0 }}
-            transition={landed ? springs.effectsFast : { duration: 0 }}
-          >
-            {content && (
-              <ActivityView panelRef={panelRef} frame="panel" onGone={() => ws.close(panelRef)} />
-            )}
+          <m.div style={{ opacity: shown }} className="flex min-h-0 flex-1 flex-col">
+            <m.div
+              key={panelRef}
+              className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 pt-1 pb-6"
+              initial={{ opacity: panelRef !== firstRef ? 0 : 1 }}
+              animate={{ opacity: 1 }}
+              transition={springs.effectsFast}
+            >
+              {content ? (
+                <ActivityView
+                  panelRef={panelRef}
+                  frame="panel"
+                  known={known}
+                  onGone={() => ws.close(panelRef)}
+                />
+              ) : (
+                known
+              )}
+            </m.div>
           </m.div>
         </m.div>
-        {keyboard && (
-          <p className="pointer-events-none absolute inset-x-4 bottom-4 m-0 rounded-md bg-inverse-surface px-3 py-2 text-body-s text-inverse-on-surface">
-            {keyboard === 'move' ? t('panel.moveHint') : t('panel.resizeHint')}
-          </p>
-        )}
-        {mode === 'dock' && column !== null && <ColumnResize column={column} width={box.w} />}
-        {mode === 'float' && <FloatResize panelRef={panelRef} box={box} />}
-      </m.section>
-
-      {flight && (
-        <m.div
-          aria-hidden="true"
-          className="pointer-events-none fixed overflow-hidden"
-          style={{ zIndex: 45 }}
-          initial={{
-            left: flight.from.x,
-            top: flight.from.y,
-            width: flight.from.w,
-            height: flight.from.h,
-            borderRadius: flight.back ? 28 : 20,
-            backgroundColor: flight.back
-              ? 'var(--color-surface-container-low)'
-              : 'var(--color-surface-container)',
-          }}
-          // Back to its row: where the row is when the flight starts, measured after this commit
-          // (closing a docked panel widens the page in it; measured at the tap it would be stale).
-          variants={{
-            land: () => {
-              const to = rowBoxOf(panelRef) ?? flight.to
-              return {
-                left: to.x,
-                top: to.y,
-                width: to.w,
-                height: to.h,
-                borderRadius: 20,
-                backgroundColor: 'var(--color-surface-container)',
-              }
-            },
-          }}
-          animate={
-            flight.back
-              ? 'land'
-              : {
-                  left: flight.to.x,
-                  top: flight.to.y,
-                  width: flight.to.w,
-                  height: flight.to.h,
-                  borderRadius: 28,
-                  backgroundColor: 'var(--color-surface-container-low)',
-                }
-          }
-          transition={PANEL_FLIGHT}
-          onAnimationComplete={() => {
-            if (flight.back) safeToRemove?.()
-            else setFlyingIn(false)
-          }}
-        >
-          <m.span
-            className="absolute top-0 left-0 line-clamp-2 px-4 py-4 text-body-l"
-            style={{ width: flight.back ? flight.to.w : flight.from.w }}
-            initial={{ opacity: flight.back ? 0 : 1 }}
-            animate={{ opacity: flight.back ? 1 : 0 }}
-            transition={flight.back ? { duration: 0.14, delay: 0.1 } : { duration: 0.1 }}
-          >
-            {title}
-          </m.span>
-          <m.span
-            className="absolute top-14 left-0 line-clamp-2 px-6 text-title-l"
-            style={{ width: flight.back ? flight.from.w : flight.to.w }}
-            initial={{ opacity: flight.back ? 1 : 0 }}
-            animate={{ opacity: flight.back ? 0 : 1 }}
-            transition={flight.back ? { duration: 0.08 } : { duration: 0.14, delay: 0.08 }}
-          >
-            {title}
-          </m.span>
-        </m.div>
+      </m.div>
+      {keyboard && (
+        <p className="pointer-events-none absolute inset-x-4 bottom-4 m-0 rounded-md bg-inverse-surface px-3 py-2 text-body-s text-inverse-on-surface">
+          {keyboard === 'move' ? t('panel.moveHint') : t('panel.resizeHint')}
+        </p>
       )}
-    </>
+      {mode === 'dock' && column !== null && <ColumnResize column={column} width={box.w} />}
+      {mode === 'float' && <FloatResize panelRef={panelRef} box={box} />}
+    </m.section>
   )
 }
 
