@@ -23,6 +23,7 @@ import {
 import { placePanels, type Zone } from './geometry'
 import * as L from './layout'
 import { kindOf, loadMemory, saveMemory, type KindMemory, type PanelMemory } from './memory'
+import { holdPlace } from './pagePlace'
 import { useViewport } from './viewport'
 
 const sameBox = (a: L.Box | null, b: L.Box | null) =>
@@ -57,9 +58,11 @@ const widthFor = (memory: KindMemory | undefined, viewport: { w: number }) =>
     ? Math.max(L.COLUMN_MIN, Math.min(memory.width, L.columnMax(viewport.w)))
     : L.COLUMN_DEFAULT
 
+const rowSelector = (ref: PanelRef) => `[data-panel-origin="${CSS.escape(ref)}"]`
+
 /** The row a panel opened from, if it is on screen now (the flight back lands there). */
 function originRow(ref: PanelRef): L.Box | null {
-  const row = document.querySelector(`[data-panel-origin="${CSS.escape(ref)}"]`)
+  const row = document.querySelector(rowSelector(ref))
   if (!row) return null
   const rect = row.getBoundingClientRect()
   const visible =
@@ -159,13 +162,16 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     return L.reconcile(saved ?? L.emptyLayout, refs, openAs)
   })
   const current = useRef(layout)
+  /** `about`: the panel it is for, whose row keeps its place on screen if the dock changes size. */
   const setLayout = useCallback(
-    (next: L.Layout) => {
+    (next: L.Layout, about: PanelRef | null = null, glide = true) => {
+      if (windowClass === 'expanded' && L.dockWidth(next) !== L.dockWidth(current.current))
+        holdPlace(about && rowSelector(about), glide)
       current.current = next
       setLayoutState(next)
       saveLayout(userId, next)
     },
-    [userId],
+    [userId, windowClass],
   )
 
   const focusTimes = useRef(new Map<PanelRef, number>())
@@ -287,7 +293,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       }
       next = L.bringToFront(next, ref)
       focusTimes.current.set(ref, performance.now())
-      if (next !== current.current) setLayout(next)
+      if (next !== current.current) setLayout(next, ref)
       flash(ref)
       focusTitle(ref)
     },
@@ -372,7 +378,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       openers.current.set(ref, from)
     }
     const { layout: next, minimised } = fitNow(L.openRef(before, ref, openAs(ref, before)), ref)
-    setLayout(next)
+    setLayout(next, ref)
     if (!place) writeUrl(L.refsOf(next), windowClass === 'compact', { panel: ref })
     if (place === 'min') flash(ref)
     focusTitle(ref)
@@ -406,7 +412,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       return rest
     })
     const next = L.close(current.current, ref)
-    setLayout(next)
+    setLayout(next, ref)
     focusTimes.current.delete(ref)
     const opener = openers.current.get(ref)
     openers.current.delete(ref)
@@ -419,10 +425,12 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     // The page may have laid itself out again meanwhile (narrower beside the dock): then the
     // row that names this panel stands in for the one that opened it (#103).
     window.requestAnimationFrame(() => {
-      const target = opener?.isConnected
-        ? opener
-        : document.querySelector<HTMLElement>(`#main [data-panel-origin="${CSS.escape(ref)}"]`)
-      if (target) target.focus({ preventScroll: true })
+      const row = opener?.isConnected ? opener : document.querySelector(`#main ${rowSelector(ref)}`)
+      // A row that isn't a button itself (the student's own deadline) has the one that opens it.
+      const target = row?.matches('a, button')
+        ? row
+        : (row?.querySelector<HTMLElement>('a, button') ?? row)
+      if (target instanceof HTMLElement) target.focus({ preventScroll: true })
       else document.getElementById('main')?.focus({ preventScroll: true })
     })
   }
@@ -477,7 +485,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
         to: 'shelf',
         box: { x: right - 216, y: viewport.h - 64, w: 200, h: 48 },
       })
-      setLayout(L.minimise(current.current, ref))
+      setLayout(L.minimise(current.current, ref), ref)
       announce(t('panel.said.minimised', { title: titleOf(ref) }))
       window.requestAnimationFrame(() => document.getElementById('main')?.focus())
     },
@@ -511,7 +519,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     maximise: (ref) => setLayout(L.maximise(current.current, ref)),
     resizeColumn: (index, width) => {
       const next = L.resizeColumn(current.current, index, width, viewport.w)
-      setLayout(next)
+      setLayout(next, null, false)
       const column = next.columns[index]
       if (column) for (const ref of column.refs) remember(ref, { width: column.width })
     },
