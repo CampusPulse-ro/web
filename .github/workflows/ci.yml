@@ -77,3 +77,15 @@ jobs:
         run: bun run test:smoke
         env:
           VITE_API_BASE: https://campuspulse-api-stage.thorsp.net
+
+      - name: Measure (temporary)
+        run: |
+          git fetch -q --depth 1 origin main
+          git worktree add -q ../base FETCH_HEAD
+          (cd ../base && bun install --frozen-lockfile > /dev/null && bun run build > /dev/null)
+          (cd ../base && bunx vite preview --port 4181 --strictPort > /dev/null &)
+          bunx vite preview --port 4182 --strictPort > /dev/null &
+          sleep 4
+          bun e2e/measure.ts
+        env:
+          VITE_API_BASE: https://campuspulse-api-stage.thorsp.net
