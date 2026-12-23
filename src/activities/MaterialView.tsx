@@ -6,6 +6,7 @@ import type { CvLink as CvLinkTarget } from '../api/useCvCourses'
 import { Button } from '../components/Button'
 import { IconButton } from '../components/IconButton'
 import { Icon } from '../components/Icon'
+import { Reveal } from '../components/Reveal'
 import { Skeleton } from '../components/Skeleton'
 import { SavedDataNotice } from '../components/SavedDataNotice'
 import { LoadError, NothingSaved } from '../components/LoadStates'
@@ -23,7 +24,7 @@ import { useBytes } from '../i18n/bytes'
 import { springs } from '../design/motion'
 import { HtmlContent } from './assign/Intro'
 import { CvLink } from './CvLink'
-import type { PanelInfo } from './info'
+import { listedMaterial, type PanelInfo } from './info'
 
 /** Where a material's files belong (their course and activity). */
 type FileContext = Pick<FileInfo, 'courseId' | 'cmid' | 'cvUrl'>
@@ -36,9 +37,11 @@ type FileContext = Pick<FileInfo, 'courseId' | 'cmid' | 'cvUrl'>
 export function MaterialView({ info }: { info: Extract<PanelInfo, { kind: 'cv' }> }) {
   const { t } = useTranslation()
   const activity = useCvActivity(info.cmid)
-  const data = activity.data
-  if (waitingOffline(activity)) return <NothingSaved />
-  if (activity.isPending)
+  // What the course page listed shows at once; a description comes with the activity (#210).
+  const data = activity.data ?? listedMaterial(info.cmid)
+  const [late] = useState(() => !activity.data)
+  if (!data && waitingOffline(activity)) return <NothingSaved />
+  if (!data && activity.isPending)
     return (
       <div role="status" aria-label={t('activity.loading')} className="flex flex-col gap-2">
         <Skeleton className="h-5 w-2/3" />
@@ -69,7 +72,14 @@ export function MaterialView({ info }: { info: Extract<PanelInfo, { kind: 'cv' }
       </div>
     )
 
-  const intro = data.descriptionHtml ? <HtmlContent html={data.descriptionHtml} /> : null
+  const text = data.descriptionHtml ? <HtmlContent html={data.descriptionHtml} /> : null
+  const intro = late ? (
+    <Reveal show={text !== null} closedClassName="-mt-4">
+      {text}
+    </Reveal>
+  ) : (
+    text
+  )
   return (
     <div className="flex flex-col gap-4">
       <SavedDataNotice query={activity} />

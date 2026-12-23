@@ -184,7 +184,9 @@ function newsInfo(courseId: number | null, course: CourseRef | null): PanelInfo 
 }
 
 /** An item of a course page loaded in this tab (its contents), as a deadline-shaped record. */
-function fromContents(cmid: number): { deadline: CvDeadline; item: CvItem } | null {
+function fromContents(
+  cmid: number,
+): { deadline: CvDeadline; item: CvItem; courseId: number } | null {
   for (const [key, contents] of queryClient.getQueriesData<CvContents>({
     queryKey: ['campusVirtual', 'course'],
   })) {
@@ -195,6 +197,7 @@ function fromContents(cmid: number): { deadline: CvDeadline; item: CvItem } | nu
     const date = mainDate(item.dates)
     return {
       item,
+      courseId: contents.courseId,
       deadline: {
         id: -cmid,
         name: item.name,
@@ -213,6 +216,31 @@ function fromContents(cmid: number): { deadline: CvDeadline; item: CvItem } | nu
     }
   }
   return null
+}
+
+/**
+ * A file, folder or link as a loaded course page has it, in the shape of its activity: all there
+ * is to show it, but a description. Null for the rest, whose text only the activity has.
+ */
+export function listedMaterial(cmid: number): CvActivity | null {
+  const found = fromContents(cmid)
+  if (!found || !['resource', 'folder', 'url'].includes(found.item.modName)) return null
+  const { item, courseId } = found
+  const { modName, name, available, restriction, dates, files, link, cvUrl } = item
+  return {
+    cmid,
+    courseId,
+    modName,
+    name,
+    available,
+    restriction,
+    dates,
+    descriptionHtml: '',
+    pageHtml: null,
+    files,
+    link,
+    cvUrl,
+  }
 }
 
 function findItem(contents: CvContents, cmid: number): CvItem | null {
