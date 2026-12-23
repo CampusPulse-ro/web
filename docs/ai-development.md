@@ -76,7 +76,7 @@ When that happens, say what's wrong and ask again. Don't paste its code in and h
 
 ## 7. Before you open the PR
 
-- [ ] `bun run lint` and `bun run build` pass
+- [ ] `bun run lint`, `bun run test` and `bun run build` pass
 - [ ] you opened every page you touched, at phone and desktop width
 - [ ] loading, error and empty states checked
 - [ ] you can explain every line of the diff

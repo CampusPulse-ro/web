@@ -35,6 +35,10 @@ jobs:
         if: ${{ !cancelled() }}
         run: bun run format:check
 
+      - name: Unit tests
+        if: ${{ !cancelled() }}
+        run: bun run test
+
       # The client types come from the committed contract copy (`bun run api:types` refreshes both).
       # Regenerating them must change nothing. This fails on a hand-edited schema.d.ts and on a
       # generator that no longer runs (TypeScript 7 removed the compiler API openapi-typescript

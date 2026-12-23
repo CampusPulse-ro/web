@@ -15,11 +15,17 @@ function courseIdOf(url: string | null | undefined): number | null {
   return match ? Number(match[1]) : null
 }
 
+/** A class is a course's when its subject links to that Campus Virtual course; without a link,
+ * when its short name is the course's parsed code, whatever the case and the punctuation. */
+export function isOfCourse({ o }: Pick<Cls, 'o'>, course: CourseRef, code: string | null) {
+  const id = courseIdOf(o.campusVirtualUrl)
+  if (id !== null) return id === course.id
+  return code !== null && lookKey(shortOf(o)) === lookKey(code)
+}
+
 /**
- * The student's coming classes of a course, from their timetable (today and the next four weeks):
- * a class belongs to a course when its subject links to that Campus Virtual course, or its short
- * name is the course's parsed code. Classes going on now come first. Without a timetable (no
- * group set), none.
+ * The student's coming classes of a course, from their timetable (today and the next four weeks),
+ * going on now first. Without a timetable (no group set), none.
  */
 export function useCourseClasses() {
   const settings = useSettings()
@@ -30,11 +36,7 @@ export function useCourseClasses() {
   const coming = useMemo(() => classes.filter((c) => phaseOf(c, now) !== 'past'), [classes, now])
   const of = useCallback(
     (course: CourseRef, code: string | null): Cls[] =>
-      coming.filter((c) => {
-        const id = courseIdOf(c.o.campusVirtualUrl)
-        if (id !== null) return id === course.id
-        return code !== null && lookKey(shortOf(c.o)) === lookKey(code)
-      }),
+      coming.filter((c) => isOfCourse(c, course, code)),
     [coming],
   )
   return { of, now, hasTimetable: enabled }

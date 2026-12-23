@@ -29,7 +29,7 @@ All issues of the three repos are on the [CampusPulse board](https://github.com/
    - **Why**
    - **How I tested it**: which browser, at which widths, and a screenshot for anything visible
 6. The card moves to **In Review** by itself once the PR says `Closes #<n>`, and to **Done**
-   when it's merged. CI has to be green (format check, lint and build), and a PR needs one approval:
+   when it's merged. CI has to be green (format check, lint, tests and build), and a PR needs one approval:
    Sebastian reviews.
 7. Merging is **squash only**: the whole PR becomes one commit on `main`, titled with the PR
    title. So write a good PR title; individual commit messages matter less.
@@ -110,6 +110,10 @@ the same for everyone.
   updated `src/api/openapi.json` and `schema.d.ts`. If the endpoint you need doesn't exist yet, ask
   Sebastian.
 
+- **Logic has unit tests** beside it (`model.ts`, `model.test.ts`; Vitest, `bun run test`, or
+  `bunx vitest` to keep them running): anything that reads, counts, sorts or words something. Write
+  what it should answer in the test's name. A bug fixed in such code gets the test that would have
+  caught it. `src/test/hook.tsx` answers what a hook says in either language.
 - **No secrets in the code or the repo:** no passwords, tokens or `.env` files. Everything in this
   app ends up public in the browser.
 - **Accessible basics:** real `<button>`s and `<a>`s (not clickable `<div>`s), `alt` text on images,
@@ -120,6 +124,7 @@ the same for everyone.
 ```bash
 bun run format:check
 bun run lint
+bun run test
 bun run build
 ```
 

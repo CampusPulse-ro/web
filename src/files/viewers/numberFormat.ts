@@ -87,7 +87,9 @@ function dateParts(section: string): { date: boolean; time: boolean } {
 
 /** Excel's day number (and fraction) as a UTC timestamp: the 1900 system's 29 Feb 1900 included. */
 export function serialToUtc(serial: number, date1904: boolean): number {
-  const days = date1904 ? serial + 1462 : serial < 60 ? serial : serial - 1
+  // 1 January 1904, day 0 in the other system, is day 1462 here.
+  const day = date1904 ? serial + 1462 : serial
+  const days = day < 60 ? day : day - 1
   // 1899-12-31 is day 0 in the 1900 system (with day 60 the fictitious 29 Feb).
   return Date.UTC(1899, 11, 31) + Math.round(days * 86_400_000)
 }
@@ -105,28 +107,32 @@ function literal(part: string): string {
 
 function formatNumber(value: number, section: string, locale: string): string {
   const percent = /%/.test(bare(section))
-  const scientific = /E[+-]/i.test(bare(section))
-  // The number's own part: from the first digit placeholder to the last.
-  const match = /[0#?](?:[0#?,.\s]*[0#?])?/.exec(
-    section.replace(/"[^"]*"/g, (q) => ' '.repeat(q.length)),
+  // The number's own part: from the first digit placeholder to the last, with the commas after it
+  // and the power of ten. Digits in quotes, after a backslash or in brackets ("[$€-407]", a
+  // currency and its language) aren't placeholders.
+  const match = /([0#?](?:[0#?,.\s]*[0#?])?,*)(E[+-]0+)?/i.exec(
+    section.replace(/"[^"]*"|\\.|\[[^\]]*\]|[_*]./g, (text) => ' '.repeat(text.length)),
   )
   if (!match) return literal(section)
-  const placeholders = match[0]
+  const [all, placeholders, power] = match
   const [whole, decimals = ''] = placeholders.split('.')
   const fraction = decimals.replace(/[^0#?]/g, '')
   const minDecimals = (fraction.match(/0/g) ?? []).length
   const maxDecimals = fraction.length
   const grouping = whole.includes(',') && /[0#?],[0#?]/.test(whole)
-  // Trailing commas scale by thousands ("0,," shows millions).
-  const scale = 1000 ** (whole.match(/,+$/)?.[0].length ?? 0)
+  // Commas after the last digit, before or after the decimals, scale by thousands ("0,," shows
+  // millions).
+  const commas = (part: string) => /,*$/.exec(part)?.[0].length ?? 0
+  const scale = 1000 ** (commas(whole) + (decimals ? commas(decimals) : 0))
   const number = (Math.abs(value) * (percent ? 100 : 1)) / scale
   let text: string
-  if (scientific) {
-    text = number
-      .toExponential(maxDecimals)
-      .replace('e', 'E')
-      .replace(/E\+?(-?)(\d)$/, 'E+$1$2')
-    text = text.replace('E+-', 'E-')
+  if (power) {
+    const [mantissa, exponent] = number.toExponential(maxDecimals).split('e')
+    const digits = String(Math.abs(Number(exponent))).padStart(power.length - 2, '0')
+    // "E-00" writes only a minus; "E+00" both signs.
+    const sign = exponent.startsWith('-') ? '-' : power[1] === '+' ? '+' : ''
+    const mark = new Intl.NumberFormat(locale).format(0.5).charAt(1)
+    text = `${mantissa.replace('.', mark)}E${sign}${digits}`
   } else {
     text = new Intl.NumberFormat(locale, {
       minimumFractionDigits: minDecimals,
@@ -137,7 +143,7 @@ function formatNumber(value: number, section: string, locale: string): string {
     // "#.##" with no digits before the point shows ".5" in Excel; locales show "0.5": keep that.
   }
   const before = literal(section.slice(0, match.index))
-  const after = literal(section.slice(match.index + placeholders.length))
+  const after = literal(section.slice(match.index + all.length))
   return `${before}${text}${after}`
 }
 
