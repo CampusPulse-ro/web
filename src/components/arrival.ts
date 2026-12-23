@@ -30,14 +30,15 @@ export function focusWhenThere(root: HTMLElement, selector: string): () => void 
     if (!found) return false
     if (!found.hasAttribute('tabindex')) found.tabIndex = -1
     found.focus({ preventScroll: true })
-    return true
+    // Not while it is under a maximised panel, which is about to make room.
+    return document.activeElement === found
   }
   if (take()) return () => undefined
   const observer = new MutationObserver(() => {
     const active = document.activeElement
     if ((active !== from && active !== document.body) || take()) stop()
   })
-  observer.observe(root, { childList: true, subtree: true })
+  observer.observe(root, { childList: true, subtree: true, attributeFilter: ['inert'] })
   const timer = window.setTimeout(() => observer.disconnect(), WAIT_MS)
   const stop = () => {
     observer.disconnect()
