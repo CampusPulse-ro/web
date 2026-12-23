@@ -63,7 +63,14 @@ function useClock(opensAt: number | null) {
  * asks first, twice when it can't be changed; a place taken meanwhile is said plainly and the list
  * read again.
  */
-export function ChoiceView({ cmid }: { cmid: number }) {
+export function ChoiceView({
+  cmid,
+  dated,
+}: {
+  cmid: number
+  /** The line under the title says when it closes, or closed. */
+  dated: boolean
+}) {
   const { t } = useTranslation()
   const snack = useSnackbar()
   const format = useDateTimeFormat()
@@ -189,7 +196,7 @@ export function ChoiceView({ cmid }: { cmid: number }) {
   return (
     <div className="flex flex-col gap-3">
       {data.introHtml && <HtmlContent html={data.introHtml} lines={4} className="text-body-m" />}
-      <Window choice={data} now={now} relative={relative} format={format} />
+      <Window choice={data} now={now} relative={relative} format={format} dated={dated} />
       {data.state === 'notOpen' && opensAt !== null && opensAt > now && (
         <RemindSwitch
           cmid={cmid}
@@ -453,11 +460,13 @@ function Window({
   now,
   relative,
   format,
+  dated,
 }: {
   choice: CvChoice
   now: number
   relative: (at: number, now: number) => string
   format: ReturnType<typeof useDateTimeFormat>
+  dated: boolean
 }) {
   const { t } = useTranslation()
   const date = (value: string) => format.custom(Date.parse(value), dateTimeOptions)
@@ -477,7 +486,7 @@ function Window({
       </p>
     )
   }
-  if (choice.state === 'closed')
+  if (choice.state === 'closed' && !dated)
     return (
       <p className="m-0 text-title-m text-on-surface-variant">
         {choice.closesAt

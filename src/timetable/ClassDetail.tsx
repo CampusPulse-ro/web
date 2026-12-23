@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next'
+import { capital } from '../i18n/format'
 import { Icon } from '../components/Icon'
 import { List, ListItem } from '../components/List'
 import { RoomLocation } from '../components/RoomLocation'
@@ -16,6 +17,7 @@ import {
   type Cls,
   type Now,
   type SubjectLook,
+  isOnline,
 } from './model'
 
 /**
@@ -90,8 +92,8 @@ export function ClassDetail({
           headline={<span className="tabular-nums">{timeRange(c)}</span>}
           supporting={
             week
-              ? t('timetable.detail.dayAndWeek', { day: text.longDate(c.date), week })
-              : text.longDate(c.date)
+              ? t('timetable.detail.dayAndWeek', { day: capital(text.longDate(c.date)), week })
+              : capital(text.longDate(c.date))
           }
         />
         <ListItem
@@ -99,7 +101,7 @@ export function ClassDetail({
           headline={
             c.o.room ? (
               <span>
-                {t('timetable.detail.room')}{' '}
+                {!isOnline(c.o.room) && `${t('timetable.detail.room')} `}
                 <span className="font-semibold font-narrow">{c.o.room}</span>
               </span>
             ) : (

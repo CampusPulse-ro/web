@@ -51,7 +51,7 @@ export function usePanelHead(info: PanelInfo | null): {
     case 'discussion':
       return { kind: t('forum.discussion'), icon: 'forum', course: null }
     case 'notifications':
-      return { kind: t('notif.kind'), icon: 'notifications', course: null }
+      return { kind: t('notif.title'), icon: 'notifications', course: null }
     case 'cv':
       return {
         kind: t(`activity.kind.${info.activity}`),

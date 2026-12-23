@@ -117,8 +117,9 @@ export function ForumView({ cmid, courseId }: { cmid: number; courseId: number |
   return (
     <div className="flex flex-col gap-3">
       <p className="m-0 text-body-m text-on-surface-variant">
-        {t(`forum.kind.${data.kind}`)}
-        {data.byEmail ? ` ${t('forum.byEmail')}` : ''}
+        {[t(`forum.kind.${data.kind}`), data.byEmail && t('forum.byEmail')]
+          .filter(Boolean)
+          .join('. ')}
       </p>
       {data.introHtml && <HtmlContent html={data.introHtml} lines={4} className="text-body-m" />}
       {rules.length > 0 && (

@@ -17,6 +17,7 @@ import {
   type DayState,
   type HolidayOnTheWay,
   type Now,
+  isOnline,
 } from './model'
 import { directionsUrl, useRoomPlace } from './place'
 
@@ -147,7 +148,9 @@ export function DayCard({
     return (
       <Trans
         t={t}
-        i18nKey="today.card.nextLine"
+        i18nKey={
+          c.o.room && isOnline(c.o.room) ? 'today.card.nextLineOnline' : 'today.card.nextLine'
+        }
         values={{ lead, when, time: hhmm(c.start), short: shortOf(c.o), room: c.o.room ?? '—' }}
         components={{ b: <b className="font-semibold tabular-nums" /> }}
       />
@@ -166,9 +169,7 @@ export function DayCard({
           {`${text.relativeDay(next.date, now.date)} ${hhmm(next.start)}`}
         </p>
         <p className="m-0 mt-2 text-title-l">
-          {next.o.room
-            ? t('today.card.shortInRoom', { short: shortOf(next.o), room: next.o.room })
-            : shortOf(next.o)}
+          {t('today.card.shortAt', { short: shortOf(next.o), place: text.place(next.o.room) })}
         </p>
         <p className="m-0 mt-0.5 text-body-l text-on-surface-variant">
           {t('today.card.subjectUntil', {
@@ -219,7 +220,7 @@ export function DayCard({
       badge = number(state.until, 'min')
       announce = t('today.card.announceAt', {
         short: shortOf(c.o),
-        room: c.o.room ?? '',
+        place: text.place(c.o.room),
         time: hhmm(c.start),
       })
       main = roomBlock(c)
@@ -239,7 +240,7 @@ export function DayCard({
       badge = number(state.left, 'minLeft')
       announce = t('today.card.announceUntil', {
         short: shortOf(c.o),
-        room: c.o.room ?? '',
+        place: text.place(c.o.room),
         time: hhmm(c.end),
       })
       main = (
@@ -273,7 +274,7 @@ export function DayCard({
       badge = number(state.until, 'minFree')
       announce = t('today.card.announceAt', {
         short: shortOf(c.o),
-        room: c.o.room ?? '',
+        place: text.place(c.o.room),
         time: hhmm(c.start),
       })
       main = (

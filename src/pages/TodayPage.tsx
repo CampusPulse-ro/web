@@ -25,7 +25,7 @@ import { useWindowClass } from '../design/media'
 import { usePageArea } from '../workspace/context'
 import { springs } from '../design/motion'
 import { WeekTitleCompanion, WeekTitlePart } from '../timetable/WeekTitle'
-import { useDateTimeFormat } from '../i18n/format'
+import { capital, useDateTimeFormat } from '../i18n/format'
 import { useMyTimetable, useSemester, useSettings, type Semester } from '../timetable/api'
 import { ClassPanelHost } from '../timetable/ClassPanel'
 import { useClassParam } from '../timetable/classParam'
@@ -238,8 +238,8 @@ function TodayPane({
     <>
       <TopAppBar
         large={compact}
-        title={text.longDate(day)}
-        smallTitle={text.shortDate(day)}
+        title={capital(text.longDate(day))}
+        smallTitle={capital(text.shortDate(day))}
         subtitle={subtitle}
         actions={
           <>
@@ -481,7 +481,7 @@ function OtherDaySummary({
     line = t('today.otherDay', {
       count: dayClasses.length,
       time: hhmm(first.start),
-      room: first.o.room ?? '—',
+      place: text.place(first.o.room),
     })
   } else {
     const next = nextClassFrom(classes, addDays(day, 1), 0)
@@ -496,7 +496,7 @@ function OtherDaySummary({
           when: text.relativeDay(next.date, now.date),
           time: hhmm(next.start),
           short: shortOf(next.o),
-          room: next.o.room ?? '—',
+          place: text.place(next.o.room),
         })
       : why
   }

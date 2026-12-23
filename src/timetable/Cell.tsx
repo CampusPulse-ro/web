@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import { Icon } from '../components/Icon'
+import { useTimetableText } from './hooks'
 import { classKind, KIND_ICON, shortOf, timeRange, type Cls } from './model'
 
 /**
@@ -73,6 +74,7 @@ export function CellText({
 /** The same class as the class panel's header: the cell, grown up. */
 export function CellHeaderText({ c }: { c: Cls }) {
   const { t } = useTranslation()
+  const text = useTimetableText()
   const kind = classKind(c)
   return (
     <>
@@ -87,7 +89,7 @@ export function CellHeaderText({ c }: { c: Cls }) {
       <span className="mt-1 block text-body-m tabular-nums opacity-90">
         {t('timetable.cellHeader', {
           time: timeRange(c),
-          room: c.o.room ?? t('timetable.noRoom'),
+          room: c.o.room ? text.room(c.o.room) : t('timetable.noRoom'),
         })}
       </span>
     </>

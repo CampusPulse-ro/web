@@ -527,7 +527,8 @@ function PhoneScreen({
             onClick={() => ws.close(panelRef)}
           />
           <span id={`${titleId}-kind`} className="min-w-0 flex-1 truncate px-2 text-title-m">
-            {kind || <span className="sr-only">{t('activity.loading')}</span>}
+            {kind !== info?.title &&
+              (kind || <span className="sr-only">{t('activity.loading')}</span>)}
           </span>
           <div className="flex flex-none items-center pr-1">
             <MenuButton

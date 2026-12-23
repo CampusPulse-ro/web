@@ -381,6 +381,7 @@ function TimetableSettings() {
   const navigate = useNavigate()
   const settings = useSettings()
   const subjects = useMySubjects()
+  const gone = subjects.data?.filter((s) => s.noLongerOffered).length ?? 0
   const group = settings.data?.studyGroup
   const warning = settings.data?.fromAnotherSemester
     ? t('setup.prompt.fromAnotherSemester')
@@ -442,9 +443,18 @@ function TimetableSettings() {
               }
               headline={t('profile.timetable.subjects')}
               supporting={
-                subjects.data
-                  ? t('profile.timetable.subjectsChosen', { count: subjects.data.length })
-                  : undefined
+                subjects.data &&
+                // Not the ones everyone takes and only picks a time for.
+                [
+                  t('profile.timetable.subjectsChosen', {
+                    count: subjects.data.filter(
+                      (s) => s.choice === 'optional' && !s.noLongerOffered,
+                    ).length,
+                  }),
+                  gone > 0 && t('profile.timetable.subjectsGone', { count: gone }),
+                ]
+                  .filter(Boolean)
+                  .join(', ')
               }
               trailing={<Icon name="chevronRight" className="text-on-surface-variant" />}
             />

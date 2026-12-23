@@ -255,6 +255,7 @@ export function SubmissionCard({ info, frame }: { info: CvInfo; frame: Frame }) 
     rules.files &&
       (rules.files.maxBytes > 0
         ? t('assign.limits', {
+            count: rules.files.maxFiles,
             files: t('assign.fileCount', { count: rules.files.maxFiles }),
             size: bytes(rules.files.maxBytes),
             types: typesText(rules.files.types),

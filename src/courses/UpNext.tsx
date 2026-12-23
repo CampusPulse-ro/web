@@ -6,10 +6,17 @@ import type { CvItem } from '../api/useCvCourses'
 import { Icon } from '../components/Icon'
 import { WavyProgress } from '../components/WavyProgress'
 import { useDueLabel, useRelativeDue } from '../i18n/due'
-import { campusDate, daysBetween } from '../i18n/format'
+import { campusDate, capital, daysBetween } from '../i18n/format'
 import { hhmm } from '../timetable/dates'
 import { useTimetableText } from '../timetable/hooks'
-import { KIND_ICON as CLASS_ICON, classKind, phaseOf, type Cls, type Now } from '../timetable/model'
+import {
+  KIND_ICON as CLASS_ICON,
+  classKind,
+  isOnline,
+  phaseOf,
+  type Cls,
+  type Now,
+} from '../timetable/model'
 import { useWorkspace } from '../workspace/context'
 import { useClassLine } from './classes'
 import type { CvDue } from './due'
@@ -75,7 +82,7 @@ export function UpNext({
               {t(c.o.room ? 'upNext.classNow' : 'upNext.classNowNoRoom', {
                 kind: text.kinds(c.o.kinds),
                 end: hhmm(c.end),
-                room: c.o.room ?? '',
+                room: c.o.room && isOnline(c.o.room) ? t('timetable.online') : (c.o.room ?? ''),
               })}
             </span>
             <WavyProgress
@@ -197,13 +204,14 @@ export function NextClasses({ classes, campusNow }: { classes: Cls[]; campusNow:
                 </span>
                 <span className="cp-item-body">
                   <span className="text-body-l">
-                    {`${day.charAt(0).toLocaleUpperCase()}${day.slice(1)} `}
+                    {`${capital(day)} `}
                     <span className="tabular-nums">{hhmm(c.start)}</span>
                   </span>
                   <span className="text-body-m text-on-surface-variant">
-                    {c.o.room
-                      ? t('course.classIn', { kind: text.kinds(c.o.kinds), room: c.o.room })
-                      : text.kinds(c.o.kinds)}
+                    {t('timetable.kindAt', {
+                      kind: text.kinds(c.o.kinds),
+                      place: text.place(c.o.room),
+                    })}
                   </span>
                 </span>
               </Link>

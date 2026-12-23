@@ -581,7 +581,8 @@ export function PanelFrame({
                 <Icon name={kindIcon} size={20} className="text-on-surface-variant" />
               )}
               <span className="ml-1 min-w-0 flex-1 truncate text-label-m text-on-surface-variant">
-                {kindLabel}
+                {/* Notifications are their own kind: said once, as the title. */}
+                {kindLabel !== title && kindLabel}
               </span>
               <MenuButton label={t('panel.more', { title })} entries={entries} />
               <IconButton

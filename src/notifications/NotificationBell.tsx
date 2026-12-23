@@ -29,7 +29,7 @@ export function NotificationBell({ rail = false }: { rail?: boolean }) {
           <Badge count={count} />
         </span>
         <span className="cp-nav-label text-label-m" aria-hidden="true">
-          {t('notif.short')}
+          {t('notif.title')}
         </span>
       </button>
     )

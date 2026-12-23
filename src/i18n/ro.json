@@ -229,7 +229,7 @@
       "exploreAppCta": "Deschide aplicația web",
       "todayTitle": "Azi",
       "todayMeta": "Marți · săptămâna 11 din 14",
-      "nowLabel": "În oră acum · până la 16:00",
+      "nowLabel": "Ai oră acum · până la 16:00",
       "nowRoom": "B528A",
       "nowPlace": "Electro B, etajul 5",
       "directions": "Indicații",
@@ -475,7 +475,7 @@
     "free": "{{duration}} liber",
     "offNoClasses": "{{name}}: fără ore.",
     "weekendNoClasses": "Weekend: fără ore.",
-    "offNext": "{{why}} Următoarea: {{when}} la {{time}}, {{short}} în {{room}}.",
+    "offNext": "{{why}} Următoarea: {{when}} la {{time}}, {{short}}{{place}}.",
     "pickDay": "Alege o zi ca s-o vezi în stânga",
     "updated": "Din orarul oficial. Actualizat la {{time}}.",
     "refresh": "Reîmprospătează",
@@ -487,7 +487,7 @@
       "firstToday": "Prima oră de azi",
       "startsAt": "Începe la {{time}}",
       "until": "Până la {{time}}",
-      "inClass": "În oră acum",
+      "inClass": "Ai oră acum",
       "free": "Timp liber",
       "done": "Gata pe azi",
       "weekend": "Weekend",
@@ -502,16 +502,17 @@
       "onlyToday": "Singura ta oră de azi",
       "lastToday": "Ultima ta oră de azi",
       "nextLine": "{{lead}} {{when}}<b>{{time}}</b> {{short}} în <b>{{room}}</b>",
+      "nextLineOnline": "{{lead}} {{when}}<b>{{time}}</b> {{short}}, <b>online</b>",
       "nothingAhead": "Nicio altă oră în următoarele săptămâni.",
-      "shortInRoom": "{{short}} în {{room}}",
+      "shortAt": "{{short}}{{place}}",
       "subjectUntil": "{{subject}}, {{kind}} până la {{time}}",
       "kindTime": "{{kind}}, {{time}}",
       "kindTimeTeacher": "{{kind}}, {{time}}, cu {{teacher}}",
       "holidayIs": "{{day}} e {{name}}, fără ore",
       "progress": "Cât a trecut din oră",
       "leftSpoken": "mai sunt {{left}}",
-      "announceAt": "{{short}} în {{room}} la {{time}}",
-      "announceUntil": "{{short}} în {{room}} până la {{time}}",
+      "announceAt": "{{short}}{{place}} la {{time}}",
+      "announceUntil": "{{short}}{{place}} până la {{time}}",
       "announceNext": "următoarea oră {{when}} la {{time}}",
       "details": "Detalii: {{subject}}, {{time}}, {{room}}",
       "units": {
@@ -529,9 +530,9 @@
       "allOver_few": "Toate cele {{count}} ore s-au terminat",
       "allOver_other": "Toate cele {{count}} de ore s-au terminat"
     },
-    "otherDay_one": "O oră, la {{time}} în {{room}}.",
-    "otherDay_few": "{{count}} ore, prima la {{time}} în {{room}}.",
-    "otherDay_other": "{{count}} de ore, prima la {{time}} în {{room}}."
+    "otherDay_one": "O oră, la {{time}}{{place}}.",
+    "otherDay_few": "{{count}} ore, prima la {{time}}{{place}}.",
+    "otherDay_other": "{{count}} de ore, prima la {{time}}{{place}}."
   },
   "timetable": {
     "now": "Acum",
@@ -539,9 +540,14 @@
     "until": "până la {{time}}",
     "fromTo": "{{from}}–{{to}}",
     "inRoom": "sala {{room}}",
-    "kindInRoom": "{{kind}} în {{room}}",
+    "online": "online",
+    "place": {
+      "room": " în {{room}}",
+      "online": ", online"
+    },
+    "kindAt": "{{kind}}{{place}}",
     "noRoom": "Fără sală încă",
-    "cellHeader": "{{time}}, sala {{room}}",
+    "cellHeader": "{{time}}, {{room}}",
     "dayToday": "{{day}}, azi",
     "break": "Vacanță",
     "noClasses": "Nicio oră",
@@ -717,10 +723,8 @@
       "lastYearMaterial": "Ce găsești acum poate fi de anul trecut",
       "facultyPage": "Pagina facultății"
     },
-    "classLine": "{{day}} {{time}}, {{kind}} în {{room}}",
-    "classLineNoRoom": "{{day}} {{time}}, {{kind}}",
-    "classNow": "Acum, {{kind}} în {{room}}, până la {{end}}",
-    "classNowNoRoom": "Acum, {{kind}}, până la {{end}}",
+    "classLine": "{{day}} {{time}}, {{kind}}{{place}}",
+    "classNow": "Acum, {{kind}}{{place}}, până la {{end}}",
     "dueLine": "{{name}}, {{when}}",
     "dueLate": "{{name}}, {{late}}",
     "search": {
@@ -786,7 +790,6 @@
     "empty": "Profesorul încă nu a adăugat nimic la acest curs pe Campus Virtual.",
     "upNext": "Urmează",
     "nextClasses": "Următoarele ore",
-    "classIn": "{{kind}} în {{room}}",
     "new": "Nou",
     "thisWeek": "Săptămâna asta",
     "parts": {
@@ -897,19 +900,19 @@
   "person": {
     "title": "Persoană",
     "online": "Online",
-    "roleIn": "{{role}}, {{course}}",
+    "roleIn": "{{course}}: {{role}}",
     "contactsOnly": "{{name}} primește mesaje doar de la contacte: din conversație îi poți trimite o cerere de contact.",
     "cannotMessage": "Nu-i poți trimite mesaj lui {{name}} pe Campus Virtual.",
     "profileOnCv": "Profilul pe Campus Virtual",
-    "alsoTeaches": "Te mai învață și la",
+    "alsoTeaches": "Îți mai predă și",
     "message": "Trimite un mesaj",
     "messageNamed": "Trimite un mesaj către {{name}}",
     "emailFromProfile": "Din profilul de pe Campus Virtual",
     "emailFromCourse": "Din textul cursului de pe Campus Virtual",
     "emailFromStaffPage": "De pe {{page}}",
-    "email": "E-mail",
+    "email": "Email",
     "noEmail": "Nu am găsit o adresă de serviciu. O poți căuta pe:",
-    "emailTo": "Scrie-i un e-mail lui {{name}}"
+    "emailTo": "Scrie-i un email lui {{name}}"
   },
   "grades": {
     "title": "Note",
@@ -1223,7 +1226,9 @@
     "event": {
       "due": "Termen",
       "close": "Se închide",
+      "closed": "S-a închis",
       "open": "Se deschide",
+      "opened": "S-a deschis",
       "expectcompletionon": "De terminat",
       "other": "Data"
     },
@@ -1269,7 +1274,9 @@
       "reopened": "Redeschisă",
       "nothing": "Nimic predat"
     },
-    "limits": "{{files}}, maximum {{size}} fiecare, {{types}}",
+    "limits_one": "{{files}}, maximum {{size}}, {{types}}",
+    "limits_few": "{{files}}, maximum {{size}} fiecare, {{types}}",
+    "limits_other": "{{files}}, maximum {{size}} fiecare, {{types}}",
     "limitsNoSize": "{{files}}, {{types}}",
     "fileCount_one": "{{count}} fișier",
     "fileCount_few": "{{count}} fișiere",
@@ -1522,7 +1529,7 @@
       "blog": "Forum în stil blog",
       "social": "Forum social"
     },
-    "byEmail": "Campus Virtual trimite postările și pe e-mail.",
+    "byEmail": "Campus Virtual trimite postările și pe email.",
     "teachersOnly": "Aici postează doar cadrele didactice.",
     "dueBy": "Termen: {{when}}",
     "wasDue": "Termenul a fost: {{when}}",
@@ -1616,7 +1623,7 @@
     "confirmNew": "Începi o discuție în {{forum}}?",
     "confirmEdit": "Salvezi modificările?",
     "confirmReply": "Postezi răspunsul în {{forum}}?",
-    "confirmBody": "Oricine din curs o poate citi, iar Campus Virtual o poate trimite și pe e-mail.",
+    "confirmBody": "Oricine din curs o poate citi, iar Campus Virtual o poate trimite și pe email.",
     "confirmEditBody": "Toți cei care văd postarea văd textul nou.",
     "discussion": "Discuție"
   },
@@ -1859,8 +1866,6 @@
   },
   "notif": {
     "title": "Notificări",
-    "short": "Alerte",
-    "kind": "Notificări",
     "bellUnread_one": "Notificări, {{count}} necitită",
     "bellUnread_few": "Notificări, {{count}} necitite",
     "bellUnread_other": "Notificări, {{count}} de necitite",
@@ -2052,6 +2057,9 @@
       "subjectsChosen_one": "Alese: {{count}}",
       "subjectsChosen_few": "Alese: {{count}}",
       "subjectsChosen_other": "Alese: {{count}}",
+      "subjectsGone_one": "{{count}} nu se mai ține",
+      "subjectsGone_few": "{{count}} nu se mai țin",
+      "subjectsGone_other": "{{count}} nu se mai țin",
       "loading": "Se încarcă grupa ta…",
       "loadFailed": "Grupa ta nu s-a putut încărca."
     }
@@ -2095,8 +2103,8 @@
       }
     },
     "staffEmails": {
-      "title": "Adresele de e-mail ale profesorilor",
-      "body": "Adresele de e-mail de serviciu ale profesorilor afișate în CampusPulse provin din paginile publice cu personalul ale departamentelor de Calculatoare și Tehnologia Informației și de Automatică și Informatică Aplicată ale UPT (cs.upt.ro, aut.upt.ro), actualizate săptămânal. O adresă apare doar când numele unui profesor se potrivește cu exact o singură intrare. Ca să corectăm sau să ștergem o adresă, scrie-ne la campuspulse@thorsp.net."
+      "title": "Adresele de email ale profesorilor",
+      "body": "Adresele de email de serviciu ale profesorilor afișate în CampusPulse provin din paginile publice cu personalul ale departamentelor de Calculatoare și Tehnologia Informației și de Automatică și Informatică Aplicată ale UPT (cs.upt.ro, aut.upt.ro), actualizate săptămânal. O adresă apare doar când numele unui profesor se potrivește cu exact o singură intrare. Ca să corectăm sau să ștergem o adresă, scrie-ne la campuspulse@thorsp.net."
     }
   },
   "accountDeletion": {

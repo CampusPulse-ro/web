@@ -1,6 +1,7 @@
 import { useCallback, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { CourseRef } from '../activities/courseLook'
+import { capital } from '../i18n/format'
 import { useMyTimetable, useSettings } from '../timetable/api'
 import { addDays, hhmm } from '../timetable/dates'
 import { lookKey, useCampusNow, useTimetableText } from '../timetable/hooks'
@@ -48,17 +49,17 @@ export function useClassLine() {
   const text = useTimetableText()
   return (c: Cls, now: Now) => {
     if (phaseOf(c, now) === 'now')
-      return t(c.o.room ? 'courses.classNow' : 'courses.classNowNoRoom', {
+      return t('courses.classNow', {
         kind: text.kinds(c.o.kinds).toLocaleLowerCase(),
-        room: c.o.room ?? '',
+        place: text.place(c.o.room),
         end: hhmm(c.end),
       })
     const day = text.relativeDay(c.date, now.date)
-    return t(c.o.room ? 'courses.classLine' : 'courses.classLineNoRoom', {
-      day: day.charAt(0).toLocaleUpperCase() + day.slice(1),
+    return t('courses.classLine', {
+      day: capital(day),
       time: hhmm(c.start),
       kind: text.kinds(c.o.kinds).toLocaleLowerCase(),
-      room: c.o.room ?? '',
+      place: text.place(c.o.room),
     })
   }
 }
