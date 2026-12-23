@@ -20,12 +20,15 @@ export function useDueLabel() {
   const { t } = useTranslation()
   const format = useDateTimeFormat()
   // `dated`: always with its date, never a bare weekday (a row with no "in 3 days" above it).
-  return (dueAt: number, now: number, dated = false) => {
+  // `inside`: in the middle of a sentence ("open until tomorrow, 18:00").
+  return (dueAt: number, now: number, { dated = false, inside = false } = {}) => {
     const days = daysBetween(campusDate(now), campusDate(dueAt))
     const time = format.time(dueAt)
-    if (days === 0) return t('due.today', { time })
-    if (days === 1) return t('due.tomorrow', { time })
-    if (days === -1) return t('due.yesterday', { time })
+    const near = days === 0 ? 'today' : days === 1 ? 'tomorrow' : days === -1 ? 'yesterday' : null
+    if (near) {
+      const label = t(`due.${near}`, { time })
+      return inside ? label.charAt(0).toLocaleLowerCase() + label.slice(1) : label
+    }
     const sameYear = campusDate(dueAt).slice(0, 4) === campusDate(now).slice(0, 4)
     const day =
       Math.abs(days) < 7 && !dated

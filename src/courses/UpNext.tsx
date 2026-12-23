@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { KIND_ICON, kindOf } from '../activities/kinds'
 import { cmRef } from '../activities/refs'
 import type { CvItem } from '../api/useCvCourses'
+import type { CvSignup } from '../api/useCvForums'
 import { Icon } from '../components/Icon'
 import { WavyProgress } from '../components/WavyProgress'
 import { useDueLabel, useRelativeDue } from '../i18n/due'
@@ -26,12 +27,13 @@ const NEW_NAMES = 3
 
 /**
  * "What does this course want from me now" (`courses-ux/02` §2.4): its next class (live while it
- * is on), the soonest thing due, and what's new since the last visit (names that open). A line with
+ * is on), open sign-ups (on the phone), the soonest thing due, and what's new since the last visit (names that open). A line with
  * nothing to say is left out; with nothing at all, so is the card.
  */
 export function UpNext({
   classes,
   extraClasses = 0,
+  signups = [],
   due,
   fresh,
   lastVisitAt = null,
@@ -42,6 +44,8 @@ export function UpNext({
   classes: Cls[]
   /** More classes after the next one (the narrow layout has no Next classes card). */
   extraClasses?: number
+  /** Open sign-ups not answered yet, where the sign-ups themselves are far down the page. */
+  signups?: CvSignup[]
   due: CvDue | null
   fresh: CvItem[]
   /** The visit before this one: "3 new since Tuesday". */
@@ -59,7 +63,7 @@ export function UpNext({
   const sinceDay = useSinceDay()
   const next = classes[0] ?? null
   const shownClasses = next ? classes.slice(0, 1 + extraClasses) : []
-  if (!next && !due && fresh.length === 0) return null
+  if (!next && !due && fresh.length === 0 && signups.length === 0) return null
   const live = next && phaseOf(next, campusNow) === 'now'
   const late = due !== null && due.dueAt < now
   return (
@@ -110,6 +114,29 @@ export function UpNext({
           </Link>
         ),
       )}
+      {signups.map((signup) => (
+        <button
+          key={signup.cmid}
+          type="button"
+          className="cp-state flex items-center gap-3 rounded-lg px-3 py-2.5 text-left text-body-l"
+          data-panel-origin={cmRef(signup.cmid)}
+          onClick={(event) => ws.open(cmRef(signup.cmid), event.currentTarget)}
+        >
+          <Icon
+            name={KIND_ICON[signup.kind === 'group' ? 'choicegroup' : 'choice']}
+            size={20}
+            className="flex-none text-live"
+          />
+          <span className="min-w-0 flex-1 text-live">
+            {signup.closesAt
+              ? t('upNext.signupCloses', {
+                  name: signup.name,
+                  when: dueLabel(Date.parse(signup.closesAt), now, { inside: true }),
+                })
+              : t('upNext.signup', { name: signup.name })}
+          </span>
+        </button>
+      ))}
       {due && (
         <button
           type="button"
@@ -125,7 +152,7 @@ export function UpNext({
           <span className={`min-w-0 flex-1 ${late ? 'text-error' : ''}`}>
             {t(late ? 'upNext.late' : 'upNext.due', {
               name: due.title,
-              when: late ? relative(due.dueAt, now) : dueLabel(due.dueAt, now),
+              when: late ? relative(due.dueAt, now) : dueLabel(due.dueAt, now, { inside: true }),
             })}
           </span>
         </button>

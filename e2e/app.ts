@@ -31,6 +31,7 @@ export class MadeUpApi {
   /** Whether the semester's timetable has been loaded, and the student has chosen a group. */
   timetableLoaded = true
   hasGroup = true
+  signups: (typeof data.labSlot)[] = []
   /** The assignment takes PDFs too. */
   takesFiles = false
   /** Marked in the session in progress. */
@@ -142,7 +143,7 @@ export class MadeUpApi {
     }),
     'POST /me/campus-virtual/courses/:id/visits': () => null,
     'GET /me/campus-virtual/announcements': () => ({ items: [], courses: [] }),
-    'GET /me/campus-virtual/signups': () => ({ items: [] }),
+    'GET /me/campus-virtual/signups': () => ({ items: this.signups }),
     'GET /me/campus-virtual/conversations': () => ({
       conversations: [data.chat(this.chat).conversation],
       more: false,

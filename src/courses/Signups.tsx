@@ -49,9 +49,13 @@ function useSignupLine() {
         option: signup.chosen.join(', '),
       })
     if (state === 'notOpen' && signup.opensAt)
-      return t('signups.opens', { when: dueLabel(Date.parse(signup.opensAt), now) })
+      return t('signups.opens', {
+        when: dueLabel(Date.parse(signup.opensAt), now, { inside: true }),
+      })
     return signup.closesAt
-      ? t('signups.openCloses', { when: dueLabel(Date.parse(signup.closesAt), now) })
+      ? t('signups.openCloses', {
+          when: dueLabel(Date.parse(signup.closesAt), now, { inside: true }),
+        })
       : t('signups.openNow')
   }
 }

@@ -916,6 +916,8 @@
   "upNext": {
     "classNow": "{{kind}} now, until {{end}}, {{room}}",
     "classNowNoRoom": "{{kind}} now, until {{end}}",
+    "signup": "{{name}}, open now",
+    "signupCloses": "{{name}}, open until {{when}}",
     "due": "{{name}}, {{when}}",
     "late": "{{name}}, {{when}}",
     "new_one": "{{count}} new since your last visit:",

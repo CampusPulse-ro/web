@@ -384,6 +384,20 @@ export const contents = (courseId: number): Schemas['CampusVirtualContents'] => 
   takenAt: NOW.toISOString(),
 })
 
+/** A sign-up for lab slots, open until tomorrow. */
+export const labSlot: Schemas['CampusVirtualSignup'] = {
+  cmid: 170,
+  courseId: 3,
+  courseName: dsa.fullName,
+  kind: 'group',
+  name: 'Pick your lab slot',
+  opensAt: inDays(-1),
+  closesAt: inDays(1),
+  state: 'open',
+  chosen: [],
+  watched: false,
+}
+
 export const ATTENDANCE = 161
 export const attendance: Schemas['CampusVirtualAttendanceActivity'] = {
   cmid: ATTENDANCE,
