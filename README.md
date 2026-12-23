@@ -1,0 +1,3 @@
+- `before-late-no-cutoff`, `after-late-no-cutoff`: an assignment two weeks late, with no cut-off date. Before, it could be changed "until Thu 10 Dec, 23:43", a date that has passed.
+- `after-on-time-no-cutoff`: one still on time, with no cut-off.
+- `before-week`, `after-week`: last week on the Week page.
