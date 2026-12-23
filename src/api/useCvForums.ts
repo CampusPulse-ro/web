@@ -1,5 +1,6 @@
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { api, sendForm, unwrap } from './client'
+import { useOnShow } from './onShow'
 import { queryClient } from './queryClient'
 import type { components } from './schema'
 
@@ -60,12 +61,14 @@ export function useCvDiscussions(cmid: number, enabled = true) {
 
 /**
  * `GET /me/campus-virtual/discussions/{id}`: its posts, oldest first. Opening it marks it read
- * (posts' `isNew` is what it was before), so the forum's and the feed's counts are read again.
+ * (posts' `isNew` is what it was before), so the forum's and the feed's counts are read again. Only
+ * while it is on show (`useOnShow`).
  */
 export function useCvDiscussion(id: number, enabled = true) {
+  const onShow = useOnShow()
   return useQuery({
     queryKey: cvDiscussionKey(id),
-    enabled,
+    enabled: enabled && onShow,
     queryFn: async ({ signal }) => {
       const discussion = unwrap(
         await api.GET('/me/campus-virtual/discussions/{discussionId}', {

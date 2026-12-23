@@ -1,17 +1,11 @@
-import {
-  AnimatePresence,
-  m,
-  useMotionValue,
-  usePresence,
-  useTransform,
-  type MotionValue,
-} from 'motion/react'
+import { AnimatePresence, m, useMotionValue, usePresence, useTransform } from 'motion/react'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ActivityView } from '../activities/ActivityViewLazy'
 import { cachedPanelInfo, usePanelInfo } from '../activities/info'
 import { usePanelHead } from '../activities/panelHead'
 import { useSending } from '../activities/assign/send'
+import { OnShowContext } from '../api/onShow'
 import { parseRef, type PanelRef } from '../activities/refs'
 import { Icon } from '../components/Icon'
 import { IconButton } from '../components/IconButton'
@@ -21,24 +15,14 @@ import { useSnackbar } from '../components/snackbarContext'
 import { useModalDialog } from '../components/useModalDialog'
 import { useReducedMotion } from '../design/media'
 import { springs } from '../design/motion'
-import { CoveredContext, panelTitleId, useWorkspace } from './context'
-import {
-  clampOf,
-  colorBetween,
-  copyShownAt,
-  cornersBetween,
-  markOf,
-  mix,
-  shownAt,
-  titleBetween,
-  widthAt,
-  type Source,
-  type TitleMark,
-} from './flight'
+import { panelTitleId, useWorkspace } from './context'
+import { colorBetween, copyShownAt, cornersBetween, mix, shownAt, type Source } from './flight'
 import { columnBoxes, DIVIDER, placePanels } from './geometry'
 import { dockWidth, GUTTER, placeOf, refsOf, type Box } from './layout'
 import { PanelFrame } from './PanelFrame'
 import { SourceCopy } from './SourceCopy'
+import { headingOf, rowTitle, type Heading } from './heading'
+import { TitleFlight } from './TitleFlight'
 import { useFlight, useGlide } from './useFlight'
 import { useKeyboardInset, useViewport } from './viewport'
 
@@ -221,12 +205,14 @@ function Shelf({ refs, right }: { refs: PanelRef[]; right: number }) {
       className="fixed bottom-4 z-32 flex max-w-[calc(100vw-128px)] flex-wrap-reverse justify-end gap-2"
       style={{ right }}
     >
-      {shown.map((ref) => (
-        <ShelfChip key={ref} panelRef={ref} />
-      ))}
-      {more.length > 0 && (
-        <MoreChips refs={more} label={t('panel.moreMinimised', { count: more.length })} />
-      )}
+      <OnShowContext value={false}>
+        {shown.map((ref) => (
+          <ShelfChip key={ref} panelRef={ref} />
+        ))}
+        {more.length > 0 && (
+          <MoreChips refs={more} label={t('panel.moreMinimised', { count: more.length })} />
+        )}
+      </OnShowContext>
     </nav>
   )
 }
@@ -357,89 +343,17 @@ function PhoneScreens() {
   }, [any])
   return (
     <AnimatePresence>
-      {under && seen.includes(under) && <PhoneScreen key={under} panelRef={under} covered />}
-      {top && <PhoneScreen key={top} panelRef={top} revealed={closed} />}
+      {under && seen.includes(under) && (
+        <OnShowContext key={under} value={false}>
+          <PhoneScreen panelRef={under} covered />
+        </OnShowContext>
+      )}
+      {top && (
+        <OnShowContext key={top} value={true}>
+          <PhoneScreen panelRef={top} revealed={closed} />
+        </OnShowContext>
+      )}
     </AnimatePresence>
-  )
-}
-
-/** The screen's own heading, and how it is drawn. */
-interface Heading {
-  box: Box
-  mark: TitleMark
-  copy: HTMLElement
-}
-
-/** The heading, if it is in sight (not still loading, not scrolled away). */
-function headingOf(element: HTMLElement | null): Heading | null {
-  if (!element) return null
-  const rect = element.getBoundingClientRect()
-  const mark = markOf(element, rect.left, rect.top)
-  if (!mark || rect.bottom < 64 || rect.top > window.innerHeight) return null
-  const copy = element.cloneNode(true) as HTMLElement
-  copy.removeAttribute('id')
-  copy.removeAttribute('tabindex')
-  // Its letters and lines are the moving box's, which change on the way.
-  Object.assign(copy.style, {
-    letterSpacing: 'inherit',
-    lineHeight: 'inherit',
-    opacity: '',
-  })
-  return { box: { x: rect.left, y: rect.top, w: rect.width, h: rect.height }, mark, copy }
-}
-
-/** The row's title, from the heading's corner. */
-const rowTitle = (source: Source, heading: Heading): TitleMark | null =>
-  source.title && {
-    ...source.title,
-    x: source.title.x + source.box.x - heading.box.x,
-    y: source.title.y + source.box.y - heading.box.y,
-  }
-
-/** The title on its way between a row and the screen's own heading, which waits out of sight. */
-function TitleFlight({
-  from,
-  heading,
-  progress,
-  home,
-}: {
-  from: TitleMark
-  heading: Heading
-  progress: MotionValue<number>
-  /** Back into the row, whose lines it has from the start. */
-  home: boolean
-}) {
-  const { box, mark, copy } = heading
-  const element = useRef<HTMLDivElement>(null)
-  useLayoutEffect(() => {
-    const title = copy.cloneNode(true) as HTMLElement
-    if (home) Object.assign(title.style, clampOf(from))
-    element.current?.replaceChildren(title)
-  }, [copy, from, home])
-  const now = (p: number) => titleBetween(from, mark, p)
-  const x = useTransform(progress, (p) => now(p).x)
-  const y = useTransform(progress, (p) => now(p).y)
-  const scale = useTransform(progress, (p) => now(p).scale)
-  const letterSpacing = useTransform(progress, (p) => now(p).letterSpacing)
-  const lineHeight = useTransform(progress, (p) => `${now(p).lineHeight}px`)
-  return (
-    <m.div
-      ref={element}
-      aria-hidden="true"
-      className="pointer-events-none fixed z-10"
-      style={{
-        left: box.x,
-        top: box.y,
-        width: home ? widthAt(from, mark) : box.w,
-        x,
-        y,
-        scale,
-        letterSpacing,
-        lineHeight,
-        originX: `${mark.x}px`,
-        originY: `${mark.y}px`,
-      }}
-    />
   )
 }
 
@@ -613,14 +527,12 @@ function PhoneScreen({
           </div>
         </div>
         <div className="px-4 pt-2 pb-10">
-          <CoveredContext value={covered}>
-            <ActivityView
-              panelRef={panelRef}
-              frame="screen"
-              titleId={titleId}
-              onGone={() => ws.close(panelRef)}
-            />
-          </CoveredContext>
+          <ActivityView
+            panelRef={panelRef}
+            frame="screen"
+            titleId={titleId}
+            onGone={() => ws.close(panelRef)}
+          />
         </div>
       </m.div>
     </m.div>
