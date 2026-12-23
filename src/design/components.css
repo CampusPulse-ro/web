@@ -1067,6 +1067,19 @@
   }
 
   /* ── Campus Virtual's HTML (activities/assign/Intro.tsx): sanitised by the API, our type ── */
+  /* It ends where its box ends. A block, also where it stands in a line: containment does nothing for an
+     inline element. The padding leaves room for focus rings and is taken back by the margin. */
+  .cp-html {
+    display: flow-root;
+    contain: paint;
+    padding: 4px;
+    margin: -4px;
+  }
+  /* Cut to some lines: under the last one the next would show in the padding. */
+  .cp-html[class*='line-clamp'] {
+    padding-bottom: 0;
+    margin-bottom: 0;
+  }
   .cp-html > :first-child {
     margin-top: 0;
   }
