@@ -29,7 +29,14 @@ import { CvLink } from '../CvLink'
 import { CvNotice } from '../CvNotice'
 import { dateTimeOptions } from '../dates'
 import type { PanelInfo } from '../info'
-import { countWords, fileProblems, setProblems, type SetProblem } from './checks'
+import {
+  changeableUntil,
+  countWords,
+  fileProblems,
+  handInWindow,
+  setProblems,
+  type SetProblem,
+} from './checks'
 import { conversionEndOf, convertOnServer, type ConversionStatus } from '../../files/preview'
 import { convert } from './convert'
 import { FILE_ICON, kindOfFile } from './files'
@@ -191,7 +198,8 @@ export function SubmissionCard({ info, frame }: { info: CvInfo; frame: Frame }) 
   const extension = submission.extensionDueAt ? Date.parse(submission.extensionDueAt) : null
   const due = rules.dueAt ? Date.parse(rules.dueAt) : null
   const effectiveDue = extension !== null && (due === null || extension > due) ? extension : due
-  const until = rules.cutoffAt ?? submission.extensionDueAt ?? rules.dueAt
+  const taken = handInWindow(rules, submission, now)
+  const until = changeableUntil(taken)
   // Offline is offline; a refresh that failed is said as such, not as "no connection" (#115).
   const offline = !online
   const stale = assignment.error !== null
@@ -402,7 +410,11 @@ export function SubmissionCard({ info, frame }: { info: CvInfo; frame: Frame }) 
     <div className="flex flex-col gap-2">
       {!rules.drafts && (actions.edit || staged.length > 0) && (
         <p className="m-0 text-body-m">
-          {until ? t('assign.noDraftsUntil', { date: date(until) }) : t('assign.noDrafts')}
+          {until
+            ? t(until.onTime ? 'assign.noDraftsOnTime' : 'assign.noDraftsUntil', {
+                date: date(until.at),
+              })
+            : t('assign.noDrafts')}
         </p>
       )}
       {blockedShown && (
@@ -491,7 +503,13 @@ export function SubmissionCard({ info, frame }: { info: CvInfo; frame: Frame }) 
           receipt={sending.receipt}
           assignment={info.title}
           course={info.course?.fullName ?? ''}
-          until={actions.edit && until ? date(until) : null}
+          changes={
+            actions.edit && until
+              ? t(until.onTime ? 'assign.receipt.onTime' : 'assign.receipt.until', {
+                  date: date(until.at),
+                })
+              : null
+          }
           onChange={actions.edit ? () => dismissSending(cmid) : null}
         />
       ) : (
@@ -609,10 +627,16 @@ export function SubmissionCard({ info, frame }: { info: CvInfo; frame: Frame }) 
           {t('assign.extension', { date: date(submission.extensionDueAt) })}
         </p>
       )}
-      {actions.edit && effectiveDue !== null && effectiveDue < now && rules.cutoffAt && (
+      {actions.edit && taken.state === 'late' && (
         <p className="m-0 text-body-m text-error">
-          {t('assign.lateAccepted', { date: date(rules.cutoffAt) })}
+          {taken.closes
+            ? t('assign.lateAccepted', { date: date(taken.closes) })
+            : t('assign.lateAcceptedNoEnd')}
         </p>
+      )}
+      {/* The cut-off passed while this was open: Campus Virtual's own answer comes with the next read. */}
+      {actions.edit && taken.state === 'closed' && !showReceipt && (
+        <p className="m-0 text-body-m">{t('assign.reason.closed')}</p>
       )}
       {!actions.edit && actions.reason && !showReceipt && (
         <p className="m-0 text-body-m">

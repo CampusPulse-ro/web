@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { CvAssignment, CvSubmission } from '../../api/useCampusVirtualActivities'
-import { countWords, fileProblems, setProblems } from './checks'
+import { changeableUntil, countWords, fileProblems, handInWindow, setProblems } from './checks'
 
 const MB = 1024 * 1024
 const rules = (files: object = {}, onlineText: object | null = null) =>
@@ -16,6 +16,60 @@ const rules = (files: object = {}, onlineText: object | null = null) =>
   }) as unknown as CvAssignment
 const file = (name: string, size = MB) => ({ name, size })
 const kinds = (problems: { kind: string }[]) => problems.map((problem) => problem.kind)
+
+describe('until when work is taken', () => {
+  const day = (n: number) => `2026-12-${String(n).padStart(2, '0')}T21:59:00Z`
+  const window = (now: string, dueAt: string | null, cutoffAt: string | null, extension?: string) =>
+    handInWindow({ dueAt, cutoffAt }, { extensionDueAt: extension ?? null }, Date.parse(now))
+
+  it('before the due date: on time, and changeable until the cut-off', () => {
+    expect(window(day(9), day(10), day(17))).toEqual({
+      state: 'onTime',
+      due: day(10),
+      closes: day(17),
+    })
+    // The last moment counts.
+    expect(window(day(10), day(10), day(17)).state).toBe('onTime')
+  })
+
+  it('before the due date with no cut-off: on time, and never closes', () => {
+    expect(window(day(9), day(10), null)).toEqual({ state: 'onTime', due: day(10), closes: null })
+    expect(window(day(9), null, null)).toEqual({ state: 'onTime', due: null, closes: null })
+  })
+
+  it('after the due date: late, until the cut-off', () => {
+    expect(window(day(12), day(10), day(17))).toEqual({ state: 'late', closes: day(17) })
+  })
+
+  it('after the due date with no cut-off: late, with no end date', () => {
+    expect(window(day(23), day(10), null)).toEqual({ state: 'late', closes: null })
+  })
+
+  it('after the cut-off: closed', () => {
+    expect(window(day(18), day(10), day(17))).toEqual({ state: 'closed' })
+    expect(window(day(18), null, day(17))).toEqual({ state: 'closed' })
+  })
+
+  it('says until when it can be changed only where there is such a date', () => {
+    const until = (...dates: Parameters<typeof window>) => changeableUntil(window(...dates))
+    expect(until(day(9), day(10), day(17))).toEqual({ at: day(17), onTime: false })
+    expect(until(day(12), day(10), day(17))).toEqual({ at: day(17), onTime: false })
+    expect(until(day(9), day(10), null)).toEqual({ at: day(10), onTime: true })
+    // Late with no cut-off (the date that was promised here had passed), and closed.
+    expect(until(day(23), day(10), null)).toBeNull()
+    expect(until(day(18), day(10), day(17))).toBeNull()
+  })
+
+  it('an extension moves the due date, and the cut-off only when it is later', () => {
+    expect(window(day(12), day(10), day(17), day(20))).toEqual({
+      state: 'onTime',
+      due: day(20),
+      closes: day(20),
+    })
+    expect(window(day(16), day(10), day(17), day(14))).toEqual({ state: 'late', closes: day(17) })
+    expect(window(day(21), day(10), day(17), day(20))).toEqual({ state: 'closed' })
+  })
+})
 
 describe('one file', () => {
   const check = (one: { name: string; size: number }, all = [one], limits = rules()) =>
