@@ -9,12 +9,15 @@ import { IconButton } from '../../components/IconButton'
 import { LinearProgress } from '../../components/LinearProgress'
 import { Modal, ModalActions } from '../../components/Modal'
 import { TextArea, TextField } from '../../components/TextField'
+import { postOnce } from '../../api/once'
+import { useWaitMessage } from '../../auth/codeFlow'
 import { useBytes } from '../../i18n/bytes'
 import { setDraft, useDraft } from './drafts'
 
-/** What Campus Virtual (or the API's checks) said when a post didn't go. */
+/** What Campus Virtual, or its rules as the API checks them, said when a post didn't go. Null: it
+ * was stopped before it came to that. */
 function refusalOf(error: unknown): string | null {
-  if (!(error instanceof ApiError)) return null
+  if (!(error instanceof ApiError) || !error.type?.startsWith('campus-virtual-')) return null
   const body = (error.body ?? {}) as {
     detail?: string
     reasons?: string[]
@@ -32,7 +35,7 @@ function refusalOf(error: unknown): string | null {
  * A failure keeps the text. Drafts survive closing the panel (this page only). Offline: Post is
  * disabled, nothing is queued.
  */
-export function Composer({
+export function Composer<T>({
   draftKey,
   forumName,
   mode,
@@ -43,9 +46,10 @@ export function Composer({
   maxBytes,
   groups,
   replyingTo,
-  onSend,
+  post,
+  find,
   onCancel,
-  onSent,
+  onPosted,
 }: {
   draftKey: string
   forumName: string
@@ -57,12 +61,15 @@ export function Composer({
   maxBytes: number | null
   groups?: { id: number; name: string }[]
   replyingTo?: string
-  onSend: (draft: PostDraft, onProgress: (share: number) => void) => Promise<unknown>
+  post: (draft: PostDraft, onProgress: (share: number) => void) => Promise<T>
+  /** Looks for this very post, sent `at`, on Campus Virtual: its answer never came (`postOnce`). */
+  find: (draft: PostDraft, at: number) => Promise<T | null>
   onCancel?: () => void
-  onSent?: () => void
+  onPosted: (result: T, draft: PostDraft) => void
 }) {
   const { t } = useTranslation()
   const bytes = useBytes()
+  const waitMessage = useWaitMessage()
   const draft = useDraft(draftKey, initial)
   const subject = draft.subject || subjectInitial || ''
   const [group, setGroup] = useState<number | null>(groups?.[0]?.id ?? null)
@@ -92,20 +99,39 @@ export function Composer({
     setConfirming(false)
     setFailure(null)
     setSending(0)
+    const going: PostDraft = {
+      subject: mode === 'discussion' ? subject.trim() : undefined,
+      // Not its first line's indentation.
+      message: draft.message.replace(/^\s*\n/, '').trimEnd(),
+      groupId: mode === 'discussion' ? group : null,
+      files: draft.files,
+    }
+    const at = Date.now()
+    const files = going.files.map(({ name, size, lastModified }) => [name, size, lastModified])
     try {
-      await onSend(
-        {
-          subject: mode === 'discussion' ? subject.trim() : undefined,
-          message: draft.message.trim(),
-          groupId: mode === 'discussion' ? group : null,
-          files: draft.files,
-        },
-        setSending,
+      const posted = await postOnce(
+        draftKey,
+        JSON.stringify([going.subject, going.message, going.groupId, files]),
+        () => post(going, setSending),
+        () => find(going, at),
       )
+      if (posted.became !== 'done')
+        return setFailure(
+          t(
+            posted.became === 'earlier'
+              ? 'forum.landedBefore'
+              : posted.became === 'unknown'
+                ? 'forum.notKnown'
+                : 'forum.failed',
+          ),
+        )
       setDraft(draftKey, null)
-      onSent?.()
+      onPosted(posted.result, going)
     } catch (error) {
-      setFailure(refusalOf(error) ?? t('forum.failed'))
+      const message = refusalOf(error)
+      setFailure(
+        message ? t('forum.refused', { message }) : (waitMessage(error) ?? t('forum.failed')),
+      )
     } finally {
       setSending(null)
     }
@@ -187,7 +213,7 @@ export function Composer({
             </Button>
           }
         >
-          {t('forum.refused', { message: failure })}
+          {failure}
         </Banner>
       )}
       {sending !== null && draft.files.length > 0 && (

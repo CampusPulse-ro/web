@@ -173,6 +173,32 @@ it('knows a refusal at once, and doesn’t look for that message', async () => {
   expect(waiting()).toMatchObject([{ state: 'failed', refused: true, unsure: false }])
 })
 
+it.each([
+  ['too many at once', 429, 'rate-limited', 30],
+  ['a session that has ended', 401, null, null],
+])(
+  'doesn’t say that Campus Virtual refused what never got to it: %s',
+  async (_why, status, type, wait) => {
+    const { send } = await page()
+    const { ApiError } = await import('../api/client')
+    sending = () => Promise.reject(new ApiError(status, { type }, wait))
+    send(to, 'Hello')
+    await after(0)
+    expect(waiting()).toMatchObject([
+      { state: 'failed', refused: false, unsure: false, retryAt: wait && Date.now() + wait * 1000 },
+    ])
+  },
+)
+
+it('says “not sent” when the session couldn’t be renewed: the message never left', async () => {
+  const { send } = await page()
+  sending = () =>
+    Promise.reject(Object.assign(new Error('no session'), { name: 'SessionUnavailableError' }))
+  send(to, 'Hello')
+  await after(0)
+  expect(waiting()).toMatchObject([{ state: 'failed', refused: false, unsure: false }])
+})
+
 describe('a page closed while it was sending', () => {
   it('finds the message when it is opened again', async () => {
     const first = await page()

@@ -23,3 +23,78 @@ export const mayHaveHappened = (error: unknown) =>
  * after the write, so one look says whether the write was made. */
 export const campusVirtualRefused = (error: unknown) =>
   error instanceof ApiError && error.type === 'campus-virtual-error'
+
+/** Campus Virtual itself didn't take it. Anything else that stops a write (too many at once, a session
+ * that couldn't be renewed) is ours to say, not its. */
+export const campusVirtualSaidNo = (error: unknown) =>
+  campusVirtualRefused(error) ||
+  (error instanceof ApiError && error.type === 'campus-virtual-write-refused')
+
+/**
+ * Whether two texts say the same, whatever Moodle did to one's spaces, entities and smileys: is what
+ * was sent there, after no answer came?
+ */
+export function sameWords(a: string, b: string): boolean {
+  const words = (text: string) => text.replace(/[^\p{L}\p{N}]+/gu, '').toLowerCase()
+  return a.trim() === b.trim() || (words(a) !== '' && words(a) === words(b))
+}
+
+/**
+ * How a post went. `missing`: no answer, and it isn't there after about 14 s (it may still arrive, so
+ * the next try looks first). `unknown`: no answer, and it couldn't be looked up. `earlier`: nothing
+ * was sent, because the try before this one, with something else in it, has arrived after all.
+ */
+export type Posted<T> =
+  { became: 'done'; result: T } | { became: 'missing' | 'unknown' | 'earlier' }
+
+/** Posts without an answer, by what they are for: what went, and how to find it. */
+const unanswered = new Map<string, { what: string; find: () => Promise<unknown> }>()
+
+/**
+ * Posts something that must never be there twice. `find` looks for this very post on Campus Virtual
+ * (null: it isn't there) after a request without an answer, and again before the next one for the
+ * same `key`, also when the student left and came back. `what` is what is being posted, to tell a
+ * second try from something new. A refusal is thrown.
+ */
+export async function postOnce<T>(
+  key: string,
+  what: string,
+  post: () => Promise<T>,
+  find: () => Promise<T | null>,
+): Promise<Posted<T>> {
+  const last = unanswered.get(key)
+  if (last) {
+    let late: T | null
+    try {
+      late = (await last.find()) as T | null
+    } catch {
+      return { became: 'unknown' }
+    }
+    unanswered.delete(key)
+    if (late !== null)
+      return last.what === what ? { became: 'done', result: late } : { became: 'earlier' }
+  }
+  try {
+    return { became: 'done', result: await post() }
+  } catch (error) {
+    if (!mayHaveHappened(error)) throw error
+    const refused = campusVirtualRefused(error)
+    if (!refused) unanswered.set(key, { what, find })
+    let read = false
+    for (const pause of refused ? [0] : LOOK_AFTER) {
+      await wait(pause)
+      try {
+        const found = await find()
+        if (found !== null) {
+          unanswered.delete(key)
+          return { became: 'done', result: found }
+        }
+        read = true
+      } catch {
+        read = false
+      }
+    }
+    if (refused) throw error
+    return { became: read ? 'missing' : 'unknown' }
+  }
+}

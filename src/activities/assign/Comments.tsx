@@ -1,8 +1,16 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ApiError } from '../../api/client'
+import { postOnce } from '../../api/once'
+import { useWaitMessage } from '../../auth/codeFlow'
 import { useCvAssignment } from '../../api/useCampusVirtualActivities'
-import { addComment, deleteComment, useCvComments, type CvComment } from '../../api/useCvForums'
+import {
+  addComment,
+  deleteComment,
+  findComment,
+  useCvComments,
+  type CvComment,
+} from '../../api/useCvForums'
 import { Banner } from '../../components/Banner'
 import { Button } from '../../components/Button'
 import { MenuButton } from '../../components/Menu'
@@ -19,7 +27,8 @@ const drafts = new Map<number, string>()
 
 /** What Campus Virtual (or the API) said when a comment didn't go. */
 function refusalOf(error: unknown): string | null {
-  if (!(error instanceof ApiError)) return null
+  // Its own words only: what stopped it before it came to Campus Virtual isn't its refusal.
+  if (!(error instanceof ApiError) || !error.type?.startsWith('campus-virtual-')) return null
   const body = (error.body ?? {}) as { detail?: string; reasons?: string[] }
   return body.reasons?.length ? body.reasons.join(' ') : (body.detail ?? null)
 }
@@ -60,6 +69,7 @@ export function Comments({
 }) {
   const { t } = useTranslation()
   const snack = useSnackbar()
+  const waitMessage = useWaitMessage()
   const now = useMinute()
   const ago = useRelativeAgo()
   const comments = useCvComments(courseId, assignmentId)
@@ -81,11 +91,31 @@ export function Comments({
   const send = async () => {
     setSending(true)
     setFailure(null)
+    const going = text.trim()
+    const known = data.comments.map((comment) => comment.id)
     try {
-      await addComment(courseId, assignmentId, text.trim())
-      write('')
+      const { became } = await postOnce(
+        `comment:${assignmentId}`,
+        going,
+        () => addComment(courseId, assignmentId, going),
+        () => findComment(courseId, assignmentId, going, known),
+      )
+      if (became === 'done') write('')
+      else
+        setFailure(
+          t(
+            became === 'earlier'
+              ? 'comments.landedBefore'
+              : became === 'unknown'
+                ? 'comments.notKnown'
+                : 'comments.failed',
+          ),
+        )
     } catch (error) {
-      setFailure(refusalOf(error) ?? t('comments.failed'))
+      const message = refusalOf(error)
+      setFailure(
+        message ? t('comments.refused', { message }) : (waitMessage(error) ?? t('comments.failed')),
+      )
     } finally {
       setSending(false)
     }
@@ -170,7 +200,7 @@ export function Comments({
                 </Button>
               }
             >
-              {t('comments.refused', { message: failure })}
+              {failure}
             </Banner>
           )}
           <div className="flex items-center justify-end gap-2">

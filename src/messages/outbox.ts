@@ -10,7 +10,15 @@
 import { onlineManager } from '@tanstack/react-query'
 import { useSyncExternalStore } from 'react'
 import type { PanelRef } from '../activities/refs'
-import { campusVirtualRefused, LOOK_AFTER, mayHaveHappened, wait } from '../api/once'
+import { ApiError } from '../api/client'
+import {
+  campusVirtualRefused,
+  campusVirtualSaidNo,
+  LOOK_AFTER,
+  mayHaveHappened,
+  sameWords,
+  wait,
+} from '../api/once'
 import {
   conversationIdOf,
   knownMessages,
@@ -31,6 +39,8 @@ export interface Pending {
   unread: boolean
   /** Campus Virtual didn't take it. */
   refused: boolean
+  /** Too many at once: from when it can be sent again (ms). */
+  retryAt?: number | null
   /** The newest message the conversation had then: only what is newer may be this one. */
   after: number
   /** When it was written (ms). */
@@ -172,11 +182,6 @@ export function onNotSent(listener: (to: Recipient) => void) {
   }
 }
 
-/** The same words, whatever Moodle did to spaces, entities and smileys. */
-const words = (text: string) => text.replace(/[^\p{L}\p{N}]+/gu, '').toLowerCase()
-const same = (a: string, b: string) =>
-  a.trim() === b.trim() || (words(a) !== '' && words(a) === words(b))
-
 /** Campus Virtual's clock may be a little behind this device's. */
 const CLOCKS_APART = 2 * 60_000
 
@@ -188,7 +193,7 @@ export const arrived = (
   messages.find(
     (message) =>
       message.own &&
-      same(message.text, pending.text) &&
+      sameWords(message.text, pending.text) &&
       Number(message.id) > pending.after &&
       (message.sentAt === null || Date.parse(message.sentAt) >= pending.at - CLOCKS_APART),
   )
@@ -250,7 +255,12 @@ async function deliver(to: Recipient, id: string) {
       made.set(to.ref, (await startConversation(to.userId, pending.text)).conversation.id)
     drop(to.ref, id)
   } catch (error) {
-    if (!mayHaveHappened(error)) return fail({ unsure: false, refused: true })
+    if (!mayHaveHappened(error))
+      return fail({
+        unsure: false,
+        refused: campusVirtualSaidNo(error),
+        retryAt: error instanceof ApiError ? error.retryAt : null,
+      })
     const refused = campusVirtualRefused(error)
     for (const pause of refused ? [0] : LOOK_AFTER) {
       await wait(pause)
@@ -286,7 +296,7 @@ export function send(to: Recipient, text: string) {
 }
 
 export function tryAgain(to: Recipient, id: string) {
-  patch(to.ref, id, { state: 'sending', refused: false })
+  patch(to.ref, id, { state: 'sending', refused: false, retryAt: null })
   void inTurn(to.ref, () => deliver(to, id))
 }
 

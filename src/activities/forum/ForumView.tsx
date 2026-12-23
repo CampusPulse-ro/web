@@ -4,6 +4,7 @@ import { SavedDataNotice } from '../../components/SavedDataNotice'
 import { cvProblemOf } from '../../api/useCampusVirtualActivities'
 import { useCvFileLinks } from '../../api/useCvCourses'
 import {
+  findDiscussion,
   startDiscussion,
   useCvDiscussions,
   useCvForum,
@@ -163,13 +164,14 @@ export function ForumView({ cmid, courseId }: { cmid: number; courseId: number |
             maxAttachments={data.maxAttachments}
             maxBytes={data.maxBytes ?? null}
             groups={data.groups}
-            onSend={async (draft, progress) => {
-              const discussion = await startDiscussion(cmid, draft, progress)
+            post={(draft, progress) => startDiscussion(cmid, draft, progress)}
+            find={(draft, at) => findDiscussion(cmid, draft, at)}
+            onPosted={(discussion) => {
+              setComposing(false)
               snack(t('forum.started'))
               setOpen(discussion.id)
             }}
             onCancel={() => setComposing(false)}
-            onSent={() => setComposing(false)}
           />
         </div>
       </Reveal>
