@@ -1,5 +1,5 @@
 import { AnimatePresence, m } from 'motion/react'
-import { useState, type ReactNode } from 'react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { ActivityView } from '../activities/ActivityViewLazy'
@@ -23,6 +23,7 @@ import { DeadlineRow } from '../components/DeadlineRow'
 import { EmptyState } from '../components/EmptyState'
 import { LoadError, NothingSaved } from '../components/LoadStates'
 import { waitingOffline } from '../api/queryState'
+import { FoldList } from '../components/FoldList'
 import { Icon } from '../components/Icon'
 import { List, SectionTitle } from '../components/List'
 import { MenuButton } from '../components/Menu'
@@ -33,8 +34,8 @@ import { useSnackbar } from '../components/snackbarContext'
 import { TopAppBar } from '../components/TopAppBar'
 import { DeadlineSheet, type Editing } from '../deadlines/DeadlineSheet'
 import { haptic } from '../design/haptics'
-import { useWindowClass } from '../design/media'
-import { springs } from '../design/motion'
+import { useReducedMotion, useWindowClass } from '../design/media'
+import { unfold } from '../design/motion'
 import { useMinute } from '../i18n/format'
 import { usePageArea, useWorkspace } from '../workspace/context'
 
@@ -148,6 +149,7 @@ function DeadlinesList({
   const { t } = useTranslation()
   const { user } = useAuth()
   const { compact } = useWindowClass()
+  const reduced = useReducedMotion()
   const looks = useCourseLooks()
   const now = useMinute()
   const snack = useSnackbar()
@@ -208,6 +210,28 @@ function DeadlinesList({
         onOpen={(from) => onOpen(item, from)}
       />
     )
+
+  const folded = [
+    {
+      icon: 'doneAll' as const,
+      label: t('deadlines.groups.doneCount', { count: done.length }),
+      items: done,
+    },
+    {
+      icon: 'history' as const,
+      label: t('deadlines.groups.pastCount', { count: past.length }),
+      items: past,
+    },
+  ]
+  // The student's own fold in and out where they are added, ticked off or deleted. Campus Virtual's
+  // are just there: dozens of them can come at once.
+  const comesAndGoes = (group: DueItem[]) =>
+    unfold(reduced || group.some((item) => item.source === 'cv'))
+  const listed = (item: DueItem) => (
+    <m.li key={item.key} {...comesAndGoes([item])}>
+      {row(item)}
+    </m.li>
+  )
 
   return (
     <div className={compact ? '' : twoPanes ? 'pl-4' : 'mx-auto max-w-180 px-6'}>
@@ -273,40 +297,41 @@ function DeadlinesList({
             {open.length === 0 && !(linked && cv.isPending) && (
               <EmptyState icon="celebration" shape="sunny" title={t('deadlines.allDone')} />
             )}
-            {buckets.map((bucket) => {
-              const group = grouped.get(bucket)
-              if (!group) return null
-              return (
-                <section key={bucket} aria-labelledby={`due-${bucket}`}>
-                  <SectionTitle
-                    id={`due-${bucket}`}
-                    count={group.length}
-                    danger={bucket === 'overdue'}
-                    icon={bucket === 'overdue' ? 'warning' : undefined}
+            <AnimatePresence initial={false}>
+              {buckets.map((bucket) => {
+                const group = grouped.get(bucket)
+                if (!group) return null
+                return (
+                  <m.section
+                    key={bucket}
+                    aria-labelledby={`due-${bucket}`}
+                    {...comesAndGoes(group)}
                   >
-                    {t(`deadlines.groups.${bucket}`)}
-                  </SectionTitle>
-                  <List>
-                    {group.map((item) => (
-                      <li key={item.key}>{row(item)}</li>
-                    ))}
-                  </List>
-                </section>
-              )
-            })}
-
-            <Collapsed
-              icon="doneAll"
-              label={t('deadlines.groups.doneCount', { count: done.length })}
-              items={done}
-              row={row}
-            />
-            <Collapsed
-              icon="history"
-              label={t('deadlines.groups.pastCount', { count: past.length })}
-              items={past}
-              row={row}
-            />
+                    <SectionTitle
+                      id={`due-${bucket}`}
+                      count={group.length}
+                      danger={bucket === 'overdue'}
+                      icon={bucket === 'overdue' ? 'warning' : undefined}
+                    >
+                      {t(`deadlines.groups.${bucket}`)}
+                    </SectionTitle>
+                    <List>
+                      <AnimatePresence initial={false}>{group.map(listed)}</AnimatePresence>
+                    </List>
+                  </m.section>
+                )
+              })}
+              {folded.map(
+                ({ icon, label, items: inside }) =>
+                  inside.length > 0 && (
+                    <m.section key={icon} className="pt-6" {...comesAndGoes(inside)}>
+                      <FoldList icon={icon} label={label}>
+                        <AnimatePresence initial={false}>{inside.map(listed)}</AnimatePresence>
+                      </FoldList>
+                    </m.section>
+                  ),
+              )}
+            </AnimatePresence>
           </>
         )}
 
@@ -325,67 +350,6 @@ function DeadlinesList({
 
       <DeadlineSheet editing={editing} onClose={() => setEditing(null)} />
     </div>
-  )
-}
-
-/**
- * A group that stays folded until opened (Done, and Past: deadlines gone by, #185),
- * its count in its header; rows come in on height and opacity.
- */
-function Collapsed({
-  icon,
-  label,
-  items,
-  row,
-}: {
-  icon: 'doneAll' | 'history'
-  label: string
-  items: DueItem[]
-  row: (item: DueItem) => ReactNode
-}) {
-  const [open, setOpen] = useState(false)
-  if (items.length === 0) return null
-  return (
-    <section className="mt-6">
-      <ul className="cp-list">
-        <li>
-          <button
-            type="button"
-            className="cp-item cp-item--past cp-state"
-            aria-expanded={open}
-            onClick={() => setOpen((value) => !value)}
-          >
-            <span className="cp-item-lead">
-              <Icon name={icon} />
-            </span>
-            <span className="cp-item-body text-body-l text-on-surface-variant">{label}</span>
-            <m.span
-              initial={false}
-              animate={{ rotate: open ? 180 : 0 }}
-              transition={springs.spatialFast}
-              className="grid text-on-surface-variant"
-            >
-              <Icon name="keyboardArrowDown" />
-            </m.span>
-          </button>
-        </li>
-        <AnimatePresence initial={false}>
-          {open &&
-            items.map((item) => (
-              <m.li
-                key={item.key}
-                className="overflow-hidden"
-                initial={{ opacity: 0, height: 0 }}
-                animate={{ opacity: 1, height: 'auto' }}
-                exit={{ opacity: 0, height: 0 }}
-                transition={{ height: springs.spatialDefault, opacity: springs.effectsDefault }}
-              >
-                {row(item)}
-              </m.li>
-            ))}
-        </AnimatePresence>
-      </ul>
-    </section>
   )
 }
 

@@ -21,7 +21,7 @@ import { IconButton } from '../components/IconButton'
 import { MenuButton, type MenuEntry } from '../components/Menu'
 import { useSnackbar } from '../components/snackbarContext'
 import { useReducedMotion } from '../design/media'
-import { springs } from '../design/motion'
+import { PANEL_FLIGHT, springs } from '../design/motion'
 import { panelTitleId, useWorkspace } from './context'
 import {
   boxBetween,
@@ -30,7 +30,6 @@ import {
   copyShownAt,
   cornersBetween,
   mix,
-  PANEL_FLIGHT,
   PANEL_RADIUS,
   rowSelector,
   shownAt,

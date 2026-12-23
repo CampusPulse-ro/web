@@ -5,6 +5,7 @@ import { refreshMe, useStartChangeEmail, useVerifyChangeEmail } from '../api/use
 import { Banner } from '../components/Banner'
 import { Button } from '../components/Button'
 import { Modal, ModalActions } from '../components/Modal'
+import { Steps } from '../components/Steps'
 import { TextField } from '../components/TextField'
 import { currentLanguage, isLanguage } from '../i18n'
 import { CodeStep } from './CodeStep'
@@ -170,82 +171,84 @@ export function ChangeEmail({
       title={personal ? t('account.email.personalTitle') : t('account.email.changeTitle')}
       description={description}
     >
-      {step.name === 'code' ? (
-        <CodeStep
-          sentTo={step.email}
-          current={step.currentRequired && user.email ? { sentTo: user.email } : undefined}
-          sent={step.sent}
-          resent={step.resent}
-          verify={(code, currentCode) => checkCodes(step.email, code, currentCode)}
-          resend={() =>
-            sendCodes(step.email, true).catch((err: unknown) => {
-              // As at the check: the account changed, or the address was taken, meanwhile.
-              if (err instanceof ApiError && err.type && startAgain.has(err.type)) {
-                refuse(err)
-                setStep({ name: 'email' })
-                return
-              }
-              throw err
-            })
-          }
-          submitLabel={personal ? t('account.email.addSubmit') : t('account.email.changeSubmit')}
-          back={{
-            label: t('signIn.email.differentEmail'),
-            onClick: () => setStep({ name: 'email' }),
-          }}
-        />
-      ) : (
-        <form onSubmit={submitEmail} noValidate className="flex flex-col gap-4">
-          {suggestLinkingUpt && (
-            // The button under the text, not beside it: the dialog is too narrow for both.
-            <Banner tone="info">
-              <div className="flex flex-col items-start gap-3">
-                <span>{t('account.email.linkUptFirst')}</span>
-                <Button
-                  variant="tonal"
-                  size="sm"
-                  icon="school"
-                  disabled={start.isPending}
-                  onClick={() => {
-                    close()
-                    onLinkUpt()
-                  }}
-                >
-                  {t('account.email.linkUptFirstAction')}
-                </Button>
-              </div>
-            </Banner>
-          )}
-          {refusal && refusal.field !== 'email' && (
-            <Banner tone="error" role="alert">
-              {refusal.message}
-            </Banner>
-          )}
-          <TextField
-            ref={emailRef}
-            label={t('account.email.newLabel')}
-            type="email"
-            name="email"
-            autoComplete="email"
-            inputMode="email"
-            spellCheck={false}
-            value={email}
-            onChange={(event) => {
-              setEmail(event.target.value)
-              if (refusal?.field === 'email') setRefusal(null)
+      <Steps step={step.name} direction={step.name === 'code' ? 1 : -1}>
+        {step.name === 'code' ? (
+          <CodeStep
+            sentTo={step.email}
+            current={step.currentRequired && user.email ? { sentTo: user.email } : undefined}
+            sent={step.sent}
+            resent={step.resent}
+            verify={(code, currentCode) => checkCodes(step.email, code, currentCode)}
+            resend={() =>
+              sendCodes(step.email, true).catch((err: unknown) => {
+                // As at the check: the account changed, or the address was taken, meanwhile.
+                if (err instanceof ApiError && err.type && startAgain.has(err.type)) {
+                  refuse(err)
+                  setStep({ name: 'email' })
+                  return
+                }
+                throw err
+              })
+            }
+            submitLabel={personal ? t('account.email.addSubmit') : t('account.email.changeSubmit')}
+            back={{
+              label: t('signIn.email.differentEmail'),
+              onClick: () => setStep({ name: 'email' }),
             }}
-            error={refusal?.field === 'email' ? refusal.message : undefined}
           />
-          <ModalActions>
-            <Button variant="text" onClick={close} disabled={start.isPending}>
-              {t('account.upt.cancel')}
-            </Button>
-            <Button type="submit" loading={start.isPending}>
-              {t('signIn.email.send')}
-            </Button>
-          </ModalActions>
-        </form>
-      )}
+        ) : (
+          <form onSubmit={submitEmail} noValidate className="flex flex-col gap-4">
+            {suggestLinkingUpt && (
+              // The button under the text, not beside it: the dialog is too narrow for both.
+              <Banner tone="info">
+                <div className="flex flex-col items-start gap-3">
+                  <span>{t('account.email.linkUptFirst')}</span>
+                  <Button
+                    variant="tonal"
+                    size="sm"
+                    icon="school"
+                    disabled={start.isPending}
+                    onClick={() => {
+                      close()
+                      onLinkUpt()
+                    }}
+                  >
+                    {t('account.email.linkUptFirstAction')}
+                  </Button>
+                </div>
+              </Banner>
+            )}
+            {refusal && refusal.field !== 'email' && (
+              <Banner tone="error" role="alert">
+                {refusal.message}
+              </Banner>
+            )}
+            <TextField
+              ref={emailRef}
+              label={t('account.email.newLabel')}
+              type="email"
+              name="email"
+              autoComplete="email"
+              inputMode="email"
+              spellCheck={false}
+              value={email}
+              onChange={(event) => {
+                setEmail(event.target.value)
+                if (refusal?.field === 'email') setRefusal(null)
+              }}
+              error={refusal?.field === 'email' ? refusal.message : undefined}
+            />
+            <ModalActions>
+              <Button variant="text" onClick={close} disabled={start.isPending}>
+                {t('account.upt.cancel')}
+              </Button>
+              <Button type="submit" loading={start.isPending}>
+                {t('signIn.email.send')}
+              </Button>
+            </ModalActions>
+          </form>
+        )}
+      </Steps>
     </Modal>
   )
 }

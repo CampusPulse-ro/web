@@ -149,12 +149,15 @@ export function WeekTitleTail({ moving, children }: { moving: boolean; children?
 
 /** What comes in beside the moved title (Week's Week / Agenda, Today's hint): a short fade. */
 export function WeekTitleCompanion({
+  moving,
   children,
   className,
 }: {
+  moving: boolean
   children: ReactNode
   className?: string
 }) {
+  if (!moving) return <div className={className}>{children}</div>
   return (
     <m.div
       className={className}

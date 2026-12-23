@@ -6,7 +6,8 @@ import {
   type ValueAnimationTransition,
 } from 'motion/react'
 import { useCallback, useEffect, useLayoutEffect, useRef } from 'react'
-import { PANEL_FLIGHT, titleBetween, type TitleMark } from './flight'
+import { PANEL_FLIGHT } from '../design/motion'
+import { titleBetween, type TitleMark } from './flight'
 
 /**
  * One number for a whole flight: 0 where it starts (a row, a class in the calendar), 1 in its

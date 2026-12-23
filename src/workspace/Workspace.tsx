@@ -1,5 +1,5 @@
 import { AnimatePresence, m, useMotionValue, usePresence, useTransform } from 'motion/react'
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type Ref } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ActivityView } from '../activities/ActivityViewLazy'
 import { cachedPanelInfo, usePanelInfo } from '../activities/info'
@@ -195,20 +195,25 @@ function SidePanel({ panelRef }: { panelRef: PanelRef }) {
  */
 function Shelf({ refs, right }: { refs: PanelRef[]; right: number }) {
   const { t } = useTranslation()
-  if (refs.length === 0) return null
+  const ws = useWorkspace()
+  const open = refsOf(ws.layout)
+  // Empty, it stays for its last chip to go, and is a landmark no more.
+  const landmark = refs.length > 0 && { 'aria-label': t('panel.shelf'), 'data-shelf': '' }
   const shown = refs.length > 4 ? refs.slice(0, 3) : refs
   const more = refs.length > 4 ? refs.slice(3) : []
   return (
     <nav
-      aria-label={t('panel.shelf')}
-      data-shelf=""
+      role={landmark ? undefined : 'presentation'}
+      {...landmark}
       className="fixed bottom-4 z-32 flex max-w-[calc(100vw-128px)] flex-wrap-reverse justify-end gap-2"
       style={{ right }}
     >
       <OnShowContext value={false}>
-        {shown.map((ref) => (
-          <ShelfChip key={ref} panelRef={ref} />
-        ))}
+        <AnimatePresence initial={false} mode="popLayout" anchorX="right" custom={open}>
+          {shown.map((ref) => (
+            <ShelfChip key={ref} panelRef={ref} />
+          ))}
+        </AnimatePresence>
         {more.length > 0 && (
           <MoreChips refs={more} label={t('panel.moreMinimised', { count: more.length })} />
         )}
@@ -217,7 +222,7 @@ function Shelf({ refs, right }: { refs: PanelRef[]; right: number }) {
   )
 }
 
-function ShelfChip({ panelRef }: { panelRef: PanelRef }) {
+function ShelfChip({ panelRef, ref }: { panelRef: PanelRef; ref?: Ref<HTMLDivElement> }) {
   const { t } = useTranslation()
   const ws = useWorkspace()
   const { info } = usePanelInfo(panelRef)
@@ -241,10 +246,21 @@ function ShelfChip({ panelRef }: { panelRef: PanelRef }) {
   const { icon } = usePanelHead(info)
   return (
     <m.div
+      ref={ref}
       layout
       className="flex h-12 items-center rounded-lg bg-surface-container-high shadow-elevation-2"
-      initial={{ opacity: 0, scale: 0.9 }}
-      animate={{ opacity: 1, scale: 1 }}
+      variants={{
+        away: { opacity: 0, scale: 0.9 },
+        here: { opacity: 1, scale: 1 },
+        // Restored, its panel grows out of it: the chip is that panel, and gone at once.
+        gone: (open: PanelRef[]) =>
+          open.includes(panelRef)
+            ? { opacity: 0, transition: { duration: 0 } }
+            : { opacity: 0, scale: 0.9, transition: springs.effectsDefault },
+      }}
+      initial="away"
+      animate="here"
+      exit="gone"
       transition={{ ...springs.spatialFast, opacity: springs.effectsFast }}
     >
       <button

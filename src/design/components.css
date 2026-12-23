@@ -365,6 +365,19 @@
     border-bottom-left-radius: var(--radius-lg-inc);
     border-bottom-right-radius: var(--radius-lg-inc);
   }
+  /* A folded group (`FoldList`): its row, with the group under it, as one list. */
+  .cp-fold > .cp-item {
+    border-radius: var(--radius-lg-inc);
+    transition: border-radius var(--duration-effects-default) var(--ease-effects-default);
+  }
+  .cp-fold[data-open] > .cp-item {
+    border-bottom-left-radius: var(--radius-xs);
+    border-bottom-right-radius: var(--radius-xs);
+  }
+  .cp-fold .cp-list > :first-child > .cp-item {
+    border-top-left-radius: var(--radius-xs);
+    border-top-right-radius: var(--radius-xs);
+  }
   .cp-item--three {
     min-height: 72px;
   }

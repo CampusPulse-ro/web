@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import type { MouseEvent, ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { Icon, type IconName } from './Icon'
 
@@ -40,7 +40,12 @@ interface ItemContent {
 
 type ItemAction =
   | { onClick: () => void; to?: never; href?: never; disabled?: boolean }
-  | { to: string; onClick?: () => void; href?: never; disabled?: never }
+  | {
+      to: string
+      onClick?: (event: MouseEvent<HTMLAnchorElement>) => void
+      href?: never
+      disabled?: never
+    }
   | { href: string; onClick?: never; to?: never; disabled?: never }
   | { onClick?: never; to?: never; href?: never; disabled?: never }
 
@@ -49,7 +54,14 @@ type ItemAction =
  * `onClick` it is a button, with `to` a link inside the app, with `href` a link out (new tab);
  * otherwise plain.
  */
-export function ListItem(props: ItemContent & ItemAction & { className?: string }) {
+export function ListItem(
+  props: ItemContent &
+    ItemAction & {
+      className?: string
+      /** Names it for Back: the page it opens grows out of it and returns into it (`origin.ts`). */
+      originKey?: string
+    },
+) {
   const { icon, leading, headline, supporting, trailing, danger, wrapTrailing, className } = props
   const classes = `cp-item ${supporting ? 'cp-item--three' : ''} ${
     props.onClick || props.to || props.href ? 'cp-state' : ''
@@ -79,7 +91,12 @@ export function ListItem(props: ItemContent & ItemAction & { className?: string 
   return (
     <li>
       {props.to !== undefined ? (
-        <Link to={props.to} onClick={props.onClick} className={classes}>
+        <Link
+          to={props.to}
+          onClick={props.onClick}
+          className={classes}
+          data-origin-key={props.originKey}
+        >
           {content}
         </Link>
       ) : props.href !== undefined ? (

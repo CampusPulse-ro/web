@@ -34,7 +34,7 @@ import { Icon } from '../components/Icon'
 import { IconButton } from '../components/IconButton'
 import { LanguageSwitch } from '../components/LanguageSwitch'
 import { List, ListItem, SectionTitle } from '../components/List'
-import { rememberLeaving } from '../components/origin'
+import { rememberLeaving, rememberOrigin } from '../components/origin'
 import { Modal, ModalActions } from '../components/Modal'
 import { SavedDataNotice } from '../components/SavedDataNotice'
 import { Segmented } from '../components/Segmented'
@@ -436,6 +436,10 @@ function TimetableSettings() {
             <ListItem
               icon="school"
               to="/profile/subjects"
+              originKey="subjects"
+              onClick={(event) =>
+                rememberOrigin(event.currentTarget, t('profile.timetable.subjects'))
+              }
               headline={t('profile.timetable.subjects')}
               supporting={
                 subjects.data
