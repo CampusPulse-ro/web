@@ -11,7 +11,7 @@ import { VisuallyHidden } from '../../components/VisuallyHidden'
 import { springs } from '../../design/motion'
 import { useBytes } from '../../i18n/bytes'
 import { HtmlContent } from '../assign/Intro'
-import { htmlToPlain, wordCount, type Draft } from './answers'
+import { hasMoreFormatting, htmlToPlain, wordCount, type Draft } from './answers'
 import { STATE_LOOK } from './looks'
 import { RichText } from './RichText'
 import { num } from './time'
@@ -440,9 +440,19 @@ function Essay({
   const { t } = useTranslation()
   const bytes = useBytes()
   const picker = useRef<HTMLInputElement>(null)
+  const noteId = useId()
   const essay = input.essay
   if (!essay) return null
   const editor = essay.format === 'editor'
+  // What the editor here can't hold stays on Campus Virtual until the student changes the answer.
+  const note =
+    !editor || disabled
+      ? null
+      : essay.textHasEmbeddedFiles
+        ? t('assign.embedded')
+        : hasMoreFormatting(essay.text)
+          ? t('quiz.essay.moreFormatting')
+          : null
   const words = wordCount(editor ? htmlToPlain(draft.text ?? '') : (draft.text ?? ''))
   const limits = [
     essay.minWords ? t('quiz.essay.min', { count: essay.minWords }) : null,
@@ -457,13 +467,19 @@ function Essay({
     <div className="flex flex-col gap-3">
       {essay.format !== 'none' && (
         <div className="flex flex-col gap-1">
+          {note && (
+            <p id={noteId} className="m-0 text-body-s text-on-surface-variant">
+              {note}
+            </p>
+          )}
           {/* The teacher's choice: the small editor, or plain text (monospaced for code). */}
           {editor ? (
             <RichText
               value={draft.text ?? ''}
               onChange={(html) => onDraft({ text: html })}
               label={t('quiz.essay.label')}
-              disabled={disabled}
+              describedBy={note ? noteId : undefined}
+              disabled={disabled || essay.textHasEmbeddedFiles}
               lines={essay.lines}
             />
           ) : (
