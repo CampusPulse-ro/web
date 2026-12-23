@@ -162,6 +162,7 @@ const assignmentRules: Schemas['CampusVirtualAssignment'] = {
   grading: 'points',
   maxGrade: 10,
   extensionDue: null,
+  groupWork: false,
 }
 export const assignments = [assignmentRules]
 

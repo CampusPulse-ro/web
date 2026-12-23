@@ -1304,7 +1304,8 @@
       "locked": "Your teacher has locked submissions for this assignment.",
       "nothingToSubmit": "Nothing to hand in on Campus Virtual for this one.",
       "notAllowed": "Campus Virtual doesn't let you hand in here.",
-      "needsCampusVirtual": "Each submission here needs something CampusPulse can't send: hand it in on Campus Virtual."
+      "needsCampusVirtual": "Each submission here needs something CampusPulse can't send: hand it in on Campus Virtual.",
+      "groupWork": "This is a group assignment: see your group's work and hand it in on Campus Virtual."
     },
     "noDrafts": "There are no drafts here: what you hand in goes straight to your teacher.",
     "problem": {
