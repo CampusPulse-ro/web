@@ -47,6 +47,21 @@
   },
   "auth": {
     "signIn": "Sign in",
+    "leaving": {
+      "title": "Sign out and lose this?",
+      "titleQuiz": "Sign out during the quiz?",
+      "body": "It isn't on Campus Virtual yet, and signing out removes it from this device.",
+      "quiz": "“{{name}}” is still running. Its time goes on, and answers that aren't saved yet are lost.",
+      "handIn": "Your work for “{{name}}”, not handed in yet",
+      "handInUnnamed": "Your work for an assignment, not handed in yet",
+      "messages_one": "{{count}} message not sent yet",
+      "messages_few": "{{count}} messages not sent yet",
+      "messages_other": "{{count}} messages not sent yet",
+      "drafts_one": "{{count}} message or post you started",
+      "drafts_few": "{{count}} messages or posts you started",
+      "drafts_other": "{{count}} messages or posts you started",
+      "stay": "Stay"
+    },
     "signOut": "Sign out",
     "checkingSession": "Checking session…",
     "unreachableTitle": "Can't reach CampusPulse",

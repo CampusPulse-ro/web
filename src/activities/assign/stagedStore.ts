@@ -58,15 +58,11 @@ function done(request: IDBRequest | IDBTransaction): Promise<void> {
   })
 }
 
-/**
- * The account signed in: its stored stages, if any (older ones dropped); another account's are
- * removed. Resolves to what to restore.
- */
-export async function stagedFor(userId: string): Promise<StoredStage[]> {
-  owner = userId
+/** Everything stored here. */
+export async function storedStages(): Promise<StoredStage[]> {
   const database = await open()
   if (!database) return []
-  const all = await new Promise<StoredStage[]>((resolve) => {
+  return new Promise<StoredStage[]>((resolve) => {
     try {
       const request = database.transaction(STORE).objectStore(STORE).getAll()
       request.onsuccess = () => resolve(request.result as StoredStage[])
@@ -75,6 +71,17 @@ export async function stagedFor(userId: string): Promise<StoredStage[]> {
       resolve([])
     }
   })
+}
+
+/**
+ * The account signed in: its stored stages, if any (older ones dropped); another account's are
+ * removed. Resolves to what to restore.
+ */
+export async function stagedFor(userId: string): Promise<StoredStage[]> {
+  owner = userId
+  const database = await open()
+  if (!database) return []
+  const all = await storedStages()
   const now = Date.now()
   const keep = all.filter((stage) => stage.owner === userId && now - stage.savedAt < MAX_AGE)
   if (keep.length < all.length) {

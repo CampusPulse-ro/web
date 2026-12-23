@@ -22,6 +22,7 @@ import { useWaitMessage } from '../auth/codeFlow'
 import { PersonalEmailPrompt } from '../auth/PersonalEmailPrompt'
 import { ProblemMessage } from '../auth/ProblemMessage'
 import { updateUser } from '../auth/session'
+import { SignOutButton } from '../auth/SignOutButton'
 import { UnlinkUpt } from '../auth/UnlinkUpt'
 import { CampusVirtualSection } from '../campusVirtual/CampusVirtualSection'
 import { StorageSection } from '../files/StorageSection'
@@ -63,7 +64,7 @@ export function ProfilePage() {
 
 function Profile({ compact }: { compact: boolean }) {
   const { t } = useTranslation()
-  const { user, signOut, linkUpt } = useAuth()
+  const { user, linkUpt } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
   // Re-read on every visit: UPT may have been linked or unlinked on another device.
@@ -122,15 +123,7 @@ function Profile({ compact }: { compact: boolean }) {
 
           <About />
 
-          <Button
-            variant="tonal"
-            size="lg"
-            icon="logout"
-            className="mt-8 w-full"
-            onClick={() => void signOut()}
-          >
-            {t('auth.signOut')}
-          </Button>
+          <SignOutButton variant="tonal" size="lg" className="mt-8 w-full" />
 
           <section aria-labelledby="profile-delete" className="mt-6">
             <SectionTitle id="profile-delete" danger>

@@ -66,6 +66,9 @@ function subscribe(listener: () => void) {
   }
 }
 
+/** The attempt that is running, if any. */
+export const runningQuiz = read
+
 export function setRunningQuiz(quiz: RunningQuiz) {
   try {
     localStorage.setItem(KEY, JSON.stringify(quiz))
