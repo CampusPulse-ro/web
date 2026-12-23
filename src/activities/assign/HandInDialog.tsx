@@ -29,6 +29,7 @@ export function HandInDialog({
   removed,
   newer,
   text,
+  losesFormatting,
   dueAt,
   now,
   onCancel,
@@ -47,6 +48,8 @@ export function HandInDialog({
   /** The student hasn't seen this version yet: it was found a moment ago. */
   newer: boolean
   text: string | null
+  /** The text it replaces has formatting, which the new one can't have. */
+  losesFormatting: boolean
   /** The effective due date (an extension's when there is one). */
   dueAt: number | null
   now: number
@@ -178,6 +181,9 @@ export function HandInDialog({
                 {(total > 0 || removed.length > 0) && fileList}
                 {words !== null && (
                   <p className="m-0 text-body-m">{t('assign.confirm.text', { count: words })}</p>
+                )}
+                {losesFormatting && (
+                  <p className="m-0 text-body-m">{t('assign.confirm.losesFormatting')}</p>
                 )}
                 {mode === 'handIn' && until && (
                   <p className="m-0 text-body-m text-on-surface-variant">

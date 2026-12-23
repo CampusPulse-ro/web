@@ -115,3 +115,19 @@ test('a group assignment shows what the group handed in, to read', async ({ page
   const comments = page.getByRole('region', { name: "Comments on your group's submission" })
   await expect(comments.getByText('Your group and the teaching staff see these.')).toBeVisible()
 })
+
+test('says before saving that the text loses its formatting', async ({ page, api }) => {
+  api.handedIn = 'Two **points**.'
+  api.formatted = true
+  await openSignedIn(page, '/courses/3?open=cm:84')
+  const says = 'Your text is saved without the formatting it has on Campus Virtual'
+  const text = page.getByLabel('Your text')
+  await expect(text).toBeVisible()
+  await expect(page.getByText(says)).toBeHidden()
+  await text.fill('Three points.')
+  await expect(page.getByText(says)).toBeVisible()
+  await page.getByRole('button', { name: 'Hand in', exact: true }).click()
+  const dialog = page.getByRole('dialog', { name: 'Hand in to Campus Virtual?' })
+  await expect(dialog.getByText(says)).toBeVisible()
+  expect(api.writes).toEqual([])
+})
