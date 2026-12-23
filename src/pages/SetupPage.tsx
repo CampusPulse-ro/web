@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useLayoutEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { Banner } from '../components/Banner'
@@ -8,6 +8,7 @@ import { Icon } from '../components/Icon'
 import { IconButton } from '../components/IconButton'
 import { List, ListItem, SectionTitle } from '../components/List'
 import { Modal, ModalActions } from '../components/Modal'
+import { rememberLeaving } from '../components/origin'
 import { Segmented } from '../components/Segmented'
 import { Skeleton } from '../components/Skeleton'
 import { useSnackbar } from '../components/snackbarContext'
@@ -193,6 +194,8 @@ export function SubjectsPage() {
   const settings = useSettings()
   const group = settings.data?.studyGroup ?? null
   const back = () => (location.key === 'default' ? navigate('/profile') : navigate(-1))
+  // Back runs the page into Profile's row again.
+  useLayoutEffect(() => () => rememberLeaving('subjects'), [])
 
   let body
   if (waitingOffline(settings)) body = <NothingSaved />

@@ -5,6 +5,7 @@ import { useStartAddEmail, useVerifyAddEmail } from '../api/useAccount'
 import { Banner } from '../components/Banner'
 import { Button } from '../components/Button'
 import { Modal, ModalActions } from '../components/Modal'
+import { Steps } from '../components/Steps'
 import { TextField } from '../components/TextField'
 import { currentLanguage, isLanguage } from '../i18n'
 import { CodeStep } from './CodeStep'
@@ -88,55 +89,57 @@ export function AddEmail({ onAdded }: { onAdded: (me: Me) => void }) {
         title={t('account.email.addTitle')}
         description={step.name === 'email' ? t('account.email.addBody') : undefined}
       >
-        {step.name === 'code' ? (
-          <CodeStep
-            sentTo={step.email}
-            sent={step.sent}
-            resent={step.resent}
-            verify={async (code) => {
-              const me = await verify.mutateAsync({ email: step.email, code })
-              close()
-              onAdded(me)
-            }}
-            resend={() => sendCode(step.email, true)}
-            submitLabel={t('account.email.addSubmit')}
-            back={{
-              label: t('signIn.email.differentEmail'),
-              onClick: () => setStep({ name: 'email' }),
-            }}
-          />
-        ) : (
-          <form onSubmit={submitEmail} noValidate className="flex flex-col gap-4">
-            {refusal && refusal.field !== 'email' && (
-              <Banner tone="error" role="alert">
-                {refusal.message}
-              </Banner>
-            )}
-            <TextField
-              ref={emailRef}
-              label={t('signIn.email.label')}
-              type="email"
-              name="email"
-              autoComplete="email"
-              inputMode="email"
-              spellCheck={false}
-              value={email}
-              onChange={(event) => {
-                setEmail(event.target.value)
-                if (refusal?.field === 'email') setRefusal(null)
+        <Steps step={step.name} direction={step.name === 'code' ? 1 : -1}>
+          {step.name === 'code' ? (
+            <CodeStep
+              sentTo={step.email}
+              sent={step.sent}
+              resent={step.resent}
+              verify={async (code) => {
+                const me = await verify.mutateAsync({ email: step.email, code })
+                close()
+                onAdded(me)
               }}
-              error={refusal?.field === 'email' ? refusal.message : undefined}
+              resend={() => sendCode(step.email, true)}
+              submitLabel={t('account.email.addSubmit')}
+              back={{
+                label: t('signIn.email.differentEmail'),
+                onClick: () => setStep({ name: 'email' }),
+              }}
             />
-            <ModalActions>
-              <Button variant="text" onClick={close} disabled={start.isPending}>
-                {t('account.upt.cancel')}
-              </Button>
-              <Button type="submit" loading={start.isPending}>
-                {t('signIn.email.send')}
-              </Button>
-            </ModalActions>
-          </form>
-        )}
+          ) : (
+            <form onSubmit={submitEmail} noValidate className="flex flex-col gap-4">
+              {refusal && refusal.field !== 'email' && (
+                <Banner tone="error" role="alert">
+                  {refusal.message}
+                </Banner>
+              )}
+              <TextField
+                ref={emailRef}
+                label={t('signIn.email.label')}
+                type="email"
+                name="email"
+                autoComplete="email"
+                inputMode="email"
+                spellCheck={false}
+                value={email}
+                onChange={(event) => {
+                  setEmail(event.target.value)
+                  if (refusal?.field === 'email') setRefusal(null)
+                }}
+                error={refusal?.field === 'email' ? refusal.message : undefined}
+              />
+              <ModalActions>
+                <Button variant="text" onClick={close} disabled={start.isPending}>
+                  {t('account.upt.cancel')}
+                </Button>
+                <Button type="submit" loading={start.isPending}>
+                  {t('signIn.email.send')}
+                </Button>
+              </ModalActions>
+            </form>
+          )}
+        </Steps>
       </Modal>
     </>
   )

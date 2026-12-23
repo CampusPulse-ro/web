@@ -22,13 +22,41 @@ export const springs = {
   effectsSlow: spring(1, 800),
 } as const
 
+/** Things as big as a panel or a page: quicker than the springs above, no overshoot (it would cut
+ * into what is at the edge), and over when it looks over (the last pixel isn't waited for). */
+export const PANEL_FLIGHT = {
+  type: 'spring',
+  stiffness: 620,
+  damping: 2 * 0.92 * Math.sqrt(620),
+  mass: 1,
+  restDelta: 0.5,
+  restSpeed: 20,
+} as const satisfies Transition
+
+/** A row, or a group of them, that comes or goes because of what the student did: `variants` for an
+ * element in an `AnimatePresence`. Its height opens or closes as it fades; under reduced motion
+ * (`still`) and without a reason to move it is there, or gone, at once. */
+export const unfold = (still: boolean) =>
+  still
+    ? {}
+    : {
+        initial: 'closed',
+        animate: 'open',
+        exit: 'closed',
+        variants: {
+          closed: { height: 0, opacity: 0, overflow: 'hidden' },
+          open: { height: 'auto', opacity: 1, transitionEnd: { overflow: 'visible' } },
+        },
+        transition: springs.effectsSlow,
+      }
+
 /** For things that only fade. */
 export const fade: Transition = { duration: 0.15, ease: [0.2, 0, 0, 1] }
 
 /** The springs as CSS easing strings, for animations that take one (WAAPI: NumberFlow, menus, the
  * page's glide beside a docking panel). */
 export const easing = {
-  /** `PANEL_FLIGHT` (`workspace/flight.ts`), sampled over the time it takes to land. */
+  /** `PANEL_FLIGHT`, sampled over the time it takes to land. */
   panelFlight: {
     ms: 340,
     curve:

@@ -11,6 +11,7 @@ import { Button } from '../components/Button'
 import { DueSoon } from '../components/DueSoon'
 import { NewestAnnouncement } from '../activities/forum/NewestAnnouncement'
 import { EmptyState } from '../components/EmptyState'
+import { FoldList } from '../components/FoldList'
 import { Icon } from '../components/Icon'
 import { IconButton } from '../components/IconButton'
 import { LinkUptNudge } from '../components/LinkUptNudge'
@@ -255,18 +256,6 @@ function TodayPane({
             {compact && <AccountButton />}
           </>
         }
-        below={
-          !isToday && (
-            <button
-              type="button"
-              className="cp-chip cp-state mt-3 bg-secondary-container text-on-secondary-container"
-              onClick={() => go(now.date)}
-            >
-              <Icon name="today" size={18} />
-              {t('today.backToToday')}
-            </button>
-          )
-        }
       />
       <div className="flex flex-col gap-4 px-4 pb-8">
         {isToday && user && (
@@ -283,10 +272,29 @@ function TodayPane({
         {isToday && user && <LinkUptNudge user={user} />}
         {settings.data?.studyGroup && <SetupPrompt settings={settings.data} />}
         <SavedDataNotice query={timetable.data ? timetable : settings} />
-        <div className="relative overflow-x-clip">
+        {/* All of a day travels together. The way back to today stays put above the other days,
+            in room each of them keeps for it: coming and going it moves nothing. */}
+        <div className="relative -mx-4 overflow-x-clip px-4">
+          <AnimatePresence initial={false}>
+            {!isToday && (
+              <m.button
+                type="button"
+                className="cp-chip cp-state absolute top-0 left-4 z-1 bg-secondary-container text-on-secondary-container"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={springs.effectsDefault}
+                onClick={() => go(now.date)}
+              >
+                <Icon name="today" size={18} />
+                {t('today.backToToday')}
+              </m.button>
+            )}
+          </AnimatePresence>
           <AnimatePresence mode="popLayout" initial={false} custom={direction}>
             <m.div
               key={isToday ? 'today' : day}
+              className={`flex flex-col gap-4 ${isToday ? '' : 'pt-12'}`}
               custom={direction}
               variants={{
                 enter: (d: number) => ({ x: d * 48, opacity: 0 }),
@@ -308,12 +316,12 @@ function TodayPane({
               }}
             >
               {body}
+              {isToday && <DueSoon />}
+              {isToday && <NewestAnnouncement />}
+              {timetable.data && <UpdatedLine timetable={timetable} compact={compact} />}
             </m.div>
           </AnimatePresence>
         </div>
-        {isToday && <DueSoon />}
-        {isToday && <NewestAnnouncement />}
-        {timetable.data && <UpdatedLine timetable={timetable} compact={compact} />}
       </div>
     </>
   )
@@ -339,7 +347,6 @@ function DayBody({
   const { t } = useTranslation()
   const isToday = day === now.date
   const dayClasses = classesOn(classes, day)
-  const [showEarlier, setShowEarlier] = useState(false)
   const past = isToday ? dayClasses.filter((c) => c.end <= now.minutes) : []
   const rest = dayClasses.filter((c) => !past.includes(c))
   const breaks = breaksOf(dayClasses).filter((b) => !isToday || b.to > now.minutes)
@@ -353,9 +360,9 @@ function DayBody({
     else runs[runs.length - 1].classes.push(c)
   }
 
-  // The rows move for a change in the list (a class ends, the earlier ones fold), not for a new
-  // width: a panel docking re-lays the page out in one step (#206).
-  const order = `${showEarlier} ${rest.map((c) => c.key).join(' ')}`
+  // The rows move for a change in the list (a class ends), not for a new width: a panel docking
+  // re-lays the page out in one step (#206).
+  const order = rest.map((c) => c.key).join(' ')
 
   return (
     <div>
@@ -383,51 +390,22 @@ function DayBody({
             </span>
           </h2>
           {past.length > 0 && (
-            <ul className="cp-list mb-2">
-              <li>
-                <button
-                  type="button"
-                  className="cp-item cp-item--past cp-state"
-                  aria-expanded={showEarlier}
-                  onClick={() => setShowEarlier((value) => !value)}
-                >
-                  <span className="cp-item-lead">
-                    <Icon name="history" />
-                  </span>
-                  <span className="cp-item-body text-body-l text-on-surface-variant">
-                    {past.length === dayClasses.length
-                      ? t('today.earlierAllDone', { count: past.length })
-                      : t('today.earlier', { count: past.length })}
-                  </span>
-                  <m.span
-                    initial={false}
-                    animate={{ rotate: showEarlier ? 180 : 0 }}
-                    transition={springs.spatialFast}
-                    className="grid text-on-surface-variant"
-                  >
-                    <Icon name="keyboardArrowDown" />
-                  </m.span>
-                </button>
-              </li>
-              <AnimatePresence initial={false}>
-                {showEarlier &&
-                  past.map((c) => (
-                    <m.li
-                      key={c.key}
-                      className="overflow-hidden"
-                      initial={{ opacity: 0, height: 0 }}
-                      animate={{ opacity: 1, height: 'auto' }}
-                      exit={{ opacity: 0, height: 0 }}
-                      transition={{
-                        height: springs.spatialDefault,
-                        opacity: springs.effectsDefault,
-                      }}
-                    >
-                      <ClassRow c={c} now={now} look={looks.get(shortOf(c.o))} onOpen={onOpen} />
-                    </m.li>
-                  ))}
-              </AnimatePresence>
-            </ul>
+            <div className="mb-2">
+              <FoldList
+                icon="history"
+                label={
+                  past.length === dayClasses.length
+                    ? t('today.earlierAllDone', { count: past.length })
+                    : t('today.earlier', { count: past.length })
+                }
+              >
+                {past.map((c) => (
+                  <li key={c.key}>
+                    <ClassRow c={c} now={now} look={looks.get(shortOf(c.o))} onOpen={onOpen} />
+                  </li>
+                ))}
+              </FoldList>
+            </div>
           )}
           {runs.map((run) => (
             <div key={run.classes[0].key}>
@@ -598,7 +576,7 @@ function WeekPane({
           </p>
         </div>
         {hasGroup && (
-          <WeekTitleCompanion>
+          <WeekTitleCompanion moving>
             <p className="m-0 text-body-s text-on-surface-variant">{t('today.pickDay')}</p>
           </WeekTitleCompanion>
         )}

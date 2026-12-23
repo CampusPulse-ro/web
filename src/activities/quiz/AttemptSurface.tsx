@@ -19,7 +19,7 @@ import { LoadingIndicator } from '../../components/Shape'
 import { useSnackbar } from '../../components/snackbarContext'
 import { VisuallyHidden } from '../../components/VisuallyHidden'
 import { WavyProgress } from '../../components/WavyProgress'
-import { springs } from '../../design/motion'
+import { fade, springs } from '../../design/motion'
 import { useDateTimeFormat } from '../../i18n/format'
 import { answered } from './answers'
 import { clearRunningQuiz, markAttemptOnScreen, setRunningQuiz } from './running'
@@ -285,13 +285,18 @@ export function AttemptSurface({
         >
           {!sequential && (
             <div className="hidden @min-[900px]:block">
-              <QuestionMap
-                state={state}
-                summary={summary}
-                onOpen={(page) => void go(page)}
-                onFinish={() => void openSummary()}
-                busy={busy}
-              />
+              {/* Read after the questions are on screen, in room kept for it. */}
+              {summary && (
+                <m.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={fade}>
+                  <QuestionMap
+                    state={state}
+                    summary={summary}
+                    onOpen={(page) => void go(page)}
+                    onFinish={() => void openSummary()}
+                    busy={busy}
+                  />
+                </m.div>
+              )}
             </div>
           )}
           <div className="flex min-w-0 flex-col gap-4">

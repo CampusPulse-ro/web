@@ -1,4 +1,3 @@
-import type { Transition } from 'motion/react'
 import type { CSSProperties } from 'react'
 import type { PanelRef } from '../activities/refs'
 import type { Box } from './layout'
@@ -38,17 +37,6 @@ export interface Source {
   /** The copy's own title. */
   copied: HTMLElement | null
 }
-
-/** The panel's flight to and from its row: quicker than the page's springs, no overshoot, and
- * over when it looks over (the last pixel isn't waited for). */
-export const PANEL_FLIGHT = {
-  type: 'spring',
-  stiffness: 620,
-  damping: 2 * 0.92 * Math.sqrt(620),
-  mass: 1,
-  restDelta: 0.5,
-  restSpeed: 20,
-} as const satisfies Transition
 
 /** The panel's corners (`--radius-xl`), written as `Source.radius` is, so the one turns into the other. */
 export const PANEL_RADIUS = '28px 28px 28px 28px'

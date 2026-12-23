@@ -249,7 +249,7 @@ export function WeekPage() {
         }
         below={
           group && (
-            <WeekTitleCompanion className="mt-4 flex flex-wrap items-center gap-3">
+            <WeekTitleCompanion moving={moving} className="mt-4 flex flex-wrap items-center gap-3">
               <Segmented
                 label={t('week.view')}
                 value={view}

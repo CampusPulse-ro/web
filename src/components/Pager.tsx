@@ -1,6 +1,6 @@
 import { AnimatePresence, m } from 'motion/react'
 import { useState, type ReactNode } from 'react'
-import { springs } from '../design/motion'
+import { PANEL_FLIGHT, springs } from '../design/motion'
 
 /**
  * Views side by side that slide the way the selection moves: picking a later option brings the
@@ -35,7 +35,7 @@ export function Pager({ index, pages }: { index: number; pages: ReactNode[] }) {
               className={active ? 'relative' : 'absolute inset-x-0 top-0'}
               initial={{ x: `${(i - previous) * 100}%`, opacity: 0 }}
               animate={{ x: `${(i - index) * 100}%`, opacity: active ? 1 : 0 }}
-              transition={{ x: springs.spatialDefault, opacity: springs.effectsDefault }}
+              transition={{ x: PANEL_FLIGHT, opacity: springs.effectsDefault }}
               aria-hidden={!active}
               inert={!active}
               style={{ pointerEvents: active ? 'auto' : 'none' }}

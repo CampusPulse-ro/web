@@ -15,6 +15,7 @@ import { useReducedMotion, useWindowClass } from '../design/media'
 import { springs } from '../design/motion'
 import { Icon, type IconName } from './Icon'
 import { IconButton } from './IconButton'
+import { useGlidingHeight } from './useGlidingHeight'
 import { useModalDialog } from './useModalDialog'
 
 /**
@@ -90,6 +91,9 @@ function ModalSurface({
       bodyRef.current?.querySelector<HTMLElement>('input:not([type=hidden]), textarea, select') ??
       panelRef.current,
   })
+
+  // A side sheet is as tall as the window whatever is in it.
+  useGlidingHeight(panelRef, bodyRef, reduced || surface === 'side')
 
   const onDragEnd = (_: unknown, info: PanInfo) => {
     if (info.offset.y > 120 || info.velocity.y > 700) close()
