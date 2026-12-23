@@ -5,7 +5,7 @@ import { RunningQuizChip } from './activities/quiz/RunningQuizChip'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import { PageFlight } from './components/PageFlight'
 import { PageLoading } from './components/PageLoading'
-import { ProtectedRoute, useAuth } from './auth'
+import { useAuth } from './auth'
 import { CampusVirtualOffer } from './campusVirtual/CampusVirtualConnect'
 import { Avatar } from './components/Avatar'
 import { Logo } from './components/Logo'
@@ -21,8 +21,7 @@ import { useNotificationCount } from './notifications/count'
 import { WorkspaceProvider } from './workspace/WorkspaceProvider'
 
 /**
- * The app's frame (prototype D): signed in only (otherwise the sign-in screen, at the same
- * address). Wider windows: the navigation rail, the logo on top and Profile at its foot. The
+ * The app's frame (prototype D), signed in only (`SignedInLazy.tsx`). Wider windows: the navigation rail, the logo on top and Profile at its foot. The
  * phone: the navigation bar at the bottom (Today, Week, Deadlines, Courses); Profile opens from
  * the avatar in each page's top app bar and, like timetable setup, hides the bar. Each page brings its own top app bar.
  * The workspace (`workspace/`) lives here, above the pages: Campus Virtual activities open in
@@ -30,11 +29,9 @@ import { WorkspaceProvider } from './workspace/WorkspaceProvider'
  */
 export function AppShell() {
   return (
-    <ProtectedRoute>
-      <WorkspaceProvider>
-        <Shell />
-      </WorkspaceProvider>
-    </ProtectedRoute>
+    <WorkspaceProvider>
+      <Shell />
+    </WorkspaceProvider>
   )
 }
 

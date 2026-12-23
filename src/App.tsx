@@ -7,7 +7,6 @@ import './index.css'
 // Translations: the texts of the saved language load in parallel with the session (renderApp).
 import { languageReady } from './i18n'
 import { queryClient } from './api/queryClient'
-import { AppShell } from './AppShell'
 import { AuthProvider } from './auth'
 import { restoreSavedSession } from './auth/session'
 import { CampusVirtualConnectProvider } from './campusVirtual/CampusVirtualConnect'
@@ -33,7 +32,8 @@ import {
 } from './pages/lazy'
 import { warmPages } from './pages/loaders'
 import { SignInPage } from './pages/SignInPage'
-import { TodayPage } from './pages/TodayPage'
+import { AppShell, TodayPage } from './SignedInLazy'
+import { signedInLoader, startsSignedIn } from './signedInLoader'
 
 /** The animation features, in their own chunk (src/design/motionFeatures.ts). */
 const motionFeatures = () => import('./design/motionFeatures').then((module) => module.default)
@@ -49,7 +49,12 @@ const motionFeatures = () => import('./design/motionFeatures').then((module) => 
  * everywhere (`reducedMotion="user"`).
  */
 export async function renderApp() {
-  await Promise.all([restoreSavedSession().catch(() => undefined), languageReady])
+  await Promise.all([
+    restoreSavedSession().catch(() => undefined),
+    languageReady,
+    // The first render has the app's frame in it, not a wait for its code.
+    startsSignedIn() && signedInLoader(),
+  ])
   createRoot(document.getElementById('root')!).render(
     <StrictMode>
       <ErrorBoundary scope="app">

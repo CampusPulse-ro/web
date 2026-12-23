@@ -1,13 +1,16 @@
 import { activityViewLoader } from '../activities/activityViewLoader'
 import { hasPdfCopies } from '../files/device'
+import { signedInLoader } from '../signedInLoader'
 import { afterStartup } from '../startup'
 
 /**
  * Pages loaded on demand, each in a chunk of its own: everything but the first screens (the
- * landing, sign-in, Today and Campus Virtual's answer). `lazy.tsx` turns them into components;
+ * landing, sign-in and Campus Virtual's answer). `lazy.tsx` turns them into components;
  * `warmPages` fetches them in idle time once the app has started, so moving to one rarely waits.
  */
 export const pageLoaders = {
+  // The app's frame and Today: ready by the time a student has signed in.
+  signedIn: signedInLoader,
   week: () => import('./WeekPage'),
   deadlines: () => import('./DeadlinesPage'),
   courses: () => import('./CoursesPage'),
