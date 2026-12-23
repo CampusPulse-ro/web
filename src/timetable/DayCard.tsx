@@ -6,6 +6,7 @@ import { ShapeBadge } from '../components/Shape'
 import { VisuallyHidden } from '../components/VisuallyHidden'
 import { WavyProgress } from '../components/WavyProgress'
 import { easing } from '../design/motion'
+import { capital } from '../i18n/format'
 import { hhmm } from './dates'
 import { useTimetableText } from './hooks'
 import {
@@ -68,7 +69,8 @@ export function DayCard({
   const target: Cls | null = state.kind === 'done' || state.kind === 'off' ? state.next : state.cls
 
   const amount = (minutes: number, unit: Unit) => {
-    if (minutes < 100) return { big: minutes, unit: t(`today.card.units.${unit}`) }
+    if (minutes < 100)
+      return { big: minutes, unit: t(`today.card.units.${unit}`, { count: minutes }) }
     const rest = minutes % 60
     return {
       big: Math.floor(minutes / 60),
@@ -194,7 +196,7 @@ export function DayCard({
           {holidays
             .map((h) =>
               t('today.card.holidayIs', {
-                day: text.weekday(h.date),
+                day: capital(text.weekday(h.date)),
                 name: text.calendarName(h.name),
               }),
             )
@@ -318,7 +320,7 @@ export function DayCard({
           ? t('today.card.holidayLine')
           : state.why === 'break' && state.dayOff?.kind === 'break' && state.dayOff.resumesOn
             ? t('today.card.breakLine', { day: text.longDate(state.dayOff.resumesOn) })
-            : t('today.card.isFree', { day: text.weekday(now.date) })
+            : t('today.card.isFree', { day: capital(text.weekday(now.date)) })
       badge = glyph(
         state.why === 'holiday'
           ? 'celebration'

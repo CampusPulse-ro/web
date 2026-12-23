@@ -67,7 +67,9 @@ test('a PDF doesn’t lose symbols without the student knowing', async ({ page, 
     buffer: Buffer.from('a ⊕ b ∧ c, în română'),
   })
   await page.getByRole('button', { name: 'Convert to PDF' }).click()
-  await expect(page.getByText(/^The PDF can't show these characters: ⊕ ∧ Hand in/)).toBeVisible()
+  await expect(
+    page.getByText(/^The PDF can't show these characters: ⊕ ∧ Make the PDF/),
+  ).toBeVisible()
   await page.getByRole('button', { name: 'Convert without them' }).click()
   await expect(page.getByText('Converted. Open it and check it before handing in.')).toBeVisible()
 })

@@ -137,6 +137,21 @@ test('a group assignment shows what the group handed in, to read', async ({ page
   await expect(comments.getByText('Your group and the teaching staff see these.')).toBeVisible()
 })
 
+for (const [waitingFor, says] of [
+  [3, 'It waits for you and 2 more members of the group to submit it.'],
+  [1, 'It only waits for you to submit it.'],
+] as const)
+  test(`a group assignment you haven't submitted waits for you: ${waitingFor}`, async ({
+    page,
+    api,
+  }) => {
+    api.groupText = 'Our design, by the three of us.'
+    api.groupWaits = { waitingFor, submittedByYou: false }
+    await openSignedIn(page, '/courses/3?open=cm:84')
+    await expect(page.getByText(says)).toBeVisible()
+    await expect(page.getByText("You've submitted it.")).toBeHidden()
+  })
+
 test('says before saving that the text loses its formatting', async ({ page, api }) => {
   api.handedIn = 'Two **points**.'
   api.formatted = true

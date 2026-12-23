@@ -44,41 +44,41 @@
     "messages": "Mesaje",
     "withUnread_one": "{{page}}, {{count}} necitit",
     "withUnread_few": "{{page}}, {{count}} necitite",
-    "withUnread_other": "{{page}}, {{count}} de necitite"
+    "withUnread_other": "{{page}}, {{count}} necitite"
   },
   "auth": {
-    "signIn": "Autentificare",
+    "signIn": "Conectare",
     "leaving": {
       "title": "Te deconectezi și pierzi asta?",
       "titleQuiz": "Te deconectezi în timpul testului?",
       "body": "Nu a ajuns încă pe Campus Virtual, iar deconectarea șterge totul de pe acest dispozitiv.",
-      "quiz": "„{{name}}” e încă în desfășurare. Timpul lui curge mai departe, iar răspunsurile nesalvate încă se pierd.",
+      "quiz": "„{{name}}” e încă în desfășurare. Testul nu se oprește, iar răspunsurile nesalvate încă se pierd.",
       "handIn": "Ce ai pregătit pentru „{{name}}”, încă nepredat",
       "handInUnnamed": "Ce ai pregătit pentru o temă, încă nepredat",
       "questionnaire": "Răspunsurile tale la „{{name}}”, netrimise încă",
       "messages_one": "{{count}} mesaj netrimis încă",
       "messages_few": "{{count}} mesaje netrimise încă",
       "messages_other": "{{count}} de mesaje netrimise încă",
-      "drafts_one": "{{count}} mesaj sau postare pe care ai început-o",
+      "drafts_one": "Un mesaj sau o postare pe care ai început-o",
       "drafts_few": "{{count}} mesaje sau postări pe care le-ai început",
       "drafts_other": "{{count}} de mesaje sau postări pe care le-ai început",
-      "stay": "Rămân"
+      "stay": "Rămâi"
     },
     "signOut": "Deconectare",
     "checkingSession": "Se verifică sesiunea…",
     "unreachableTitle": "CampusPulse nu răspunde",
-    "unreachableBody": "Ești încă conectat, dar serverul nu răspunde. Verifică-ți conexiunea și încearcă din nou.",
+    "unreachableBody": "Contul tău e încă deschis aici, dar serverul nu răspunde. Verifică-ți conexiunea și încearcă din nou.",
     "retry": "Încearcă din nou"
   },
   "signIn": {
-    "title": "Autentificare",
-    "subtitle": "Ești nou? Contul se creează când te conectezi.",
+    "title": "Conectare",
+    "subtitle": "Prima dată aici? Contul se creează când te conectezi.",
     "continueWithUpt": "Continuă cu UPT",
     "uptWhy": "Odată cu el vin termenele și Campus Virtual.",
     "uptWaiting": "Termină conectarea în fereastra Microsoft. Ai închis-o? Apasă din nou Continuă cu UPT.",
     "reasons": {
       "sessionExpired": "Sesiunea a expirat. Conectează-te din nou: ce nu ai trimis încă e tot aici.",
-      "accountGone": "Contul tău a fost șters, așa că ai fost deconectat.",
+      "accountGone": "Contul tău a fost șters, așa că te-am deconectat.",
       "accountDeleted": "Contul tău a fost șters."
     },
     "problems": {
@@ -153,7 +153,7 @@
     },
     "continueWithEmail": "Continuă cu emailul",
     "emailWhy": "Cu emailul ai orarul și termenele tale; poți asocia contul UPT oricând.",
-    "back": "Înapoi la modurile de autentificare",
+    "back": "Înapoi la modurile de conectare",
     "tagline": "Unde trebuie să fii, ce ai de predat și Campus Virtual, într-o singură aplicație."
   },
   "account": {
@@ -182,14 +182,14 @@
     },
     "devices": {
       "title": "Deconectează celelalte dispozitive",
-      "why": "Ai rămas conectat pe un calculator din laborator? Deconectează-te de peste tot, mai puțin de aici.",
+      "why": "Contul tău a rămas deschis pe un calculator din laborator? Deconectează-te de peste tot, mai puțin de aici.",
       "confirmTitle": "Deconectezi celelalte dispozitive?",
-      "confirmBody": "Toate celelalte telefoane, calculatoare și browsere conectate la contul tău se deconectează. Aici rămâi conectat.",
+      "confirmBody": "Toate celelalte telefoane, calculatoare și browsere conectate la contul tău se deconectează. Aici nu se schimbă nimic.",
       "confirm": "Deconectează-le",
-      "done_one": "{{count}} alt dispozitiv deconectat",
-      "done_few": "{{count}} alte dispozitive deconectate",
-      "done_other": "{{count}} de alte dispozitive deconectate",
-      "none": "Nu erai conectat în altă parte",
+      "done_one": "Un alt dispozitiv deconectat",
+      "done_few": "Alte {{count}} dispozitive deconectate",
+      "done_other": "Alte {{count}} de dispozitive deconectate",
+      "none": "Contul tău nu era deschis în altă parte",
       "failed": "Nu s-au putut deconecta. Încearcă din nou.",
       "onEmailChange": "Când o schimbi, celelalte dispozitive se deconectează."
     },
@@ -436,7 +436,7 @@
       "connectedAs": "Conectat ca {{name}}",
       "connectedSince": "Din {{date}}",
       "connectedUntil": "Cel mult până pe {{date}}",
-      "connectedUntilWhy": "Campus Virtual îl poate încheia mai devreme. Atunci te conectezi din nou.",
+      "connectedUntilWhy": "Se poate încheia și mai devreme. Atunci conectezi din nou Campus Virtual.",
       "notConnected": "Neconectat",
       "notConnectedBody": "Conectează-l ca să ai cursurile, termenele și notele în CampusPulse.",
       "connect": "Conectează",
@@ -452,7 +452,7 @@
       "retry": "Încearcă din nou",
       "disconnect": "Deconectează Campus Virtual",
       "disconnectTitle": "Deconectezi Campus Virtual?",
-      "disconnectBody": "CampusPulse își șterge de pe server accesul la contul tău Campus Virtual. Cursurile, termenele și predarea temelor din Campus Virtual nu mai merg în CampusPulse până te conectezi din nou. Pe Campus Virtual nu se schimbă nimic.",
+      "disconnectBody": "CampusPulse își șterge de pe server accesul la contul tău Campus Virtual. Cursurile, termenele și predarea temelor din Campus Virtual nu mai merg în CampusPulse până îl conectezi din nou. Pe Campus Virtual nu se schimbă nimic.",
       "disconnectConfirm": "Deconectează",
       "cancel": "Anulează",
       "disconnected": "Campus Virtual este deconectat.",
@@ -466,7 +466,7 @@
       "ended": "Accesul tău la Campus Virtual s-a încheiat.",
       "endedOn": "Accesul tău la Campus Virtual s-a încheiat pe {{date}}.",
       "endedSaved": "Vezi ce s-a salvat la {{when}}.",
-      "endedNothing": "Conectează-te din nou ca să vezi asta."
+      "endedNothing": "Conectează din nou Campus Virtual ca să vezi asta."
     }
   },
   "time": {
@@ -547,15 +547,19 @@
       "kindTimeTeacher": "{{kind}}, {{time}}, cu {{teacher}}",
       "holidayIs": "{{day}} e {{name}}, fără ore",
       "progress": "Cât a trecut din oră",
-      "leftSpoken": "mai sunt {{left}}",
+      "leftSpoken": "încă {{left}}",
       "announceAt": "{{short}}{{place}} la {{time}}",
       "announceUntil": "{{short}}{{place}} până la {{time}}",
       "announceNext": "următoarea oră {{when}} la {{time}}",
       "details": "Detalii: {{subject}}, {{time}}, {{room}}",
       "units": {
         "min": "min",
-        "minLeft": "min rămase",
-        "minFree": "min libere",
+        "minLeft_one": "min rămas",
+        "minLeft_few": "min rămase",
+        "minLeft_other": "min rămase",
+        "minFree_one": "min liber",
+        "minFree_few": "min libere",
+        "minFree_other": "min libere",
         "hour": "h",
         "minHours": "{{minutes}} min",
         "minLeftHours": "{{minutes}} min rămase",
@@ -599,7 +603,7 @@
     "detail": {
       "title": "Oră",
       "optional": "Opțională",
-      "nowLeft": "acum, mai sunt {{left}}",
+      "nowLeft": "acum, încă {{left}}",
       "endedAt": "s-a încheiat la {{time}}",
       "wasOn": "a fost {{day}}",
       "startsIn": "începe în {{left}}",
@@ -607,7 +611,7 @@
       "room": "Sala",
       "noTeacher": "Niciun cadru didactic trecut",
       "noTeacherWhy": "Orarul nu numește unul pentru această oră.",
-      "campusVirtual": "Cursul în Campus Virtual",
+      "campusVirtual": "Cursul pe Campus Virtual",
       "campusVirtualWhy": "Deschide cv.upt.ro într-o filă nouă",
       "chosen": "Ai ales această materie la configurarea orarului."
     }
@@ -627,7 +631,7 @@
     "inNumbers": "Săptămâna în cifre",
     "facts": {
       "classes": "Ore",
-      "hours": "Ore pe ceas",
+      "hours": "Ore de ceas",
       "courses": "Cursuri",
       "labs": "Laboratoare și seminare"
     },
@@ -646,7 +650,7 @@
     "title": "Configurarea orarului",
     "stepOf": "Pasul {{step}} din {{steps}}",
     "previousStep": "Pasul anterior",
-    "signedInAs": "Ești conectat ca {{email}}.",
+    "signedInAs": "Te-ai conectat ca {{email}}.",
     "notYou": "Nu ești tu? Deconectează-te",
     "programme": {
       "heading": "Specializarea ta",
@@ -767,7 +771,7 @@
       "signups_few": "{{count}} înscrieri deschise",
       "signups_other": "{{count}} de înscrieri deschise",
       "elective": "Opțional",
-      "nextClass": "următoarea oră {{line}}",
+      "nextClass": "următoarea oră: {{line}}",
       "notInTimetable": "Nu e în orarul tău",
       "noStaff": "Profesorii nu sunt trecuți",
       "staffMore_one": "{{names}} și încă {{count}}",
@@ -796,7 +800,7 @@
       "count_one": "{{count}} rezultat",
       "count_few": "{{count}} rezultate",
       "count_other": "{{count}} de rezultate",
-      "seeAll_one": "Vezi toate cele {{count}} rezultate",
+      "seeAll_one": "Vezi rezultatul",
       "seeAll_few": "Vezi toate cele {{count}} rezultate",
       "seeAll_other": "Vezi toate cele {{count}} de rezultate",
       "kind": {
@@ -850,7 +854,7 @@
     "upNext": "Urmează",
     "nextClasses": "Următoarele ore",
     "new": "Nou",
-    "thisWeek": "Săptămâna asta",
+    "thisWeek": "Săptămâna aceasta",
     "parts": {
       "all": "Tot",
       "info": "Informații despre curs",
@@ -906,7 +910,7 @@
       "subsection_few": "{{count}} elemente",
       "subsection_other": "{{count}} de elemente",
       "notOnDevice": "Nu e pe acest dispozitiv",
-      "microsoftNote": "Fișierele din SharePoint și OneDrive se deschid în browser, unde ești conectat la UPT. Dacă Microsoft îți cere, conectează-te cu contul UPT."
+      "microsoftNote": "Fișierele din SharePoint și OneDrive se deschid în browser, cu contul tău UPT. Dacă Microsoft îți cere, conectează-te cu el."
     },
     "fileType": {
       "pdf": "PDF",
@@ -948,13 +952,13 @@
     "late": "{{name}}, {{when}}",
     "new_one": "{{count}} nou de la ultima vizită:",
     "new_few": "{{count}} noi de la ultima vizită:",
-    "new_other": "{{count}} de noi de la ultima vizită:",
+    "new_other": "{{count}} noi de la ultima vizită:",
     "andMore_one": "și încă {{count}}",
     "andMore_few": "și încă {{count}}",
     "andMore_other": "și încă {{count}}",
     "newSince_one": "{{count}} nou de {{day}}:",
     "newSince_few": "{{count}} noi de {{day}}:",
-    "newSince_other": "{{count}} de noi de {{day}}:",
+    "newSince_other": "{{count}} noi de {{day}}:",
     "sinceToday": "mai devreme azi",
     "sinceYesterday": "ieri"
   },
@@ -963,7 +967,7 @@
     "online": "Online",
     "roleIn": "{{course}}: {{role}}",
     "contactsOnly": "{{name}} primește mesaje doar de la contacte: din conversație îi poți trimite o cerere de contact.",
-    "cannotMessage": "Nu-i poți trimite mesaj lui {{name}} pe Campus Virtual.",
+    "cannotMessage": "Nu poți trimite mesaje către {{name}} pe Campus Virtual.",
     "profileOnCv": "Profilul pe Campus Virtual",
     "alsoTeaches": "Îți mai predă și",
     "message": "Trimite un mesaj",
@@ -973,7 +977,7 @@
     "emailFromStaffPage": "De pe {{page}}",
     "email": "Email",
     "noEmail": "Nu am găsit o adresă de serviciu. O poți căuta pe:",
-    "emailTo": "Scrie-i un email lui {{name}}"
+    "emailTo": "Scrie un email către {{name}}"
   },
   "grades": {
     "title": "Note",
@@ -1022,7 +1026,7 @@
     "fromDevice": "Deschis de pe acest dispozitiv",
     "fromDeviceSaved": "Salvat pe acest dispozitiv",
     "olderVersion": "Aceasta e versiunea din {{old}}. Profesorul a actualizat-o pe {{new}}.",
-    "notOnDevice": "Fișierul nu e salvat pe acest dispozitiv. Conectează-te ca să-l deschizi.",
+    "notOnDevice": "Fișierul nu e salvat pe acest dispozitiv. Conectează-te la internet ca să-l deschizi.",
     "gone": "Fișierul nu mai e pe Campus Virtual.",
     "unreadable": "Fișierul nu s-a putut deschide.",
     "retry": "Încearcă din nou",
@@ -1091,7 +1095,7 @@
     "queued_few": "Mai sunt {{count}} fișiere înaintea ta.",
     "queued_other": "Mai sunt {{count}} de fișiere înaintea ta.",
     "slow": "Durează mai mult decât de obicei. Între timp îl poți descărca.",
-    "downloadInstead": "Descarcă-l în schimb",
+    "downloadInstead": "Descarcă-l",
     "failed": "Acest fișier nu poate fi previzualizat.",
     "passwordProtected": "Fișierele protejate cu parolă nu pot fi previzualizate.",
     "tooBigToPreview": "Fișierele de peste 50 MB nu sunt previzualizate.",
@@ -1163,8 +1167,8 @@
     "savedAll_one": "Am salvat {{count}} fișier pe acest dispozitiv",
     "savedAll_few": "Am salvat {{count}} fișiere pe acest dispozitiv",
     "savedAll_other": "Am salvat {{count}} de fișiere pe acest dispozitiv",
-    "savedSome": "Am salvat {{done}} fișiere; {{failed}} nu s-au putut citi. Încearcă mai târziu.",
-    "stopped": "Oprit: {{done}} din {{total}} fișiere salvate"
+    "savedSome": "Fișiere salvate: {{done}}. Nu s-au putut citi: {{failed}}. Încearcă mai târziu.",
+    "stopped": "Oprit. Fișiere salvate: {{done}} din {{total}}"
   },
   "due": {
     "today": "Azi, {{time}}",
@@ -1219,7 +1223,7 @@
       "date": "Data",
       "time": "Ora",
       "campusTime": "Ora Timișoarei.",
-      "notes": "Note",
+      "notes": "Notițe",
       "titleRequired": "Dă-i un titlu.",
       "dueRequired": "Alege data și ora termenului.",
       "limit": "Ai 500 de termene, cât poate păstra cel mult un cont. Șterge mai întâi câteva terminate.",
@@ -1243,7 +1247,7 @@
     "added": "Adăugat la termenele tale",
     "deleted": "Termen șters",
     "subtitleBoth": "Din Campus Virtual și ale tale",
-    "emptyBodyBoth": "Nimic de predat în Campus Virtual. Adaugă-le pe ale tale ca să le urmărești: un referat de laborator, o etapă de proiect, un examen.",
+    "emptyBodyBoth": "Nimic de predat pe Campus Virtual. Adaugă-le pe ale tale ca să le urmărești: un referat de laborator, o etapă de proiect, un examen.",
     "loadingCv": "Se încarcă termenele din Campus Virtual…",
     "aboutBoth": "Termenele din Campus Virtual dispar de aici după ce predai sau termini activitatea acolo; ale tale rămân până le ștergi. Orele sunt ale Timișoarei.",
     "aboutOwn": "Termenele tale stau în contul tău CampusPulse. Cele din Campus Virtual li se alătură după ce îl conectezi.",
@@ -1257,7 +1261,7 @@
     "notListed": "Campus Virtual nu o mai arată printre termenele tale: e gata sau nu mai e nimic de făcut.",
     "noCourse": "Fără materie",
     "when": "Când",
-    "openOnCv": "Deschide în Campus Virtual",
+    "openOnCv": "Deschide pe Campus Virtual",
     "newTab": "(se deschide într-o filă nouă)",
     "kind": {
       "assign": "Temă",
@@ -1313,8 +1317,8 @@
     "extendedPast": "Termenul a fost {{date}}, cu prelungirea ta"
   },
   "cvOnly": {
-    "reason": "CampusPulse nu poate arăta încă acest fel de activitate. Se deschide în Campus Virtual.",
-    "reasonOther": "Campus Virtual nu lasă aplicațiile să arate această activitate. Se deschide în Campus Virtual."
+    "reason": "CampusPulse nu poate arăta încă acest fel de activitate. Se deschide pe Campus Virtual.",
+    "reasonOther": "Campus Virtual nu lasă aplicațiile să arate această activitate. Se deschide pe Campus Virtual."
   },
   "assign": {
     "anyType": "orice tip",
@@ -1328,12 +1332,12 @@
       "extension": "Prelungirea ta"
     },
     "notListed": "Campus Virtual nu ți-a arătat această temă.",
-    "nothingToSubmit": "Pentru aceasta nu se predă nimic în Campus Virtual.",
+    "nothingToSubmit": "Pentru aceasta nu se predă nimic pe Campus Virtual.",
     "status": {
       "graded": "Notată",
       "inMarking": "În curs de corectare",
       "submitted": "Predată",
-      "draft": "Ciornă în Campus Virtual",
+      "draft": "Ciornă pe Campus Virtual",
       "reopened": "Redeschisă",
       "nothing": "Nimic predat"
     },
@@ -1348,7 +1352,7 @@
     "onlineTextLimit_one": "Text online, maximum {{count}} cuvânt",
     "onlineTextLimit_few": "Text online, maximum {{count}} cuvinte",
     "onlineTextLimit_other": "Text online, maximum {{count}} de cuvinte",
-    "typesUnknown": "CampusPulse nu poate verifica tipurile de fișiere ale acestei teme, așa că fișierele ei se predau în Campus Virtual.",
+    "typesUnknown": "CampusPulse nu poate verifica tipurile de fișiere ale acestei teme, așa că fișierele ei se predau pe Campus Virtual.",
     "group": {
       "title": "Lucrarea grupului tău",
       "titleOf": "Lucrarea grupului tău: {{group}}",
@@ -1358,10 +1362,14 @@
       "byYou": "Tu ai trimis-o.",
       "waiting_one": "Mai trebuie să o trimită {{count}} membru al grupului.",
       "waiting_few": "Mai trebuie să o trimită {{count}} membri ai grupului.",
-      "waiting_other": "Mai trebuie să o trimită {{count}} de membri ai grupului."
+      "waiting_other": "Mai trebuie să o trimită {{count}} de membri ai grupului.",
+      "waitingYou": "Mai trebuie să o trimiți doar tu.",
+      "waitingYouAnd_one": "Mai trebuie să o trimiți tu și încă {{count}} membru al grupului.",
+      "waitingYouAnd_few": "Mai trebuie să o trimiți tu și încă {{count}} membri ai grupului.",
+      "waitingYouAnd_other": "Mai trebuie să o trimiți tu și încă {{count}} de membri ai grupului."
     },
     "yourSubmission": "Ce ai predat",
-    "onCv": "În Campus Virtual",
+    "onCv": "Pe Campus Virtual",
     "textWords_one": "Text online, {{count}} cuvânt",
     "textWords_few": "Text online, {{count}} cuvinte",
     "textWords_other": "Text online, {{count}} de cuvinte",
@@ -1374,7 +1382,7 @@
       "closed": "Termenul final a trecut: Campus Virtual nu mai primește nimic.",
       "submitted": "Predată. Pentru modificări, profesorul trebuie s-o redeschidă.",
       "locked": "Profesorul a blocat predarea la această temă.",
-      "nothingToSubmit": "Pentru aceasta nu se predă nimic în Campus Virtual.",
+      "nothingToSubmit": "Pentru aceasta nu se predă nimic pe Campus Virtual.",
       "notAllowed": "Campus Virtual nu te lasă să predai aici.",
       "needsCampusVirtual": "Fiecare predare de aici are nevoie de ceva ce CampusPulse nu poate trimite: predă pe Campus Virtual.",
       "groupWork": "E o temă de grup: pred-o sau schimb-o pe Campus Virtual."
@@ -1401,7 +1409,7 @@
     "undone": "{{name}} e iar cum era",
     "remove": "Elimină {{name}}",
     "converting": "Se convertește în PDF…",
-    "symbolsMissing": "PDF-ul nu poate afișa aceste caractere: {{symbols}} Predă fișierul așa cum e sau fă PDF-ul în aplicația în care l-ai scris.",
+    "symbolsMissing": "PDF-ul nu poate afișa aceste caractere: {{symbols}} Fă PDF-ul în aplicația în care ai scris fișierul sau convertește-l fără ele.",
     "convertWithout": "Convertește fără ele",
     "checkConverted": "Convertit. Deschide-l și verifică-l înainte să îl predai.",
     "convertFailed": "{{name}} nu s-a putut converti: nu se poate citi (un PDF protejat, o imagine pe care browserul nu o poate deschide). Elimină-l sau convertește-l singur.",
@@ -1437,7 +1445,7 @@
       "text_other": "Text online, {{count}} de cuvinte"
     },
     "receiptCopied": "Dovada a fost copiată",
-    "mismatch": "Campus Virtual arată altceva decât ce ai trimis. Verifică ce are sau deschide-l în Campus Virtual.",
+    "mismatch": "Campus Virtual arată altceva decât ce ai trimis. Verifică ce are sau deschide-l pe Campus Virtual.",
     "changeFiles": "Schimbă",
     "copyReceipt": "Copiază dovada",
     "confirm": {
@@ -1477,13 +1485,15 @@
     },
     "saveDraft": "Salvează ciorna",
     "submitForGrading": "Da, trimite pentru notare",
-    "tooMany_one": "{{count}} fișier, sunt permise doar {{max}}. Elimină {{extra}} sau unește-le.",
-    "tooMany_few": "{{count}} fișiere, sunt permise doar {{max}}. Elimină {{extra}} sau unește-le.",
-    "tooMany_other": "{{count}} de fișiere, sunt permise doar {{max}}. Elimină {{extra}} sau unește-le.",
+    "tooMany_one": "{{count}} fișier, maximum {{max}}. Elimină {{extra}} sau unește-le.",
+    "tooMany_few": "{{count}} fișiere, maximum {{max}}. Elimină {{extra}} sau unește-le.",
+    "tooMany_other": "{{count}} de fișiere, maximum {{max}}. Elimină {{extra}} sau unește-le.",
     "addFirst": "Adaugă mai întâi un fișier.",
     "writeFirst": "Scrie mai întâi textul.",
-    "tooManyWords": "{{words}} din {{limit}} cuvinte: {{extra}} în plus.",
-    "embedded": "Textul are imagini adăugate în Campus Virtual, pe care CampusPulse le-ar pierde. Schimbă-l în Campus Virtual.",
+    "tooManyWords_one": "{{words}} din {{count}} cuvânt: {{extra}} în plus.",
+    "tooManyWords_few": "{{words}} din {{count}} cuvinte: {{extra}} în plus.",
+    "tooManyWords_other": "{{words}} din {{count}} de cuvinte: {{extra}} în plus.",
+    "embedded": "Textul are imagini adăugate pe Campus Virtual, pe care CampusPulse le-ar pierde. Schimbă-l pe Campus Virtual.",
     "statementFirst": "Acceptă mai întâi declarația.",
     "needsConnection": "Predarea are nevoie de conexiune.",
     "waitConversion": "Așteaptă să se termine conversia.",
@@ -1496,7 +1506,7 @@
     "invalid": "Nu respectă regulile temei, așa că nu s-a trimis nimic:",
     "written": "Campus Virtual a primit tot, dar nu a mai putut fi citit acum. Pagina poate arăta încă ce era înainte.",
     "loadAgain": "Încarcă din nou",
-    "notHandedIn": "Nu s-a predat. Nu s-a schimbat nimic în Campus Virtual, iar fișierele tale sunt tot aici.",
+    "notHandedIn": "Nu s-a predat. Nu s-a schimbat nimic pe Campus Virtual, iar fișierele tale sunt tot aici.",
     "notArrived": "Conexiunea s-a întrerupt. Campus Virtual nu are lucrarea deocamdată, iar fișierele tale sunt tot aici.",
     "notKnown": "Conexiunea s-a întrerupt și Campus Virtual nu poate fi citit acum, așa că încă nu se știe dacă a ajuns acolo. Fișierele tale sunt tot aici.",
     "differs": "Conexiunea s-a întrerupt, iar pe Campus Virtual e altceva decât ai trimis. Pagina arată ce e acolo acum, iar ce ai adăugat e tot aici.",
@@ -1507,7 +1517,7 @@
     "failed": "Ceva nu a mers, așa că poate nu s-a predat. Verifică ce are Campus Virtual, apoi încearcă din nou.",
     "tryAgain": "Încearcă din nou",
     "sentFromHere": "Predată de pe acest dispozitiv: dovada are SHA-256 al fiecărui fișier.",
-    "onCvSince": "În Campus Virtual din {{date}}:",
+    "onCvSince": "Pe Campus Virtual din {{date}}:",
     "noDraftsUntil": "Aici nu există ciorne: ce predai ajunge direct la profesor. Poți schimba până la {{date}}.",
     "noDraftsOnTime": "Aici nu există ciorne: ce predai ajunge direct la profesor. Poți schimba până la {{date}} fără să fie considerată întârziată.",
     "handIn_one": "Predă {{count}} fișier",
@@ -1520,12 +1530,12 @@
     "addFiles": "Adaugă fișiere",
     "addFilesTypes": "Adaugă fișiere. Tema primește {{types}}.",
     "takePhoto": "Fă o poză",
-    "offerZip_one": "{{count}} fișier, sunt permise doar {{max}}:",
-    "offerZip_few": "{{count}} fișiere, sunt permise doar {{max}}:",
-    "offerZip_other": "{{count}} de fișiere, sunt permise doar {{max}}:",
-    "offerPdfs_one": "{{count}} PDF, sunt permise doar {{max}} fișiere:",
-    "offerPdfs_few": "{{count}} PDF-uri, sunt permise doar {{max}} fișiere:",
-    "offerPdfs_other": "{{count}} de PDF-uri, sunt permise doar {{max}} fișiere:",
+    "offerZip_one": "{{count}} fișier, maximum {{max}}:",
+    "offerZip_few": "{{count}} fișiere, maximum {{max}}:",
+    "offerZip_other": "{{count}} de fișiere, maximum {{max}}:",
+    "offerPdfs_one": "{{count}} PDF, maximum {{max}}:",
+    "offerPdfs_few": "{{count}} PDF-uri, maximum {{max}}:",
+    "offerPdfs_other": "{{count}} de PDF-uri, maximum {{max}}:",
     "offerImages_one": "{{count}} imagine:",
     "offerImages_few": "{{count}} imagini:",
     "offerImages_other": "{{count}} de imagini:",
@@ -1540,9 +1550,9 @@
     "readyCount_few": "Gata de predat: {{ready}} din {{count}} fișiere",
     "readyCount_other": "Gata de predat: {{ready}} din {{count}} de fișiere",
     "textLabel": "Textul tău",
-    "wordsOf_one": "{{count}} din {{limit}} cuvinte",
-    "wordsOf_few": "{{count}} din {{limit}} cuvinte",
-    "wordsOf_other": "{{count}} din {{limit}} de cuvinte",
+    "wordsOf_one": "{{words}} din {{count}} cuvânt",
+    "wordsOf_few": "{{words}} din {{count}} cuvinte",
+    "wordsOf_other": "{{words}} din {{count}} de cuvinte",
     "words_one": "{{count}} cuvânt",
     "words_few": "{{count}} cuvinte",
     "words_other": "{{count}} de cuvinte",
@@ -1679,7 +1689,7 @@
     "justNow": "Chiar acum",
     "minutesAgo_one": "acum {{count}} min",
     "minutesAgo_few": "acum {{count}} min",
-    "minutesAgo_other": "acum {{count}} de min",
+    "minutesAgo_other": "acum {{count}} min",
     "hoursAgo_one": "acum o oră",
     "hoursAgo_few": "acum {{count}} ore",
     "hoursAgo_other": "acum {{count}} de ore",
@@ -1696,7 +1706,7 @@
     "you": "Tu",
     "teacher": "Profesor",
     "postMenu": "Opțiunile postării",
-    "inReplyTo": "Ca răspuns pentru {{name}}",
+    "inReplyTo": "Răspuns pentru {{name}}",
     "postDeleted": "Postarea a fost ștearsă.",
     "edited": "Postare salvată",
     "attachments": "Atașamente",
@@ -1718,7 +1728,7 @@
     "formattedTitle": "Postarea are formatare",
     "formattedBody": "În CampusPulse nu se pot edita încă textul îngroșat, linkurile, listele sau imaginile, și s-ar pierde. Pe Campus Virtual poți edita postarea și le păstrezi.",
     "failed": "Nu s-a putut posta. Textul tău a rămas.",
-    "replyingTo": "Îi răspunzi lui {{name}}",
+    "replyingTo": "Răspuns pentru {{name}}",
     "subject": "Subiect",
     "group": "Grupă",
     "editLabel": "Postarea ta",
@@ -1901,10 +1911,10 @@
     "needsConnection": "E nevoie de conexiune",
     "contactsOnly": "{{name}} primește mesaje doar de la contacte.",
     "requestPending": "Cerere de contact trimisă. Poți scrie după ce {{name}} o acceptă.",
-    "youBlocked": "L-ai blocat pe {{name}}.",
-    "cantMessage": "Nu-i poți trimite mesaje lui {{name}} pe Campus Virtual.",
+    "youBlocked": "Ai blocat mesajele de la {{name}}.",
+    "cantMessage": "Nu poți trimite mesaje către {{name}} pe Campus Virtual.",
     "sendRequest": "Trimite o cerere de contact",
-    "requestTitle": "Îi trimiți lui {{name}} o cerere de contact?",
+    "requestTitle": "Trimiți o cerere de contact către {{name}}?",
     "requestBody": "Îți vede numele și poate accepta sau refuza.",
     "requestSent": "Cerere de contact trimisă",
     "star": "Stea",
@@ -1926,13 +1936,13 @@
     "membersMore_other": "și încă {{count}}",
     "block": "Blochează",
     "unblock": "Deblochează",
-    "blockTitle": "Îl blochezi pe {{name}}?",
+    "blockTitle": "Blochezi mesajele de la {{name}}?",
     "blockBody": "Nu-ți va mai putea trimite mesaje pe Campus Virtual.",
-    "unblockTitle": "Îl deblochezi pe {{name}}?",
+    "unblockTitle": "Deblochezi mesajele de la {{name}}?",
     "unblockBody": "Îți va putea trimite din nou mesaje pe Campus Virtual.",
-    "blocked": "L-ai blocat pe {{name}}",
-    "cantBlock": "Campus Virtual nu te lasă să-l blochezi pe {{name}}: cadrele didactice le pot scrie oricând studenților.",
-    "unblocked": "Deblocat",
+    "blocked": "Ai blocat mesajele de la {{name}}",
+    "cantBlock": "Campus Virtual nu te lasă să blochezi mesajele de la {{name}}: cadrele didactice le pot scrie oricând studenților.",
+    "unblocked": "Mesaje deblocate",
     "delete": "Șterge conversația",
     "deleteTitle": "Ștergi conversația pentru tine?",
     "deleteBody": "{{name}} își păstrează copia.",
@@ -1967,9 +1977,9 @@
     "request": {
       "wants": "{{name}} vrea să fie în contactele tale",
       "accept": "Acceptă",
-      "acceptNamed": "Acceptă-l pe {{name}}",
+      "acceptNamed": "Acceptă cererea de la {{name}}",
       "decline": "Refuză",
-      "declineTitle": "Refuzi cererea lui {{name}}?",
+      "declineTitle": "Refuzi cererea de la {{name}}?",
       "declineBody": "Nu i se spune.",
       "accepted": "{{name}} e acum în contactele tale",
       "declined": "Cerere refuzată"
@@ -1983,7 +1993,7 @@
       "none": "Nimeni din cursurile tale nu se potrivește cu „{{q}}”.",
       "staff": "Cadre didactice din cursurile tale",
       "students": "Studenți",
-      "blocked": "L-ai blocat",
+      "blocked": "Mesaje blocate",
       "contactsOnly": "Primește mesaje doar de la contacte",
       "cant": "Nu poate primi mesaje pe Campus Virtual"
     }
@@ -1992,13 +2002,13 @@
     "title": "Notificări",
     "bellUnread_one": "Notificări, {{count}} necitită",
     "bellUnread_few": "Notificări, {{count}} necitite",
-    "bellUnread_other": "Notificări, {{count}} de necitite",
+    "bellUnread_other": "Notificări, {{count}} necitite",
     "loading": "Se încarcă notificările…",
     "failed": "Notificările nu s-au putut încărca.",
     "tryAgain": "Încearcă din nou",
     "unread": "necitită",
     "showMore": "Arată mai multe",
-    "markAll": "Marchează tot ca citit",
+    "markAll": "Marchează toate ca citite",
     "markedRead": "Marcate ca citite",
     "markFailed": "Nu s-au putut marca drept citite. Încearcă din nou.",
     "settingsLink": "Setări pentru notificări",
@@ -2079,7 +2089,7 @@
   "ownDeadline": {
     "backOn": "Înapoi pe listă",
     "done": "Gata",
-    "private": "Doar tu îl vezi: e în contul tău CampusPulse, nu în Campus Virtual.",
+    "private": "Doar tu îl vezi: e în contul tău CampusPulse, nu pe Campus Virtual.",
     "notDone": "Încă nu e gata",
     "markDone": "Marchează ca gata",
     "edit": "Editează"
@@ -2212,8 +2222,8 @@
       "floor": "etajul {{floor}}",
       "probably": "probabil {{place}}",
       "buildingAndFloor": "{{building}}, {{floor}}",
-      "directions": "Direcții",
-      "directionsTo": "Direcții spre {{building}} (se deschide într-o filă nouă)",
+      "directions": "Indicații",
+      "directionsTo": "Indicații până la {{building}} (se deschide într-o filă nouă)",
       "credit": "© OpenStreetMap",
       "creditLabel": "Date despre locații © contribuitorii OpenStreetMap (se deschide într-o filă nouă)"
     }
@@ -2230,7 +2240,7 @@
       },
       "encrypted": {
         "title": "Criptată pe serverul nostru",
-        "body": "Cheia e stocată criptat, iar cheia de criptare e ținută separat de baza de date și de copiile ei de siguranță, așa că o copie a bazei de date nu e de folos singură. Nu e trimisă înapoi niciunei aplicații, nici alei noastre."
+        "body": "Cheia e stocată criptat, iar cheia de criptare e ținută separat de baza de date și de copiile ei de siguranță, așa că o copie a bazei de date nu e de folos singură. Nu e trimisă înapoi niciunei aplicații, nici măcar aplicației noastre."
       },
       "used": {
         "title": "Folosită doar pentru ce ceri",
@@ -2249,7 +2259,7 @@
   "accountDeletion": {
     "title": "Șterge-ți contul",
     "intro": "Îți poți șterge oricând contul CampusPulse, aici sau din aplicație. Ștergerea nu poate fi anulată.",
-    "done": "Contul tău și tot ce conținea au fost șterse, iar tu ai fost deconectat.",
+    "done": "Contul tău și tot ce conținea au fost șterse, iar aplicația te-a deconectat.",
     "whatTitle": "Ce se șterge",
     "what": {
       "account": "Contul tău: adresa de email și numele",
@@ -2262,9 +2272,9 @@
     },
     "campusVirtual": "Contul tău Campus Virtual și temele rămân cum sunt. Deconectarea Campus Virtual sau eliminarea asocierii cu UPT șterge și ea cheia de acces, fără să-ți șteargă contul. Dacă aplicația CampusPulse de pe telefon a conectat Campus Virtual singură, cheia ei rămâne pe telefon până o deconectezi acolo sau ștergi aplicația.",
     "keptTitle": "Ce rămâne",
-    "kept": "Doar numărul conturilor șterse în fiecare zi, fără nimic care să te identifice. Datele șterse rămân doar în copiile de siguranță ale întregului sistem, nu sunt folosite niciodată pentru nimic și dispar din ele după cel mult aproximativ un an.",
+    "kept": "Doar numărul conturilor șterse în fiecare zi, fără nimic care să te identifice. Datele șterse rămân doar în copiile de siguranță ale întregului sistem, nu sunt folosite niciodată pentru nimic și dispar din ele după cel mult un an, aproximativ.",
     "howTitle": "Cum îl ștergi",
-    "signedInAs": "Ești conectat ca <name>{{name}}</name>.",
+    "signedInAs": "Te-ai conectat ca <name>{{name}}</name>.",
     "signInFirst": "Conectează-te ca să-ți ștergi contul de aici.",
     "contact": "Nu te poți conecta? Scrie-ne la <mail>{{email}}</mail> de pe adresa contului și îl ștergem noi."
   },
@@ -2323,7 +2333,7 @@
     "inProgress": "Ai o încercare în desfășurare, începută la {{time}}.",
     "inProgressSince": "Ai o încercare în desfășurare, începută {{date}}.",
     "inProgressNoTime": "Ai o încercare în desfășurare.",
-    "continueLeft": "Încercare în desfășurare: au rămas {{time}}.",
+    "continueLeft": "Încercare în desfășurare, timp rămas: {{time}}.",
     "continue": "Continuă încercarea",
     "inProgressCv": "Ai o încercare în desfășurare pe Campus Virtual, începută la {{time}}.",
     "inProgressCvSince": "Ai o încercare în desfășurare pe Campus Virtual, începută {{date}}.",
@@ -2458,7 +2468,7 @@
     "gapChange": "Schimbă cuvântul din {{gap}}",
     "gapClear": "Golește spațiul",
     "leave": "Înapoi la test (încercarea continuă)",
-    "left": "Au rămas {{time}}",
+    "left": "Timp rămas: {{time}}",
     "timeUsed": "Timp folosit",
     "fiveMinutes": "Au rămas 5 minute",
     "oneMinute": "A rămas 1 minut",
@@ -2510,8 +2520,8 @@
       "confirm": "Nu te mai poți întoarce la întrebarea {{number}}.",
       "unanswered": "Nu are răspuns.",
       "dontAsk": "Nu mă mai întreba în această încercare",
-      "stay": "Rămân",
-      "goOn": "Continui"
+      "stay": "Rămâi",
+      "goOn": "Continuă"
     },
     "summary": {
       "title": "Rezumatul încercării",
@@ -2583,10 +2593,10 @@
     },
     "running": {
       "label": "Înapoi la încercarea testului: {{name}}",
-      "labelLeft": "Înapoi la încercarea testului: {{name}}, mai sunt {{time}}",
+      "labelLeft": "Înapoi la încercarea testului: {{name}}, timp rămas: {{time}}",
       "short": "Test",
       "chip": "Test în desfășurare",
-      "chipLeft": "Test · mai sunt {{time}}",
+      "chipLeft": "Test · încă {{time}}",
       "labelTimeUp": "S-a terminat timpul încercării: {{name}}. Deschide testul ca să o vezi.",
       "timeUpShort": "Timp expirat",
       "chipTimeUp": "Test · timp expirat"
@@ -2602,7 +2612,7 @@
   "remind": {
     "quiz": "Amintește-mi cu 10 minute înainte și când se deschide",
     "signup": "Amintește-mi când se deschide",
-    "accessEnds": "Accesul tău la Campus Virtual se încheie pe {{date}}, înainte să se deschidă. Conectează-te din nou până atunci, altfel mementoul nu poate veni.",
+    "accessEnds": "Accesul tău la Campus Virtual se încheie pe {{date}}, înainte să se deschidă. Conectează din nou Campus Virtual până atunci, altfel mementoul nu poate veni.",
     "where": "În Notificări aici și pe telefon, dacă ai CampusPulse acolo",
     "pushOff": "În Notificări aici. Mementourile pe telefon sunt oprite din Profil.",
     "toggle": "Amintește-mi când se deschide {{name}}",
@@ -2705,12 +2715,12 @@
     "open": "Arată sesiunile",
     "openConfirm": {
       "title": "Arăți sesiunile?",
-      "body": "Funcționează ca în aplicația Moodle: o sesiune pe care profesorul a setat-o să te marcheze când o deschizi te va marca prezent."
+      "body": "Funcționează ca în aplicația Moodle: dacă profesorul a setat o sesiune să marcheze prezența la deschidere, prezența ta se marchează atunci."
     },
     "cancel": "Anulează",
     "unsupported": "Această prezență are ceva ce CampusPulse nu poate afișa încă: vezi-o pe Campus Virtual.",
     "openFailed": "Prezența nu s-a putut deschide. Încearcă din nou.",
-    "recordedWhileOpening": "Campus Virtual te-a marcat prezent la o sesiune în desfășurare.",
+    "recordedWhileOpening": "Campus Virtual ți-a marcat prezența la o sesiune în desfășurare.",
     "sessions": "Sesiuni",
     "window": "Doar sesiunile de acum 6 ore până peste 24 de ore: Campus Virtual nu arată mai mult aplicațiilor. Toate sunt pe Campus Virtual.",
     "noSessions": "Nicio sesiune în acest interval.",
@@ -2842,7 +2852,9 @@
     "problem": {
       "required": "Completează acest câmp.",
       "answer": "Verifică valoarea: câmpul nu o primește.",
-      "tooLong": "Cel mult {{max}} de caractere."
+      "tooLong_one": "Cel mult {{count}} caracter.",
+      "tooLong_few": "Cel mult {{count}} caractere.",
+      "tooLong_other": "Cel mult {{count}} de caractere."
     },
     "notAllowed": "Campus Virtual nu te lasă să adaugi această intrare.",
     "addFailed": "Intrarea nu s-a putut adăuga. Ce ai scris e încă aici: încearcă din nou.",

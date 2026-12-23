@@ -51,6 +51,8 @@ export class MadeUpApi {
   present = false
   /** The assignment is a group's, and this is what the group has handed in. */
   groupText: string | null = null
+  /** Who hasn't submitted it yet; the student counts among them until they have. */
+  groupWaits = { waitingFor: 2, submittedByYou: true }
   /** Campus Virtual refuses the next hand-in, with these words. */
   refusal: string | null = null
   /** Someone hands this in the moment the student confirms: the write is refused. */
@@ -173,7 +175,7 @@ export class MadeUpApi {
       ),
     'GET /me/campus-virtual/assignments': () =>
       this.groupText !== null
-        ? [data.groupAssignment(this.groupText).assignment]
+        ? [data.groupAssignment(this.groupText, this.groupWaits).assignment]
         : this.takesFiles
           ? [data.withFiles]
           : data.assignments,
@@ -257,7 +259,7 @@ export class MadeUpApi {
     'GET /me/campus-virtual/courses/:id/assignments/:assignment': () =>
       this.groupText === null
         ? data.assignment(this.handedIn, this.formatted)
-        : data.groupAssignment(this.groupText),
+        : data.groupAssignment(this.groupText, this.groupWaits),
     'GET /me/campus-virtual/courses/:id/assignments/:assignment/comments': () => ({
       available: this.groupText !== null,
       canPost: this.groupText !== null,

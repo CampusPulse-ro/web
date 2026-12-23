@@ -309,7 +309,7 @@ export function SubmissionCard({ info, frame }: { info: CvInfo; frame: Frame }) 
       case 'tooManyWords':
         return t('assign.tooManyWords', {
           words: problem.words,
-          limit: problem.limit,
+          count: problem.limit,
           extra: problem.words - problem.limit,
         })
       case 'embedded':
@@ -1037,7 +1037,9 @@ export function SubmissionCard({ info, frame }: { info: CvInfo; frame: Frame }) 
 function WordCount({ count, limit }: { count: number; limit: number | null }) {
   const { t } = useTranslation()
   const words =
-    limit !== null ? t('assign.wordsOf', { count, limit }) : t('assign.words', { count })
+    limit !== null
+      ? t('assign.wordsOf', { words: count, count: limit })
+      : t('assign.words', { count })
   useSaidNearLimit(count, limit, words)
   const over = limit !== null && count > limit
   return (
