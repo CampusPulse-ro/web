@@ -1,4 +1,6 @@
+import { jpegOrientation } from './exif'
 import { baseName, kindOfFile } from './files'
+import { missingIn, wrap } from './textLayout'
 
 /**
  * Conversions done in the browser (spec 05 §5.5), loaded only when one runs: text or code to PDF
@@ -20,17 +22,23 @@ async function fontBytes(mono: boolean): Promise<ArrayBuffer> {
   return (await fetch(url)).arrayBuffer()
 }
 
-/** Text without what a PDF font can't draw: control characters (tabs become four spaces). */
-function printable(line: string): string {
-  // eslint-disable-next-line no-control-regex -- removing control characters is the point
-  return line.replace(/\t/g, '    ').replace(/[\u0000-\u001f\u007f]/g, '')
+/** The PDF would lose these: the student decides whether it may. */
+export class SymbolsMissingError extends Error {
+  readonly symbols: string[]
+  constructor(symbols: string[]) {
+    super(`The font has no ${symbols.join(' ')}`)
+    this.name = 'SymbolsMissingError'
+    this.symbols = symbols
+  }
 }
 
-/** Text or code as a PDF: code in mono, prose wrapped at words; pages as it needs. */
-async function textToPdf(file: File): Promise<Uint8Array> {
-  const [{ PDFDocument, rgb }, { default: fontkit }] = await Promise.all([
+/** Text or code as a PDF: code in mono, prose wrapped at words; pages as it needs. Throws
+ * `SymbolsMissingError` for characters the font can't draw, unless it may go `without` them. */
+async function textToPdf(file: File, without: boolean): Promise<Uint8Array> {
+  const [{ PDFDocument, rgb }, { default: fontkit }, { decodeText }] = await Promise.all([
     import('pdf-lib'),
     import('@pdf-lib/fontkit'),
+    import('../../files/viewers/text'),
   ])
   const ext = file.name.split('.').pop()?.toLowerCase() ?? ''
   const mono = !['txt', 'md', 'markdown', 'log'].includes(ext)
@@ -39,44 +47,22 @@ async function textToPdf(file: File): Promise<Uint8Array> {
   const font = await doc.embedFont(await fontBytes(mono), { subset: true })
   const size = mono ? 9.5 : 11
   const leading = size * 1.45
-  const width = A4[0] - 2 * MARGIN
-  // Missing glyphs (emoji, scripts the font lacks) are dropped rather than failing the whole file.
   const glyphs = new Set(font.getCharacterSet())
-  const safe = (text: string) =>
-    [...text].filter((char) => char === ' ' || glyphs.has(char.codePointAt(0) ?? 0)).join('')
-  const wrap = (line: string): string[] => {
-    const out: string[] = []
-    if (mono) {
-      let rest = line
-      while (font.widthOfTextAtSize(rest, size) > width) {
-        let cut = Math.max(
-          1,
-          Math.floor((rest.length * width) / font.widthOfTextAtSize(rest, size)),
-        )
-        while (cut > 1 && font.widthOfTextAtSize(rest.slice(0, cut), size) > width) cut--
-        out.push(rest.slice(0, cut))
-        rest = rest.slice(cut)
-      }
-      out.push(rest)
-      return out
-    }
-    let current = ''
-    for (const word of line.split(/(\s+)/)) {
-      const next = current + word
-      if (current && font.widthOfTextAtSize(next.trimEnd(), size) > width) {
-        out.push(current.trimEnd())
-        current = word.trimStart()
-      } else current = next
-    }
-    out.push(current)
-    return out
-  }
-
-  const text = await file.text()
-  const lines = text
-    .replace(/\r\n?/g, '\n')
-    .split('\n')
-    .flatMap((line) => wrap(safe(printable(line))))
+  const draws = (code: number) => glyphs.has(code)
+  const text = (await decodeText(file, null)).text.replace(/\r\n?/g, '\n')
+  const missing = missingIn(text, draws)
+  if (missing.length > 0 && !without) throw new SymbolsMissingError(missing)
+  const drawable = (line: string) =>
+    [...line.replace(/\t/g, '    ')]
+      .filter((char) => char === ' ' || draws(char.codePointAt(0) ?? 0))
+      .join('')
+  const lines = text.split('\n').flatMap((line) =>
+    wrap(drawable(line), {
+      width: A4[0] - 2 * MARGIN,
+      widthOf: (part) => font.widthOfTextAtSize(part, size),
+      code: mono,
+    }),
+  )
   let page = doc.addPage(A4)
   let y = A4[1] - MARGIN - size
   for (const line of lines) {
@@ -90,13 +76,17 @@ async function textToPdf(file: File): Promise<Uint8Array> {
   return doc.save()
 }
 
-/** An image the PDF can embed: JPEG and PNG as they are, anything else redrawn as JPEG. */
+/** An image the PDF can embed: JPEG and PNG as they are, anything else redrawn as JPEG; a photo the
+ * phone was turned for too, or it would lie on its side. */
 async function embeddable(file: File): Promise<{ bytes: ArrayBuffer; png: boolean }> {
   const type =
     file.type || (kindOfFile(file.name) === 'image' ? `image/${file.name.split('.').pop()}` : '')
-  if (/jpe?g$/i.test(type)) return { bytes: await file.arrayBuffer(), png: false }
+  if (/jpe?g$/i.test(type)) {
+    const bytes = await file.arrayBuffer()
+    if (jpegOrientation(bytes) === 1) return { bytes, png: false }
+  }
   if (/png$/i.test(type)) return { bytes: await file.arrayBuffer(), png: true }
-  const bitmap = await createImageBitmap(file)
+  const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' })
   const canvas = document.createElement('canvas')
   canvas.width = bitmap.width
   canvas.height = bitmap.height
@@ -172,9 +162,15 @@ export function safeName(name: string): string {
 
 /**
  * Runs a conversion; `zipName` names the archive (default: the assignment's name + " files").
- * Throws when a file can't be read (an encrypted PDF, an image the browser can't decode).
+ * Throws when a file can't be read (an encrypted PDF, an image the browser can't decode), and
+ * `SymbolsMissingError` when the PDF would lose characters.
  */
-export async function convert(kind: Conversion, files: File[], zipName: string): Promise<File> {
+export async function convert(
+  kind: Conversion,
+  files: File[],
+  zipName: string,
+  { withoutSymbols = false } = {},
+): Promise<File> {
   const now = Date.now()
   const asPdf = (bytes: Uint8Array, name: string) =>
     new File([bytes as BlobPart], `${safeName(baseName(name))}.pdf`, {
@@ -183,7 +179,7 @@ export async function convert(kind: Conversion, files: File[], zipName: string):
     })
   switch (kind) {
     case 'textToPdf':
-      return asPdf(await textToPdf(files[0]), files[0].name)
+      return asPdf(await textToPdf(files[0], withoutSymbols), files[0].name)
     case 'imagesToPdf':
       return asPdf(await imagesToPdf(files), files[0].name)
     case 'pdfsToPdf':

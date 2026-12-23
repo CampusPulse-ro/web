@@ -21,7 +21,14 @@ export interface StagedFile {
  * converter's own answer (couldn't, password-protected, too big, too many conversions at once).
  */
 export type ConvertFailure =
-  'unreadable' | 'converter' | 'serverFailed' | 'passwordProtected' | 'tooBig' | 'limit'
+  | 'unreadable'
+  /** The PDF would lose characters its font can't draw (`symbols`). */
+  | 'symbols'
+  | 'converter'
+  | 'serverFailed'
+  | 'passwordProtected'
+  | 'tooBig'
+  | 'limit'
 
 export interface Stage {
   files: StagedFile[]
@@ -36,7 +43,7 @@ export interface Stage {
   /** The rows a conversion is working on. */
   converting: string[]
   /** A conversion that didn't work: its rows and why. */
-  failed: { ids: string[]; reason: ConvertFailure } | null
+  failed: { ids: string[]; reason: ConvertFailure; symbols?: string[] } | null
   /** Handed-in files (their `fileId`) the student took out: the next save leaves them out. */
   removed: string[]
   /** Brought back from this device after a reload, and not changed since. */
@@ -188,8 +195,8 @@ export const staging = {
   converting(cmid: number, ids: string[]) {
     set(cmid, (stage) => ({ ...stage, converting: ids, failed: null }))
   },
-  failed(cmid: number, ids: string[], reason: ConvertFailure) {
-    set(cmid, (stage) => ({ ...stage, converting: [], failed: { ids, reason } }))
+  failed(cmid: number, ids: string[], reason: ConvertFailure, symbols?: string[]) {
+    set(cmid, (stage) => ({ ...stage, converting: [], failed: { ids, reason, symbols } }))
   },
   /** `current`: the text on Campus Virtual now, which the first change starts from. */
   text(cmid: number, text: string, current: string) {

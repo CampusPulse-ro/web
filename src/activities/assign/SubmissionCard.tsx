@@ -44,7 +44,7 @@ import {
   type SetProblem,
 } from './checks'
 import { conversionEndOf, convertOnServer, type ConversionStatus } from '../../files/preview'
-import { convert } from './convert'
+import { convert, SymbolsMissingError } from './convert'
 import { FILE_ICON, kindOfFile } from './files'
 import { HandInDialog, type HandInMode } from './HandInDialog'
 import { orderMatters, setOffers, type Offer } from './offers'
@@ -325,7 +325,7 @@ export function SubmissionCard({ info, frame }: { info: CvInfo; frame: Frame }) 
             ? setProblemText(problems[0])
             : null
 
-  const runOffer = async (offer: Offer) => {
+  const runOffer = async (offer: Offer, withoutSymbols = false) => {
     const items = stage.files.filter((item) => offer.ids.includes(item.id))
     if (offer.kind === 'server') {
       // An office file to PDF on CampusPulse's converter (spec 05 §5.5), one at a time.
@@ -362,11 +362,14 @@ export function SubmissionCard({ info, frame }: { info: CvInfo; frame: Frame }) 
         offer.kind,
         items.map((item) => item.file),
         t('assign.zipName', { name: info.title }),
+        { withoutSymbols },
       )
       staging.replace(cmid, offer.ids, result)
       announce(t('assign.converted', { name: result.name }))
-    } catch {
-      staging.failed(cmid, offer.ids, 'unreadable')
+    } catch (error) {
+      if (error instanceof SymbolsMissingError)
+        staging.failed(cmid, offer.ids, 'symbols', error.symbols)
+      else staging.failed(cmid, offer.ids, 'unreadable')
     }
   }
 
@@ -832,7 +835,7 @@ export function SubmissionCard({ info, frame }: { info: CvInfo; frame: Frame }) 
                 stage={stage}
                 rules={rules}
                 reorder={orderMatters(offers)}
-                onOffer={(offer) => void runOffer(offer)}
+                onOffer={(offer, withoutSymbols) => void runOffer(offer, withoutSymbols)}
                 announce={announce}
                 disabled={busy}
                 kept={kept}

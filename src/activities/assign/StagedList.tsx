@@ -28,6 +28,10 @@ function preview(file: File) {
   window.setTimeout(() => URL.revokeObjectURL(url), 60_000)
 }
 
+/** Enough of them to know what is meant. */
+const someOf = (symbols: string[] = []) =>
+  symbols.slice(0, 20).join(' ') + (symbols.length > 20 ? ' …' : '')
+
 /**
  * The staging list (spec 05 §5.3): each file with its type, size and state (Ready, a problem with
  * its offer, converting, "From notes.txt" with Undo), Remove, and a handle to reorder when the
@@ -48,7 +52,8 @@ export function StagedList({
   stage: Stage
   rules: CvAssignment
   reorder: boolean
-  onOffer: (offer: Offer) => void
+  /** `withoutSymbols`: the student accepts that the PDF loses what its font can't draw. */
+  onOffer: (offer: Offer, withoutSymbols?: boolean) => void
   announce: (text: string) => void
   disabled: boolean
   /** The handed-in files that stay (a new file with one's name is a duplicate). */
@@ -217,8 +222,24 @@ export function StagedList({
                     <Icon name="error" size={16} className="mt-px" />
                     {failed === 'unreadable'
                       ? t('assign.convertFailed', { name: item.file.name })
-                      : t(`assign.serverFailure.${failed}`, { name: item.file.name })}
+                      : failed === 'symbols'
+                        ? t('assign.symbolsMissing', { symbols: someOf(stage.failed?.symbols) })
+                        : t(`assign.serverFailure.${failed}`, { name: item.file.name })}
                   </span>
+                )}
+                {failed === 'symbols' && offer && (
+                  <Button
+                    variant="tonal"
+                    size="sm"
+                    className="self-start"
+                    disabled={disabled}
+                    onClick={() => onOffer(offer, true)}
+                  >
+                    {t('assign.convertWithout')}
+                  </Button>
+                )}
+                {item.from && !converting && (
+                  <span className="text-body-s">{t('assign.checkConverted')}</span>
                 )}
                 {!converting &&
                   problems.map((problem) => (
