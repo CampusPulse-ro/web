@@ -7,13 +7,13 @@ import type { ShapeName } from '../design/shapes'
 
 type Feature = 'timetable' | 'rooms' | 'deadlines' | 'courses' | 'reminders' | 'messages'
 
-const features: { icon: IconName; shape: ShapeName; key: Feature; coming?: boolean }[] = [
+const features: { icon: IconName; shape: ShapeName; key: Feature }[] = [
   { icon: 'calendarViewWeek', shape: 'cookie9', key: 'timetable' },
   { icon: 'locationOn', shape: 'gem', key: 'rooms' },
   { icon: 'assignment', shape: 'clover4', key: 'deadlines' },
   { icon: 'menuBook', shape: 'sunny', key: 'courses' },
   { icon: 'notificationsActive', shape: 'pentagon', key: 'reminders' },
-  { icon: 'mail', shape: 'cookie6', key: 'messages', coming: true },
+  { icon: 'mail', shape: 'cookie6', key: 'messages' },
 ]
 
 /** The landing page: what CampusPulse is now, the way into the web app, and a look at it. */
@@ -58,9 +58,6 @@ export function HomePage() {
             <div className="flex flex-col gap-1 sm:mt-2 sm:gap-3">
               <h2 className="m-0 flex flex-wrap items-center gap-2 text-title-l">
                 {t(`home.features.${feature.key}.title`)}
-                {feature.coming && (
-                  <span className="cp-chip cp-chip--small cp-chip--dashed">{t('home.coming')}</span>
-                )}
               </h2>
               <p className="m-0 text-body-m text-on-surface-variant">
                 {t(`home.features.${feature.key}.description`)}

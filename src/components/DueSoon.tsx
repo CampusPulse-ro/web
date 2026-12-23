@@ -51,7 +51,11 @@ export function DueSoon() {
   return (
     <section aria-labelledby="due-soon">
       <div className="flex items-end justify-between gap-3">
-        <SectionTitle id="due-soon">{t('today.dueSoon')}</SectionTitle>
+        <SectionTitle id="due-soon">
+          {next.length > 0 && next.every((item) => item.dueAt < now)
+            ? t('today.late')
+            : t('today.dueSoon')}
+        </SectionTitle>
         <Link
           to="/deadlines"
           className="mb-1 rounded-full px-1 py-1 text-label-l text-primary no-underline hover:underline"

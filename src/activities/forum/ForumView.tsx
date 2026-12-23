@@ -99,7 +99,7 @@ export function ForumView({ cmid, courseId }: { cmid: number; courseId: number |
       : null,
     data.completion &&
     (data.completion.discussions || data.completion.replies || data.completion.posts)
-      ? [
+      ? `${t('forum.toComplete')} ${[
           data.completion.discussions
             ? t('forum.needDiscussions', { count: data.completion.discussions })
             : null,
@@ -109,7 +109,7 @@ export function ForumView({ cmid, courseId }: { cmid: number; courseId: number |
           data.completion.posts ? t('forum.needPosts', { count: data.completion.posts }) : null,
         ]
           .filter(Boolean)
-          .join(', ')
+          .join(', ')}`
       : null,
     data.kind === 'qAndA' ? t('forum.qanda') : null,
     data.kind !== 'news' && !data.canStartDiscussion && !data.canReply ? t('forum.closed') : null,

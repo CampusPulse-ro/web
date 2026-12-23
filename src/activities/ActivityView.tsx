@@ -209,12 +209,6 @@ export function ActivityView({
       {(problem === 'notLinked' || problem === 'notConnected' || problem === 'reconnect') && (
         <CvNotice problem={problem} context="activity" />
       )}
-      {info.gone && !material && (
-        <p className="m-0 flex items-start gap-2 text-body-m text-on-surface-variant">
-          <Icon name="info" size={18} className="mt-0.5" />
-          {t('activity.leftTimeline')}
-        </p>
-      )}
       {body && (
         <div className="@container">
           <div
@@ -256,7 +250,16 @@ export function ActivityView({
               ) : material ? (
                 <MaterialView info={info} />
               ) : (
-                <CvOnlyCard info={info} />
+                <>
+                  {/* Every other view says itself where the activity stands. */}
+                  {info.gone && (
+                    <p className="m-0 flex items-start gap-2 text-body-m text-on-surface-variant">
+                      <Icon name="info" size={18} className="mt-0.5" />
+                      {t('activity.notListed')}
+                    </p>
+                  )}
+                  <CvOnlyCard info={info} />
+                </>
               )}
             </div>
             {info.dated && !attempting && <WhenList info={info} />}
