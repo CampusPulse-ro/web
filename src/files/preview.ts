@@ -13,7 +13,7 @@ export interface ConversionEnd {
 
 /** What a read of a conversion gave: the PDF, still waiting (and when to ask again), or nothing yet. */
 export type ConversionRead =
-  | { kind: 'pdf'; blob: Blob }
+  | { kind: 'pdf'; blob: Blob; etag: string | null }
   | { kind: 'waiting'; status: ConversionStatus; retryMs: number }
   | { kind: 'missing' }
 
@@ -65,7 +65,11 @@ async function readConversion(result: {
       status: JSON.parse(await blob.text()) as ConversionStatus,
       retryMs: retryMsOf(response),
     }
-  return { kind: 'pdf', blob: blob.type ? blob : new Blob([blob], { type: 'application/pdf' }) }
+  return {
+    kind: 'pdf',
+    blob: blob.type ? blob : new Blob([blob], { type: 'application/pdf' }),
+    etag: response.headers.get('ETag'),
+  }
 }
 
 /**

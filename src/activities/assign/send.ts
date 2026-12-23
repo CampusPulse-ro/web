@@ -392,11 +392,13 @@ export async function submitForGrading({
   }
   const job: Job = { cmid, courseId, assignmentId, expected, finish }
   jobs.set(cmid, job)
+  // The student confirmed twice: the API is to require it (api #172).
+  const body = { acceptStatement, modifiedAt, confirm: true }
   try {
     const detail = unwrap(
       await api.POST(
         '/me/campus-virtual/courses/{courseId}/assignments/{assignmentId}/submission/submit-for-grading',
-        { params: { path: { courseId, assignmentId } }, body: { acceptStatement, modifiedAt } },
+        { params: { path: { courseId, assignmentId } }, body },
       ),
     )
     finish(detail)

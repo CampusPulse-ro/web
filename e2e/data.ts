@@ -365,6 +365,8 @@ export const contents = (courseId: number): Schemas['CampusVirtualContents'] => 
   takenAt: NOW.toISOString(),
 })
 
+/** A file linked in a text: Campus Virtual gives no date for it. */
+export const linkedFile = '5f0c0a52-0000-4000-8000-000000000042'
 export const activity = (cmid: number): Schemas['CampusVirtualActivity'] => ({
   cmid,
   courseId: 3,
@@ -373,7 +375,7 @@ export const activity = (cmid: number): Schemas['CampusVirtualActivity'] => ({
   available: true,
   restriction: null,
   dates: [],
-  descriptionHtml: '<p>Two paragraphs about replication.</p>',
+  descriptionHtml: `<p>Two paragraphs about replication.</p><p><a href="/me/campus-virtual/files/${linkedFile}">rules.txt</a></p>`,
   pageHtml: cmid === 84 ? null : '<p>Install the tools first.</p>',
   files: [],
   link: null,

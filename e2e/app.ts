@@ -14,6 +14,9 @@ type Answer = object | null | typeof NOT_THERE
 type Handler = (request: { path: string[]; query: URLSearchParams; body: () => unknown }) => Answer
 
 /** The API as these tests need it: answers from `data.ts`, and what was written, in order. */
+/** Where a file's link leads; a test that opens one answers it. */
+export const FILE_LINK = `${API}/linked-file`
+
 export class MadeUpApi {
   deadlines = data.ownDeadlines()
   handedIn = ''
@@ -143,6 +146,10 @@ export class MadeUpApi {
       return data.chat(this.chat)
     },
     'GET /me/campus-virtual/activities/:cmid': ({ path }) => data.activity(Number(path[3])),
+    'POST /me/campus-virtual/files/:id/link': () => ({
+      url: FILE_LINK,
+      expiresAt: new Date(data.NOW.getTime() + 86_400_000).toISOString(),
+    }),
     'GET /me/campus-virtual/people/:id': () => ({ ...data.teacher, conversationId: '71' }),
     'GET /me/campus-virtual/courses/:id/assignments/:assignment': () =>
       data.assignment(this.handedIn),
@@ -184,7 +191,7 @@ export class MadeUpApi {
     })
     const what = `${request.method()} ${url.pathname}`
     // Reading marks nothing: a course page only says it was opened.
-    if (request.method() !== 'GET' && !/^\/auth\/|\/visits$/.test(url.pathname))
+    if (request.method() !== 'GET' && !/^\/auth\/|\/visits$|\/link$/.test(url.pathname))
       this.writes.push(what)
     if (!key) this.unexpected.push(what)
     const body = () => {
