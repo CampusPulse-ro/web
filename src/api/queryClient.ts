@@ -1,5 +1,6 @@
 import { QueryClient } from '@tanstack/react-query'
 import { ApiError } from './client'
+import { noticeComingBack, whenOld } from './comingBack'
 
 /** How long a saved answer stays usable offline: a week covers a long weekend without signal. */
 export const OFFLINE_FOR_MS = 7 * 24 * 60 * 60_000
@@ -16,7 +17,7 @@ export const queryClient = new QueryClient({
       retry: (failures, error) =>
         failures < 1 && !(error instanceof ApiError && error.status < 500),
       staleTime: 30_000,
-      refetchOnWindowFocus: false,
+      refetchOnWindowFocus: whenOld,
       // Kept in memory as long as the saved copy is kept, or it would be dropped from it early.
       gcTime: OFFLINE_FOR_MS,
     },
@@ -27,3 +28,5 @@ export const queryClient = new QueryClient({
     },
   },
 })
+
+noticeComingBack()

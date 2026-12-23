@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { api, ApiError, unwrap } from './client'
+import { ONLY_WHEN_OPENED } from './comingBack'
 import { useOnShow } from './onShow'
 import type { components } from './schema'
 import { cvCourseListKey, fetchCvCourseList, type CvCourseList } from './useCvCourses'
@@ -100,6 +101,7 @@ export function useCvAssignment(courseId: number | null, cmid: number, enabled =
   const detail = useQuery({
     queryKey: cvAssignmentKey(courseId, rules?.id ?? null),
     enabled: enabled && onShow && courseId !== null && rules !== null,
+    ...ONLY_WHEN_OPENED,
     queryFn: async ({ signal }) =>
       unwrap(
         await api.GET('/me/campus-virtual/courses/{courseId}/assignments/{assignmentId}', {
