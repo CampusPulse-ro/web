@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { api, ApiError, unwrap } from './client'
+import { useOnShow } from './onShow'
 import type { components } from './schema'
 import { cvCourseListKey, fetchCvCourseList, type CvCourseList } from './useCvCourses'
 
@@ -75,9 +76,11 @@ export function useCvDeadlines(enabled: boolean) {
 /**
  * An assignment found by its course module id (what deadlines and links carry): the course's
  * assignments (`GET /me/campus-virtual/assignments?courseId=`), then that one's submission and
- * allowed actions (`GET …/courses/{courseId}/assignments/{assignmentId}`).
+ * allowed actions (`GET …/courses/{courseId}/assignments/{assignmentId}`), which Campus Virtual logs
+ * as a view: only while it is on show (`useOnShow`).
  */
 export function useCvAssignment(courseId: number | null, cmid: number, enabled = true) {
+  const onShow = useOnShow()
   const list = useQuery({
     queryKey: [root, 'assignments', courseId],
     enabled: enabled && courseId !== null,
@@ -92,7 +95,7 @@ export function useCvAssignment(courseId: number | null, cmid: number, enabled =
   const rules = list.data?.find((item) => item.cmid === cmid) ?? null
   const detail = useQuery({
     queryKey: cvAssignmentKey(courseId, rules?.id ?? null),
-    enabled: enabled && courseId !== null && rules !== null,
+    enabled: enabled && onShow && courseId !== null && rules !== null,
     queryFn: async ({ signal }) =>
       unwrap(
         await api.GET('/me/campus-virtual/courses/{courseId}/assignments/{assignmentId}', {

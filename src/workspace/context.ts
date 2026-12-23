@@ -15,9 +15,6 @@ export interface Origin {
 
 export type WindowClass = 'compact' | 'medium' | 'expanded'
 
-/** On the phone, whether the screen this is on is under another one: open, but not seen. */
-export const CoveredContext = createContext(false)
-
 /** Where a leaving panel goes: back into its row, or into its chip on the shelf. */
 export type Exit = { to: 'row'; row: Element; source: Source } | { to: 'shelf' }
 

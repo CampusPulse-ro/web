@@ -25,7 +25,7 @@ import { springs } from '../design/motion'
 import { panelTitleId, useWorkspace } from './context'
 import {
   boxBetween,
-  clampOf,
+  brokenText,
   colorBetween,
   copyShownAt,
   cornersBetween,
@@ -35,8 +35,7 @@ import {
   rowSelector,
   shownAt,
   sourceOf,
-  titleBetween,
-  widthAt,
+  linesOf,
   type Source,
   type TitleMark,
 } from './flight'
@@ -44,7 +43,7 @@ import { zoneAt, type Zone } from './geometry'
 import { canStackBelow, keepInside, type Box } from './layout'
 import { glideOffset } from './pagePlace'
 import { SourceCopy } from './SourceCopy'
-import { useFlight, useGlide } from './useFlight'
+import { useFlight, useGlide, useTitleStyle } from './useFlight'
 import { useViewport } from './viewport'
 
 export type PanelMode = 'dock' | 'float' | 'max' | 'side'
@@ -81,7 +80,28 @@ function chipBoxOf(ref: PanelRef): Box | null {
 }
 
 /** The panel's title (`text-title-l`, under the 56 px header), from the panel's corner. */
-const TITLE: TitleMark = { x: 24, y: 56 + 14, size: 22, line: 28, spacing: 0, width: 0, lines: 2 }
+const TITLE: TitleMark = {
+  x: 24,
+  y: 56 + 14,
+  size: 22,
+  weight: 400,
+  color: 'var(--color-on-surface)',
+  spacing: 0,
+  line: 28,
+  width: 0,
+  lines: 2,
+  text: '',
+}
+
+/** The title's lines in the panel, whatever it is drawn as now. */
+function linesAtRest(element: HTMLElement | null): string | null {
+  if (!element) return null
+  const { letterSpacing, fontWeight } = element.style
+  Object.assign(element.style, { letterSpacing: `${TITLE.spacing}px`, fontWeight: TITLE.weight })
+  const lines = brokenText(element)
+  Object.assign(element.style, { letterSpacing, fontWeight })
+  return lines
+}
 
 const SURFACE = 'var(--color-surface-container-low)'
 
@@ -130,6 +150,9 @@ export function PanelFrame({
   const [isPresent, safeToRemove] = usePresence()
   const titleId = panelTitleId(panelRef)
   const section = useRef<HTMLElement>(null)
+  const heading = useRef<HTMLHeadingElement>(null)
+  /** The title as its lines break in the panel. */
+  const [lines, setLines] = useState<string | null>(null)
 
   // While dragged by its header: the panel's box under the pointer.
   const [drag, setDrag] = useState<Box | null>(null)
@@ -172,6 +195,7 @@ export function PanelFrame({
     const page = section.current?.ownerDocument
     if (reduced || !page) return
     if (!leaving) {
+      setLines(linesAtRest(heading.current))
       fly(1, () => setAway(null))
       return
     }
@@ -246,15 +270,10 @@ export function PanelFrame({
   // The title travels, and what is around it moves up or down as far, so it never crosses it.
   const named = source?.title ?? null
   const around = useTransform(progress, (p) => (named ? mix(named.y - TITLE.y, 0, p) : 0))
-  const titled = (p: number) => titleBetween(named ?? TITLE, TITLE, named ? p : 1)
-  const titleX = useTransform(progress, (p) => titled(p).x)
-  const titleY = useTransform(
-    progress,
-    (p) => titled(p).y - (named ? mix(named.y - TITLE.y, 0, p) : 0),
-  )
-  const titleScale = useTransform(progress, (p) => titled(p).scale)
-  const titleSpacing = useTransform(progress, (p) => titled(p).letterSpacing)
-  const titleLine = useTransform(progress, (p) => `${titled(p).lineHeight}px`)
+  const titleStyle = useTitleStyle(progress, named, TITLE, true)
+  // On the way it keeps the lines it has where it is going: the panel's, or the row's.
+  const titleText = !named ? title : leaving ? named.text : (lines ?? title)
+  const broken = named !== null && (leaving || lines !== null)
 
   const finishDrag = (zone: Zone, dropped: Box) => {
     switch (zone.action) {
@@ -583,24 +602,21 @@ export function PanelFrame({
               />
             </m.div>
             <m.h2
+              ref={heading}
               id={titleId}
               tabIndex={-1}
               className="m-0 line-clamp-2 px-6 pb-3 text-title-l outline-none focus-visible:underline"
               style={{
-                x: titleX,
-                y: titleY,
-                scale: titleScale,
-                letterSpacing: titleSpacing,
-                lineHeight: titleLine,
+                ...titleStyle,
                 opacity: named ? 1 : shown,
                 originX: `${TITLE.x}px`,
                 originY: `${TITLE.y - 56}px`,
-                ...(leaving && named
-                  ? { ...clampOf(named), width: widthAt(named, TITLE) + 2 * TITLE.x }
+                ...(broken
+                  ? linesOf(leaving ? named : { ...TITLE, lines: null }, TITLE, 2 * TITLE.x)
                   : {}),
               }}
             >
-              {title}
+              {titleText}
             </m.h2>
           </div>
           <m.div style={{ opacity: shown }} className="flex min-h-0 flex-1 flex-col">

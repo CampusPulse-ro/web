@@ -11,13 +11,17 @@ export interface TitleMark {
   x: number
   y: number
   size: number
+  weight: number
+  color: string
   spacing: number
   /** A line's height. */
   line: number
   /** What it can take before it breaks. */
   width: number
-  /** The most lines it has there, where that is limited ("…" ends the last one). */
+  /** The lines it has there, where it is cut short ("…" ends the last one). */
   lines: number | null
+  /** It, with a line break wherever it breaks there. */
+  text: string
 }
 
 /** What a panel grows out of, and goes back into: the row, chip or button as it looks now. */
@@ -73,6 +77,41 @@ function saying(element: Element, text: string): Element | null {
   return element.textContent?.trim() === text ? element : null
 }
 
+/**
+ * An element's text with a line break wherever the browser breaks it. On its way a title is drawn
+ * at another size, whose rounded letters break elsewhere: it keeps these (`white-space: pre`).
+ */
+export function brokenText(element: Element): string {
+  const range = document.createRange()
+  const nodes = document.createTreeWalker(element, NodeFilter.SHOW_TEXT)
+  let broken = ''
+  let line: number | null = null
+  while (nodes.nextNode()) {
+    const text = nodes.currentNode.textContent ?? ''
+    for (let i = 0; i < text.length; i++) {
+      // Only where a line can start: asking about every letter would lay each one out.
+      if (/\S/.test(text[i]) && (i === 0 || /[\s\-–—/_.,(]/.test(text[i - 1]))) {
+        range.setStart(nodes.currentNode, i)
+        range.setEnd(nodes.currentNode, i + 1)
+        const rect = range.getBoundingClientRect()
+        const middle = rect.top + rect.height / 2
+        if (line !== null && middle > line + rect.height / 2) broken = `${broken.trimEnd()}\n`
+        line = middle
+      }
+      broken += /\s/.test(text[i]) ? ' ' : text[i]
+    }
+  }
+  return broken.trim()
+}
+
+/** After how many lines `element` cuts its text short; null when all of it is there. */
+function cutAfter(element: Element, style: CSSStyleDeclaration): number | null {
+  if (style.whiteSpace === 'nowrap')
+    return element.scrollWidth > element.clientWidth + 1 && element.clientWidth > 0 ? 1 : null
+  const most = parseInt(style.webkitLineClamp)
+  return most && element.scrollHeight > element.clientHeight + 1 ? most : null
+}
+
 /** How `element` draws its text, from (`left`, `top`). */
 export function markOf(element: Element, left: number, top: number): TitleMark | null {
   const range = document.createRange()
@@ -84,10 +123,13 @@ export function markOf(element: Element, left: number, top: number): TitleMark |
     x: line.left - left,
     y: line.top + line.height / 2 - top,
     size: parseFloat(style.fontSize),
+    weight: parseFloat(style.fontWeight) || 400,
+    color: style.color,
     spacing: parseFloat(style.letterSpacing) || 0,
     line: parseFloat(style.lineHeight) || line.height,
     width: element.getBoundingClientRect().right - line.left - parseFloat(style.paddingRight),
-    lines: style.whiteSpace === 'nowrap' ? 1 : parseInt(style.webkitLineClamp) || null,
+    lines: cutAfter(element, style),
+    text: brokenText(element),
   }
 }
 
@@ -102,23 +144,33 @@ export function titleBetween(from: TitleMark, to: TitleMark, p: number) {
     y: mix(from.y - to.y, 0, p) - ((line - to.line) / 2) * scale,
     scale,
     letterSpacing: mix((from.spacing * to.size) / from.size, to.spacing, p),
-    lineHeight: line,
+    lineHeight: `${line}px`,
+    fontWeight: mix(from.weight, to.weight, p),
+    color: colorBetween(from.color, to.color, p),
   }
 }
 
-/** The style that ends a title as `mark` does. */
-export const clampOf = (mark: TitleMark): CSSProperties =>
-  mark.lines === null
-    ? {}
-    : {
-        display: '-webkit-box',
-        WebkitBoxOrient: 'vertical',
-        WebkitLineClamp: mark.lines,
-        overflow: 'hidden',
-      }
-
-/** How wide the title at `to` is as `from` lays it out: its lines break where they do there. */
-export const widthAt = (from: TitleMark, to: TitleMark) => (from.width * to.size) / from.size
+/**
+ * How a title is laid out on its way, drawn at `to`'s size: in `mark`'s lines (`mark.text`, broken
+ * by hand, so as wide as they get), ended with "…" where it is there. `pad`: its box's own paddings.
+ */
+export function linesOf(mark: TitleMark, to: TitleMark, pad = 0): CSSProperties {
+  const own: CSSProperties = { whiteSpace: 'pre', width: 'max-content', maxWidth: 'none' }
+  if (mark.lines === null) return own
+  // Cut short, it is as wide as it is there, so that the "…" comes after the same letters; a little
+  // more, for letters that are rounded to other widths at this size.
+  const width = ((mark.width * to.size) / mark.size) * (mark.lines > 1 ? 1.04 : 1) + pad
+  if (mark.lines === 1)
+    return { ...own, display: 'block', width, overflow: 'hidden', textOverflow: 'ellipsis' }
+  return {
+    ...own,
+    display: '-webkit-box',
+    WebkitBoxOrient: 'vertical',
+    WebkitLineClamp: mark.lines,
+    width,
+    overflow: 'hidden',
+  }
+}
 
 /** `title`: the panel's, to find in it. */
 export function sourceOf(element: Element, title?: string): Source {

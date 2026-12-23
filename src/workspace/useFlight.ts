@@ -1,11 +1,12 @@
 import {
   animate,
   useMotionValue,
+  useTransform,
   type MotionValue,
   type ValueAnimationTransition,
 } from 'motion/react'
 import { useCallback, useEffect, useLayoutEffect, useRef } from 'react'
-import { PANEL_FLIGHT } from './flight'
+import { PANEL_FLIGHT, titleBetween, type TitleMark } from './flight'
 
 /**
  * One number for a whole flight: 0 where it starts (a row, a class in the calendar), 1 in its
@@ -52,4 +53,28 @@ export function useGlide(
     const glide = animate(value, target, latest.current)
     return () => glide.stop()
   }, [value, target, on])
+}
+
+/**
+ * The style of a title drawn at `to` on its way from `from` (at 0) to its place (at 1). `rise`:
+ * what is around it moves with it, so only the rest is its own. Without `from` it is in its place.
+ */
+export function useTitleStyle(
+  progress: MotionValue<number>,
+  from: TitleMark | null,
+  to: TitleMark,
+  rise = false,
+) {
+  const now = (p: number) => titleBetween(from ?? to, to, p)
+  return {
+    x: useTransform(progress, (p) => now(p).x),
+    y: useTransform(progress, (p) =>
+      from && rise ? now(p).y - (from.y - to.y) * (1 - p) : now(p).y,
+    ),
+    scale: useTransform(progress, (p) => now(p).scale),
+    letterSpacing: useTransform(progress, (p) => now(p).letterSpacing),
+    lineHeight: useTransform(progress, (p) => now(p).lineHeight),
+    fontWeight: useTransform(progress, (p) => now(p).fontWeight),
+    color: useTransform(progress, (p) => now(p).color),
+  }
 }
