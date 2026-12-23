@@ -40,28 +40,41 @@ export function useSettings() {
   })
 }
 
+/**
+ * "There is none yet" changes the moment a semester's timetable is loaded, so it's asked again every
+ * time a page needs it; and while it is, the page doesn't know yet, rather than saying "none" (#245).
+ */
+function askAgainWhenNone<T>(query: UseQueryResult<T>, none: (data: T) => boolean) {
+  const asking = query.isFetching && query.data !== undefined && none(query.data)
+  return asking ? { ...query, data: undefined, isPending: true } : query
+}
+const noSemester = (semester: Semester | null) => semester === null
+const noProgrammes = (programmes: Programme[]) => programmes.length === 0
+
 /** `GET /semesters/current`; `null` when no semester has been imported yet (404). */
 export function useSemester() {
-  return useQuery({
+  const query = useQuery({
     queryKey: ['semester', 'current'],
     queryFn: async ({ signal }) => {
       const result = await api.GET('/semesters/current', { signal })
       return result.response.status === 404 ? null : unwrap(result)
     },
-    staleTime: hour,
+    staleTime: ({ state }) => (state.data ? hour : 0),
   })
+  return askAgainWhenNone(query, noSemester)
 }
 
 /** `GET /timetable/programmes`: programmes → years → groups; empty without a semester (404). */
 export function useProgrammes() {
-  return useQuery({
+  const query = useQuery({
     queryKey: ['timetable', 'programmes'],
     queryFn: async ({ signal }) => {
       const result = await api.GET('/timetable/programmes', { signal })
       return result.response.status === 404 ? [] : unwrap(result)
     },
-    staleTime: hour,
+    staleTime: ({ state }) => (state.data?.length ? hour : 0),
   })
+  return askAgainWhenNone(query, noProgrammes)
 }
 
 /** `GET /timetable/groups/{id}/choices`: every subject of a group, how it's chosen, its offers. */

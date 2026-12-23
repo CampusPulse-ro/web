@@ -44,6 +44,17 @@ export const settings: Schemas['StudentSettingsResponse'] = {
   fromAnotherSemester: false,
 }
 
+/** Before setup: no group yet. */
+export const noSettings: Schemas['StudentSettingsResponse'] = { ...settings, studyGroup: null }
+
+export const programmes: Schemas['ProgrammeResponse'][] = [
+  {
+    code: studyGroup.programmeCode,
+    name: studyGroup.programmeName,
+    years: [{ year: studyGroup.year, groups: [studyGroup] }],
+  },
+]
+
 /** Fourteen teaching weeks from 28 September. */
 export const semester: Schemas['SemesterResponse'] = {
   id: '00000000-0000-4000-8000-000000000003',
