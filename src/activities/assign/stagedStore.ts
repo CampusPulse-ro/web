@@ -21,6 +21,7 @@ export interface StoredStage {
   text: string | null
   /** Not in what an older version stored. */
   textBase?: string | null
+  textAside?: string | null
   removed: string[]
   savedAt: number
 }
@@ -94,7 +95,11 @@ export async function storeStage(stage: Omit<StoredStage, 'owner' | 'savedAt'>) 
   if (!owner) return
   const database = await open()
   if (!database) return
-  const empty = stage.files.length === 0 && stage.text === null && stage.removed.length === 0
+  const empty =
+    stage.files.length === 0 &&
+    stage.text === null &&
+    !stage.textAside &&
+    stage.removed.length === 0
   try {
     const transaction = database.transaction(STORE, 'readwrite')
     const store = transaction.objectStore(STORE)

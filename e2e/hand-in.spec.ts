@@ -54,7 +54,11 @@ test('a page left open sees what was handed in from another device', async ({ pa
   await expect(dialog).toBeHidden()
   await expect(handIn).toBeDisabled()
 
-  await choice.getByRole('button', { name: 'Keep mine' }).click()
+  // Going on with that one keeps the student's own within reach.
+  await choice.getByRole('button', { name: 'Use that one' }).click()
+  await expect(text).toHaveValue('From the phone.')
+  await page.getByRole('button', { name: 'Put mine back' }).click()
+  await expect(text).toHaveValue('From the laptop.')
   await expect(choice).toBeHidden()
   await handIn.click()
   await dialog.getByRole('button', { name: 'Hand in' }).click()
@@ -76,4 +80,22 @@ test('nothing is sent over what came in the meantime', async ({ page, api }) => 
   await expect(page.getByRole('region', { name: 'Campus Virtual has another text' })).toBeVisible()
   await expect(text).toHaveValue('From the laptop.')
   expect(api.handedIn).toBe('From the phone.')
+})
+
+test('a hand-in whose answer never came is looked for', async ({ page, api }) => {
+  await openSignedIn(page, '/courses/3?open=cm:84')
+  const text = page.getByLabel('Your text')
+  const dialog = page.getByRole('dialog', { name: 'Hand in to Campus Virtual?' })
+  await text.fill('First try.')
+  api.answerLost = 'notSaved'
+  await page.getByRole('button', { name: 'Hand in', exact: true }).click()
+  await dialog.getByRole('button', { name: 'Hand in' }).click()
+  await expect(page.getByText(/doesn't have it so far/)).toBeVisible()
+  await expect(text).toHaveValue('First try.')
+
+  api.answerLost = 'saved'
+  await page.getByRole('button', { name: 'Try again' }).click()
+  await dialog.getByRole('button', { name: 'Hand in' }).click()
+  await expect(page.getByText(/^Handed in, /)).toBeVisible()
+  expect(api.writes).toHaveLength(2)
 })

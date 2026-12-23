@@ -29,6 +29,8 @@ export class MadeUpApi {
   refusal: string | null = null
   /** Someone hands this in the moment the student confirms: the write is refused. */
   overtakenBy: string | null = null
+  /** The answer to the next hand-in never comes: it is saved, or it isn't. */
+  answerLost: 'saved' | 'notSaved' | null = null
   /** What the student's writes said they were changing. */
   versions: string[] = []
   /** Every request that would change something ("POST /me/deadlines"). */
@@ -165,6 +167,12 @@ export class MadeUpApi {
     if (this.sessionEnded && url.pathname === '/auth/refresh')
       return route.fulfill({ status: 401, headers: { 'access-control-allow-origin': '*' } })
     const writes = what.endsWith('/submission')
+    if (writes && this.answerLost !== null) {
+      if (this.answerLost === 'saved' && key)
+        this.answers[key]({ path, query: url.searchParams, body })
+      this.answerLost = null
+      return route.fulfill({ status: 502, headers: { 'access-control-allow-origin': '*' } })
+    }
     const overtaken = writes && this.overtakenBy !== null
     const refused = overtaken || (writes && this.refusal !== null)
     const answer = refused

@@ -30,6 +30,8 @@ export interface Stage {
   /** The text Campus Virtual had when that one was started: if it has another one now, someone
    * changed it since (the student, on another device). */
   textBase: string | null
+  /** The student's own text, while they go on with the one on Campus Virtual instead. */
+  textAside: string | null
   statement: boolean
   /** The rows a conversion is working on. */
   converting: string[]
@@ -45,6 +47,7 @@ const empty: Stage = {
   files: [],
   text: null,
   textBase: null,
+  textAside: null,
   statement: false,
   converting: [],
   failed: null,
@@ -76,6 +79,7 @@ function set(cmid: number, change: (stage: Stage) => Stage) {
         files: stage.files,
         text: stage.text,
         textBase: stage.textBase,
+        textAside: stage.textAside,
         removed: stage.removed,
       })
     }, 400),
@@ -94,6 +98,7 @@ export async function restoreStaging(userId: string) {
       files: saved.files,
       text: saved.text,
       textBase: saved.textBase ?? null,
+      textAside: saved.textAside ?? null,
       removed: saved.removed,
       restored: true,
     })
@@ -198,9 +203,18 @@ export const staging = {
   keepText(cmid: number, current: string) {
     set(cmid, (stage) => ({ ...stage, textBase: current }))
   },
-  /** ...or they go on with that one. */
-  dropText(cmid: number) {
-    set(cmid, (stage) => ({ ...stage, text: null, textBase: null }))
+  /** ...or they go on with that one, and can have theirs back. */
+  setTextAside(cmid: number) {
+    set(cmid, (stage) => ({ ...stage, text: null, textBase: null, textAside: stage.text }))
+  },
+  /** Theirs again, over the one on Campus Virtual now; what they changed since is put aside. */
+  takeTextBack(cmid: number, current: string) {
+    set(cmid, (stage) => ({
+      ...stage,
+      text: stage.textAside,
+      textBase: current,
+      textAside: stage.text,
+    }))
   },
   /** Takes a handed-in file out of the next save (`keep` leaves it out), or puts it back. */
   removeSubmitted(cmid: number, fileId: string, removed: boolean) {
@@ -214,7 +228,15 @@ export const staging = {
   statement(cmid: number, accepted: boolean) {
     set(cmid, (stage) => ({ ...stage, statement: accepted }))
   },
-  clear(cmid: number) {
-    set(cmid, () => empty)
+  /** Campus Virtual has these now (`current`: the text it has): they go, and what was added or
+   * written since they went stays. */
+  sent(cmid: number, went: Pick<Stage, 'files' | 'text' | 'removed'>, current: string) {
+    set(cmid, (stage) => ({
+      ...empty,
+      files: stage.files.filter(({ id }) => !went.files.some((file) => file.id === id)),
+      ...(stage.text !== went.text && { text: stage.text, textBase: current }),
+      removed: stage.removed.filter((id) => !went.removed.includes(id)),
+      textAside: went.text === null ? stage.textAside : null,
+    }))
   },
 }

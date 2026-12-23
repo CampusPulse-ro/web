@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import type { CvAssignment, CvSubmission } from '../../api/useCampusVirtualActivities'
-import { changeableUntil, countWords, fileProblems, handInWindow, setProblems } from './checks'
+import {
+  changeableUntil,
+  cleanName,
+  countWords,
+  fileProblems,
+  handInWindow,
+  setProblems,
+} from './checks'
 
 const MB = 1024 * 1024
 const rules = (files: object = {}, onlineText: object | null = null) =>
@@ -93,6 +100,12 @@ describe('one file', () => {
     )
   })
 
+  it('stops two files that Moodle would keep under one name', () => {
+    const twice = [file('Lab 3 & 4.pdf'), file('Lab 3  4.pdf')]
+    expect(check(twice[0], twice)).toEqual(['duplicate'])
+    expect(cleanName('Ana\'s "lab" 3 & 4.pdf')).toBe('Anas lab 3  4.pdf')
+  })
+
   it('stops two files with one name', () => {
     const twice = [file('Lab.pdf'), file('lab.PDF')]
     expect(check(twice[0], twice)).toEqual(['duplicate'])
@@ -168,11 +181,15 @@ describe('the whole hand-in', () => {
   })
 })
 
+// Counts and names as Moodle itself gave them on the test Moodle (api #160).
 describe('words, as Moodle counts them', () => {
-  it('joins at apostrophes and dashes, splits at underscores, keeps numbers whole', () => {
+  it('counts what stands between spaces and long dashes', () => {
     expect(countWords('')).toBe(0)
     expect(countWords("It's a well-known fact")).toBe(4)
-    expect(countWords('snake_case')).toBe(2)
+    expect(countWords('snake_case')).toBe(1)
+    expect(countWords('see https://cv.upt.ro/mod/assign/view.php?id=84 for it')).toBe(4)
+    expect(countWords('• one\n• two')).toBe(4)
+    expect(countWords('before – after—that')).toBe(3)
     expect(countWords('1.5 or 1,500')).toBe(3)
     expect(countWords('Învăţare și științe')).toBe(3)
   })
