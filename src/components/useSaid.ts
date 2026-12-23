@@ -1,13 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { announce } from './announce'
-import { focusArrival } from './arrival'
-
-/** The page's title, which takes the focus when it has to be read out. */
-function pageTitle() {
-  const title = document.querySelector<HTMLElement>('#main h1')
-  if (title && !title.hasAttribute('tabindex')) title.tabIndex = -1
-  return title
-}
+import { focusArrival, pageTitle } from './arrival'
 
 /**
  * For a page that shows something else in place (another week, another day): says `words` to a screen

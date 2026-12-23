@@ -122,6 +122,7 @@ function Profile({ compact }: { compact: boolean }) {
             </li>
           </List>
 
+          {!compact && <Shortcuts />}
           <About />
 
           <SignOutButton variant="tonal" size="lg" className="mt-8 w-full" />
@@ -539,6 +540,48 @@ function Reminders() {
 }
 
 /** Where the data comes from, the server's state, the privacy policy. */
+/** The keys that aren't written anywhere else (or only as symbols). */
+const SHORTCUTS = [
+  { keys: ['F6'], what: 'panes' },
+  { keys: ['Esc'], what: 'close' },
+  { keys: ['←', '→'], what: 'step', names: ['left', 'right'] },
+  { keys: ['T'], what: 'now' },
+  { keys: ['/'], what: 'search' },
+] as const
+
+function Shortcuts() {
+  const { t } = useTranslation()
+  return (
+    <section aria-labelledby="profile-keys">
+      <SectionTitle id="profile-keys">{t('profile.keys.title')}</SectionTitle>
+      <ul className="cp-list">
+        {SHORTCUTS.map((shortcut) => (
+          <li key={shortcut.what} className="cp-item">
+            <span className="flex w-20 flex-none gap-1.5">
+              {shortcut.keys.map((key, index) => (
+                <kbd
+                  key={key}
+                  className="rounded-xs bg-surface-container-highest px-2 py-0.5 font-sans text-label-l"
+                >
+                  {'names' in shortcut ? (
+                    <>
+                      <span aria-hidden="true">{key}</span>
+                      <span className="sr-only">{t(`profile.keys.${shortcut.names[index]}`)}</span>
+                    </>
+                  ) : (
+                    key
+                  )}
+                </kbd>
+              ))}
+            </span>
+            <span className="cp-item-body text-body-m">{t(`profile.keys.${shortcut.what}`)}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
 function About() {
   const { t } = useTranslation()
   const status = useApiStatus()
