@@ -1,5 +1,12 @@
-import { AnimatePresence, m } from 'motion/react'
-import { useEffect, useState } from 'react'
+import {
+  AnimatePresence,
+  m,
+  useMotionValue,
+  usePresence,
+  useTransform,
+  type MotionValue,
+} from 'motion/react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ActivityView } from '../activities/ActivityViewLazy'
 import { cachedPanelInfo, usePanelInfo } from '../activities/info'
@@ -14,10 +21,25 @@ import { useSnackbar } from '../components/snackbarContext'
 import { useModalDialog } from '../components/useModalDialog'
 import { useReducedMotion } from '../design/media'
 import { springs } from '../design/motion'
-import { panelTitleId, useWorkspace } from './context'
+import { CoveredContext, panelTitleId, useWorkspace } from './context'
+import {
+  clampOf,
+  colorBetween,
+  copyShownAt,
+  cornersBetween,
+  markOf,
+  mix,
+  shownAt,
+  titleBetween,
+  widthAt,
+  type Source,
+  type TitleMark,
+} from './flight'
 import { columnBoxes, DIVIDER, placePanels } from './geometry'
-import { dockWidth, GUTTER, refsOf, type Box } from './layout'
+import { dockWidth, GUTTER, placeOf, refsOf, type Box } from './layout'
 import { PanelFrame } from './PanelFrame'
+import { SourceCopy } from './SourceCopy'
+import { useFlight, useGlide } from './useFlight'
 import { useKeyboardInset, useViewport } from './viewport'
 
 /**
@@ -300,13 +322,28 @@ function MoreChips({ refs, label }: { refs: PanelRef[]; label: string }) {
 
 /**
  * The phone (`courses-ux/03` §3.10): an opened activity is a screen of its own, pushed over the
- * page with a container transform from the tapped row; Back (the arrow or the system's) closes
- * it. The page behind is inert meanwhile.
+ * page as the tapped row grows into it; Back (the arrow or the system's) runs it back into the
+ * row. The page behind is inert meanwhile. The screen it was opened from (the inbox) stays under
+ * it as it was, so Back finds its row there.
  */
 function PhoneScreens() {
   const ws = useWorkspace()
   const open = refsOf(ws.layout)
   const top = newest(open, ws.lastFocus)
+  const under = newest(
+    open.filter((ref) => ref !== top),
+    ws.lastFocus,
+  )
+  /** What has been on top: a panel only named in the address isn't loaded until it is. */
+  const [seen, setSeen] = useState<PanelRef[]>([])
+  if (top && !seen.includes(top)) setSeen([...seen.filter((ref) => open.includes(ref)), top])
+  // The one that was on top, and whether it has just closed over this one.
+  const [last, setLast] = useState(top)
+  const [closed, setClosed] = useState(false)
+  if (last !== top) {
+    setLast(top)
+    setClosed(last !== null && !open.includes(last))
+  }
   const any = top !== null
   useEffect(() => {
     if (!any) return
@@ -318,57 +355,224 @@ function PhoneScreens() {
       for (const element of behind) element.inert = false
     }
   }, [any])
-  return <AnimatePresence>{top && <PhoneScreen key={top} panelRef={top} />}</AnimatePresence>
+  return (
+    <AnimatePresence>
+      {under && seen.includes(under) && <PhoneScreen key={under} panelRef={under} covered />}
+      {top && <PhoneScreen key={top} panelRef={top} revealed={closed} />}
+    </AnimatePresence>
+  )
 }
 
-function PhoneScreen({ panelRef }: { panelRef: PanelRef }) {
+/** The screen's own heading, and how it is drawn. */
+interface Heading {
+  box: Box
+  mark: TitleMark
+  copy: HTMLElement
+}
+
+/** The heading, if it is in sight (not still loading, not scrolled away). */
+function headingOf(element: HTMLElement | null): Heading | null {
+  if (!element) return null
+  const rect = element.getBoundingClientRect()
+  const mark = markOf(element, rect.left, rect.top)
+  if (!mark || rect.bottom < 64 || rect.top > window.innerHeight) return null
+  const copy = element.cloneNode(true) as HTMLElement
+  copy.removeAttribute('id')
+  copy.removeAttribute('tabindex')
+  // Its letters and lines are the moving box's, which change on the way.
+  Object.assign(copy.style, {
+    letterSpacing: 'inherit',
+    lineHeight: 'inherit',
+    opacity: '',
+  })
+  return { box: { x: rect.left, y: rect.top, w: rect.width, h: rect.height }, mark, copy }
+}
+
+/** The row's title, from the heading's corner. */
+const rowTitle = (source: Source, heading: Heading): TitleMark | null =>
+  source.title && {
+    ...source.title,
+    x: source.title.x + source.box.x - heading.box.x,
+    y: source.title.y + source.box.y - heading.box.y,
+  }
+
+/** The title on its way between a row and the screen's own heading, which waits out of sight. */
+function TitleFlight({
+  from,
+  heading,
+  progress,
+  home,
+}: {
+  from: TitleMark
+  heading: Heading
+  progress: MotionValue<number>
+  /** Back into the row, whose lines it has from the start. */
+  home: boolean
+}) {
+  const { box, mark, copy } = heading
+  const element = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const title = copy.cloneNode(true) as HTMLElement
+    if (home) Object.assign(title.style, clampOf(from))
+    element.current?.replaceChildren(title)
+  }, [copy, from, home])
+  const now = (p: number) => titleBetween(from, mark, p)
+  const x = useTransform(progress, (p) => now(p).x)
+  const y = useTransform(progress, (p) => now(p).y)
+  const scale = useTransform(progress, (p) => now(p).scale)
+  const letterSpacing = useTransform(progress, (p) => now(p).letterSpacing)
+  const lineHeight = useTransform(progress, (p) => `${now(p).lineHeight}px`)
+  return (
+    <m.div
+      ref={element}
+      aria-hidden="true"
+      className="pointer-events-none fixed z-10"
+      style={{
+        left: box.x,
+        top: box.y,
+        width: home ? widthAt(from, mark) : box.w,
+        x,
+        y,
+        scale,
+        letterSpacing,
+        lineHeight,
+        originX: `${mark.x}px`,
+        originY: `${mark.y}px`,
+      }}
+    />
+  )
+}
+
+function PhoneScreen({
+  panelRef,
+  covered = false,
+  revealed = false,
+}: {
+  panelRef: PanelRef
+  /** Under another screen. */
+  covered?: boolean
+  /** It comes up from under one that closes: there at once. */
+  revealed?: boolean
+}) {
   const { t } = useTranslation()
   const ws = useWorkspace()
   const reduced = useReducedMotion()
   const snack = useSnackbar()
   const { info } = usePanelInfo(panelRef)
-  const [origin] = useState(() => (reduced ? null : ws.takeOrigin(panelRef)))
+  const [isPresent, safeToRemove] = usePresence()
+  const leaving = !isPresent
+  const frame = useRef<HTMLDivElement>(null)
   const { kind } = usePanelHead(info)
   const cvUrl = info?.kind === 'cv' ? info.cvUrl : null
   // The screen ends at the on-screen keyboard, so a composer at its foot stays in sight (#101).
   const keyboard = useKeyboardInset()
   const titleId = panelTitleId(panelRef)
-  const row = origin?.source.box
-  const from = row
-    ? `inset(${row.y}px ${window.innerWidth - row.x - row.w}px ${window.innerHeight - row.y - row.h}px ${row.x}px round 20px)`
-    : null
+  const viewport = useViewport()
+  // The row it opens from, then the one it goes back into; null while it is the whole screen.
+  const [row, setRow] = useState<Source | null>(() =>
+    reduced ? null : (ws.takeOrigin(panelRef)?.source ?? null),
+  )
+  const [heading, setHeading] = useState<Heading | null>(null)
+  const { progress, fly } = useFlight(row ? 0 : 1)
+  // Without a row, and under reduced motion, it fades.
+  const [fades, setFades] = useState(row === null)
+  const opacity = useMotionValue(fades && !revealed ? 0 : 1)
+  const latest = useRef({ ws, row, titleId, safeToRemove })
+  useLayoutEffect(() => {
+    latest.current = { ws, row, titleId, safeToRemove }
+  })
+  useLayoutEffect(() => {
+    const page = frame.current?.ownerDocument
+    if (!page) return
+    const { ws, row, titleId, safeToRemove } = latest.current
+    const own = page.getElementById(titleId)
+    if (!leaving) {
+      if (!row) return
+      setHeading(row.title && headingOf(own))
+      fly(1, () => {
+        setRow(null)
+        setHeading(null)
+      })
+      return
+    }
+    // Still open, two screens down: out of sight already.
+    if (placeOf(ws.layout, panelRef)) {
+      safeToRemove?.()
+      return
+    }
+    const exit = reduced ? null : ws.exitTo(panelRef)
+    if (exit?.to !== 'row') {
+      setFades(true)
+      return
+    }
+    setRow(exit.source)
+    setHeading(exit.source.title && headingOf(own))
+    fly(0, () => safeToRemove?.())
+  }, [leaving, reduced, panelRef, fly])
+  // While its copy travels, the heading is transparent, not hidden: it takes focus on opening.
+  useLayoutEffect(() => {
+    if (!heading) return
+    const own = document.getElementById(titleId)
+    if (!own) return
+    own.style.opacity = '0'
+    return () => {
+      own.style.opacity = ''
+    }
+  }, [heading, titleId])
+  useGlide(
+    opacity,
+    leaving ? 0 : 1,
+    {
+      ...(leaving ? springs.effectsFast : springs.effectsDefault),
+      onComplete: () => (leaving ? safeToRemove?.() : undefined),
+    },
+    fades,
+  )
+  /** The screen cut down to its row. */
+  const clipPath = useTransform(progress, (p) => {
+    if (!row) return 'none'
+    const { x, y, w, h } = row.box
+    const [t, r, b, l] = [y, viewport.w - x - w, viewport.h - y - h, x].map((v) => mix(v, 0, p))
+    return `inset(${t}px ${r}px ${b}px ${l}px round ${cornersBetween(row.radius, '0px 0px 0px 0px', p)})`
+  })
+  const backgroundColor = useTransform(progress, (p) =>
+    row ? colorBetween(row.color, 'var(--color-surface)', p) : 'var(--color-surface)',
+  )
+  const shown = useTransform(progress, (p) => (row ? shownAt(p) : 1))
+  const copyShown = useTransform(progress, copyShownAt)
+  // What is around the heading comes up with it, and goes down with it.
+  const from = row && heading && rowTitle(row, heading)
+  const around = useTransform(progress, (p) =>
+    from && heading ? mix(from.y - heading.mark.y, 0, p) : 0,
+  )
   return (
     <m.div
+      ref={frame}
       role="dialog"
       aria-modal="true"
+      inert={covered}
       // Named by the kind in the app bar and the view's own heading; the kind alone while the
       // view is still loading (the heading isn't there yet).
       aria-labelledby={`${titleId}-kind ${titleId}`}
       data-activity-frame=""
-      className="fixed inset-0 z-30 overflow-y-auto overscroll-contain bg-surface"
-      style={keyboard ? { bottom: keyboard } : undefined}
-      initial={
-        from
-          ? { clipPath: from, backgroundColor: 'var(--color-surface-container)' }
-          : { opacity: 0 }
-      }
-      animate={{
-        clipPath: 'inset(0px 0px 0px 0px round 0px)',
-        backgroundColor: 'var(--color-surface)',
-        opacity: 1,
-      }}
-      exit={{ opacity: 0, transition: springs.effectsFast }}
-      transition={{
-        clipPath: springs.spatialDefault,
-        backgroundColor: springs.effectsSlow,
-        opacity: springs.effectsDefault,
-      }}
+      className={`fixed inset-0 overflow-y-auto overscroll-contain bg-surface ${
+        leaving ? 'z-31' : 'z-30'
+      }`}
+      style={{ clipPath, backgroundColor, opacity, ...(keyboard ? { bottom: keyboard } : {}) }}
     >
-      <m.div
-        initial={{ opacity: from ? 0 : 1 }}
-        animate={{ opacity: 1 }}
-        transition={{ ...springs.effectsDefault, delay: from ? 0.07 : 0 }}
-      >
+      {row && (
+        <SourceCopy
+          source={row}
+          opacity={copyShown}
+          titled={!from}
+          className="fixed z-10"
+          at={{ left: row.box.x, top: row.box.y }}
+        />
+      )}
+      {from && heading && (
+        <TitleFlight from={from} heading={heading} progress={progress} home={leaving} />
+      )}
+      <m.div style={{ y: around, opacity: shown }}>
         <div className="cp-appbar">
           <IconButton
             icon="arrowBack"
@@ -409,12 +613,14 @@ function PhoneScreen({ panelRef }: { panelRef: PanelRef }) {
           </div>
         </div>
         <div className="px-4 pt-2 pb-10">
-          <ActivityView
-            panelRef={panelRef}
-            frame="screen"
-            titleId={titleId}
-            onGone={() => ws.close(panelRef)}
-          />
+          <CoveredContext value={covered}>
+            <ActivityView
+              panelRef={panelRef}
+              frame="screen"
+              titleId={titleId}
+              onGone={() => ws.close(panelRef)}
+            />
+          </CoveredContext>
         </div>
       </m.div>
     </m.div>

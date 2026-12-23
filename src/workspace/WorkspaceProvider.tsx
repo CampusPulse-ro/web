@@ -66,13 +66,11 @@ const onScreen = (row: Element) => {
 
 /**
  * Where a closing panel goes: into what it was opened from, if that is on screen now, else into
- * another row that names it.
+ * another row that names it (on the phone, the one on the topmost screen).
  */
-function wayBack(ref: PanelRef, opener: Element | undefined): Exit | null {
-  const row =
-    opener?.isConnected && onScreen(opener)
-      ? opener
-      : [...document.querySelectorAll(rowSelector(ref))].find(onScreen)
+function wayBack(ref: PanelRef, opener: Element | undefined, stacked: boolean): Exit | null {
+  const rows = [...document.querySelectorAll(rowSelector(ref))].filter(onScreen)
+  const row = opener?.isConnected && onScreen(opener) ? opener : rows.at(stacked ? -1 : 0)
   return row ? { to: 'row', row, source: sourceOf(row, cachedPanelInfo(ref)?.title) } : null
 }
 
@@ -244,6 +242,14 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     if (pathChanged && urlRefs.length === 0 && refs.length > 0) {
       writeUrl(refs)
       return
+    }
+    // The system's Back closes a phone screen: into its row, like the arrow's.
+    for (const ref of refs) {
+      if (urlRefs.includes(ref)) continue
+      const opener = openers.current.get(ref)
+      exits.current.set(ref, wayBack(ref, opener, true))
+      openers.current.delete(ref)
+      focusOpener(ref, opener)
     }
     setLayout(L.reconcile(current.current, urlRefs, openAsRef.current))
   }, [location, setLayout, writeUrl])
@@ -435,7 +441,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
 
   const closeNow = (ref: PanelRef) => {
     // Measured now, while the row is where the student sees it: the panel flies back there.
-    exits.current.set(ref, wayBack(ref, openers.current.get(ref)))
+    exits.current.set(ref, wayBack(ref, openers.current.get(ref), windowClass === 'compact'))
     origins.current.delete(ref)
     setSwaps((all) => {
       if (!(ref in all)) return all

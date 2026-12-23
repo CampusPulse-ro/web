@@ -1,6 +1,7 @@
 import { onlineManager } from '@tanstack/react-query'
 import {
   Fragment,
+  useContext,
   useEffect,
   useLayoutEffect,
   useRef,
@@ -44,7 +45,7 @@ import { useDateTimeFormat, useMinute } from '../i18n/format'
 import { MessageComposer } from './Composer'
 import { conversationIdWith } from './identity'
 import { convRef, dmRef } from '../activities/refs'
-import { useWorkspace } from '../workspace/context'
+import { CoveredContext, useWorkspace } from '../workspace/context'
 import {
   firstUnread,
   groupMessages,
@@ -169,11 +170,14 @@ export function ConversationView({
   if (newFrom === undefined && conversation && conv.isSuccess && conv.isFetchedAfterMount)
     setNewFrom(firstUnread(messages, conversation.unread))
 
-  // Shown is read: on Campus Virtual too, and again when something arrives while it is open.
+  // Shown is read: on Campus Virtual too, and again when something arrives while it is open (not
+  // while another screen covers it, on the phone).
+  const covered = useContext(CoveredContext)
   useEffect(() => {
-    if (conversation && conversation.unread > 0 && document.visibilityState === 'visible')
+    if (covered || !conversation || conversation.unread === 0) return
+    if (document.visibilityState === 'visible')
       void markConversationRead(conversation).catch(() => undefined)
-  }, [conversation])
+  }, [conversation, covered])
 
   // The badge's count rose: something new arrived, maybe here. Read the conversation again.
   const refetch = conv.refetch
