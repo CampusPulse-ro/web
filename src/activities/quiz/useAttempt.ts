@@ -1,23 +1,21 @@
 import { useEffect, useState, useSyncExternalStore } from 'react'
-import { refreshQuiz, type CvQuizPage, type CvQuizQuestion } from '../../api/useCvQuizzes'
-import { attemptApi } from './attemptApi'
-import { AttemptSession } from './session'
+import { refreshQuiz, type CvQuizQuestion } from '../../api/useCvQuizzes'
+import { leaveAttempt } from './keeping'
+import type { AttemptSession } from './session'
 
-/** An attempt in progress, for its view: the session (`session.ts`) while the view is open. */
-export function useAttempt(cmid: number, start: CvQuizPage) {
-  const [session] = useState(() => new AttemptSession(start, attemptApi(cmid, start.attempt.id)))
+/** An attempt's session (`keeping.ts`), for its view. */
+export function useAttempt(cmid: number, session: AttemptSession) {
   const state = useSyncExternalStore(session.subscribe, session.snapshot)
   const [loading, setLoading] = useState(false)
 
-  // Leaving the view: the quiz panel reads its attempts again (the attempt keeps running while the
-  // student is elsewhere in the app).
-  useEffect(() => {
-    const stop = session.start()
-    return () => {
-      stop(true)
+  // Leaving the view: the attempt goes on, and the quiz panel reads its attempts again.
+  useEffect(
+    () => () => {
+      leaveAttempt(cmid)
       refreshQuiz(cmid)
-    }
-  }, [session, cmid])
+    },
+    [cmid],
+  )
 
   /** A page change, with its wait shown. */
   const turn = async (change: () => Promise<void>) => {

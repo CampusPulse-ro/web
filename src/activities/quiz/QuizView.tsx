@@ -4,14 +4,15 @@ import { waitingOffline } from '../../api/queryState'
 import { cvProblemOf } from '../../api/useCampusVirtualActivities'
 import { watchActivity } from '../../api/useCvWatches'
 import {
+  finishQuizAttempt,
   quizProblemOf,
   refreshQuiz,
   startQuizAttempt,
   useCvQuiz,
   type CvQuiz,
   type CvQuizAttempt,
-  type CvQuizPage,
 } from '../../api/useCvQuizzes'
+import { Banner } from '../../components/Banner'
 import { Button } from '../../components/Button'
 import { Icon } from '../../components/Icon'
 import { NothingSaved } from '../../components/LoadStates'
@@ -31,14 +32,18 @@ import { cmRef } from '../refs'
 import { turnedOff } from '../remind'
 import { RemindSwitch } from '../RemindMe'
 import { AttemptSurface } from './AttemptSurface'
+import { saysHandIn } from './attemptApi'
+import { handInFound, sessionOf, takeAttempt } from './keeping'
 import { clearRunningQuiz, takeResume } from './running'
 import { QuizReview } from './QuizReview'
+import type { AttemptSession } from './session'
+import { SubmitDialog } from './SubmitDialog'
 import { clock, num } from './time'
 import { useFinalStep } from './useFinalStep'
 
 type Mode =
   | { kind: 'overview' }
-  | { kind: 'attempt'; page: CvQuizPage }
+  | { kind: 'attempt'; session: AttemptSession }
   | { kind: 'review'; attemptId: number }
 
 /**
@@ -60,8 +65,13 @@ export function QuizView({
 }) {
   const { t } = useTranslation()
   const ws = useWorkspace()
-  const [mode, setMode] = useState<Mode>({ kind: 'overview' })
+  const [mode, setMode] = useState<Mode>(() => {
+    // Ended while the student was elsewhere: how, first.
+    const session = sessionOf(cmid)
+    return session && !session.isRunning ? { kind: 'attempt', session } : { kind: 'overview' }
+  })
   const attempting = mode.kind === 'attempt'
+  const [elsewhere, setElsewhere] = useState(false)
   // Not while an attempt is open: the quiz would be read again when the window or the connection comes
   // back, and a read after the attempt's time ends it without its last answers.
   const quiz = useCvQuiz(cmid, !attempting)
@@ -75,18 +85,20 @@ export function QuizView({
     modeNow.current = mode
   }, [mode])
 
-  // The way back from elsewhere (`RunningQuizChip`) goes once a fresh read shows no attempt running.
+  // The way back from elsewhere (`RunningQuizChip`) goes once a fresh read shows no attempt running: not
+  // a copy saved before it began.
   const runningNow = quiz.data?.attempts.some(
     (a) => a.state === 'inProgress' || a.state === 'overdue',
   )
-  const fresh = quiz.data !== undefined && !quiz.isFetching
+  const fresh = quiz.isFetchedAfterMount && quiz.isSuccess && quiz.fetchStatus === 'idle'
   useEffect(() => {
-    if (fresh && !runningNow) clearRunningQuiz(cmid)
+    if (fresh && !runningNow && !sessionOf(cmid)) clearRunningQuiz(cmid)
   }, [fresh, runningNow, cmid])
 
-  const begin = (page: CvQuizPage) => {
+  const begin = (session: AttemptSession) => {
     if (modeNow.current.kind !== 'overview') return
-    setMode({ kind: 'attempt', page })
+    setElsewhere(false)
+    setMode({ kind: 'attempt', session })
     // The attempt takes the room it needs (§6.4): the panel maximised on desktop.
     if (frame === 'panel') ws.maximise(cmRef(cmid))
   }
@@ -115,9 +127,13 @@ export function QuizView({
     return (
       <AttemptSurface
         quiz={data}
-        start={mode.page}
+        session={mode.session}
         under={frame === 'screen'}
         onLeave={() => setMode({ kind: 'overview' })}
+        onTakenOver={() => {
+          setElsewhere(true)
+          setMode({ kind: 'overview' })
+        }}
         onReview={(attemptId) => setMode({ kind: 'review', attemptId })}
       />
     )
@@ -142,6 +158,11 @@ export function QuizView({
           </h3>
           <HtmlContent html={data.introHtml} />
         </section>
+      )}
+      {elsewhere && (
+        <Banner tone="info" role="status">
+          {t('quiz.otherTab')}
+        </Banner>
       )}
       <AttemptCard quiz={data} onBegin={begin} />
       <Attempts quiz={data} onReview={(attemptId) => setMode({ kind: 'review', attemptId })} />
@@ -228,12 +249,20 @@ function Rules({ quiz }: { quiz: CvQuiz }) {
  * The attempt card (§6.1): Opens on Campus Virtual (and why), Start or Continue here, or why not
  * (not open yet, closed, Moodle's reasons).
  */
-function AttemptCard({ quiz, onBegin }: { quiz: CvQuiz; onBegin: (page: CvQuizPage) => void }) {
+function AttemptCard({
+  quiz,
+  onBegin,
+}: {
+  quiz: CvQuiz
+  onBegin: (session: AttemptSession) => void
+}) {
   const { t } = useTranslation()
   const format = useDateTimeFormat()
   const now = useMinute()
   const relative = useRelativeDue()
   const [starting, setStarting] = useState(false)
+  const [submitting, setSubmitting] = useState<0 | 1 | 2>(0)
+  const [busy, setBusy] = useState(false)
   const [continuing, setContinuing] = useState(false)
   const snack = useSnackbar()
   const running = quiz.attempts.find((a) => a.state === 'inProgress' || a.state === 'overdue')
@@ -257,16 +286,19 @@ function AttemptCard({ quiz, onBegin }: { quiz: CvQuiz; onBegin: (page: CvQuizPa
   }, [soon, watched, quiz.cmid])
 
   const resume = async () => {
+    // It never stopped in this tab: there it is.
+    const here = sessionOf(quiz.cmid)
+    if (here) return onBegin(here)
     setContinuing(true)
     try {
       const started = await startQuizAttempt(quiz.cmid, null, false)
-      onBegin(started.page)
+      onBegin(takeAttempt(quiz, started.page))
     } catch (error) {
       // The password isn't kept any more: ask for it (it continues the attempt).
       if (quizProblemOf(error)?.type === 'campus-virtual-quiz-password-needed') setStarting(true)
       else {
-        snack(t('quiz.startFailed'))
-        // It may have ended somewhere else: the card says so then.
+        if (!saysHandIn(error)) snack(t('quiz.startFailed'))
+        // It may have ended somewhere else, or be about to: the card says so then.
         refreshQuiz(quiz.cmid)
       }
     } finally {
@@ -274,8 +306,18 @@ function AttemptCard({ quiz, onBegin }: { quiz: CvQuiz; onBegin: (page: CvQuizPa
     }
   }
 
+  // Its time is up, or as good as: nothing is left but to hand it in, which doesn't wait for a tap. In its
+  // grace period only the student submits.
+  const handIn = running?.handIn === true && running.state === 'inProgress' && inApp
+  const { cmid, name } = quiz
+  const handInId = handIn ? running.id : null
+  const endsAt = running?.endsAt ?? null
+  useEffect(() => {
+    if (handInId !== null) void handInFound({ cmid, name }, handInId, endsAt)
+  }, [handInId, cmid, name, endsAt])
+
   // The running-quiz chip's tap: continue the attempt at once.
-  const shouldResume = !!running && inApp
+  const shouldResume = !!running && inApp && !handIn
   const resumeNow = useRef(resume)
   useEffect(() => {
     resumeNow.current = resume
@@ -290,7 +332,43 @@ function AttemptCard({ quiz, onBegin }: { quiz: CvQuiz; onBegin: (page: CvQuizPa
   const startedToday = (at: number) => campusDate(at) === campusDate(now)
 
   let body
-  if (running && inApp) {
+  if (handIn) {
+    body = (
+      <p role="status" className="m-0 text-body-m text-live">
+        {t('quiz.timeUp.ending')}
+      </p>
+    )
+  } else if (running?.handIn && inApp) {
+    // The last seconds of the grace period: too late to go back in, but not to submit.
+    const submit = async () => {
+      setBusy(true)
+      try {
+        const how = { confirm: true, timeUp: false, answers: [], filesKept: [] }
+        await finishQuizAttempt(cmid, running.id, how)
+        clearRunningQuiz(cmid)
+        setSubmitting(0)
+      } catch {
+        snack(t('quiz.submitFailed'))
+        refreshQuiz(cmid)
+      } finally {
+        setBusy(false)
+      }
+    }
+    body = (
+      <>
+        <p className="m-0 text-body-m text-live">{t('quiz.graceEnds')}</p>
+        <Button icon="upload" className="self-start" onClick={() => setSubmitting(1)}>
+          {t('quiz.submitAll')}
+        </Button>
+        <SubmitDialog
+          step={submitting}
+          onStep={setSubmitting}
+          busy={busy}
+          onSubmit={() => void submit()}
+        />
+      </>
+    )
+  } else if (running && inApp) {
     const limit = quiz.rules.timeLimitSeconds ? quiz.rules.timeLimitSeconds * 1000 : 0
     const left = limit && startedAt ? startedAt + limit - now : null
     body = (
@@ -450,7 +528,7 @@ function StartDialog({
   quiz: CvQuiz
   open: boolean
   onClose: () => void
-  onStarted: (page: CvQuizPage) => void
+  onStarted: (session: AttemptSession) => void
 }) {
   const { t } = useTranslation()
   const snack = useSnackbar()
@@ -463,6 +541,17 @@ function StartDialog({
   const lastOne = left === 1
   const minutes = quiz.rules.timeLimitSeconds ? Math.round(quiz.rules.timeLimitSeconds / 60) : 0
   const running = quiz.attempts.some((a) => a.state === 'inProgress' || a.state === 'overdue')
+  // What becomes of it when its time is up, and what the app can and can't do about that. A hidden tab
+  // hands it in on time (measured in Chrome); one that is closed, or a computer asleep, does nothing.
+  const { overdue, graceSeconds } = quiz.rules
+  const atTheEnd =
+    overdue === 'gracePeriod'
+      ? t('quiz.start.endGrace', { count: Math.max(1, Math.round((graceSeconds ?? 0) / 60)) })
+      : overdue === 'autoSubmit'
+        ? t('quiz.start.endAuto')
+        : overdue === 'autoAbandon'
+          ? t('quiz.start.endAbandon')
+          : null
 
   const close = () => {
     if (busy) return
@@ -484,7 +573,7 @@ function StartDialog({
       setStep(1)
       setPassword('')
       onClose()
-      onStarted(started.page)
+      onStarted(takeAttempt(quiz, started.page))
     } catch (error) {
       setBusy(false)
       const problem = quizProblemOf(error)
@@ -522,6 +611,7 @@ function StartDialog({
           {!running && minutes > 0 && (
             <p className="m-0 text-body-m">{t('quiz.start.timer', { count: minutes })}</p>
           )}
+          {!running && minutes > 0 && atTheEnd && <p className="m-0 text-body-m">{atTheEnd}</p>}
           {!running && left !== null && (
             <p className="m-0 text-body-m">
               {left === 1
