@@ -192,24 +192,36 @@ function WeekGridView({
                   />
                 )
               })}
+              {/* The line stops at a class, where only its dot shows (the class shades what has gone
+                  of it): across one, even behind the text, it looked like the class was struck out. */}
               {isToday && showNow && (
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute -inset-x-0.5 z-20"
-                  style={{
-                    top: top(now.minutes),
-                    transition: 'top var(--duration-spatial-default) var(--ease-spatial-default)',
-                  }}
-                >
-                  <span className="absolute inset-x-0 h-0.5 -translate-y-1/2 bg-live" />
-                  <span className="absolute left-0 size-3 -translate-x-1/2 -translate-y-1/2 rounded-full bg-live" />
-                </div>
+                <>
+                  <NowMark top={top(now.minutes)} className="inset-x-0 z-5 h-0.5" />
+                  <NowMark
+                    top={top(now.minutes)}
+                    className={`left-0 z-20 -translate-x-1/2 rounded-full ${compact ? 'size-2.5' : 'size-3'}`}
+                  />
+                </>
               )}
             </div>
           )
         })}
       </div>
     </m.div>
+  )
+}
+
+/** A part of the line that marks the time now, moving with it. */
+function NowMark({ top, className }: { top: number; className: string }) {
+  return (
+    <span
+      aria-hidden="true"
+      className={`pointer-events-none absolute -translate-y-1/2 bg-live ${className}`}
+      style={{
+        top,
+        transition: 'top var(--duration-spatial-default) var(--ease-spatial-default)',
+      }}
+    />
   )
 }
 
