@@ -359,17 +359,20 @@ export async function startSession(tokens: TokenResponse): Promise<void> {
 let signingOut: Promise<void> | null = null
 
 /**
- * Signs out on this device. The screen changes at once; then, under the lock (so a refresh another
- * tab is finishing can't write the session back), the stored token is forgotten and the API asked
- * to revoke its session, best effort: unreachable, the token is forgotten here all the same.
+ * Signs out on this device: the screen changes and the stored token is forgotten at once, since the
+ * lock may be held as long as the API takes to answer a refresh, and the student may close the
+ * browser. Then, under the lock, a token that refresh wrote back is forgotten too, and the API asked
+ * to revoke the session, best effort: unreachable, it's forgotten here all the same.
  */
 export function signOut(reason: SignedOutReason | null = null): Promise<void> {
+  const before = readStored()
+  writeStored(null)
   endHere(reason)
   signingOut ??= (async () => {
     const refreshToken = await withLock(async () => {
-      const stored = readStored() // the newest token of this session, if another tab rotated it
+      const newer = readStored() // this session's, if another tab rotated its token meanwhile
       writeStored(null)
-      return stored?.refreshToken ?? null
+      return (newer ?? before)?.refreshToken ?? null
     })
     if (!refreshToken) return
     try {
