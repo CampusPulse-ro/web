@@ -1,5 +1,6 @@
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { api, sendForm, unwrap } from './client'
+import { ONLY_WHEN_OPENED } from './comingBack'
 import { useOnShow } from './onShow'
 import { queryClient } from './queryClient'
 import type { components } from './schema'
@@ -69,6 +70,7 @@ export function useCvDiscussion(id: number, enabled = true) {
   return useQuery({
     queryKey: cvDiscussionKey(id),
     enabled: enabled && onShow,
+    ...ONLY_WHEN_OPENED,
     queryFn: async ({ signal }) => {
       const discussion = unwrap(
         await api.GET('/me/campus-virtual/discussions/{discussionId}', {
