@@ -1,4 +1,4 @@
-import type { Deadline } from '../api/client'
+import { ApiError, type Deadline } from '../api/client'
 import { queryClient } from '../api/queryClient'
 import {
   cvDeadlinesKey,
@@ -446,11 +446,16 @@ export function usePanelInfo(ref: PanelRef) {
               isDated(activity.data.modName, activity.data.dates.length),
             )
           : null
+  // Off the timeline it is read itself: when that fails, why, not that it is gone (only "not found"
+  // says so).
+  const { error } = activity
+  const unread =
+    !info && error !== null && !(error instanceof ApiError && [404, 410].includes(error.status))
   return {
     info,
     pending: linked && (cv.isPending || (offTimeline && activity.isPending)) && !hint && !listed,
-    problem,
-    missing: cv.isSuccess && !info && !activity.isPending,
-    query: cv,
+    problem: problem ?? (unread ? cvProblemOf(error) : null),
+    missing: cv.isSuccess && !info && !activity.isPending && !unread,
+    query: unread ? activity : cv,
   }
 }

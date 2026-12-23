@@ -182,11 +182,27 @@ function Connection({
             )
           }
           supporting={
-            status.connectedAt
-              ? t('campusVirtual.profile.connectedSince', {
-                  date: format.date(Date.parse(status.connectedAt)),
-                })
-              : undefined
+            <>
+              {status.connectedAt && (
+                <span className="block">
+                  {t('campusVirtual.profile.connectedSince', {
+                    date: format.date(Date.parse(status.connectedAt)),
+                  })}
+                </span>
+              )}
+              {status.expiresAt && (
+                <>
+                  <span className="block">
+                    {t('campusVirtual.profile.connectedUntil', {
+                      date: format.date(Date.parse(status.expiresAt)),
+                    })}
+                  </span>
+                  <span className="block text-body-s">
+                    {t('campusVirtual.profile.connectedUntilWhy')}
+                  </span>
+                </>
+              )}
+            </>
           }
         />
         {disconnectRow}

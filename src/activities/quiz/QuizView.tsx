@@ -413,6 +413,7 @@ function AttemptCard({ quiz, onBegin }: { quiz: CvQuiz; onBegin: (page: CvQuizPa
           cmid={quiz.cmid}
           kind="quizOpens"
           watched={quiz.watched}
+          opensAt={quiz.opensAt ? Date.parse(quiz.opensAt) : null}
           onOpen={() => refreshQuiz(quiz.cmid)}
           className="-mx-4 -mb-2"
         />

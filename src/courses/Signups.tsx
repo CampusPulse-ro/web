@@ -107,6 +107,7 @@ export function SignupsCard({ courseId, enabled }: { courseId: number; enabled: 
                   kind="signupOpens"
                   name={signup.name}
                   watched={signup.watched}
+                  opensAt={signup.opensAt ? Date.parse(signup.opensAt) : null}
                 />
               </span>
             )}

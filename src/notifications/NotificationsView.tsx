@@ -17,6 +17,8 @@ import { LoadError, ListRowsSkeleton, NothingSaved } from '../components/LoadSta
 import { waitingOffline } from '../api/queryState'
 import { useSnackbar } from '../components/snackbarContext'
 import { campusDate, daysBetween, useMinute } from '../i18n/format'
+import { fetchCampusVirtual } from '../api/useCampusVirtual'
+import { useCampusVirtualConnect } from '../campusVirtual/connectContext'
 import { useRelativeAgo } from '../activities/forum/ago'
 import { useWorkspace } from '../workspace/context'
 import { destinationOf } from './targets'
@@ -48,12 +50,22 @@ export function NotificationsView({ onLeave }: { onLeave?: () => void }) {
   const looks = useCourseLooks()
   const inbox = useNotifications()
   const [marking, setMarking] = useState(false)
+  const { supported, connect } = useCampusVirtualConnect()
   const items = useMemo(() => (inbox.data?.pages ?? []).flatMap((page) => page.items), [inbox.data])
   const unread = inbox.data?.pages[0]?.unread ?? items.filter((item) => !item.read).length
   const today = campusDate(now)
   const bucketOf = (item: NotificationItem): Bucket => {
     const days = daysBetween(campusDate(Date.parse(item.createdAt)), today)
     return days <= 0 ? 'today' : days < 7 ? 'week' : 'earlier'
+  }
+
+  /** Straight to connecting, by what is so now: the notification may be an old one. Profile when there
+   * is nothing to connect, or this browser can't. */
+  const connectAgain = async () => {
+    const now = await fetchCampusVirtual().catch(() => null)
+    if (supported && now?.status !== 'connected') return connect('notice')
+    onLeave?.()
+    navigate('/profile')
   }
 
   const open = (item: NotificationItem, from: HTMLElement) => {
@@ -65,7 +77,8 @@ export function NotificationsView({ onLeave }: { onLeave?: () => void }) {
     else if (destination.kind === 'page') {
       onLeave?.()
       navigate(destination.path)
-    } else window.open(destination.url, '_blank', 'noopener,noreferrer')
+    } else if (destination.kind === 'connect') void connectAgain()
+    else window.open(destination.url, '_blank', 'noopener,noreferrer')
   }
 
   if (waitingOffline(inbox)) return <NothingSaved />

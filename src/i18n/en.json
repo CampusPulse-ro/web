@@ -433,6 +433,8 @@
       "connected": "Connected",
       "connectedAs": "Connected as {{name}}",
       "connectedSince": "Since {{date}}",
+      "connectedUntil": "Until {{date}} at the latest",
+      "connectedUntilWhy": "Campus Virtual can end it sooner. Then you connect again.",
       "notConnected": "Not connected",
       "notConnectedBody": "Connect it to bring your courses, deadlines and grades into CampusPulse.",
       "connect": "Connect",
@@ -458,9 +460,11 @@
     "notice": {
       "linkUpt": "Link UPT account",
       "connect": "Connect",
-      "reconnect": "Reconnect",
-      "expired": "Campus Virtual needs you to sign in again: your access expired.",
-      "expiredOn": "Campus Virtual needs you to sign in again: your access expired on {{date}}."
+      "reconnect": "Connect again",
+      "ended": "Your Campus Virtual access has ended.",
+      "endedOn": "Your Campus Virtual access ended on {{date}}.",
+      "endedSaved": "This is what was saved at {{when}}.",
+      "endedNothing": "Connect again to see this."
     }
   },
   "time": {
@@ -2515,6 +2519,7 @@
   "remind": {
     "quiz": "Remind me 10 min before and when it opens",
     "signup": "Remind me when it opens",
+    "accessEnds": "Your Campus Virtual access ends on {{date}}, before this opens. Connect again before then, or this reminder can't come.",
     "where": "In Notifications here, and on your phone if CampusPulse is installed there",
     "pushOff": "In Notifications here. Reminders to your phone are off in Profile.",
     "toggle": "Remind me when {{name}} opens",
