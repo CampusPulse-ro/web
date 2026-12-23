@@ -265,8 +265,11 @@ export function CourseSearch({
       {more && (
         <button
           type="button"
-          className={`cp-state mx-2 mt-1 rounded-full px-4 py-2 text-left text-label-l text-primary ${
-            inline ? '' : 'sticky bottom-0 bg-surface-container-high'
+          className={`cp-state px-4 py-2 text-left text-label-l text-primary ${
+            // Down to the list's very edge: a row passing under it showed below.
+            inline
+              ? 'mx-2 mt-1 rounded-full'
+              : 'sticky -bottom-2 -mb-2 flex-none rounded-b-xl bg-surface-container-high px-6 pt-3 pb-4'
           }`}
           onClick={() => {
             setAll(true)
@@ -303,7 +306,7 @@ export function CourseSearch({
           }}
           onFocus={() => setOpen(true)}
           onKeyDown={onKeyDown}
-          className="min-w-0 flex-1 bg-transparent text-body-l outline-none placeholder:text-on-surface-variant [&::-webkit-search-cancel-button]:hidden"
+          className="min-w-0 flex-1 bg-transparent text-body-l text-ellipsis outline-none placeholder:text-on-surface-variant [&::-webkit-search-cancel-button]:hidden"
         />
         {value ? (
           <button

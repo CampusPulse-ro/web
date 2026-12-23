@@ -197,7 +197,12 @@ export function ActivityView({
   return (
     <div className="flex flex-col gap-4">
       {frame !== 'panel' && (
-        <ActivityHeading info={info} titleId={titleId} linkCourse={frame === 'pane'} />
+        <ActivityHeading
+          info={info}
+          titleId={titleId}
+          linkCourse={frame === 'pane'}
+          kind={frame !== 'screen'}
+        />
       )}
       {/* Linking or connecting is the panel's to say; how fresh the data is, each view says for
           its own (one line, not two that disagree: #115). */}
@@ -267,9 +272,12 @@ export function ActivityHeading({
   info,
   titleId,
   linkCourse = false,
+  kind = true,
 }: {
   info: Extract<PanelInfo, { kind: 'cv' }>
   titleId?: string
+  /** On the phone the bar above says what kind it is. */
+  kind?: boolean
   /** The course's avatar and name open its page (the detail pane, #185). */
   linkCourse?: boolean
 }) {
@@ -281,10 +289,12 @@ export function ActivityHeading({
         <CourseMark course={info.course} link={linkCourse} look={looks(info.course)} />
         <div className="min-w-0">
           <CourseName course={info.course} link={linkCourse} />
-          <p className="m-0 flex items-center gap-1 text-label-m text-on-surface-variant">
-            <Icon name={KIND_ICON[info.activity]} size={14} />
-            {t(`activity.kind.${info.activity}`)}
-          </p>
+          {kind && (
+            <p className="m-0 flex items-center gap-1 text-label-m text-on-surface-variant">
+              <Icon name={KIND_ICON[info.activity]} size={14} />
+              {t(`activity.kind.${info.activity}`)}
+            </p>
+          )}
         </div>
       </div>
       <h2
