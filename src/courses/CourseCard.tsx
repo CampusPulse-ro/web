@@ -39,7 +39,7 @@ function useChips(course: CvCourseSummary) {
     chips.push({
       key: 'signups',
       node: (
-        <span className="flex items-center gap-1.5 text-label-m text-live">
+        <span className="flex items-center gap-2.5 text-label-m text-live">
           <span className="cp-live-dot" aria-hidden="true" />
           {t('courses.card.signups', { count: signups })}
         </span>
@@ -251,8 +251,11 @@ export function CourseRow({ facts }: { facts: CourseFacts }) {
           </span>
           <NextClass facts={facts} />
           {signups > 0 && (
-            <span className="flex items-center gap-1.5 text-body-m text-live">
-              <span className="cp-live-dot" aria-hidden="true" />
+            <span className="flex items-center gap-2 text-body-m text-live">
+              {/* As wide as the icons of the lines around it. */}
+              <span className="grid w-4.5 flex-none place-items-center" aria-hidden="true">
+                <span className="cp-live-dot" />
+              </span>
               {t('courses.card.signups', { count: signups })}
             </span>
           )}
