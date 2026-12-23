@@ -518,6 +518,8 @@ export function PanelFrame({
       aria-labelledby={titleId}
       data-panel={panelRef}
       tabIndex={-1}
+      // In the dock, under the maximised one.
+      inert={mode === 'dock' && where.maximised !== null}
       className={`fixed rounded-xl outline-none ${
         mode === 'float' || mode === 'max' ? 'cp-panel--raised' : ''
       } ${keyboard ? 'cp-panel--keyboard' : ''}`}

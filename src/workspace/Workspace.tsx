@@ -584,7 +584,7 @@ function useCycleKeys() {
         document.getElementById('main'),
         ...document.querySelectorAll<HTMLElement>('[data-panel]'),
         document.querySelector<HTMLElement>('[data-shelf]'),
-      ].filter((element): element is HTMLElement => element !== null)
+      ].filter((element): element is HTMLElement => element !== null && !element.inert)
       if (stops.length < 2) return
       event.preventDefault()
       const active = document.activeElement

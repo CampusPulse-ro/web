@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { Banner } from '../components/Banner'
+import { focusArrival } from '../components/arrival'
 import { Button } from '../components/Button'
 import { LanguageSwitch } from '../components/LanguageSwitch'
 import { Logo } from '../components/Logo'
@@ -39,6 +40,8 @@ export function SignInScreen() {
   useEffect(() => {
     if (returned && step === 'start') headingRef.current?.focus()
   }, [returned, step])
+  // Signed out, or sent here by a page: what was pressed is gone.
+  useEffect(() => focusArrival(() => headingRef.current), [])
 
   const go = (next: 'start' | 'email') => {
     setDirection(next === 'email' ? 1 : -1)
@@ -58,6 +61,7 @@ export function SignInScreen() {
 
   const start = (
     <div className="flex flex-col gap-3">
+      <title>{t('pageTitle', { page: t('signIn.title') })}</title>
       <h1 ref={headingRef} tabIndex={-1} className="m-0 text-headline-m outline-none">
         {t('signIn.title')}
       </h1>

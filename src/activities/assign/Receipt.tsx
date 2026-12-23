@@ -1,5 +1,7 @@
 import { m } from 'motion/react'
+import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
+import { focusArrival } from '../../components/arrival'
 import { Banner } from '../../components/Banner'
 import { Button } from '../../components/Button'
 import { DrawnCheck } from '../../components/DrawnCheck'
@@ -38,6 +40,9 @@ export function Receipt({
   const when = format.custom(receipt.at, dateTimeOptions)
 
   const copy = useCopyReceipt()
+  // It takes the steps' place, and the focus they had.
+  const said = useRef<HTMLParagraphElement>(null)
+  useEffect(() => focusArrival(() => said.current), [])
 
   return (
     <m.div
@@ -48,7 +53,7 @@ export function Receipt({
     >
       <DrawnCheck />
       <div className="flex min-w-0 flex-1 flex-col gap-2">
-        <p className="m-0 text-title-m" role="status">
+        <p ref={said} tabIndex={-1} className="m-0 text-title-m outline-none" role="status">
           {t(`assign.receipt.${receipt.kind}`, { when })}
         </p>
         {!receipt.matches && (

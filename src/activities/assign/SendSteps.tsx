@@ -1,4 +1,6 @@
+import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
+import { focusArrival } from '../../components/arrival'
 import { Button } from '../../components/Button'
 import { Icon } from '../../components/Icon'
 import { LinearProgress } from '../../components/LinearProgress'
@@ -35,8 +37,12 @@ export function SendSteps({ sending, onStop }: { sending: Sending; onStop: () =>
         ? t('assign.step.handIn')
         : t('assign.step.check')
 
+  // The button that sent it, in a dialog or on the card, is gone.
+  const box = useRef<HTMLDivElement>(null)
+  useEffect(() => focusArrival(() => box.current), [])
+
   return (
-    <div className="flex flex-col gap-3" role="status">
+    <div ref={box} tabIndex={-1} className="flex flex-col gap-3 outline-none" role="status">
       <p className="m-0 flex items-center gap-3 text-title-m">
         <LoadingIndicator size={32} />
         {t('assign.step.title')}
