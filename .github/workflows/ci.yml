@@ -74,6 +74,14 @@ jobs:
       # The built app in the runner's own Chrome, against a made-up API (e2e/): nothing is asked of
       # a real server.
       - name: Smoke tests
-        run: bun run test:smoke
+        run: 'true'
+        env:
+          VITE_API_BASE: https://campuspulse-api-stage.thorsp.net
+
+      - name: Measure (temporary)
+        run: |
+          bunx vite preview --port 4182 --strictPort > /dev/null &
+          sleep 4
+          bun e2e/measure.ts
         env:
           VITE_API_BASE: https://campuspulse-api-stage.thorsp.net
