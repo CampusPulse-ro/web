@@ -4,6 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 /** The conversation on Campus Virtual, and what each request does. */
 let there: { id: string; own: boolean; text: string; sentAt: string }[]
 let nextId: number
+/** What the page has of the conversation. */
+let known: { id: string }[]
 let sending: (text: string) => Promise<void>
 let reading: () => Promise<void>
 const sent: string[] = []
@@ -19,7 +21,7 @@ const savedButLost = (text: string) => {
 }
 
 vi.mock('../api/useCvChat', () => ({
-  knownMessages: () => [],
+  knownMessages: () => known,
   forgetLatest: (id: string | null) => void reloaded(id),
   conversationIdOf: () => Promise.resolve('7'),
   readLatest: () => reading().then(() => [...there]),
@@ -59,6 +61,7 @@ beforeEach(() => {
   localStorage.clear()
   there = []
   nextId = 100
+  known = []
   sent.length = 0
   sending = (text) => Promise.resolve(void put(text))
   reading = () => Promise.resolve()
@@ -150,6 +153,44 @@ describe('without an answer', () => {
     send(to, 'yes')
     await looked()
     expect(waiting()).toMatchObject([{ text: 'yes', state: 'failed' }])
+  })
+
+  it.each([
+    ['3 minutes ahead', 3 * 60_000],
+    ['2 hours behind', -2 * 3_600_000],
+  ])('finds it with a clock that is %s, and still tells an older one apart', async (_, wrong) => {
+    const { send } = await page()
+    const { heardServerTime } = await import('../api/serverTime')
+    const server = Date.now()
+    vi.setSystemTime(server + wrong)
+    const at = (ms: number) => new Date(server + ms)
+    heardServerTime(at(0).toUTCString())
+    there.push({ id: '50', own: true, text: 'yes', sentAt: at(-600_000).toISOString() })
+    sending = lost
+    send(to, 'yes')
+    await looked()
+    expect(waiting()).toMatchObject([{ text: 'yes', state: 'failed' }])
+    sending = (text) => {
+      there.push({ id: '101', own: true, text, sentAt: at(20_000).toISOString() })
+      return lost()
+    }
+    send(to, 'Hello')
+    await looked()
+    expect(waiting()).toMatchObject([{ text: 'yes' }])
+    expect(sent).toEqual(['yes', 'Hello'])
+  })
+
+  it('goes by the order alone when the server’s time isn’t known', async () => {
+    known = [{ id: '90' }]
+    const { send } = await page()
+    vi.setSystemTime(Date.now() + 3 * 3_600_000)
+    sending = (text) => {
+      there.push({ id: '101', own: true, text, sentAt: new Date(0).toISOString() })
+      return lost()
+    }
+    send(to, 'Hello')
+    await looked()
+    expect(waiting()).toEqual([])
   })
 
   it('says that it isn’t known while Campus Virtual can’t be read, and sends nothing then', async () => {

@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { api, setSessionHooks } from './client'
+import { serverNow } from './serverTime'
 
 const accountGone = vi.fn()
 
@@ -53,4 +54,18 @@ it('tells fetch itself which request goes also from a page being closed: Firefox
   await api.POST(finish, { params, body, keepalive: true })
   await api.POST(finish, { params, body })
   expect(fetch.mock.calls.map(([, init]) => init?.keepalive)).toEqual([true, false])
+})
+
+it('hears the server’s time from what is sent, not from a copy the browser may have kept', async () => {
+  const at = (minutes: number) => new Date(Date.now() + minutes * 60_000)
+  const answers = (date: Date) =>
+    vi.stubGlobal('fetch', () =>
+      Promise.resolve(Response.json({}, { headers: { Date: date.toUTCString() } })),
+    )
+  answers(at(-90))
+  await api.GET('/me')
+  expect(serverNow()).toBeNull()
+  answers(at(3))
+  await api.PUT('/me/language', { body: { language: 'en' } })
+  expect(Math.abs(serverNow()! - at(3).getTime())).toBeLessThan(2000)
 })

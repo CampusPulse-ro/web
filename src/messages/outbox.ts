@@ -12,6 +12,7 @@ import { useSyncExternalStore } from 'react'
 import type { PanelRef } from '../activities/refs'
 import { ApiError } from '../api/client'
 import { campusVirtualSaidNo, LOOK_AFTER, fateOf, sameWords, wait } from '../api/once'
+import { serverNow } from '../api/serverTime'
 import {
   conversationIdOf,
   forgetLatest,
@@ -37,8 +38,10 @@ export interface Pending {
   retryAt?: number | null
   /** The newest message the conversation had then: only what is newer may be this one. */
   after: number
-  /** When it was written (ms). */
+  /** When it was written (ms, this device's clock). */
   at: number
+  /** When it last went out, by the server's clock (ms); null when that wasn't known. */
+  wentAt?: number | null
 }
 
 /** Where a message goes: a conversation, or a person there is none with yet. */
@@ -176,21 +179,29 @@ export function onNotSent(listener: (to: Recipient) => void) {
   }
 }
 
-/** Campus Virtual's clock may be a little behind this device's. */
+/** Campus Virtual's clock may be a little behind our server's. */
 const CLOCKS_APART = 2 * 60_000
 
-/** The message as Campus Virtual has it, or undefined. By its time too: an older "yes" isn't this one. */
-export const arrived = (
-  pending: Pick<Pending, 'text' | 'after' | 'at'>,
+/**
+ * The message as Campus Virtual has it, or undefined: newer than what the conversation had, and not
+ * from before this one went out (an older "yes" isn't it, though the copy here didn't have it).
+ * Without the server's time the order alone says it: this device's clock may be wrong.
+ */
+export function arrived(
+  pending: Pick<Pending, 'text' | 'after' | 'at' | 'wentAt'>,
   messages: Pick<ChatMessage, 'id' | 'own' | 'text' | 'sentAt'>[],
-) =>
-  messages.find(
+) {
+  const since = pending.wentAt ?? (pending.after > 0 ? null : pending.at)
+  return messages.find(
     (message) =>
       message.own &&
       sameWords(message.text, pending.text) &&
       Number(message.id) > pending.after &&
-      (message.sentAt === null || Date.parse(message.sentAt) >= pending.at - CLOCKS_APART),
+      (since === null || message.sentAt === null
+        ? pending.after > 0
+        : Date.parse(message.sentAt) >= since - CLOCKS_APART),
   )
+}
 
 const newest = (messages: Pick<ChatMessage, 'id'>[]) =>
   messages.reduce((latest, message) => Math.max(latest, Number(message.id)), 0)
@@ -241,8 +252,10 @@ async function deliver(to: Recipient, id: string) {
   }
   const known = to.conversationId ?? made.get(to.ref) ?? null
   const after = Math.max(pending.after, newest(known ? knownMessages(known) : []))
+  const wentAt = serverNow()
+  const went = { ...pending, after, wentAt }
   // From here it may have arrived: a page that is closed now looks when it is opened again.
-  patch(to.ref, id, { after, unsure: true })
+  patch(to.ref, id, { after, wentAt, unsure: true })
   try {
     if (known) await sendMessage(known, pending.text)
     else if (to.userId)
@@ -252,7 +265,7 @@ async function deliver(to: Recipient, id: string) {
     const fate = fateOf(error)
     if (fate === 'made') {
       // Read for the conversation to show it, now or when it is opened again.
-      if (!(await look(to, { ...pending, after }).catch(() => false))) forgetLatest(known)
+      if (!(await look(to, went).catch(() => false))) forgetLatest(known)
       return drop(to.ref, id)
     }
     if (fate === 'not')
@@ -264,7 +277,7 @@ async function deliver(to: Recipient, id: string) {
     for (const pause of LOOK_AFTER) {
       await wait(pause)
       try {
-        if (await look(to, { ...pending, after })) return drop(to.ref, id)
+        if (await look(to, went)) return drop(to.ref, id)
       } catch {
         return fail({ unread: true })
       }

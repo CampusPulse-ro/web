@@ -216,11 +216,11 @@ export async function findEdit(id: number, edited: CvPost, message: string) {
   return made ? discussion : null
 }
 
-/** Campus Virtual's clock may be a little behind this device's. */
+/** Campus Virtual's clock may be a little behind our server's. */
 const CLOCKS_APART = 2 * 60_000
 
 /**
- * The student's own discussion with this subject and text, started since `since` (ms): did one that
+ * The student's own discussion with this subject and text, started since `since` (`serverNow`): did one that
  * got no answer arrive? The list doesn't say whose they are, so the ones that could be it are read.
  */
 export async function findDiscussion(cmid: number, draft: PostDraft, since: number) {

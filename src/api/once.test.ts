@@ -85,7 +85,17 @@ describe('what a write that failed did, by the API’s word', () => {
     ['made, only not read again', problem(502, 'campus-virtual-written'), 'made'],
     ['no answer at all', new TypeError('Failed to fetch'), 'unknown'],
     ['nginx gave up', problem(502, null), 'unknown'],
-    ['nginx waited too long', problem(504, null), 'unknown'],
+    [
+      'nginx waited too long, in its own words',
+      // `deploy/pi/nginx-campuspulse-errors.conf` of the API.
+      problem(504, 'https://tools.ietf.org/html/rfc9110#section-15.6.5', {
+        title: 'Gateway Timeout',
+        status: 504,
+        detail: 'The API took too long to answer.',
+        mayBeWritten: true,
+      }),
+      'unknown',
+    ],
     ['the API failed in the middle', problem(500, 'https://rfc/9110#15.6.1'), 'unknown'],
     [
       'Campus Virtual didn’t answer the write',
@@ -99,7 +109,11 @@ describe('what a write that failed did, by the API’s word', () => {
     ],
     ['Campus Virtual not reached', problem(502, 'campus-virtual-unavailable'), 'not'],
     ['Campus Virtual’s own error', problem(502, 'campus-virtual-error'), 'not'],
-    ['the API’s time limit', problem(504, 'https://rfc/9110#15.6.5'), 'not'],
+    [
+      'the API’s time limit',
+      problem(504, 'https://tools.ietf.org/html/rfc9110#section-15.6.5'),
+      'not',
+    ],
     ['refused', problem(422, 'campus-virtual-write-refused'), 'not'],
     ['too many at once', problem(429, 'rate-limited'), 'not'],
     ['never left', session, 'not'],
