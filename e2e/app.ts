@@ -38,6 +38,9 @@ export class MadeUpApi {
   timetableSays: Partial<ReturnType<typeof data.timetable>> = {}
   news: ReturnType<typeof data.announcements> = data.announcements(0)
   refreshes = 0
+  /** Linking UPT asks for a code first, and Microsoft's answers that have run out since. */
+  linkNeedsCode = false
+  expiredTokens: string[] = []
   /** Unlinking UPT asks for a code first. */
   unlinkNeedsCode = false
   /** Whether the semester's timetable has been loaded, and the student has chosen a group. */
@@ -106,6 +109,21 @@ export class MadeUpApi {
       this.unlinkNeedsCode
         ? refuse(409, { type: 'unlink-code-required', emailHint: 'a***@old.example' })
         : this.unlink(),
+    'POST /me/identities/upt-microsoft': () =>
+      this.linkNeedsCode
+        ? refuse(409, { type: 'link-code-required', emailHint: 'a***@example.com' })
+        : this.link(),
+    'POST /me/identities/upt-microsoft/link/start': () => ({
+      expiresInSeconds: 600,
+      resendAfterSeconds: 60,
+      emailHint: 'a***@example.com',
+    }),
+    'POST /me/identities/upt-microsoft/link/verify': ({ body }) => {
+      const { accessToken, code } = body() as { accessToken: string; code: string }
+      if (this.expiredTokens.includes(accessToken))
+        return refuse(422, { type: 'microsoft-token-invalid' })
+      return code === '123456' ? this.link() : refuse(400, { type: 'invalid-code' })
+    },
     'POST /me/identities/upt-microsoft/unlink/start': () => ({
       expiresInSeconds: 600,
       resendAfterSeconds: 60,
@@ -297,6 +315,16 @@ export class MadeUpApi {
       this.handedIn = field('text')
       return data.assignment(this.handedIn, this.formatted)
     },
+  }
+
+  /** UPT isn't linked. */
+  withoutUpt() {
+    this.unlink()
+  }
+
+  private link() {
+    this.me = data.me
+    return this.me
   }
 
   private unlink() {
