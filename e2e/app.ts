@@ -74,6 +74,8 @@ export class MadeUpApi {
   refusesMessage = false
   /** Every request that would change something ("POST /me/deadlines"). */
   readonly writes: string[] = []
+  /** What the content security policy stopped: each is a failure. */
+  stopped: string[] = []
   /** Requests no test expected: each is a failure. */
   readonly unexpected: string[] = []
 
@@ -397,11 +399,16 @@ export const test = base.extend<{ api: MadeUpApi }>({
       const api = new MadeUpApi()
       const errors: string[] = []
       page.on('pageerror', (error) => errors.push(error.message))
+      // `vite preview` enforces the build's policy: nothing of the app's may be stopped by it.
+      page.on('console', (message) => {
+        if (/content.security.policy/i.test(message.text())) api.stopped.push(message.text())
+      })
       await page.clock.setFixedTime(data.NOW)
       await page.route(`${API}/**`, (route) => api.answer(route))
       await use(api)
       expect(api.unexpected, 'requests these tests have no answer for').toEqual([])
       expect(errors, 'errors on the page').toEqual([])
+      expect(api.stopped, 'stopped by the policy').toEqual([])
     },
     { auto: true },
   ],

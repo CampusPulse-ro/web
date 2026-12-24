@@ -3,6 +3,7 @@
  * message, Campus Virtual's own pages. Somebody typed it, so it may be anything. What gets to a link or
  * a new tab goes through here, and only web and mail addresses do; `addresses.test.ts` keeps it so.
  */
+import { VIDEO_HOSTS } from './videoHosts'
 
 function parsed(value: string | null | undefined, protocols: string[]): string | undefined {
   if (!value) return undefined
@@ -31,8 +32,6 @@ export function openOutside(value: string | null | undefined) {
 export function openOwnFile(objectUrl: string) {
   if (objectUrl.startsWith('blob:')) window.open(objectUrl, '_blank', 'noopener')
 }
-
-const VIDEO_HOSTS = ['www.youtube-nocookie.com', 'www.youtube.com']
 
 /** A video to play in its place: YouTube's own player, and no other page. */
 export function videoAddress(value: string | null | undefined): string | undefined {
