@@ -23,6 +23,9 @@ const PICTURE_LINK = '/linked-picture'
 
 export class MadeUpApi {
   deadlines = data.ownDeadlines()
+  cvDeadlines = data.cvDeadlines
+  /** Campus Virtual doesn't answer when it is asked for them. */
+  timelineDown = false
   handedIn = ''
   /** What is handed in has formatting, which the app can't write. */
   formatted = false
@@ -177,11 +180,13 @@ export class MadeUpApi {
     'POST /me/notifications/read': () => null,
     'GET /me/campus-virtual/unread': () => ({ messages: 0, notifications: 0, polledAt: null }),
     'GET /me/campus-virtual/deadlines': ({ query }) =>
-      data.cvDeadlines.filter(
-        ({ dueAt }) =>
-          Date.parse(dueAt) >= Date.parse(query.get('from') ?? '') &&
-          Date.parse(dueAt) <= Date.parse(query.get('to') ?? ''),
-      ),
+      this.timelineDown
+        ? refuse(502, { type: 'campus-virtual-unavailable' })
+        : this.cvDeadlines.filter(
+            ({ dueAt }) =>
+              Date.parse(dueAt) >= Date.parse(query.get('from') ?? '') &&
+              Date.parse(dueAt) <= Date.parse(query.get('to') ?? ''),
+          ),
     'GET /me/campus-virtual/assignments': () =>
       this.groupText !== null
         ? [data.groupAssignment(this.groupText, this.groupWaits).assignment]

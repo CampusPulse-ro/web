@@ -1199,6 +1199,8 @@
     "loadFailed": "Termenele nu s-au putut încărca.",
     "emptyTitle": "Niciun termen încă",
     "emptyBody": "Adaugă-le pe cele pe care vrei să le urmărești: un referat de laborator, o etapă de proiect, un examen.",
+    "nothingSaved": "În ce s-a salvat nu era nimic de predat.",
+    "nothingOwn": "Nimic de predat printre termenele tale.",
     "allDone": "Ai terminat tot.",
     "showAllLate": "Arată-le pe toate ({{count}})",
     "showFewerLate": "Arată mai puține",
