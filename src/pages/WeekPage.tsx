@@ -1,7 +1,7 @@
 import { LoadError, NothingSaved } from '../components/LoadStates'
 import { waitingOffline } from '../api/queryState'
 import { AnimatePresence, m } from 'motion/react'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router-dom'
 import { isOpen } from '../activities/items'
@@ -11,7 +11,7 @@ import { AccountButton } from '../components/AccountButton'
 import { Button } from '../components/Button'
 import { DueRows } from '../components/DueRows'
 import { EmptyState } from '../components/EmptyState'
-import { Icon } from '../components/Icon'
+import { Icon, type IconName } from '../components/Icon'
 import { IconButton } from '../components/IconButton'
 import { List, SectionTitle } from '../components/List'
 import { Pager } from '../components/Pager'
@@ -35,6 +35,7 @@ import {
   classesOn,
   classKind,
   dayOffOf,
+  isOutside,
   semesterSpan,
   toClasses,
   weekOf,
@@ -120,6 +121,9 @@ export function WeekPage() {
 
   const week = weekOf(semester.data, monday)
   const off = week === null ? dayOffOf(semester.data, monday) : null
+  // Before the semester's first week or after its last one: when classes start again, if a semester is coming.
+  const outside = isOutside(semester.data, monday)
+  const begins = [span?.from, coming].find((day) => day && day > addDays(monday, 6)) ?? null
   const days = useMemo(
     () => [
       ...[0, 1, 2, 3, 4].map((i) => addDays(monday, i)),
@@ -153,24 +157,23 @@ export function WeekPage() {
     content = <LoadFailed onRetry={() => void timetable.refetch()} busy={timetable.isFetching} />
   } else if (off?.kind === 'break' && classes.length === 0) {
     content = (
-      <EmptyState
+      <NoClasses
         icon="weekend"
-        shape="clover4"
         title={off.name ? text.calendarName(off.name) : t('timetable.break')}
-        action={
-          off.resumesOn && (
-            <Button
-              variant="tonal"
-              icon="arrowForward"
-              onClick={() => off.resumesOn && goWeek(mondayOf(off.resumesOn))}
-            >
-              {t('week.goThere')}
-            </Button>
-          )
-        }
+        resumesOn={off.resumesOn}
+        onGoThere={goWeek}
+      />
+    )
+  } else if (outside && classes.length === 0) {
+    content = (
+      <NoClasses
+        icon="event"
+        title={t('timetable.noClasses')}
+        resumesOn={begins}
+        onGoThere={goWeek}
       >
-        {off.resumesOn ? t('today.card.breakLine', { day: text.longDate(off.resumesOn) }) : null}
-      </EmptyState>
+        {t('today.noExamDates')}
+      </NoClasses>
     )
   } else {
     content = (
@@ -362,6 +365,47 @@ export function WeekPage() {
         onLanded={() => setLifted(null)}
       />
     </div>
+  )
+}
+
+/** A week without classes: why, and when they start again, with the way to that week. */
+function NoClasses({
+  icon,
+  title,
+  resumesOn,
+  onGoThere,
+  children,
+}: {
+  icon: IconName
+  title: string
+  resumesOn: string | null
+  onGoThere: (monday: string) => void
+  children?: ReactNode
+}) {
+  const { t } = useTranslation()
+  const text = useTimetableText()
+  return (
+    <EmptyState
+      icon={icon}
+      shape="clover4"
+      title={title}
+      action={
+        resumesOn && (
+          <Button
+            variant="tonal"
+            icon="arrowForward"
+            onClick={() => onGoThere(mondayOf(resumesOn))}
+          >
+            {t('week.goThere')}
+          </Button>
+        )
+      }
+    >
+      {resumesOn && (
+        <p className="m-0">{t('week.classesAgain', { day: text.longDate(resumesOn) })}</p>
+      )}
+      {children && <p className="m-0">{children}</p>}
+    </EmptyState>
   )
 }
 
