@@ -410,6 +410,20 @@ describe('a sequential quiz', () => {
     expect(session.snapshot().changedElsewhere).toBe(false)
   })
 
+  it('stays on a page that came up by itself just before Next was pressed', async () => {
+    const server = new QuizServer(null, 'autosubmit', true)
+    const session = open(server)
+    await wait(SECOND)
+    server.currentPage = 1
+    session.show(server.page())
+    await wait(200)
+    await session.moveOn(1)
+    expect([session.snapshot().page, server.currentPage]).toEqual([1, 1])
+    await wait(SECOND)
+    await session.moveOn(1)
+    expect(session.snapshot().page).toBe(2)
+  })
+
   it('stays on a page that has just come up when Next is pressed again', async () => {
     const server = new QuizServer(null, 'autosubmit', true)
     const session = open(server)
@@ -884,6 +898,31 @@ describe('when the time runs out', () => {
 })
 
 describe('the end with other devices', () => {
+  it('says that it is submitting only when it is', async () => {
+    const server = new QuizServer(start())
+    const session = open(server)
+    const said: unknown[] = []
+    session.subscribe(() => {
+      const { timeUp } = session.snapshot()
+      const now = [timeUp, server.calls.includes('finish')]
+      if (timeUp !== null && said.at(-1) !== timeUp) said.push(timeUp)
+      if (timeUp === 'soon') expect(now[1]).toBe(false)
+    })
+    server.slow.finish = [SECOND, 0]
+    await wait(80 * SECOND)
+    expect(said).toEqual(['soon', 'ending', 'auto'])
+  })
+
+  it('without a connection says so at once, also with nothing to send', async () => {
+    const server = new QuizServer(start())
+    const session = open(server)
+    await wait(50 * SECOND)
+    onlineManager.setOnline(false)
+    server.fault('quiz', 'gateway')
+    await wait(12 * SECOND)
+    expect(session.snapshot().timeUp).toBe('offline')
+  })
+
   /** When the attempt was handed in, in seconds after its end. */
   async function handedInAfter(server: QuizServer, end: number) {
     while (!server.calls.includes('finish') && Date.now() < end + 60 * SECOND) await wait(100)
@@ -970,6 +1009,23 @@ describe('a device that slept, or whose clock was changed', () => {
     expect([server.state, server.text(1)]).toEqual(['finished', 'after waking'])
   })
 
+  it('keeps the newest words when the time it asks for comes back slowly', async () => {
+    const server = new QuizServer(Date.now() + 600 * SECOND)
+    const session = open(server)
+    session.setDraft(1, text('old'))
+    await wait(5 * SECOND)
+    onlineManager.setOnline(false)
+    session.setDraft(1, text('old and new'))
+    await wait(5 * SECOND)
+    sleep(60 * SECOND)
+    // Asked before the save, answered after it.
+    server.slow.readPage = [0, 5 * SECOND]
+    server.slow.save = [SECOND, 0]
+    onlineManager.setOnline(true)
+    await wait(10 * SECOND)
+    expect([server.text(1), shown(session, 1)]).toEqual(['old and new', 'old and new'])
+  })
+
   it('hands in on time when nobody touched it since it woke, and nothing said that it did', async () => {
     const server = new QuizServer(start(), 'abandon')
     open(server)
@@ -1035,6 +1091,28 @@ describe('a quiz with a grace period', () => {
     expect([server.state, said]).toEqual(['overdue', ['grace']])
     expect(await session.submit()).toBe(true)
     expect(server.state).toBe('finished')
+  })
+
+  it('learns its end from the quiz when the attempt can’t be read as it begins', async () => {
+    const server = new QuizServer(start(), 'grace')
+    const session = open(server)
+    const said = read(session)
+    await wait(50 * SECOND)
+    server.fault('readPage', 'gateway')
+    await wait(40 * SECOND)
+    expect(Date.parse(session.snapshot().attempt.graceEndsAt!)).toBe(server.graceEndsAt)
+    await wait(12 * 60 * SECOND)
+    expect(said).toEqual(['grace', 'graceEnds', 'asking', 'abandon'])
+  })
+
+  it('takes a Submit in which the last answers were still on their way', async () => {
+    const server = new QuizServer(start(), 'grace')
+    const session = open(server)
+    await wait(59 * SECOND)
+    session.setDraft(1, text('the last word'))
+    await wait(500)
+    expect(await session.submit()).toBe(true)
+    expect([server.state, server.text(1)]).toEqual(['finished', 'the last word'])
   })
 
   it('isn’t over because the clock here was set forward', async () => {

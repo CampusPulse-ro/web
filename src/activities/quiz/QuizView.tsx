@@ -337,7 +337,7 @@ function AttemptCard({
   if (handIn) {
     body = (
       <p role="status" className="m-0 text-body-m text-live">
-        {t(rule === 'gracePeriod' ? 'quiz.timeUp.graceBegins' : 'quiz.timeUp.ending')}
+        {t(rule === 'gracePeriod' ? 'quiz.timeUp.graceBegins' : 'quiz.timeUp.soon')}
       </p>
     )
   } else if (running?.handIn && inApp) {

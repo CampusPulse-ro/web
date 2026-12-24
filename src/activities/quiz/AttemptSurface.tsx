@@ -105,7 +105,8 @@ export function AttemptSurface({
   const limit = span ? span * 1000 : null
   // A read can find the grace period begun before the clock here says so.
   const timeUp =
-    attempt.state === 'overdue' && (!state.timeUp || state.timeUp === 'ending')
+    attempt.state === 'overdue' &&
+    (!state.timeUp || state.timeUp === 'ending' || state.timeUp === 'soon')
       ? 'grace'
       : state.timeUp
   /** The end can't go out yet. */

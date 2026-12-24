@@ -16,7 +16,7 @@ const ASKED = [
 
 /** A quiz of two questions, one per page, with the student's attempt. */
 export class MadeUpQuiz {
-  state: 'none' | 'inProgress' | 'overdue' | 'finished' = 'none'
+  state: 'none' | 'inProgress' | 'overdue' | 'finished' | 'abandoned' = 'none'
   /** The attempt's time, from its start. */
   seconds: number | null = null
   /** After it, the time in which only the student submits. */
@@ -169,7 +169,8 @@ export class MadeUpQuiz {
 
   finish({ answers, confirm }: Finish): Schemas['CampusVirtualQuizAttemptFinish'] {
     this.take(answers)
-    this.state = this.graceSeconds === null || confirm ? 'finished' : 'overdue'
+    if (this.state !== 'abandoned')
+      this.state = this.graceSeconds === null || confirm ? 'finished' : 'overdue'
     return { attemptId: 7, state: this.state, quiz: this.quiz, leftOut: [] }
   }
 }

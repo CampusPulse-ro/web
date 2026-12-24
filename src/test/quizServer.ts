@@ -32,6 +32,8 @@ const refusal = (type: string, more: object = {}, status = 409) =>
   new ApiError(status, { type: `campus-virtual-${type}`, ...more })
 
 const MINUTE = 60_000
+/** The API takes the end this much early: its clock and a device's may differ. */
+const EARLY_MS = 5000
 
 /**
  * One attempt as the API and Moodle handle it, for the attempt's tests: text questions, by the API's
@@ -257,12 +259,13 @@ export class QuizServer {
     if (this.state === 'finished' || this.state === 'abandoned') return done()
     if (this.state === 'overdue') {
       if (!confirm) return done()
-      if (answers.length > 0) throw refusal('quiz-not-allowed', { refusal: 'overdue' })
+      // What changes in the grace period is refused; the last answers of one whose time was up are left out.
+      if (answers.length > 0 && !timeUp) throw refusal('quiz-not-allowed', { refusal: 'overdue' })
       this.state = 'finished'
       return done()
     }
     if (!timeUp) this.write(answers)
-    else if (!confirm && (this.endsAt === null || Date.now() < this.endsAt))
+    else if (!confirm && (this.endsAt === null || Date.now() < this.endsAt - EARLY_MS))
       throw refusal('quiz-not-allowed', {
         refusal: 'timeNotUp',
         endsAt: this.endsAt === null ? undefined : this.iso(this.endsAt),

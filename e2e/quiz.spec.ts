@@ -1,6 +1,6 @@
 import type { Locator, Page } from '@playwright/test'
 import { expect, openSignedIn, test } from './app.ts'
-import { teacher } from './data.ts'
+import { NOW, teacher } from './data.ts'
 
 /** Presses a button with the keyboard: what comes up has to take the focus itself. */
 async function press(button: Locator) {
@@ -74,6 +74,35 @@ test('in a quiz with a grace period, only the student submits', async ({ page, a
   await readStep(page)
   await press(dialog.getByRole('button', { name: 'Submit', exact: true }))
   await expect(page.getByRole('region', { name: '5 / 10' })).toBeFocused()
+})
+
+test('an attempt that didn’t count is told on any page', async ({ page, api }) => {
+  // The page was closed with the attempt running; nobody handed it in, and Campus Virtual closed it.
+  api.quiz.state = 'abandoned'
+  const running = {
+    cmid: 90,
+    attemptId: 7,
+    name: 'Lab quiz',
+    endsAt: NOW.getTime() - 600_000,
+    offset: 0,
+    timed: true,
+    grace: false,
+  }
+  await page.addInitScript(
+    (kept) => {
+      if ((globalThis as { origin?: string }).origin !== 'null')
+        localStorage.setItem('campuspulse.quiz.running', kept)
+    },
+    JSON.stringify([running]),
+  )
+  await openSignedIn(page, '/week')
+  const told = page.getByRole('dialog', { name: "Your attempt wasn't submitted in time" })
+  await expect(told).toContainText('“Lab quiz” ended while you were away from it')
+  const open = told.getByRole('button', { name: 'Open the quiz' })
+  await expect(open).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(told).toBeHidden()
+  await expect(page.getByText('Never submitted')).toBeVisible()
 })
 
 test('with an API that can’t see to its end, an attempt is taken on Campus Virtual', async ({

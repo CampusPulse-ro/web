@@ -2507,14 +2507,19 @@
       "handedIn": "Time's up in {{name}}. Your answers were submitted.",
       "abandoned": "Time ran out in {{name}}, and it can't be submitted any more.",
       "unknown": "Time ran out in {{name}} while CampusPulse was closed.",
-      "unsent_one": "Time's up in {{name}}. Your answer to question {{numbers}} may not have got in.",
-      "unsent_few": "Time's up in {{name}}. Your answers to questions {{numbers}} may not have got in.",
-      "unsent_other": "Time's up in {{name}}. Your answers to questions {{numbers}} may not have got in.",
       "look": "Look",
-      "reconnect": "Time's up in {{name}}. Connect to Campus Virtual again to submit your answers.",
-      "elsewhere_one": "{{name}} was submitted on another device. Your answer to question {{numbers}} may not have got in.",
-      "elsewhere_few": "{{name}} was submitted on another device. Your answers to questions {{numbers}} may not have got in.",
-      "elsewhere_other": "{{name}} was submitted on another device. Your answers to questions {{numbers}} may not have got in."
+      "reconnect": "Time's up in {{name}}. Connect to Campus Virtual again to submit your answers."
+    },
+    "ended": {
+      "submitted": "Your attempt was submitted",
+      "abandoned": "Your attempt wasn't submitted in time",
+      "over": "Your attempt has ended",
+      "away": "“{{name}}” ended while you were away from it.",
+      "awayAbandoned": "“{{name}}” ended while you were away from it, and this attempt doesn't count.",
+      "missing_one": "Your answer to question {{numbers}} may not have got in.",
+      "missing_few": "Your answers to questions {{numbers}} may not have got in.",
+      "missing_other": "Your answers to questions {{numbers}} may not have got in.",
+      "open": "Open the quiz"
     },
     "pageFailed": "Couldn't open that page. Try again.",
     "summaryFailed": "Couldn't read the attempt's summary. Try again.",
@@ -2559,6 +2564,7 @@
     "submitFailed": "Couldn't submit. Your answers are still here: try again.",
     "timeUp": {
       "ending": "Time's up. Submitting your answers…",
+      "soon": "Time's up. Your attempt is about to be submitted.",
       "auto": "Time's up. Your answers were submitted.",
       "autoSome": "Time's up. Your attempt was submitted.",
       "grace_one": "Time's up. You have {{count}} minute to submit.",

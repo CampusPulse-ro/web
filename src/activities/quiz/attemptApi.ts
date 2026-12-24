@@ -79,6 +79,8 @@ export const isChanged = (error: unknown) =>
  * answer that may not be saved. */
 export const saysHandIn = (error: unknown) =>
   quizProblemOf(error)?.type === 'campus-virtual-quiz-hand-in'
+/** When the attempt ends, by a refusal that says so (too early to hand in, or nothing else left). */
+export const endSaidBy = (error: unknown) => quizProblemOf(error)?.endsAt ?? null
 /** Refused because the attempt is over, or only its grace period is left. */
 export const saysOver = (error: unknown) =>
   ['notInProgress', 'overdue'].includes(refusalOf(error) ?? '')

@@ -53,9 +53,10 @@ async function tab() {
   vi.resetModules()
   const keeping = await import('./keeping')
   const running = await import('./running')
+  const { endedToRead, forgetEnded } = await import('./ended')
   const ended: unknown[] = []
   keeping.onEndedElsewhere((how) => ended.push(how))
-  return { ...keeping, ...running, ended }
+  return { ...keeping, ...running, endedToRead, forgetEnded, ended }
 }
 
 beforeEach(() => {
@@ -211,7 +212,7 @@ describe('a page that is opened again', () => {
     await wait(SECOND)
     expect(runningQuizzes()).toEqual([])
     // Asked to end once more, the API says that this answer isn't in.
-    expect(server.calls).toEqual(['readPage', 'finish'])
+    expect(server.calls).toEqual(['readPage', 'quiz', 'finish'])
     expect(ended).toEqual([{ ...QUIZ, how: 'elsewhere', unsent: ['1'] }])
   })
 
@@ -243,6 +244,20 @@ describe('a page that is opened again', () => {
     expect(ended).toHaveLength(1)
   })
 
+  it.each([
+    ['40 minutes behind', 40 * MINUTE],
+    ['40 minutes ahead', -40 * MINUTE],
+  ])('hands it in on time also with a clock that is %s', async (_, ahead) => {
+    server = new QuizServer(at(MINUTE), 'abandon')
+    server.ahead = ahead
+    await wait(54 * SECOND)
+    const { handInFound } = await tab()
+    const said = new Date(server.endsAt! + ahead).toISOString()
+    void handInFound(QUIZ, 7, said, 'autoAbandon')
+    await wait(20 * SECOND)
+    expect(server.state).toBe('finished')
+  })
+
   it('goes by the rule kept here when the quiz has closed, and doesn’t say it any more', async () => {
     server = new QuizServer(at(MINUTE), 'abandon')
     server.closes = true
@@ -267,9 +282,84 @@ describe('a page that is opened again', () => {
     const { handInFound } = await tab()
     void handInFound(QUIZ, 7, new Date(server.endsAt).toISOString(), 'autoSubmit')
     await wait(5 * SECOND)
-    expect(server.calls).toEqual([])
+    expect(server.calls).not.toContain('finish')
     await wait(2 * SECOND)
     expect([server.state, server.text(1)]).toEqual(['finished', 'kept'])
+  })
+
+  it.each([
+    ['just before the end it knows', 6 * SECOND, 5 * SECOND, true],
+    ['after it, with an answer', 5 * MINUTE, 7 * SECOND, true],
+    ['after it, with nothing to send', 5 * MINUTE, 7 * SECOND, false],
+  ])('waits for an end that was moved meanwhile: opened %s', async (_, more, before, hasKept) => {
+    server = new QuizServer(at(MINUTE))
+    if (hasKept) await closedWith('kept')
+    else {
+      const first = await tab()
+      first.takeAttempt(QUIZ, server.page())
+      await wait(SECOND)
+      vi.clearAllTimers()
+      locks.next(LOCK)
+    }
+    const known = server.endsAt!
+    server.endsAt = known + more
+    await wait((more < MINUTE ? known : server.endsAt) - Date.now() - before)
+    const { resumeAttempts } = await tab()
+    resumeAttempts()
+    // On the phone the student writes until the end.
+    await wait(server.endsAt - Date.now() - SECOND)
+    server.elsewhere(2, 'the last word')
+    expect(server.state).toBe('inProgress')
+    await wait(20 * SECOND)
+    expect([server.state, server.text(1), server.text(2)]).toEqual([
+      'finished',
+      hasKept ? 'kept' : '',
+      'the last word',
+    ])
+  })
+
+  describe('and finds that it doesn’t count: always told', () => {
+    it.each([
+      ['with everything saved', 'abandon', false],
+      ['with an answer that wasn’t', 'abandon', true],
+      ['closed in its grace period', 'grace', false],
+    ] as const)('%s', async (_, rule, hasUnsent) => {
+      server = new QuizServer(at(MINUTE), rule)
+      if (hasUnsent) await closedWith('kept')
+      else {
+        const first = await tab()
+        first.takeAttempt(QUIZ, server.page())
+        await wait(rule === 'grace' ? 80 * SECOND : SECOND)
+        vi.clearAllTimers()
+        locks.next(LOCK)
+      }
+      await wait(20 * MINUTE)
+      server.state = 'abandoned'
+      const { resumeAttempts, runningQuizzes, ended, endedToRead } = await tab()
+      resumeAttempts()
+      await wait(5 * SECOND)
+      const told = { ...QUIZ, how: 'abandoned', unsent: hasUnsent ? ['1'] : [] }
+      expect(ended).toEqual([told])
+      expect(runningQuizzes()).toEqual([])
+      // Also on a page opened later, until the student has read it.
+      expect(endedToRead()).toEqual(told)
+      const later = await tab()
+      expect(later.endedToRead()).toEqual(told)
+      later.forgetEnded(QUIZ.cmid)
+      expect(later.endedToRead()).toBeNull()
+    })
+
+    it('also when the quiz’s card can’t be read at first', async () => {
+      server = new QuizServer(at(MINUTE), 'abandon')
+      await closedWith('kept')
+      await wait(20 * MINUTE)
+      server.state = 'abandoned'
+      server.fault('quiz', 'gateway')
+      const { resumeAttempts, ended } = await tab()
+      resumeAttempts()
+      await wait(5 * SECOND)
+      expect(ended).toEqual([{ ...QUIZ, how: 'abandoned', unsent: ['1'] }])
+    })
   })
 
   it('without a connection, goes on as soon as there is one', async () => {

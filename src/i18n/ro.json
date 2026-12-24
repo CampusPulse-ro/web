@@ -2507,14 +2507,19 @@
       "handedIn": "A expirat timpul la {{name}}. Răspunsurile tale au fost trimise.",
       "abandoned": "A expirat timpul la {{name}} și nu se mai poate trimite.",
       "unknown": "A expirat timpul la {{name}} cât timp CampusPulse era închis.",
-      "unsent_one": "A expirat timpul la {{name}}. Răspunsul tău la întrebarea {{numbers}} poate nu a ajuns.",
-      "unsent_few": "A expirat timpul la {{name}}. Răspunsurile tale la întrebările {{numbers}} poate nu au ajuns.",
-      "unsent_other": "A expirat timpul la {{name}}. Răspunsurile tale la întrebările {{numbers}} poate nu au ajuns.",
       "look": "Vezi",
-      "reconnect": "A expirat timpul la {{name}}. Conectează din nou Campus Virtual ca să trimitem răspunsurile.",
-      "elsewhere_one": "{{name}}: încercarea a fost trimisă de pe alt dispozitiv. Răspunsul tău la întrebarea {{numbers}} poate nu a ajuns.",
-      "elsewhere_few": "{{name}}: încercarea a fost trimisă de pe alt dispozitiv. Răspunsurile tale la întrebările {{numbers}} poate nu au ajuns.",
-      "elsewhere_other": "{{name}}: încercarea a fost trimisă de pe alt dispozitiv. Răspunsurile tale la întrebările {{numbers}} poate nu au ajuns."
+      "reconnect": "A expirat timpul la {{name}}. Conectează din nou Campus Virtual ca să trimitem răspunsurile."
+    },
+    "ended": {
+      "submitted": "Încercarea ta a fost trimisă",
+      "abandoned": "Încercarea ta nu a fost trimisă la timp",
+      "over": "Încercarea ta s-a încheiat",
+      "away": "„{{name}}” s-a încheiat cât erai în altă parte.",
+      "awayAbandoned": "„{{name}}” s-a încheiat cât erai în altă parte, iar încercarea nu contează.",
+      "missing_one": "Răspunsul tău la întrebarea {{numbers}} poate nu a ajuns.",
+      "missing_few": "Răspunsurile tale la întrebările {{numbers}} poate nu au ajuns.",
+      "missing_other": "Răspunsurile tale la întrebările {{numbers}} poate nu au ajuns.",
+      "open": "Deschide testul"
     },
     "pageFailed": "Pagina nu s-a putut deschide. Încearcă din nou.",
     "summaryFailed": "Rezumatul încercării nu s-a putut citi. Încearcă din nou.",
@@ -2559,6 +2564,7 @@
     "submitFailed": "Nu s-a putut trimite. Răspunsurile tale sunt tot aici: încearcă din nou.",
     "timeUp": {
       "ending": "Timpul a expirat. Trimitem răspunsurile…",
+      "soon": "Timpul a expirat. Încercarea se trimite imediat.",
       "auto": "Timpul a expirat. Răspunsurile au fost trimise.",
       "autoSome": "Timpul a expirat. Încercarea a fost trimisă.",
       "grace_one": "Timpul a expirat. Mai ai {{count}} minut să trimiți.",
