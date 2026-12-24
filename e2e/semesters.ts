@@ -106,6 +106,7 @@ export class MadeUpSemesters {
       offeredSlotId,
       noLongerOffered: false,
       fromAnotherSemester: !this.here.some(({ id }) => id === subjectId),
+      pickTimeAgain: false,
     }))
   }
 

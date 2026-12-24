@@ -3,6 +3,7 @@ import { cvProblemOf, useCvAssignmentList, useCvDeadlines } from '../api/useCamp
 import { useDeadlines } from '../api/useDeadlines'
 import { useAuth } from '../auth'
 import { useMinute } from '../i18n/format'
+import { emptinessOf } from './howRead'
 import type { InfoProblem } from './info'
 import { mergeDue, pastAssignments } from './items'
 
@@ -53,5 +54,8 @@ export function useDueItems({ past = false }: { past?: boolean } = {}) {
     )
     return pastAssignments(list.data, listed, now)
   }, [past, usable, items, list.data, now])
-  return { items, ended, own, cv, cvProblem, linked, now }
+  const source = !linked ? 'unlinked' : usable ? cv : 'notConnected'
+  /** What it says that there is no deadline: "nothing" only when both were just read. */
+  const empty = emptinessOf(own, source, now)
+  return { items, ended, own, cv, cvProblem, empty, linked, now }
 }

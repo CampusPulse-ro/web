@@ -10,7 +10,7 @@ import { rememberActivity } from '../activities/hints'
 import { cachedPanelInfo } from '../activities/info'
 import { bucketOf, buckets, lateFirst, type Bucket, type DueItem } from '../activities/items'
 import { useDueItems } from '../activities/useDueItems'
-import { activityUrl } from '../activities/links'
+import { openDueOutside } from '../activities/useOpenDue'
 import { isRef, type PanelRef } from '../activities/refs'
 import type { Deadline } from '../api/client'
 import { cvProblemOf } from '../api/useCampusVirtualActivities'
@@ -20,6 +20,7 @@ import { useWaitMessage } from '../auth/codeFlow'
 import { AccountButton } from '../components/AccountButton'
 import { Button } from '../components/Button'
 import { DeadlineRow } from '../components/DeadlineRow'
+import { NothingDue } from '../components/DueRows'
 import { EmptyState } from '../components/EmptyState'
 import { LoadError, NothingSaved } from '../components/LoadStates'
 import { waitingOffline } from '../api/queryState'
@@ -58,7 +59,7 @@ export function DeadlinesPage() {
   const page = usePageArea()
   const ws = useWorkspace()
   const navigate = useNavigate()
-  const { items, ended, own, cv, now } = useDueItems({ past: true })
+  const { items, ended, own, cv, empty, now } = useDueItems({ past: true })
   const twoPanes = page.wide && !compact
   const wanted = selectedParam && isRef(selectedParam) ? selectedParam : null
   // The detail pane shows the chosen one, else the student's own that the list shows first. Never a Campus Virtual one the student didn't choose: opening its panel reads it there,
@@ -89,15 +90,7 @@ export function DeadlinesPage() {
     if (item.source === 'cv') rememberActivity(item.deadline)
     if (!item.ref) {
       // A Campus Virtual deadline without an activity (a course or site event): its page there.
-      if (item.source === 'cv') {
-        const url = activityUrl({
-          module: item.deadline.module,
-          cmid: item.deadline.cmid,
-          link: item.deadline.url,
-          courseId: item.deadline.course?.id,
-        })
-        if (url) openOutside(url)
-      }
+      if (item.source === 'cv') openDueOutside(item)
       return
     }
     if (twoPanes) {
@@ -112,6 +105,7 @@ export function DeadlinesPage() {
       ended={ended}
       own={own}
       cv={cv}
+      empty={empty}
       selected={selectedRef}
       onOpen={open}
       twoPanes={twoPanes}
@@ -146,6 +140,7 @@ function DeadlinesList({
   ended,
   own,
   cv,
+  empty,
   selected,
   onOpen,
   twoPanes,
@@ -155,6 +150,7 @@ function DeadlinesList({
   ended: DueItem[]
   own: ReturnType<typeof useDueItems>['own']
   cv: ReturnType<typeof useDueItems>['cv']
+  empty: ReturnType<typeof useDueItems>['empty']
   selected: PanelRef | null
   onOpen: (item: DueItem, from: HTMLElement) => void
   twoPanes: boolean
@@ -188,6 +184,8 @@ function DeadlinesList({
   const linked = user?.uptLinked ?? false
   const cvProblem = linked ? cvProblemOf(cv.error) : 'notLinked'
   const cvShown = linked && cv.data !== undefined && cvProblem !== 'notConnected'
+  /** Its first read, or a list with nothing in it that is too old to say so. */
+  const isCvAwaited = cv.isPending || (items.length === 0 && empty === 'waiting')
   const isClosed = (item: DueItem) => item.source === 'cv' && item.closed
   const open = items.filter((item) => !item.done && !isClosed(item))
   // Done: ticked off ahead of the date. Past (#185): every deadline whose date has gone that
@@ -300,26 +298,35 @@ function DeadlinesList({
         ) : items.length === 0 && ended.length === 0 && linked && waitingOffline(cv) ? (
           // Campus Virtual's part waits for a connection: not "No deadlines yet" before it's in.
           <NothingSaved />
-        ) : items.length === 0 && ended.length === 0 && !(linked && cv.isPending) ? (
+        ) : items.length === 0 && ended.length === 0 && empty !== 'waiting' ? (
           <EmptyState
             icon="checklist"
-            title={t('deadlines.emptyTitle')}
+            title={
+              empty === 'saved'
+                ? t('deadlines.nothingSaved')
+                : empty === 'own'
+                  ? t('deadlines.nothingOwn')
+                  : t('deadlines.emptyTitle')
+            }
             action={
               <Button icon="add" onClick={add}>
                 {t('deadlines.add')}
               </Button>
             }
           >
-            {cvShown ? t('deadlines.emptyBodyBoth') : t('deadlines.emptyBody')}
+            {empty === 'nothing' ? t('deadlines.emptyBodyBoth') : t('deadlines.emptyBody')}
           </EmptyState>
         ) : (
           <>
-            {linked && cv.isPending && cv.fetchStatus === 'fetching' && (
+            {linked && cv.fetchStatus === 'fetching' && isCvAwaited && (
               <ListSkeleton label={t('deadlines.loadingCv')} />
             )}
-            {open.length === 0 && !(linked && cv.isPending) && (
-              <EmptyState icon="celebration" shape="sunny" title={t('deadlines.allDone')} />
-            )}
+            {open.length === 0 &&
+              (empty === 'nothing' || empty === 'unlinked' ? (
+                <EmptyState icon="celebration" shape="sunny" title={t('deadlines.allDone')} />
+              ) : (
+                <NothingDue empty={empty}>{t('deadlines.allDone')}</NothingDue>
+              ))}
             <AnimatePresence initial={false}>
               {buckets.map((bucket) => {
                 const group = grouped.get(bucket)

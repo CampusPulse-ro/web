@@ -32,7 +32,7 @@ const day = 86_400_000
 /** Overdue work still open goes back this far; Moodle's own timeline looks back 14 days. */
 const lookBack = 30 * day
 /** The rest of the semester and the exams (the API takes at most a year). */
-const lookAhead = 180 * day
+export const LOOKS_AHEAD_MS = 180 * day
 /** Campus Virtual answers at most this many entries, oldest first (the API's `MaxEvents`). */
 const timelineLimit = 50
 
@@ -70,7 +70,7 @@ export function useCvDeadlines(enabled: boolean) {
       const now = Date.now()
       const [late, ahead] = await Promise.all([
         readTimeline(now - lookBack, now, signal),
-        readTimeline(now, now + lookAhead, signal),
+        readTimeline(now, now + LOOKS_AHEAD_MS, signal),
       ])
       const known = new Set(late.map((deadline) => deadline.id))
       return [...late, ...ahead.filter((deadline) => !known.has(deadline.id))]

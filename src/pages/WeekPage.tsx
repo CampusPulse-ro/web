@@ -3,11 +3,13 @@ import { waitingOffline } from '../api/queryState'
 import { AnimatePresence, m } from 'motion/react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
-import { useNavigate, useSearchParams } from 'react-router-dom'
-import { useDeadlines } from '../api/useDeadlines'
+import { useSearchParams } from 'react-router-dom'
+import { isOpen } from '../activities/items'
+import { useDueItems } from '../activities/useDueItems'
+import { LOOKS_AHEAD_MS } from '../api/useCampusVirtualActivities'
 import { AccountButton } from '../components/AccountButton'
 import { Button } from '../components/Button'
-import { DeadlineRow } from '../components/DeadlineRow'
+import { DueRows } from '../components/DueRows'
 import { EmptyState } from '../components/EmptyState'
 import { Icon } from '../components/Icon'
 import { IconButton } from '../components/IconButton'
@@ -22,7 +24,7 @@ import { useWindowClass } from '../design/media'
 import { usePageArea } from '../workspace/context'
 import { springs } from '../design/motion'
 import { WeekTitleCompanion, WeekTitlePart, WeekTitleTail } from '../timetable/WeekTitle'
-import { campusDate, useMinute } from '../i18n/format'
+import { campusDate } from '../i18n/format'
 import { useMyTimetable, useSemester, useSettings } from '../timetable/api'
 import { ClassPanelHost } from '../timetable/ClassPanel'
 import { useClassParam } from '../timetable/classParam'
@@ -385,37 +387,28 @@ function WeekSummary({ classes }: { classes: Cls[] }) {
   )
 }
 
-/** The student's own deadlines due this week. */
+/** What is due in the week: the student's own deadlines and Campus Virtual's. */
 function WeekDue({ from, to, current }: { from: string; to: string; current: boolean }) {
   const { t } = useTranslation()
-  const navigate = useNavigate()
-  const deadlines = useDeadlines()
-  const now = useMinute()
-  const due = (deadlines.data ?? [])
-    .filter((d) => !d.done)
-    .filter((d) => {
-      const day = campusDate(Date.parse(d.dueAt))
-      return day >= from && day <= to
-    })
-    .sort((a, b) => a.dueAt.localeCompare(b.dueAt))
-  if (!deadlines.data) return null
+  const due = useDueItems()
+  const inWeek = due.items.filter((item) => {
+    const day = campusDate(item.dueAt)
+    return isOpen(item) && day >= from && day <= to
+  })
+  // Of a week that is over, or further away than Campus Virtual was asked about, no deadline says nothing.
+  const isAsked = to >= campusDate(due.now) && Date.parse(to) < due.now + LOOKS_AHEAD_MS
+  if (inWeek.length === 0 && !isAsked) return null
   return (
-    <>
-      <SectionTitle>{t(current ? 'week.dueThisWeek' : 'week.dueThatWeek')}</SectionTitle>
-      {due.length === 0 ? (
-        <p className="m-0 px-1 text-body-m text-on-surface-variant">
-          {t(current ? 'week.nothingDue' : 'week.nothingDueThatWeek')}
-        </p>
-      ) : (
-        <List>
-          {due.map((d) => (
-            <li key={d.id}>
-              <DeadlineRow deadline={d} now={now} onOpen={() => navigate('/deadlines')} />
-            </li>
-          ))}
-        </List>
-      )}
-    </>
+    <section aria-labelledby="week-due">
+      <SectionTitle id="week-due">
+        {t(current ? 'week.dueThisWeek' : 'week.dueThatWeek')}
+      </SectionTitle>
+      <DueRows
+        due={due}
+        items={inWeek}
+        nothing={t(current ? 'week.nothingDue' : 'week.nothingDueThatWeek')}
+      />
+    </section>
   )
 }
 
