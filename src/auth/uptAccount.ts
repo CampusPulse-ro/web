@@ -4,9 +4,11 @@
  * (`409 upt-previously-linked`): they choose to reconnect it to that account (a code goes to its
  * email) or to make a new account. Free of React and MSAL, so the flow can be checked on its own.
  */
-import { ApiError, api, unwrap, type TokenResponse, type ProblemType } from '../api/client'
+import { ApiError, api, unwrap, type Me, type TokenResponse, type ProblemType } from '../api/client'
 import type { Language } from '../i18n'
 import { emailHintOf, sentCodeOf, type SentCode } from './codes'
+import type { MicrosoftToken } from './msal'
+import type { UptLink } from './types'
 
 export type MicrosoftSignIn =
   | { kind: 'signedIn'; tokens: TokenResponse }
@@ -103,4 +105,62 @@ export async function createNewAccount(accessToken: string): Promise<TokenRespon
   const result = await signInWithMicrosoft(accessToken, true)
   if (result.kind === 'signedIn') return result.tokens
   throw new Error('The API asked to reconnect after createNew')
+}
+
+// ── Linking a UPT account to the one signed in (api #263) ──
+
+/** `POST /me/identities/upt-microsoft`: the account with UPT linked, or the link that waits for a code
+ * from the account's email, so that nobody links theirs in a session left open. */
+export async function linkMicrosoft(accessToken: string): Promise<Me | UptLink> {
+  try {
+    return unwrap(await api.POST('/me/identities/upt-microsoft', { body: { accessToken } }))
+  } catch (err) {
+    if (!isType(err, 'link-code-required')) throw err
+    return { accessToken, emailHint: emailHintOf(err.body) }
+  }
+}
+
+/** `POST …/link/start`: emails the code. None is needed any more: the account is linked then. */
+export async function startLink(link: UptLink, language: Language) {
+  try {
+    const sent = unwrap(
+      await api.POST('/me/identities/upt-microsoft/link/start', { body: { language } }),
+    )
+    return { kind: 'sent' as const, ...sent }
+  } catch (err) {
+    if (!isType(err, 'link-code-not-needed')) throw err
+    const body = { accessToken: link.accessToken }
+    const me = unwrap(await api.POST('/me/identities/upt-microsoft', { body }))
+    return { kind: 'linked' as const, me }
+  }
+}
+
+/** The code stays good, and is asked for again: Microsoft's window had to open once more, and was closed. */
+export class MicrosoftAgainError extends Error {}
+
+/**
+ * `POST …/link/verify`: links with the code. Microsoft's answer from the first step works for about an
+ * hour; after that its window opens once more (`signInAgain`; `link` then has the new one), and the code
+ * stays good.
+ */
+export async function linkWithCode(
+  link: UptLink,
+  code: string,
+  signInAgain: () => Promise<MicrosoftToken>,
+): Promise<Me> {
+  const verify = async () =>
+    unwrap(
+      await api.POST('/me/identities/upt-microsoft/link/verify', {
+        body: { accessToken: link.accessToken, code },
+      }),
+    )
+  try {
+    return await verify()
+  } catch (err) {
+    if (!isType(err, 'microsoft-token-invalid')) throw err
+    const again = await signInAgain()
+    if (again.kind !== 'token') throw new MicrosoftAgainError()
+    link.accessToken = again.accessToken
+    return verify()
+  }
 }

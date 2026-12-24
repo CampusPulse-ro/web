@@ -3,6 +3,7 @@ import { ApiError } from '../api/client'
 import { useDateTimeFormat } from '../i18n/format'
 import { emailHintOf, uptLinkedOf } from './codes'
 import { isUnreachable } from './problems'
+import { MicrosoftAgainError } from './uptAccount'
 
 export { looksLikeEmail, sentCodeOf, type SentCode } from './codes'
 
@@ -103,6 +104,8 @@ export function useCodeRefusal() {
           return { field: null, message: t('signIn.reconnect.alreadyLinked') }
       }
     }
+    if (err instanceof MicrosoftAgainError)
+      return { field: null, message: t('account.upt.signInAgain') }
     if (isUnreachable(err)) return { field: null, message: t('signIn.problems.unreachable') }
     return { field: null, message: t('signIn.problems.unknown') }
   }

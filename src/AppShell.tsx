@@ -8,6 +8,7 @@ import { PageLoading } from './components/PageLoading'
 import { ProtectedRoute, useAuth } from './auth'
 import { useAccountLanguage } from './auth/accountLanguage'
 import { QuizNotices } from './activities/quiz/QuizNotices'
+import { LinkUptCode } from './auth/LinkUptCode'
 import { CampusVirtualOffer } from './campusVirtual/CampusVirtualConnect'
 import { Avatar } from './components/Avatar'
 import { Logo } from './components/Logo'
@@ -119,6 +120,7 @@ function Shell() {
       {/* An opened screen has it at its own foot. */}
       {compact && !screenOpen && <RunningQuizChip as="chip" />}
       <CampusVirtualOffer />
+      <LinkUptCode />
       <UnsentNotice />
       <QuizNotices />
     </>

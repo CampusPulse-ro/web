@@ -211,6 +211,8 @@
       "unlinkBodyCampusVirtual": "De acum te vei conecta cu {{email}}. Termenele și setările rămân. Se deconectează și Campus Virtual: se conectează prin contul tău UPT.",
       "cancel": "Anulează",
       "codeFirst": "Adresa de email a contului s-a schimbat de curând. Trimitem un cod la <email>{{email}}</email>, adresa pe care o avea înainte, ca să știm că ești tu.",
+      "linkCode": "Ca să asociem contul UPT, verificăm întâi că ești tu: trimitem un cod la <email>{{email}}</email>, adresa contului tău.",
+      "signInAgain": "Mai trebuie să te conectezi o dată la UPT. Codul e încă bun: scrie-l din nou.",
       "tooSoon": "Adresa de email a contului s-a schimbat de curând, așa că asocierea cu UPT nu se poate elimina încă.",
       "tooSoonUntil": "Adresa de email a contului s-a schimbat de curând. Poți elimina asocierea cu UPT din {{date}}.",
       "unlinkConfirm": "Elimină asocierea"
