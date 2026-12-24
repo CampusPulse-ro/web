@@ -185,7 +185,7 @@ export function DeadlineSheet({
               </p>
             ) : (
               <p id={dueId} className="m-0 text-body-s text-on-surface-variant">
-                {t('deadlines.form.campusTime')}
+                {t('deadlines.form.campusTime')} {t('deadlines.form.noNotification')}
               </p>
             )}
           </fieldset>

@@ -37,6 +37,7 @@ import {
 import { coursePath } from '../courses/model'
 import { AnnouncementsChip } from '../courses/Announcements'
 import { CourseSearch } from '../courses/CourseSearch'
+import { dueNext } from '../activities/items'
 import { useCourseDue, useDueLine } from '../courses/due'
 import { academicYear } from '../courses/format'
 import { TimetableSubjects } from '../courses/TimetableSubjects'
@@ -273,7 +274,7 @@ function useFacts() {
     const look = looks(course)
     const coming = classes.of(course, course.code.code)
     const next = coming[0] ?? null
-    const first = due.of(course.id)[0] ?? null
+    const first = dueNext(due.of(course.id), due.now)
     return {
       course,
       look,

@@ -16,8 +16,11 @@ import { campusDate, daysBetween, useMinute } from '../../i18n/format'
 import { CourseAvatar } from '../CourseAvatar'
 import { useCourseLooks } from '../courseLook'
 import { CvNotice } from '../CvNotice'
+import { useWorkspace } from '../../workspace/context'
+import { cmRef } from '../refs'
 import { useRelativeAgo } from './ago'
 import { DiscussionView } from './DiscussionView'
+import { hasOlder } from './older'
 
 type Bucket = 'today' | 'week' | 'earlier'
 
@@ -171,6 +174,9 @@ export function NewsView({ courseId }: { courseId: number | null }) {
           )
         })
       )}
+      {data && items.length > 0 && hasOlder(data) && (
+        <Older forumCmid={course === null ? null : items[0].forumCmid} />
+      )}
       {newCount > 0 && (
         <Button
           variant="text"
@@ -193,5 +199,24 @@ export function NewsView({ courseId }: { courseId: number | null }) {
         </Button>
       )}
     </div>
+  )
+}
+
+/** The list ends, and there are older ones: in one course's announcements forum (`forumCmid`), which opens
+ * in place with all of them; of several courses, on Campus Virtual. */
+function Older({ forumCmid }: { forumCmid: number | null }) {
+  const { t } = useTranslation()
+  const ws = useWorkspace()
+  if (forumCmid === null)
+    return <p className="m-0 px-1 text-body-m text-on-surface-variant">{t('news.older')}</p>
+  return (
+    <Button
+      variant="text"
+      icon="history"
+      className="-ml-3 self-start"
+      onClick={(event) => ws.open(cmRef(forumCmid), event.currentTarget)}
+    >
+      {t('news.showOlder')}
+    </Button>
   )
 }

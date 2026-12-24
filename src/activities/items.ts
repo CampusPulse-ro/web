@@ -158,6 +158,12 @@ export function dueSoon(items: DueItem[], now: number, count = 3): DueItem[] {
   return [...late.slice(-room), ...ahead].slice(0, count)
 }
 
+/** What one course wants next (`items` soonest first): what is due next, and only when nothing is, the late
+ * one that passed last. An old one that can still be handed in doesn't hide the next. */
+export function dueNext<Item extends { dueAt: number }>(items: Item[], now: number): Item | null {
+  return items.find((item) => item.dueAt >= now) ?? items.at(-1) ?? null
+}
+
 /** Late ones shown on Deadlines before "Show all": an assignment without a cut-off stays late for
  * good, and a semester of them would hide what is due next (the phone app's rule too). */
 const LATE_SHOWN = 3

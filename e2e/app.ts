@@ -34,6 +34,9 @@ export class MadeUpApi {
   me = data.me
   semester = data.semester
   classes = data.classes
+  /** What the timetable says beside its classes. */
+  timetableSays: Partial<ReturnType<typeof data.timetable>> = {}
+  news: ReturnType<typeof data.announcements> = data.announcements(0)
   refreshes = 0
   /** Unlinking UPT asks for a code first. */
   unlinkNeedsCode = false
@@ -150,8 +153,10 @@ export class MadeUpApi {
       this.timetableLoaded ? this.semesters.programmes(query.get('semesterId')) : NOT_THERE,
     'GET /timetable/groups/:id/choices': ({ path }) =>
       this.offersSubjects ? this.semesters.choices(path[2]) : [],
-    'GET /me/timetable': ({ query }) =>
-      data.timetable(query.get('from') ?? '', query.get('to') ?? '', this.classes),
+    'GET /me/timetable': ({ query }) => ({
+      ...data.timetable(query.get('from') ?? '', query.get('to') ?? '', this.classes),
+      ...this.timetableSays,
+    }),
     'GET /me/deadlines': () => this.deadlines,
     'POST /me/deadlines': ({ body }) => {
       const added = {
@@ -204,11 +209,7 @@ export class MadeUpApi {
       takenAt: data.NOW.toISOString(),
     }),
     'POST /me/campus-virtual/courses/:id/visits': () => null,
-    'GET /me/campus-virtual/announcements': () => ({
-      items: [],
-      courses: [],
-      asOf: data.NOW.toISOString(),
-    }),
+    'GET /me/campus-virtual/announcements': () => this.news,
     'GET /me/campus-virtual/signups': () => ({
       items: this.signups,
       asOf: data.NOW.toISOString(),

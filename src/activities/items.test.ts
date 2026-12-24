@@ -1,7 +1,15 @@
 import { describe, expect, it } from 'vitest'
 import type { Deadline } from '../api/client'
 import type { CvAssignment, CvDeadline } from '../api/useCampusVirtualActivities'
-import { bucketOf, dueSoon, lateFirst, mergeDue, pastAssignments, type DueItem } from './items'
+import {
+  bucketOf,
+  dueNext,
+  dueSoon,
+  lateFirst,
+  mergeDue,
+  pastAssignments,
+  type DueItem,
+} from './items'
 
 const DAY = 86_400_000
 const now = Date.parse('2026-12-15T12:00:00Z') // a Tuesday, 14:00 on campus
@@ -106,6 +114,15 @@ describe('Today’s “Due soon”', () => {
       assignments,
     })
     expect(keys(dueSoon(items, now))).toEqual(['own:open'])
+  })
+})
+
+describe('what a course wants next', () => {
+  it('is the next one due, and only when there is none the late one that passed last', () => {
+    const at = (...days: number[]) => days.map((day) => ({ dueAt: now + day * DAY }))
+    expect(dueNext(at(-60, -2, 1, 5), now)).toEqual({ dueAt: now + DAY })
+    expect(dueNext(at(-60, -2), now)).toEqual({ dueAt: now - 2 * DAY })
+    expect(dueNext([], now)).toBeNull()
   })
 })
 

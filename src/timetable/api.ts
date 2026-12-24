@@ -16,6 +16,7 @@ import { api, unwrap } from '../api/client'
 import { queryClient } from '../api/queryClient'
 import type { components } from '../api/schema'
 import { addDays, BLOCK_DAYS, blocksCovering } from './dates'
+import { importedAt, toPickAgain } from './loaded'
 
 type Schemas = components['schemas']
 export type ActivityKind = Schemas['ActivityKind']
@@ -29,6 +30,7 @@ export type Semester = Schemas['SemesterResponse']
 export type StudentSettings = Schemas['StudentSettingsResponse']
 export type StudentSubject = Schemas['StudentSubjectResponse']
 export type StudyGroup = Schemas['StudyGroupResponse']
+export type SubjectToPick = Schemas['SubjectToPick']
 export type TimetableNote = Schemas['TimetableNoteResponse']
 type TimetableBlock = Schemas['TimetableResponse']
 
@@ -56,18 +58,20 @@ function askAgainWhenNone<T>(query: UseQueryResult<T>, none: (data: T) => boolea
 const noSemester = (semester: Semester | null) => semester === null
 const noProgrammes = (programmes: Programme[]) => programmes.length === 0
 
+const semesterQuery = queryOptions({
+  queryKey: ['semester', 'current'],
+  queryFn: async ({ signal }) => {
+    const result = await api.GET('/semesters/current', { signal })
+    return result.response.status === 404 ? null : unwrap(result)
+  },
+  staleTime: ({ state }) => (state.data ? hour : 0),
+})
+
 /** `GET /semesters/current`; `null` when no semester has been imported yet (404). */
-export function useSemester() {
-  const query = useQuery({
-    queryKey: ['semester', 'current'],
-    queryFn: async ({ signal }) => {
-      const result = await api.GET('/semesters/current', { signal })
-      return result.response.status === 404 ? null : unwrap(result)
-    },
-    staleTime: ({ state }) => (state.data ? hour : 0),
-  })
-  return askAgainWhenNone(query, noSemester)
-}
+export const useSemester = () => askAgainWhenNone(useQuery(semesterQuery), noSemester)
+
+/** The same outside a component; also `null` when it can't be read. */
+export const fetchSemester = () => queryClient.fetchQuery(semesterQuery).catch(() => null)
 
 /** `GET /timetable/programmes`: programmes → years → groups, this semester's or `semesterId`'s; empty
  * without a semester (404). */
@@ -130,6 +134,10 @@ export function useMyTimetable(from: string, to: string, { enabled = true } = {}
       return {
         /** Everything asked for is here (maybe from the saved copy). */
         data: complete ? { occurrences, notes } : undefined,
+        /** The chosen subjects whose time an import took away: they aren't in it until it is picked again. */
+        pickTimeAgain: toPickAgain(loaded),
+        /** When the faculty's workbook with this day's classes was loaded; null: not said. */
+        importedAt: (day: string) => importedAt(loaded, day),
         isPending: results.some((result) => result.isPending),
         isError: results.some((result) => result.isError),
         isFetching: results.some((result) => result.isFetching),

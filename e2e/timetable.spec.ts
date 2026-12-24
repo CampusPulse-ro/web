@@ -51,3 +51,24 @@ test('after the last teaching week, a day without classes isn’t called free', 
   await expect(card).toContainText("CampusPulse doesn't have your exam dates.")
   await expect(card).not.toContainText('free')
 })
+
+test('Today says when the timetable was loaded, and that a picked time has moved', async ({
+  page,
+  api,
+}) => {
+  await openSignedIn(page, '/today')
+  await expect(page.getByText('From the official timetable. Updated at 11:30.')).toBeVisible()
+  api.timetableSays = {
+    importedAt: '2026-10-03T08:00:00Z',
+    pickTimeAgain: [{ subjectId: 'x', name: 'Software testing and quality', shortName: 'STQ' }],
+  }
+  await page.getByRole('button', { name: 'Refresh', exact: true }).click()
+  await expect(page.getByText('Faculty timetable as loaded on 3 Oct 2026.')).toBeVisible()
+  await expect(page.getByText('Updated at 11:30')).toHaveCount(0)
+  const moved = page.getByText('STQ: your class time changed. Pick a new one.')
+  await expect(moved).toBeVisible()
+  await page.goto('/week')
+  await expect(moved).toBeVisible()
+  await page.getByRole('link', { name: 'Pick a time' }).click()
+  await expect(page).toHaveURL(/\/profile\/subjects$/)
+})

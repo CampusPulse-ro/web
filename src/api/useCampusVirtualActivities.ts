@@ -3,6 +3,8 @@ import { api, ApiError, unwrap } from './client'
 import { ONLY_WHEN_OPENED } from './comingBack'
 import { useOnShow } from './onShow'
 import type { components } from './schema'
+import { fetchSemester } from '../timetable/api'
+import { lateFrom, readTimeline } from './timeline'
 import { cvCourseListKey, fetchCvCourseList, type CvCourseList } from './useCvCourses'
 
 /** One of the student's Campus Virtual deadlines (Moodle's timeline: what still asks for action). */
@@ -28,39 +30,14 @@ export const cvDeadlinesKey = [root, 'deadlines'] as const
 export const cvAssignmentKey = (courseId: number | null, assignmentId: number | null) =>
   [root, 'assignment', courseId, assignmentId] as const
 
-const day = 86_400_000
-/** Overdue work still open goes back this far; Moodle's own timeline looks back 14 days. */
-const lookBack = 30 * day
 /** The rest of the semester and the exams (the API takes at most a year). */
-export const LOOKS_AHEAD_MS = 180 * day
-/** Campus Virtual answers at most this many entries, oldest first (the API's `MaxEvents`). */
-const timelineLimit = 50
-
-/** The timeline from `from` to `to`: a full answer is asked on from its last entry. */
-export async function readTimeline(
-  from: number,
-  to: number,
-  signal: AbortSignal,
-): Promise<CvDeadline[]> {
-  const found = new Map<number, CvDeadline>()
-  for (let start = from; ;) {
-    const query = { from: new Date(start).toISOString(), to: new Date(to).toISOString() }
-    const part = unwrap(
-      await api.GET('/me/campus-virtual/deadlines', { params: { query }, signal }),
-    )
-    const before = found.size
-    for (const deadline of part) found.set(deadline.id, deadline)
-    const last = part.at(-1)
-    if (part.length < timelineLimit || !last || found.size === before) return [...found.values()]
-    start = Date.parse(last.dueAt)
-  }
-}
+export const LOOKS_AHEAD_MS = 180 * 86_400_000
 
 /**
  * `GET /me/campus-virtual/deadlines`: the student's Campus Virtual timeline, soonest first. An
  * activity leaves it once its action is done (handed in, attempted). Asked only with UPT linked:
  * Campus Virtual connects through it. What is overdue and what comes are two reads: in one, a
- * student with a lot overdue would lose what comes next (`timelineLimit`, #205).
+ * student with a lot overdue would wait for all of it to see what comes next (#205).
  */
 export function useCvDeadlines(enabled: boolean) {
   return useQuery({
@@ -68,9 +45,18 @@ export function useCvDeadlines(enabled: boolean) {
     enabled,
     queryFn: async ({ signal }) => {
       const now = Date.now()
+      const part = async (from: string, to: string) =>
+        unwrap(
+          await api.GET('/me/campus-virtual/deadlines', {
+            params: { query: { from, to } },
+            signal,
+          }),
+        )
       const [late, ahead] = await Promise.all([
-        readTimeline(now - lookBack, now, signal),
-        readTimeline(now, now + LOOKS_AHEAD_MS, signal),
+        fetchSemester().then((semester) =>
+          readTimeline(lateFrom(semester?.weeks[0]?.startsOn, now), now, part),
+        ),
+        readTimeline(now, now + LOOKS_AHEAD_MS, part),
       ])
       const known = new Set(late.map((deadline) => deadline.id))
       return [...late, ...ahead.filter((deadline) => !known.has(deadline.id))]

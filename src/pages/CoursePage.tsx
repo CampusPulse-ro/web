@@ -50,6 +50,7 @@ import { useDateTimeFormat, useMinute } from '../i18n/format'
 import { useCourseClasses } from '../courses/classes'
 import { Contents, type ContentsFocus } from '../courses/Contents'
 import { leavesOf } from '../courses/model'
+import { dueNext } from '../activities/items'
 import { useCourseDue, type CvDue } from '../courses/due'
 import { useCourseMeta } from '../courses/format'
 import { GradeList, GradesCard } from '../courses/Grades'
@@ -629,7 +630,7 @@ function Body({
       classes={coming}
       extraClasses={twoColumns ? 0 : 1}
       signups={phoneLike ? openSignups : []}
-      due={open[0] ?? null}
+      due={dueNext(open, now)}
       fresh={fresh}
       lastVisitAt={lastVisitAt ? Date.parse(lastVisitAt) : null}
       now={now}
