@@ -10,6 +10,7 @@ import { useViewerZoom } from '../zoom'
 import { PagePlaceholder } from './PagePlaceholder'
 import { rememberShape } from './pageShape'
 import { loadPdfJs } from './pdfjs'
+import { openOutside, openOwnFile } from '../../addresses'
 
 /** pdf.js asks for ranges this big: few requests while a short-lived link lasts. */
 const RANGE_CHUNK = 2 * 1024 * 1024
@@ -282,7 +283,7 @@ export function PdfView({
 
   /** Goes to a bookmark; on a narrow canvas the outline gives the pages back. */
   const goToBookmark = (node: OutlineNode) => {
-    if (node.url) window.open(node.url, '_blank', 'noopener,noreferrer')
+    if (node.url) openOutside(node.url)
     else if (node.dest) void linksRef.current?.goToDestination(node.dest)
     if ((container.current?.clientWidth ?? 0) < 600) {
       setShowOutline(false)
@@ -317,7 +318,7 @@ export function PdfView({
           frame.contentWindow?.focus()
           frame.contentWindow?.print()
         } catch {
-          window.open(href, '_blank', 'noopener')
+          openOwnFile(href)
         }
       }
       frame.src = href

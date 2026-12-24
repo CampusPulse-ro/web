@@ -18,6 +18,7 @@ import { CvNotice } from '../CvNotice'
 import { dateTimeOptions } from '../dates'
 import { STATE_LOOK } from './looks'
 import { num, useDuration } from './time'
+import { OtherHtml } from '../OtherHtml'
 
 /**
  * A finished attempt's review (UX spec 06 §6.3), pushed in the quiz panel: when it finished and
@@ -216,8 +217,7 @@ function Response({ response }: { response: CvQuizResponse }) {
               <span className="cp-item-body gap-1">
                 <span className="flex gap-2 text-body-l">
                   {choice.label && <span className="text-on-surface-variant">{choice.label}</span>}
-                  {/* Sanitised by the API. */}
-                  <span className="cp-html" dangerouslySetInnerHTML={{ __html: choice.html }} />
+                  <OtherHtml inline html={choice.html} />
                 </span>
                 {choice.selected && (
                   <span className="text-label-m text-on-surface-variant">
@@ -257,10 +257,7 @@ function Response({ response }: { response: CvQuizResponse }) {
         <ul className="cp-list m-0 list-none p-0">
           {(response.matches ?? []).map((match, index) => (
             <li key={index} className="cp-item flex-wrap py-3">
-              <span
-                className="cp-html min-w-0 flex-1 text-body-l"
-                dangerouslySetInnerHTML={{ __html: match.stemHtml }}
-              />
+              <OtherHtml inline html={match.stemHtml} className="min-w-0 flex-1 text-body-l" />
               <span className="text-body-l">{match.chosen ?? t('quiz.review.empty')}</span>
               {match.correct !== null && (
                 <Icon
@@ -279,7 +276,7 @@ function Response({ response }: { response: CvQuizResponse }) {
           {(response.order ?? []).map((item, index) => (
             // The number stands outside of the text's box.
             <li key={index}>
-              <div className="cp-html" dangerouslySetInnerHTML={{ __html: item }} />
+              <OtherHtml html={item} />
             </li>
           ))}
         </ol>
@@ -307,15 +304,14 @@ function FrozenAnswers({ html }: { html: string }) {
           ? (field.querySelector('option[selected]')?.textContent ?? '')
           : (field.getAttribute('value') ?? '')
       const answer = doc.createElement('span')
-      answer.className =
-        'inline-block rounded-md bg-surface-container-highest px-2 py-0.5 text-on-surface'
+      answer.setAttribute('data-cp-answer', '')
       if (value.trim()) answer.textContent = value.trim()
       else {
         const dash = doc.createElement('span')
         dash.setAttribute('aria-hidden', 'true')
         dash.textContent = '—'
         const name = doc.createElement('span')
-        name.className = 'sr-only'
+        name.setAttribute('data-cp-unseen', '')
         name.textContent = blank
         answer.append(dash, name)
       }

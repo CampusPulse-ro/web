@@ -1,4 +1,5 @@
 import { formatCode, formatValue } from './numberFormat'
+import { unpack } from './unpack'
 import {
   INDEXED,
   isPlain,
@@ -197,11 +198,10 @@ function xlsxStyles(xml: Uint8Array | undefined, theme: string[]): XlsxStyle[] {
  * look: bold, italic, underlined, colours, alignment, merged cells, column widths.
  */
 export async function readXlsx(bytes: Uint8Array, locale = 'en-GB'): Promise<Sheet[]> {
-  const { unzipSync } = await import('fflate')
-  const files = unzipSync(bytes, {
-    filter: (file) =>
-      (file.name.startsWith('xl/') && file.name.endsWith('.xml')) || file.name.endsWith('.rels'),
-  })
+  const files = await unpack(
+    bytes,
+    (name) => (name.startsWith('xl/') && name.endsWith('.xml')) || name.endsWith('.rels'),
+  )
   const workbook = files['xl/workbook.xml']
   if (!workbook) throw new Error('Not a workbook')
   const book = parse(workbook)
@@ -490,10 +490,7 @@ function odsDate(value: string, locale: string): string | null {
  * cells look: bold, italic, underlined, colours, alignment, merged cells, column widths.
  */
 export async function readOds(bytes: Uint8Array, locale = 'en-GB'): Promise<Sheet[]> {
-  const { unzipSync } = await import('fflate')
-  const files = unzipSync(bytes, {
-    filter: (file) => file.name === 'content.xml' || file.name === 'styles.xml',
-  })
+  const files = await unpack(bytes, (name) => name === 'content.xml' || name === 'styles.xml')
   const content = files['content.xml']
   if (!content) throw new Error('Not a spreadsheet')
   const doc = parse(content)

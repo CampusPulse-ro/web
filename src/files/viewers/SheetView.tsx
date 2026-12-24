@@ -62,10 +62,14 @@ function SheetTable({ sheet, label }: { sheet: Sheet; label: string }) {
   // A merge's top-left cell spans it; the cells it covers aren't drawn.
   const spans = new Map<string, { rowSpan: number; colSpan: number }>()
   const covered = new Set<string>()
+  // Merges that a spreadsheet makes never overlap: together no more cells than the sheet has.
+  let room = sheet.rows.length * columns
   for (const m of merges) {
     const rowSpan = Math.min(m.rows, sheet.rows.length - m.row)
     const colSpan = Math.min(m.cols, columns - m.col)
     if (rowSpan < 1 || colSpan < 1 || covered.has(`${m.row},${m.col}`)) continue
+    room -= rowSpan * colSpan
+    if (room < 0) break
     spans.set(`${m.row},${m.col}`, { rowSpan, colSpan })
     for (let r = m.row; r < m.row + rowSpan; r++)
       for (let c = m.col; c < m.col + colSpan; c++)
@@ -139,8 +143,8 @@ function readBook(
 /**
  * A spreadsheet in the browser (`courses-ux/04` §4.1; a PDF of one reads badly): CSV and TSV
  * (with Source), Excel (XLSX, and XLS from Excel 97–2003) and OpenDocument (ODS), one tab per
- * sheet. `onFailed`: the workbook couldn't be read (an older Excel, a protected one); without it,
- * the view says so itself.
+ * sheet. `onFailed`: the workbook couldn't be read (an older Excel, a protected one, one too big for a
+ * tab).
  */
 export function SheetView({
   blob,
@@ -151,7 +155,7 @@ export function SheetView({
   blob: Blob
   name: string
   format: 'csv' | 'xlsx' | 'xls' | 'ods'
-  onFailed?: () => void
+  onFailed: () => void
 }) {
   const { t, i18n } = useTranslation()
   // Numbers and dates as the student reads them: the app's language (#193).
@@ -184,7 +188,7 @@ export function SheetView({
     failed.current = onFailed
   })
   useEffect(() => {
-    if (book === 'failed') failed.current?.()
+    if (book === 'failed') failed.current()
   }, [book])
 
   if (format === 'csv') {
@@ -213,9 +217,7 @@ export function SheetView({
       </div>
     )
   }
-  if (book === 'failed')
-    return onFailed ? null : <p className="m-0 p-6 text-body-l">{t('file.unreadable')}</p>
-  if (!book) return null
+  if (!book || book === 'failed') return null
   const shown = book[Number(index)] ?? book[0]
   return (
     <div className="flex h-full flex-col">

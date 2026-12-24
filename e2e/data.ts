@@ -451,6 +451,7 @@ const asked = (id: number, kind: 'yesNo' | 'text', html: string) =>
 export const surveyPage = (
   page: number,
   end: boolean,
+  asks = 'Did you go to the labs?',
 ): Schemas['CampusVirtualQuestionnairePage'] => ({
   cmid: SURVEY,
   page,
@@ -461,7 +462,7 @@ export const surveyPage = (
   questions: end
     ? []
     : page === 1
-      ? [asked(1, 'yesNo', 'Did you go to the labs?')]
+      ? [asked(1, 'yesNo', asks)]
       : [asked(2, 'text', 'What was missing there?')],
 })
 

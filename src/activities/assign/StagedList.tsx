@@ -17,6 +17,7 @@ import { rowOffer, type Offer } from './offers'
 import type { ConversionStatus } from '../../files/preview'
 import { staging, type Stage, type StagedFile } from './staging'
 import { useProblemText } from './text'
+import { openOwnFile } from '../../addresses'
 
 /** Opens a staged file in a new tab, so the student sees what is about to go; one that a tab can't
  * show is saved, to be opened from there. */
@@ -24,7 +25,7 @@ function preview(file: File) {
   const shown = inTab(file)
   if (!shown) return saveBlob(file, file.name)
   const url = URL.createObjectURL(shown)
-  window.open(url, '_blank', 'noopener')
+  openOwnFile(url)
   window.setTimeout(() => URL.revokeObjectURL(url), 60_000)
 }
 

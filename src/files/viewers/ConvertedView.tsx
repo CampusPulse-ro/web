@@ -173,7 +173,8 @@ export function ConvertedView({
 /**
  * A Word document: the quick view at once, and the converter's exact layout when it's ready
  * (`courses-ux/04` §4.3). If the student hasn't scrolled the quick view by then, it switches by
- * itself; else **Show exact layout**. When the converter can't, the quick view stays.
+ * itself; else **Show exact layout**. When the converter can't, the quick view stays; without a quick
+ * view (`DocxView` gave up on it), it's the converter's alone.
  */
 export function DocxExact({
   info,
@@ -190,8 +191,9 @@ export function DocxExact({
   const { state, keep } = usePreview(info)
   const [scrolled, setScrolled] = useState(false)
   const [chosen, setChosen] = useState<'quick' | 'exact' | null>(null)
+  const [unreadable, setUnreadable] = useState(false)
   const ready = state.phase === 'ready'
-  const exact = ready && (chosen === 'exact' || (chosen === null && !scrolled))
+  const exact = ready && !unreadable && (chosen === 'exact' || (chosen === null && !scrolled))
   useReportConverted(info, state, exact, onConverted)
 
   if (exact)
@@ -215,6 +217,9 @@ export function DocxExact({
         </div>
       </div>
     )
+  // Without a quick view: the wait for the PDF, and the download when there is none.
+  if (unreadable)
+    return <ConvertedView info={info} onDownload={onDownload} onConverted={onConverted} />
   const note =
     state.phase === 'starting' || state.phase === 'waiting' ? (
       <p className="m-0 flex flex-none items-center gap-2 border-b border-outline-variant px-4 py-2 text-body-s text-on-surface-variant">
@@ -230,7 +235,15 @@ export function DocxExact({
         </Button>
       </p>
     ) : undefined
-  return <DocxView blob={blob} note={note} onScroll={() => setScrolled(true)} />
+  return (
+    <DocxView
+      blob={blob}
+      name={info.name}
+      note={note}
+      onScroll={() => setScrolled(true)}
+      onFailed={() => setUnreadable(true)}
+    />
+  )
 }
 
 /**

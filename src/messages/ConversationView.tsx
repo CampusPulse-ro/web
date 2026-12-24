@@ -55,6 +55,7 @@ import {
   usePersonLine,
 } from './model'
 import { ChatAvatar } from './ChatAvatar'
+import { webAddress } from '../addresses'
 
 function subscribeOnline(listener: () => void) {
   return onlineManager.subscribe(listener)
@@ -76,7 +77,7 @@ function Linked({ text }: { text: string }) {
     index % 2 === 1 ? (
       <a
         key={index}
-        href={part}
+        href={webAddress(part)}
         target="_blank"
         rel="noopener noreferrer"
         className="break-all underline underline-offset-2"

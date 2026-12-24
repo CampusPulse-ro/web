@@ -44,6 +44,7 @@ import { glideOffset } from './pagePlace'
 import { SourceCopy } from './SourceCopy'
 import { useFlight, useGlide, useTitleStyle } from './useFlight'
 import { useViewport } from './viewport'
+import { openOutside } from '../addresses'
 
 export type PanelMode = 'dock' | 'float' | 'max' | 'side'
 
@@ -433,7 +434,7 @@ export function PanelFrame({
           {
             label: t('activity.openOnCv'),
             icon: 'openInNew' as const,
-            onSelect: () => window.open(cvUrl, '_blank', 'noopener,noreferrer'),
+            onSelect: () => openOutside(cvUrl),
           },
         ]
       : []),

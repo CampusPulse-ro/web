@@ -25,6 +25,7 @@ import { springs } from '../design/motion'
 import { HtmlContent } from './assign/Intro'
 import { CvLink } from './CvLink'
 import { listedMaterial, type PanelInfo } from './info'
+import { videoAddress, webAddress } from '../addresses'
 
 /** Where a material's files belong (their course and activity). */
 type FileContext = Pick<FileInfo, 'courseId' | 'cmid' | 'cvUrl'>
@@ -121,12 +122,13 @@ export function MaterialView({ info }: { info: Extract<PanelInfo, { kind: 'cv' }
 /** A link item: where it goes, and Open; a YouTube video plays in place. */
 function LinkCard({ link, name }: { link: CvLinkTarget; name: string }) {
   const { t } = useTranslation()
+  const video = videoAddress(link.embedUrl)
   return (
     <div className="flex flex-col gap-3">
-      {link.embedUrl && (
+      {video && (
         <div className="aspect-video w-full overflow-hidden rounded-lg bg-surface-container-highest">
           <iframe
-            src={link.embedUrl}
+            src={video}
             title={name}
             className="size-full border-0"
             allow="encrypted-media; picture-in-picture; fullscreen"
@@ -136,7 +138,7 @@ function LinkCard({ link, name }: { link: CvLinkTarget; name: string }) {
         </div>
       )}
       <a
-        href={link.url}
+        href={webAddress(link.url)}
         target="_blank"
         rel="noopener noreferrer"
         className="cp-state flex items-center gap-3 rounded-lg bg-surface-container-high px-4 py-3 no-underline"

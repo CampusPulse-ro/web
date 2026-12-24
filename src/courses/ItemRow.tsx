@@ -13,6 +13,7 @@ import { SaveButton } from '../files/SaveButton'
 import { useOpenPanel } from '../workspace/context'
 import { FILE_TYPE_ICON, fileTypeOf, linkPlace } from './model'
 import type { CvDue } from './due'
+import { webAddress } from '../addresses'
 
 /** Kinds CampusPulse shows itself; the rest opens on Campus Virtual (`courses-ux/03` §3.11). */
 const SHOWN = new Set([
@@ -191,7 +192,7 @@ export const ItemRow = memo(function ItemRow({
       <>
         <a
           id={`item-${item.cmid}`}
-          href={item.link.url}
+          href={webAddress(item.link.url)}
           target="_blank"
           rel="noopener noreferrer"
           className={`${classes} cp-state`}

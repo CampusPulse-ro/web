@@ -1,26 +1,18 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { api, unwrap } from '../../api/client'
 import { useCvActivity, type CvFileRef } from '../../api/useCampusVirtualActivities'
-import { fileInfoOf, rememberFiles } from '../../files/meta'
+import { rememberFiles } from '../../files/meta'
 import { useWorkspace } from '../../workspace/context'
 import { fileRef } from '../refs'
-import { apiBase } from '../../config'
 import { Button } from '../../components/Button'
 import { Icon } from '../../components/Icon'
 import { useBytes } from '../../i18n/bytes'
 import { FILE_ICON, kindOfFile } from './files'
+import { OtherHtml } from '../OtherHtml'
 
-/** Where the API points HTML at a Campus Virtual file: its proxy, which needs our token. */
-const proxy = /^\/me\/campus-virtual\/files\/([0-9a-f-]{36})/i
-
-/**
- * Campus Virtual's HTML, as the API sanitised it (no scripts, handlers, frames or forms), in our
- * type. Its images and file links point at the API's file proxy, which needs our token: images get
- * a short-lived link, and a file link opens in the file viewer. Other links open in a new tab. Long text shows six lines (or `lines`), then More.
- */
 const CLAMP = { 2: 'line-clamp-2', 4: 'line-clamp-4', 6: 'line-clamp-6' } as const
 
+/** Campus Virtual's HTML as a block (`OtherHtml`): long text shows six lines (or `lines`), then More. */
 export function HtmlContent({
   html,
   lines = 6,
@@ -32,82 +24,26 @@ export function HtmlContent({
   lines?: keyof typeof CLAMP | null
   className?: string
   /** The element the HTML is in, once it is (a quiz question puts its controls in its gaps). */
-  onElement?: (element: HTMLDivElement | null) => void
+  onElement?: (element: HTMLElement | null) => void
 }) {
   const { t } = useTranslation()
-  const ws = useWorkspace()
-  const box = useRef<HTMLDivElement>(null)
+  const frame = useRef<HTMLDivElement>(null)
   const [open, setOpen] = useState(false)
   const [long, setLong] = useState(false)
 
   useLayoutEffect(() => {
-    const element = box.current
+    const element = frame.current?.querySelector<HTMLElement>(':scope > .cp-html') ?? null
     if (element) setLong(element.scrollHeight > element.clientHeight + 4)
     onElement?.(element)
   }, [html, onElement])
 
-  // Images: a short-lived link each (one request for all of them).
-  useEffect(() => {
-    const element = box.current
-    if (!element) return
-    const images = [...element.querySelectorAll<HTMLImageElement>('img')].filter((image) =>
-      proxy.test(image.getAttribute('src') ?? ''),
-    )
-    const ids = [
-      ...new Set(images.map((image) => proxy.exec(image.getAttribute('src') ?? '')?.[1])),
-    ]
-      .filter((id): id is string => !!id)
-      .slice(0, 100)
-    if (ids.length === 0) return
-    let cancelled = false
-    void api
-      .POST('/me/campus-virtual/files/links', { body: { fileIds: ids } })
-      .then((answer) => {
-        if (cancelled) return
-        const links = new Map(unwrap(answer).links.map((link) => [link.fileId, link.url]))
-        for (const image of images) {
-          const id = proxy.exec(image.getAttribute('src') ?? '')?.[1]
-          const url = id ? links.get(id) : undefined
-          if (url) image.src = `${apiBase}${url}`
-        }
-      })
-      .catch(() => undefined)
-    return () => {
-      cancelled = true
-    }
-  }, [html])
-
   return (
-    <div className="flex flex-col items-start gap-1">
-      <div
-        ref={box}
-        className={`cp-html min-w-0 self-stretch ${className ?? 'text-body-l'} ${
+    <div ref={frame} className="flex flex-col items-start gap-1">
+      <OtherHtml
+        html={html}
+        className={`min-w-0 self-stretch ${className ?? 'text-body-l'} ${
           open || lines === null ? '' : CLAMP[lines]
         }`}
-        // Sanitised by the API (HtmlSanitizer: no scripts, event handlers, frames or forms).
-        dangerouslySetInnerHTML={{ __html: html }}
-        onClick={(event) => {
-          const link = (event.target as Element).closest('a')
-          const href = link?.getAttribute('href') ?? ''
-          if (!link) return
-          event.preventDefault()
-          const id = proxy.exec(href)?.[1]?.toLowerCase()
-          if (id) {
-            // Named by its link's text when this tab hasn't seen it listed.
-            if (!fileInfoOf(id))
-              rememberFiles([
-                {
-                  fileId: id,
-                  name: link.textContent?.trim() || t('file.untitled'),
-                  mimeType: null,
-                  size: null,
-                  modifiedAt: null,
-                },
-              ])
-            ws.open(fileRef(id), link)
-          } else if (/^(https?:|mailto:)/i.test(href))
-            window.open(href, '_blank', 'noopener,noreferrer')
-        }}
       />
       {(long || open) && (
         <Button

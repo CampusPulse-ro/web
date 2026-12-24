@@ -1,6 +1,7 @@
 import type { MouseEvent, ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { Icon, type IconName } from './Icon'
+import { webAddress } from '../addresses'
 
 /**
  * A grouped list (M3 Expressive's "segmented" list): items on `surface-container`, 2 px apart,
@@ -100,7 +101,12 @@ export function ListItem(
           {content}
         </Link>
       ) : props.href !== undefined ? (
-        <a href={props.href} target="_blank" rel="noopener noreferrer" className={classes}>
+        <a
+          href={webAddress(props.href)}
+          target="_blank"
+          rel="noopener noreferrer"
+          className={classes}
+        >
           {content}
         </a>
       ) : props.onClick ? (

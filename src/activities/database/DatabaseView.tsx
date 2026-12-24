@@ -30,6 +30,7 @@ import { FileRow, HtmlContent } from '../assign/Intro'
 import { CvLink } from '../CvLink'
 import { CvNotice } from '../CvNotice'
 import { dateTimeOptions } from '../dates'
+import { webAddress } from '../../addresses'
 
 /** One field's value as the form holds it. */
 interface Draft {
@@ -610,9 +611,14 @@ function Value({ value, field }: { value: CvDatabaseValue; field: CvDatabaseFiel
         })}
       </span>
     )
-  if (value.text && field.kind === 'url' && /^https?:\/\//i.test(value.text))
+  if (field.kind === 'url' && webAddress(value.text))
     return (
-      <a href={value.text} target="_blank" rel="noopener noreferrer" className="cp-link break-all">
+      <a
+        href={webAddress(value.text)}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="cp-link break-all"
+      >
         {value.text}
       </a>
     )

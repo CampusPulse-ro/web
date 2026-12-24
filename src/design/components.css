@@ -1080,6 +1080,22 @@
     padding-bottom: 0;
     margin-bottom: 0;
   }
+  /* A finished question's own answers, in its text (QuizReview). */
+  .cp-html [data-cp-answer] {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: var(--radius-md);
+    background: var(--color-surface-container-highest);
+    color: var(--color-on-surface);
+  }
+  .cp-html [data-cp-unseen] {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
   .cp-html > :first-child {
     margin-top: 0;
   }
@@ -1300,15 +1316,6 @@
     border: 0 !important;
     margin: 0 auto 12px !important;
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.5) !important;
-  }
-
-  /* docx-preview's pages on the dark canvas */
-  .cp-docx .docx-wrapper {
-    background: transparent !important;
-    padding: 16px 0 48px !important;
-  }
-  .cp-docx .docx-wrapper > section.docx {
-    margin-bottom: 16px !important;
   }
 
   /* The essay editor's text: paragraphs, lists, code and links as they'll read on Campus Virtual. */
