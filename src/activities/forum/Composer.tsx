@@ -10,6 +10,7 @@ import { LinearProgress } from '../../components/LinearProgress'
 import { Modal, ModalActions } from '../../components/Modal'
 import { TextArea, TextField } from '../../components/TextField'
 import { postOnce } from '../../api/once'
+import { serverNow } from '../../api/serverTime'
 import { useWaitMessage } from '../../auth/codeFlow'
 import { useBytes } from '../../i18n/bytes'
 import { setDraft, useDraft } from './drafts'
@@ -107,7 +108,7 @@ export function Composer<T>({
       groupId: mode === 'discussion' ? group : null,
       files: draft.files,
     }
-    const at = Date.now()
+    const at = serverNow() ?? Date.now()
     const files = going.files.map(({ name, size, lastModified }) => [name, size, lastModified])
     try {
       const posted = await postOnce(

@@ -9,6 +9,7 @@
 import createClient from 'openapi-fetch'
 import { apiBase } from '../config'
 import type { components, paths } from './schema'
+import { heardServerTime } from './serverTime'
 
 export type Me = components['schemas']['MeResponse']
 export type TokenResponse = components['schemas']['TokenResponse']
@@ -97,9 +98,12 @@ function apiPath(request: Request): string {
 
 /** `keepalive`: it goes also from a page that is being closed. Said to `fetch` itself: Firefox neither reads
  * it from a request nor keeps it in a copy of one. */
-function send(request: Request, timeout: number, keepalive = false): Promise<Response> {
+async function send(request: Request, timeout: number, keepalive = false): Promise<Response> {
   const signal = AbortSignal.any([request.signal, AbortSignal.timeout(timeout)])
-  return fetch(new Request(request, { signal }), { keepalive })
+  const response = await fetch(new Request(request, { signal }), { keepalive })
+  // A read's answer can be the browser's own copy, with the time of then.
+  if (request.method !== 'GET') heardServerTime(response.headers.get('Date'))
+  return response
 }
 
 /** Whether the account behind a valid token is gone (deleted, maybe on another device): only the

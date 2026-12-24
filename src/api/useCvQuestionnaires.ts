@@ -78,8 +78,9 @@ export function sentSince({ latest: before }: Latest, { latest: now }: Latest): 
   if (now?.status === 'unknown') return null
   if (now?.status !== 'sent') return false
   if (!before) return true
-  if (now.id === null && before.id === null)
-    return before.status === 'begun' || now.at !== before.at
+  // Without an id there is only the time. One that has an id now may be the same.
+  if ((now.id === null) !== (before.id === null)) return null
+  if (now.id === null) return before.status === 'begun' || now.at !== before.at
   // The one begun becomes the sent one. An older one says nothing.
   if (before.status === 'begun') return (now.id ?? Infinity) >= (before.id ?? 0)
   return now.id !== before.id

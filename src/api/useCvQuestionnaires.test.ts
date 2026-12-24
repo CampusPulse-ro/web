@@ -23,6 +23,8 @@ describe('whether a response was sent between two reads', () => {
     ['begun only by this send', null, begun, false],
     ['the one from before', sent(5), sent(5), false],
     ['the one begun is gone, and an older one shows', begun, sent(5), false],
+    ['the same one may have an id only now', sent(null), sent(7), null],
+    ['or none any more', sent(7), sent(null), null],
     ['nothing', null, null, false],
     ['Campus Virtual doesn’t tell', begun, unknown, null],
   ])('%s', (_what, before, now, is) => {
