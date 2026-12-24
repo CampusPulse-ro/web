@@ -240,8 +240,8 @@
   },
   "draftNotice": "Draft: this page is a placeholder and is not the final text.",
   "saved": {
-    "offline": "You're offline: showing what was saved at {{when}}.",
-    "unreachable": "CampusPulse isn't answering: showing what was saved at {{when}}.",
+    "offline": "You're offline. What you see is from {{when}}.",
+    "unreachable": "CampusPulse isn't answering. What you see is from {{when}}.",
     "retry": "Try again",
     "nothingYet": "You're offline, and nothing was saved here yet. It loads when you're back online."
   },
@@ -303,7 +303,7 @@
       },
       "reminders": {
         "title": "Class reminders",
-        "description": "A notification on your phone before each class, with its room."
+        "description": "A notification on your phone before each class, with its room, once the Android app is out."
       },
       "messages": {
         "title": "Messages with teachers",
@@ -320,7 +320,7 @@
   },
   "campusVirtual": {
     "name": "Campus Virtual",
-    "unsupported": "This browser can't connect Campus Virtual. Connect once from the CampusPulse app, or from Chrome, Edge or Firefox on a computer, and it works here too.",
+    "unsupported": "This browser can't connect Campus Virtual. Connect once from Chrome, Edge or Firefox on a computer, and it works here too.",
     "connect": {
       "explainTitle": "Connect Campus Virtual",
       "explainBody": "Your courses, deadlines and grades come from Campus Virtual. Connecting takes a moment: this tab goes to Campus Virtual, which checks it's you with your UPT account, and comes straight back.",
@@ -467,7 +467,7 @@
       "reconnect": "Connect again",
       "ended": "Your Campus Virtual access has ended.",
       "endedOn": "Your Campus Virtual access ended on {{date}}.",
-      "endedSaved": "This is what was saved at {{when}}.",
+      "endedSaved": "What you see is from {{when}}.",
       "endedNothing": "Connect again to see this."
     }
   },
@@ -2047,7 +2047,7 @@
       "campusVirtualBody": "Campus Virtual's own notifications: replies, sign-ups, reminders",
       "reminders": "Quiz and sign-up reminders",
       "remindersBody": "When a quiz or a sign-up you asked about opens",
-      "where": "These choose what is pushed to the CampusPulse app on your phone. This browser gets no pushes yet; the inbox (the bell) keeps everything."
+      "where": "What you turn on arrives on a phone with our Android app, which isn't out yet. The web app can't show notifications like that; the inbox (the bell) keeps them all."
     },
     "newMessage": "Sent you a message"
   },
@@ -2087,8 +2087,8 @@
       "grades": "Connect Campus Virtual to see your grades here."
     },
     "unavailable": "Campus Virtual isn't answering right now.",
-    "unavailableSaved": "Campus Virtual isn't answering: showing what was saved at {{when}}.",
-    "failedSaved": "Couldn't refresh this: showing what was saved at {{when}}.",
+    "unavailableSaved": "Campus Virtual isn't answering. What you see is from {{when}}.",
+    "failedSaved": "Couldn't refresh this. What you see is from {{when}}.",
     "failed": {
       "deadlines": "Couldn't load your Campus Virtual deadlines.",
       "activity": "Couldn't load this activity.",
@@ -2645,7 +2645,7 @@
     "quiz": "Remind me 10 min before and when it opens",
     "signup": "Remind me when it opens",
     "accessEnds": "Your Campus Virtual access ends on {{date}}, before this opens. Connect again before then, or this reminder can't come.",
-    "where": "In Notifications here, and on your phone if CampusPulse is installed there",
+    "where": "In Notifications here. On a phone too, once our Android app is out",
     "pushOff": "In Notifications here. Reminders to your phone are off in Profile.",
     "toggle": "Remind me when {{name}} opens",
     "onSnack": "We'll remind you when {{name}} opens",

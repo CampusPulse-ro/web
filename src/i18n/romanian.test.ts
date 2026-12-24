@@ -26,16 +26,29 @@ describe('the Romanian texts', () => {
     expect(having(/\blui {{name}}|(\bl-|îl |să-l |-l )[^.]* pe {{name}}/i)).toEqual([])
   })
 
+  // Nor of the student: "Ești conectat", "Nu ești înscris".
+  it('do not make a man of the student', () => {
+    expect(
+      having(
+        /\b(ești|erai|ai rămas|rămâi|fii|vei fi) (\S+ )?(conectat|înscris|sigur|marcat)(?!\p{L})/iu,
+      ),
+    ).toEqual([])
+    expect(having(/\bte-a marcat\b/i)).toEqual([])
+  })
+
   it('put things on Campus Virtual ("pe"), the same everywhere', () => {
-    expect(having(/\bîn Campus Virtual/i)).toEqual([])
+    // Not \b: for JavaScript "î" isn't a letter.
+    expect(having(/(^|[^\p{L}])în Campus Virtual/iu)).toEqual([])
   })
 
   // 20 and up take "de": "20 de fișiere".
   it('say "de" between a large number and what is counted', () => {
     const nouns =
-      'cuvinte|fișiere|caractere|zile|ore|minute|răspunsuri|intrări|mesaje|membri|puncte'
+      'cuvinte|fișiere|caractere|zile|ore|minute|răspunsuri|intrări|mesaje|membri|puncte|activități|locuri|întrebări|pagini|secunde|postări|teme|persoane|rezultate|dispozitive|cursuri'
     const wrong = all(ro).filter(
-      ([key, text]) => key.endsWith('_other') && new RegExp(`{{count}} (${nouns})\\b`).test(text),
+      ([key, text]) =>
+        key.endsWith('_other') &&
+        new RegExp(`\\{\\{count\\}\\} (${nouns})(?!\\p{L})`, 'u').test(text),
     )
     expect(wrong).toEqual([])
   })

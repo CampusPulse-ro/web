@@ -1,7 +1,12 @@
 import { expect, FILE_LINK, openSignedIn, test } from './app.ts'
 import { linkedFile, NOW } from './data.ts'
 
-test('a file without a date is asked about again after ten minutes', async ({ page, api }) => {
+test('a file without a date is asked about again after ten minutes', async ({
+  page,
+  api,
+  browserName,
+}) => {
+  test.skip(browserName === 'webkit', 'In a private window Safari forgets kept files at each load.')
   // The teacher's file, as Campus Virtual has it now.
   let version = { tag: '"one"', text: 'Hand in by Friday.' }
   const asked: string[] = []

@@ -240,8 +240,8 @@
   },
   "draftNotice": "Ciornă: această pagină este provizorie și nu conține textul final.",
   "saved": {
-    "offline": "Ești offline: vezi ce s-a salvat la {{when}}.",
-    "unreachable": "CampusPulse nu răspunde: vezi ce s-a salvat la {{when}}.",
+    "offline": "Ești offline. Ce vezi e de la {{when}}.",
+    "unreachable": "CampusPulse nu răspunde. Ce vezi e de la {{when}}.",
     "retry": "Încearcă din nou",
     "nothingYet": "Ești offline și nu s-a salvat încă nimic aici. Se încarcă atunci când revii online."
   },
@@ -303,7 +303,7 @@
       },
       "reminders": {
         "title": "Notificări pentru ore",
-        "description": "O notificare pe telefon înainte de fiecare oră, cu sala ei."
+        "description": "O notificare pe telefon înainte de fiecare oră, cu sala ei, după ce apare aplicația pentru Android."
       },
       "messages": {
         "title": "Mesaje cu profesorii",
@@ -320,7 +320,7 @@
   },
   "campusVirtual": {
     "name": "Campus Virtual",
-    "unsupported": "Browserul acesta nu poate conecta Campus Virtual. Conectează-l o dată din aplicația CampusPulse sau din Chrome, Edge ori Firefox pe un calculator, și apoi merge și aici.",
+    "unsupported": "Browserul acesta nu poate conecta Campus Virtual. Conectează-l o dată din Chrome, Edge sau Firefox pe un calculator, și apoi merge și aici.",
     "connect": {
       "explainTitle": "Conectează Campus Virtual",
       "explainBody": "Cursurile, termenele și notele tale vin din Campus Virtual. Conectarea durează o clipă: fila aceasta merge pe Campus Virtual, care verifică cu contul tău UPT că ești tu, și se întoarce imediat.",
@@ -467,7 +467,7 @@
       "reconnect": "Conectează din nou",
       "ended": "Accesul tău la Campus Virtual s-a încheiat.",
       "endedOn": "Accesul tău la Campus Virtual s-a încheiat pe {{date}}.",
-      "endedSaved": "Vezi ce s-a salvat la {{when}}.",
+      "endedSaved": "Ce vezi e de la {{when}}.",
       "endedNothing": "Conectează din nou Campus Virtual ca să vezi asta."
     }
   },
@@ -746,7 +746,7 @@
     "loading": "Se încarcă cursurile tale…",
     "empty": {
       "title": "Încă niciun curs",
-      "body": "Încă nu ești înscris la niciun curs pe Campus Virtual. De obicei, UPT face înscrierile în prima săptămână a semestrului."
+      "body": "Încă nu ai niciun curs pe Campus Virtual. De obicei, UPT face înscrierile în prima săptămână a semestrului."
     },
     "group": {
       "year": "Anul {{year}}",
@@ -755,9 +755,9 @@
       "semesterStarts": "Semestrul {{semester}}, începe pe {{date}}",
       "semester": "Semestrul {{semester}}",
       "earlier": "Mai devreme în acest an",
-      "otherYear_one": "Un curs din alt an la care ești înscris",
-      "otherYear_few": "Cursuri din alt an la care ești înscris",
-      "otherYear_other": "Cursuri din alt an la care ești înscris",
+      "otherYear_one": "Un curs din alt an la care participi",
+      "otherYear_few": "Cursuri din alt an la care participi",
+      "otherYear_other": "Cursuri din alt an la care participi",
       "faculty": "Facultate și administrație",
       "past": "Anii trecuți"
     },
@@ -2047,7 +2047,7 @@
       "campusVirtualBody": "Notificările Campus Virtual: răspunsuri, înscrieri, mementouri",
       "reminders": "Mementouri pentru teste și înscrieri",
       "remindersBody": "Când se deschide un test sau o înscriere pentru care ai cerut un memento",
-      "where": "Alegi ce primești ca notificare în aplicația CampusPulse de pe telefon. Browserul acesta încă nu primește notificări; lista de notificări (clopoțelul) le păstrează pe toate."
+      "where": "Ce activezi vine pe telefon, în aplicația noastră pentru Android, care nu a apărut încă. Aplicația web nu poate afișa astfel de notificări; lista de notificări (clopoțelul) le păstrează pe toate."
     },
     "newMessage": "Ți-a trimis un mesaj"
   },
@@ -2087,8 +2087,8 @@
       "grades": "Conectează Campus Virtual ca să-ți vezi notele aici."
     },
     "unavailable": "Campus Virtual nu răspunde acum.",
-    "unavailableSaved": "Campus Virtual nu răspunde: vezi ce s-a salvat la {{when}}.",
-    "failedSaved": "Nu s-a putut actualiza: vezi ce s-a salvat la {{when}}.",
+    "unavailableSaved": "Campus Virtual nu răspunde. Ce vezi e de la {{when}}.",
+    "failedSaved": "Nu s-a putut actualiza. Ce vezi e de la {{when}}.",
     "failed": {
       "deadlines": "Termenele din Campus Virtual nu s-au putut încărca.",
       "activity": "Activitatea nu s-a putut încărca.",
@@ -2645,7 +2645,7 @@
     "quiz": "Amintește-mi cu 10 minute înainte și când se deschide",
     "signup": "Amintește-mi când se deschide",
     "accessEnds": "Accesul tău la Campus Virtual se încheie pe {{date}}, înainte să se deschidă. Conectează din nou Campus Virtual până atunci, altfel mementoul nu poate veni.",
-    "where": "În Notificări aici și pe telefon, dacă ai CampusPulse acolo",
+    "where": "În Notificări, aici. Și pe telefon, după ce apare aplicația noastră pentru Android",
     "pushOff": "În Notificări aici. Mementourile pe telefon sunt oprite din Profil.",
     "toggle": "Amintește-mi când se deschide {{name}}",
     "onSnack": "Îți amintim când se deschide {{name}}",

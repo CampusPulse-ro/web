@@ -444,7 +444,10 @@ export const test = base.extend<{ api: MadeUpApi }>({
     async ({ page }, use) => {
       const api = new MadeUpApi()
       const errors: string[] = []
-      page.on('pageerror', (error) => errors.push(error.message))
+      page.on('pageerror', ({ message }) => {
+        // A size that changed while sizes were being told, told again a frame later: Safari's notice, no error.
+        if (!message.startsWith('ResizeObserver loop')) errors.push(message)
+      })
       // `vite preview` enforces the build's policy: nothing of the app's may be stopped by it.
       page.on('console', (message) => {
         if (/content.security.policy/i.test(message.text())) api.stopped.push(message.text())

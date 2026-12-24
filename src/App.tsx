@@ -12,6 +12,7 @@ import { AuthProvider } from './auth'
 import { restoreSavedSession } from './auth/session'
 import { CampusVirtualConnectProvider } from './campusVirtual/CampusVirtualConnect'
 import { ErrorBoundary } from './components/ErrorBoundary'
+import { focusOnClick } from './components/focusOnClick'
 import { IconTooltips } from './components/IconTooltips'
 import { SnackbarProvider } from './components/Snackbar'
 import { UpdateNotice } from './pwa/UpdateNotice'
@@ -50,6 +51,7 @@ const motionFeatures = () => import('./design/motionFeatures').then((module) => 
  */
 export async function renderApp() {
   await Promise.all([restoreSavedSession().catch(() => undefined), languageReady])
+  focusOnClick()
   createRoot(document.getElementById('root')!).render(
     <StrictMode>
       <ErrorBoundary scope="app">

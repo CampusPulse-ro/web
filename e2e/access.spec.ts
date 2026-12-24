@@ -15,7 +15,7 @@ test('when access has ended, it says so where the data is, and shows what was sa
   api.accessEnded = true
   await page.clock.setFixedTime(new Date(NOW.getTime() + 5 * 60_000))
   await page.goto('/courses')
-  await expect(page.getByText(/access ended on .+\. This is what was saved at/)).toBeVisible()
+  await expect(page.getByText(/access ended on .+\. What you see is from/)).toBeVisible()
   await expect(course).toBeVisible()
   // Never opened before: there is nothing saved to show.
   await page.goto('/courses/3')
@@ -31,8 +31,9 @@ test('when access has ended, it says so where the data is, and shows what was sa
   await page.getByRole('button', { name: /^Notifications/ }).click()
   // The row in the inbox: Today says it too.
   await page.getByRole('button', { name: /^Campus Virtual access ended/ }).click()
+  const connects = await page.evaluate<boolean>("'registerProtocolHandler' in navigator")
   await expect(
-    isMobile
+    !connects
       ? page.getByRole('heading', { level: 1, name: 'Profile' })
       : page.getByRole('dialog', { name: 'Connect Campus Virtual' }),
   ).toBeVisible()
