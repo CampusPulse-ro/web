@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { ApiError, api, sendForm, unwrap } from './client'
 import { queryClient } from './queryClient'
+import { fromClosedPage } from './fromClosedPage'
 import type { components } from './schema'
 
 type Schemas = components['schemas']
@@ -102,14 +103,17 @@ export async function readQuizPage(
   )
 }
 
-/** Autosave (§6.4): the answers of any page the student may see; the questions come back read again. */
+/** Autosave (§6.4): the answers of any page the student may see; the questions come back read again. The
+ * last one starts as the page is being closed. */
 export async function saveQuizAnswers(cmid: number, attemptId: number, answers: CvQuizAnswer[]) {
-  return unwrap(
-    await api.PUT('/me/campus-virtual/quizzes/{cmid}/attempts/{attemptId}/answers', {
+  const body = { answers }
+  const save = (keepalive: boolean) =>
+    api.PUT('/me/campus-virtual/quizzes/{cmid}/attempts/{attemptId}/answers', {
       params: { path: { cmid, attemptId } },
-      body: { answers },
-    }),
-  )
+      body,
+      keepalive,
+    })
+  return unwrap(await fromClosedPage(body, save))
 }
 
 /** Sequential quizzes: submit this page's answers and move to `page` (there's no coming back). */
@@ -225,15 +229,13 @@ export async function finishQuizAttempt(
   attemptId: number,
   body: CvQuizFinishRequest,
 ) {
-  const finished = unwrap(
-    await api.POST('/me/campus-virtual/quizzes/{cmid}/attempts/{attemptId}/finish', {
+  const finish = (keepalive: boolean) =>
+    api.POST('/me/campus-virtual/quizzes/{cmid}/attempts/{attemptId}/finish', {
       params: { path: { cmid, attemptId } },
       body,
-      // It goes also from a page that is being closed. With answers it may be longer than a browser takes
-      // for that (64 KB), and nothing waits then.
-      keepalive: body.answers.length === 0,
-    }),
-  )
+      keepalive,
+    })
+  const finished = unwrap(await fromClosedPage(body, finish))
   queryClient.setQueryData(cvQuizKey(cmid), finished.quiz)
   void queryClient.invalidateQueries({ queryKey: [root, 'courseList'] })
   void queryClient.invalidateQueries({ queryKey: [root, 'deadlines'] })
