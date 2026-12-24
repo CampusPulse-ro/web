@@ -12,3 +12,9 @@ interface ImportMetaEnv {
 interface ImportMeta {
   readonly env: ImportMetaEnv
 }
+
+/** The script that draws a Word document inside its frame, and its hash (vite.config.ts). */
+declare module 'virtual:document-frame' {
+  export const script: string
+  export const hash: string
+}

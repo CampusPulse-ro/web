@@ -24,6 +24,7 @@ import { useWorkspace } from '../workspace/context'
 import { fetchSettings, useSettings } from '../timetable/api'
 import { stepFor, stepPath } from '../timetable/semesters'
 import { destinationOf } from './targets'
+import { openOutside } from '../addresses'
 
 const KIND_ICON: Record<NotificationKind, IconName> = {
   message: 'chat',
@@ -87,7 +88,7 @@ export function NotificationsView() {
     else if (destination.kind === 'page') navigate(destination.path)
     else if (destination.kind === 'timetable') void openTimetable(destination.step)
     else if (destination.kind === 'connect') void connectAgain()
-    else window.open(destination.url, '_blank', 'noopener,noreferrer')
+    else openOutside(destination.url)
   }
 
   if (waitingOffline(inbox)) return <NothingSaved />

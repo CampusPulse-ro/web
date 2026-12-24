@@ -19,6 +19,7 @@ import { Icon } from '../components/Icon'
 import { Modal } from '../components/Modal'
 import { coursePath } from './model'
 import { siteOf, sortedStaff, useRoleText } from './people'
+import { openOutside, webAddress } from '../addresses'
 
 /** Chips in the header before "+N staff". */
 const FIRST = 3
@@ -275,13 +276,7 @@ function PersonSheet({
               <Button
                 variant="tonal"
                 icon="openInNew"
-                onClick={() =>
-                  window.open(
-                    `${site}/user/profile.php?id=${person.id}`,
-                    '_blank',
-                    'noopener,noreferrer',
-                  )
-                }
+                onClick={() => openOutside(`${site}/user/profile.php?id=${person.id}`)}
               >
                 {t('person.profileOnCv')}
               </Button>
@@ -298,7 +293,7 @@ function PersonSheet({
                 <p className="m-0 text-body-s text-on-surface-variant">
                   {card.data?.emailSource === 'staffPage' && pages[0] ? (
                     <a
-                      href={pages[0].url}
+                      href={webAddress(pages[0].url)}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="cp-link"
@@ -322,7 +317,7 @@ function PersonSheet({
                   {pages.map((page) => (
                     <a
                       key={page.url}
-                      href={page.url}
+                      href={webAddress(page.url)}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="cp-link flex items-center gap-1 text-body-m"

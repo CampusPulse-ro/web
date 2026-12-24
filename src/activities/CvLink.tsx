@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next'
 import { Icon } from '../components/Icon'
 import { buttonClasses, type ButtonVariant } from '../components/styles'
 import { VisuallyHidden } from '../components/VisuallyHidden'
+import { webAddress } from '../addresses'
 
 /** "Open on Campus Virtual": the activity's own page there, in a new tab (note 7). */
 export function CvLink({
@@ -16,7 +17,7 @@ export function CvLink({
   const { t } = useTranslation()
   return (
     <a
-      href={href}
+      href={webAddress(href)}
       target="_blank"
       rel="noopener noreferrer"
       className={`${buttonClasses(variant)} no-underline ${className ?? ''}`}

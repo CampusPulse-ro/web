@@ -301,22 +301,26 @@ export function FileViewer({
 }
 
 /**
- * A file this tab has never seen named (a panel opened from a copied link): named from the file
+ * A panel's file: as this tab `known`s it, else (a panel opened from a copied link) named from the file
  * itself first, then shown.
  */
-export function UnnamedFile({
+export function PanelFile({
   fileId,
+  known,
   heading,
   titleId,
 }: {
   fileId: string
+  known: FileInfo | null
   heading: boolean
   titleId?: string
 }) {
   const { t } = useTranslation()
-  const [info, setInfo] = useState<FileInfo | 'failed' | 'gone' | 'offline' | null>(null)
+  const [found, setInfo] = useState<FileInfo | 'failed' | 'gone' | 'offline' | null>(null)
   const [attempt, setAttempt] = useState(0)
+  const unnamed = known === null
   useEffect(() => {
+    if (!unnamed) return
     let cancelled = false
     void fetchFileInfo(fileId)
       .then((found) => {
@@ -338,7 +342,8 @@ export function UnnamedFile({
     return () => {
       cancelled = true
     }
-  }, [fileId, attempt])
+  }, [fileId, unnamed, attempt])
+  const info = known ?? found
   const again = () => {
     setInfo(null)
     setAttempt((n) => n + 1)

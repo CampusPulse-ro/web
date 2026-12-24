@@ -31,7 +31,7 @@ import { NewsView } from './forum/NewsView'
 import { DiscussionView } from './forum/DiscussionView'
 import { ConversationView } from '../messages/ConversationView'
 import { NotificationsView } from '../notifications/NotificationsView'
-import { FileViewer, UnnamedFile } from '../files/FileViewer'
+import { PanelFile } from '../files/FileViewer'
 import { GradesView } from '../courses/Grades'
 import { coursePath } from '../courses/model'
 import { OwnDeadlineView } from './OwnDeadlineView'
@@ -83,10 +83,14 @@ export function ActivityView({
   }, [shownDeadline])
 
   if (info?.kind === 'file')
-    return info.file ? (
-      <FileViewer info={info.file} heading={frame !== 'panel'} titleId={titleId} />
-    ) : (
-      <UnnamedFile fileId={info.fileId} heading={frame !== 'panel'} titleId={titleId} />
+    return (
+      <PanelFile
+        key={info.fileId}
+        fileId={info.fileId}
+        known={info.file}
+        heading={frame !== 'panel'}
+        titleId={titleId}
+      />
     )
 
   if (info?.kind === 'grades')

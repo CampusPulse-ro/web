@@ -31,15 +31,18 @@ export function HtmlFileView({ blob, name }: { blob: Blob; name: string }) {
           <TextView blob={blob} name={name} />
         </div>
       ) : (
-        <iframe
-          title={name}
-          sandbox=""
-          referrerPolicy="no-referrer"
-          srcDoc={decoded?.text ?? ''}
-          className="min-h-0 w-full flex-1 border-0"
-          // A web page expects white paper (the theme has no white token).
-          style={{ background: '#fff' }}
-        />
+        // Not before its text is there: given an empty page first, Chrome often stayed on that.
+        decoded && (
+          <iframe
+            title={name}
+            sandbox=""
+            referrerPolicy="no-referrer"
+            srcDoc={decoded.text}
+            className="min-h-0 w-full flex-1 border-0"
+            // A web page expects white paper (the theme has no white token).
+            style={{ background: '#fff' }}
+          />
+        )
       )}
     </div>
   )

@@ -18,6 +18,8 @@ type Handler = (request: { path: string[]; query: URLSearchParams; body: () => u
 /** The API as these tests need it: answers from `data.ts`, and what was written, in order. */
 /** Where a file's link leads; a test that opens one answers it. */
 export const FILE_LINK = `${API}/linked-file`
+/** Where a picture's link leads, as the API gives it. */
+const PICTURE_LINK = '/linked-picture'
 
 export class MadeUpApi {
   deadlines = data.ownDeadlines()
@@ -38,6 +40,8 @@ export class MadeUpApi {
   readonly semesters = new MadeUpSemesters()
   offersSubjects = false
   signups: (typeof data.labSlot)[] = []
+  /** What is different about the course's activities. */
+  activity: Partial<ReturnType<typeof data.activity>> = {}
   /** The assignment takes PDFs too. */
   takesFiles = false
   /** Campus Virtual doesn't accept the student's access any more. */
@@ -45,6 +49,8 @@ export class MadeUpApi {
   /** The student's latest answers to the questionnaire, and what happens to the next ones sent. */
   response: Parameters<typeof data.survey>[0] = null
   survey: 'open' | 'closes' | 'showsOthers' = 'open'
+  /** The questionnaire's first question. */
+  surveyAsks = 'Did you go to the labs?'
   private saysNo = false
   readonly quiz = new MadeUpQuiz()
   /** Marked in the session in progress. */
@@ -214,7 +220,17 @@ export class MadeUpApi {
       this.chat.push((body() as { text: string }).text)
       return data.chat(this.chat)
     },
-    'GET /me/campus-virtual/activities/:cmid': ({ path }) => data.activity(Number(path[3])),
+    'GET /me/campus-virtual/activities/:cmid': ({ path }) => ({
+      ...data.activity(Number(path[3])),
+      ...this.activity,
+    }),
+    'POST /me/campus-virtual/files/links': ({ body }) => ({
+      links: (body() as { fileIds: string[] }).fileIds.map((fileId) => ({
+        fileId,
+        url: PICTURE_LINK,
+        expiresAt: new Date(data.NOW.getTime() + 86_400_000).toISOString(),
+      })),
+    }),
     'POST /me/campus-virtual/files/:id/link': () => ({
       url: FILE_LINK,
       expiresAt: new Date(data.NOW.getTime() + 86_400_000).toISOString(),
@@ -222,7 +238,7 @@ export class MadeUpApi {
     'GET /me/campus-virtual/questionnaires/:cmid': () =>
       data.survey(this.response, this.survey === 'closes' && this.response !== null),
     'GET /me/campus-virtual/questionnaires/:cmid/pages/:page': ({ path }) =>
-      data.surveyPage(Number(path[5]), path[5] === '2' && this.saysNo),
+      data.surveyPage(Number(path[5]), path[5] === '2' && this.saysNo, this.surveyAsks),
     'POST /me/campus-virtual/questionnaires/:cmid/pages/:page': ({ path, body }) => {
       const { answers, move } = body() as { answers: { value: string }[]; move: string }
       if (path[5] === '1') this.saysNo = answers[0]?.value === 'No'
@@ -298,7 +314,7 @@ export class MadeUpApi {
     })
     const what = `${request.method()} ${url.pathname}`
     // Reading marks nothing: a course page only says it was opened.
-    if (request.method() !== 'GET' && !/^\/auth\/|\/visits$|\/link$/.test(url.pathname))
+    if (request.method() !== 'GET' && !/^\/auth\/|\/visits$|\/links?$/.test(url.pathname))
       this.writes.push(what)
     if (!key) this.unexpected.push(what)
     const body = () => {
@@ -363,6 +379,8 @@ export class MadeUpApi {
 export async function openSignedIn(page: Page, address: string) {
   await page.addInitScript(
     (session) => {
+      // A frame without our origin has no storage.
+      if ((globalThis as { origin?: string }).origin === 'null') return
       // Once: a page loaded anew after signing out stays signed out.
       if (sessionStorage.getItem('test.signedIn')) return
       sessionStorage.setItem('test.signedIn', 'true')

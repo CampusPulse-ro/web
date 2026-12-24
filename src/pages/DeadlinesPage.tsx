@@ -39,6 +39,7 @@ import { unfold } from '../design/motion'
 import { useMinute } from '../i18n/format'
 import { usePageArea, useWorkspace } from '../workspace/context'
 import { PANE_TITLE, usePaneFocus } from '../workspace/usePaneFocus'
+import { openOutside } from '../addresses'
 
 /**
  * Deadlines: Campus Virtual's (its timeline, `GET /me/campus-virtual/deadlines`) and the
@@ -95,7 +96,7 @@ export function DeadlinesPage() {
           link: item.deadline.url,
           courseId: item.deadline.course?.id,
         })
-        if (url) window.open(url, '_blank', 'noopener,noreferrer')
+        if (url) openOutside(url)
       }
       return
     }
@@ -438,7 +439,7 @@ function DetailPane({
                     {
                       label: t('activity.openOnCv'),
                       icon: 'openInNew' as const,
-                      onSelect: () => window.open(cvUrl, '_blank', 'noopener,noreferrer'),
+                      onSelect: () => openOutside(cvUrl),
                     },
                   ]
                 : []),

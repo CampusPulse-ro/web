@@ -29,6 +29,7 @@ import { TitleFlight } from './TitleFlight'
 import { useFlight, useGlide } from './useFlight'
 import { useKeyboardInset, useViewport } from './viewport'
 import { PANE_TITLE } from './usePaneFocus'
+import { openOutside } from '../addresses'
 
 /**
  * The workspace's panels, by window class (`courses-ux/03` §3.2): expanded windows dock, stack,
@@ -549,7 +550,7 @@ function PhoneScreen({
                       {
                         label: t('activity.openOnCv'),
                         icon: 'openInNew' as const,
-                        onSelect: () => window.open(cvUrl, '_blank', 'noopener,noreferrer'),
+                        onSelect: () => openOutside(cvUrl),
                       },
                     ]
                   : []),

@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '../components/Button'
 import { Icon } from '../components/Icon'
@@ -7,7 +8,8 @@ import type { ViewerKind } from './kinds'
 import type { FileInfo } from './meta'
 import { ArchiveView } from './viewers/ArchiveView'
 import type { ConvertedPdf } from './usePreview'
-import { ConvertedView, SheetWithPrint } from './viewers/ConvertedView'
+import { ConvertedView, DocxExact, SheetWithPrint } from './viewers/ConvertedView'
+import { DocxView } from './viewers/DocxView'
 import { HtmlFileView } from './viewers/HtmlFileView'
 import { ImageView } from './viewers/ImageView'
 import { MarkdownView } from './viewers/MarkdownView'
@@ -15,7 +17,7 @@ import { MediaView } from './viewers/MediaView'
 import { PdfView } from './viewers/PdfView'
 import { SheetView } from './viewers/SheetView'
 import { TextView } from './viewers/TextView'
-import { useObjectUrl } from './viewers/useObjectUrl'
+import { useShownUrl } from './viewers/useObjectUrl'
 
 /**
  * The right viewer for a file (`courses-ux/04` §4.1), on its source: the bytes (`blob`) or, for the
@@ -52,8 +54,12 @@ export function FileBody({
   onBytes?: (blob: Blob) => void
   onDownload: () => void
 }) {
-  const objectUrl = useObjectUrl(blob)
-  const src = objectUrl ?? url
+  const shown = kind === 'image' || kind === 'video' || kind === 'audio' ? kind : null
+  const src = useShownUrl(blob, shown, name) ?? url
+  // In an archive, where the converter can't help: the download for what a viewer gave up on.
+  const [unreadable, setUnreadable] = useState<Blob | null>(null)
+  if (blob && unreadable === blob)
+    return <FileCard name={name} kind={kind} unreadable onDownload={onDownload} />
   switch (kind) {
     case 'pdf':
       return (
@@ -81,7 +87,9 @@ export function FileBody({
     case 'html':
       return blob ? <HtmlFileView blob={blob} name={name} /> : null
     case 'csv':
-      return blob ? <SheetView blob={blob} name={name} format="csv" /> : null
+      return blob ? (
+        <SheetView blob={blob} name={name} format="csv" onFailed={() => setUnreadable(blob)} />
+      ) : null
     case 'sheet': {
       if (!blob) return null
       const ext = extensionOf(name)
@@ -95,16 +103,21 @@ export function FileBody({
           onConverted={onConverted}
         />
       ) : (
-        <SheetView blob={blob} name={name} format={format} />
+        <SheetView blob={blob} name={name} format={format} onFailed={() => setUnreadable(blob)} />
       )
     }
-    // Without the quick view for now (#357): the converted PDF, or the download.
     case 'docx':
+      if (!blob) return null
+      return info ? (
+        <DocxExact info={info} blob={blob} onDownload={onDownload} onConverted={onConverted} />
+      ) : (
+        <DocxView blob={blob} name={name} onFailed={() => setUnreadable(blob)} />
+      )
     case 'office':
       return info ? (
         <ConvertedView info={info} onDownload={onDownload} onConverted={onConverted} />
       ) : (
-        <FileCard name={name} kind="office" onDownload={onDownload} />
+        <FileCard name={name} kind={kind} onDownload={onDownload} />
       )
     case 'archive':
       return <ArchiveView blob={blob} link={blob ? null : (link ?? null)} name={name} />
@@ -120,10 +133,13 @@ export function FileBody({
 export function FileCard({
   name,
   kind,
+  unreadable = false,
   onDownload,
 }: {
   name: string
   kind: ViewerKind
+  /** Its viewer couldn't read this one. */
+  unreadable?: boolean
   onDownload: () => void
 }) {
   const { t } = useTranslation()
@@ -135,7 +151,7 @@ export function FileCard({
       <p className="m-0 text-body-l">
         {kind === 'office'
           ? t('file.officeInArchive')
-          : ext
+          : ext && !unreadable
             ? t('file.cantShow', { ext })
             : t('file.cantShowAny')}
       </p>

@@ -3,12 +3,7 @@ import { useTranslation } from 'react-i18next'
 import type { CvFeedbackItem } from '../../api/useCvFeedbacks'
 import { Icon } from '../../components/Icon'
 import type { Draft, Problem } from './answers'
-
-/** A fragment the API sanitised (a label's text), as a block. */
-function Html({ html }: { html: string }) {
-  // Sanitised by the API (HtmlSanitizer: no scripts, event handlers, frames or forms).
-  return <div className="cp-html text-body-l" dangerouslySetInnerHTML={{ __html: html }} />
-}
+import { OtherHtml } from '../OtherHtml'
 
 /**
  * One item of a feedback page (api #107), by its kind: a label (the teacher's text), an info
@@ -32,7 +27,8 @@ export function FeedbackItemView({
   const promptId = useId()
   const errorId = useId()
   const hintId = useId()
-  if (item.kind === 'label') return item.html ? <Html html={item.html} /> : null
+  if (item.kind === 'label')
+    return item.html ? <OtherHtml html={item.html} className="text-body-l" /> : null
   if (item.kind === 'info')
     return (
       <div className="flex flex-wrap items-baseline justify-between gap-2 rounded-xl bg-surface-container px-4 py-3">

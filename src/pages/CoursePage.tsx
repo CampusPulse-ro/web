@@ -59,6 +59,7 @@ import { SignupsCard } from '../courses/Signups'
 import { useOpenSignups } from '../courses/signupState'
 import { NextClasses, UpNext } from '../courses/UpNext'
 import { usePageArea } from '../workspace/context'
+import { openOutside } from '../addresses'
 
 /** Visits waiting to be sent after a course page closed, by course. */
 const leaving = new Map<number, number>()
@@ -314,7 +315,7 @@ function Header({
           {
             label: t('course.openOnCv'),
             icon: 'openInNew' as const,
-            onSelect: () => window.open(cvUrl, '_blank', 'noopener,noreferrer'),
+            onSelect: () => openOutside(cvUrl),
           },
         ]
       : []),
@@ -393,11 +394,7 @@ function Header({
         actions={
           <>
             {linkInBar && cvUrl && !history && (
-              <Button
-                variant="text"
-                icon="openInNew"
-                onClick={() => window.open(cvUrl, '_blank', 'noopener,noreferrer')}
-              >
+              <Button variant="text" icon="openInNew" onClick={() => openOutside(cvUrl)}>
                 {t('course.openOnCv')}
               </Button>
             )}

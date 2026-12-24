@@ -1,8 +1,9 @@
 import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
-import { defineConfig, loadEnv, type Plugin } from 'vite'
+import { build, defineConfig, loadEnv, type Plugin } from 'vite'
 
 /** What `public/` serves that the app shell needs offline (the icons the manifest and page name). */
 const PUBLIC_SHELL = [
@@ -49,6 +50,44 @@ function serviceWorker(): Plugin {
         .replace('/* ASSETS */ []', JSON.stringify(assets))
       this.emitFile({ type: 'asset', fileName: 'sw.js', source })
     },
+  }
+}
+
+/**
+ * `virtual:document-frame`: the script that draws a Word document inside its frame (`docxFrame.ts`), as
+ * text to put into the frame's page, and its hash for the policies that let this one script run there. As
+ * text because the frame has no origin: it can't be given a file of ours by the service worker, so
+ * offline it would have nothing to draw with.
+ */
+function documentFrame(): Plugin {
+  const id = 'virtual:document-frame'
+  const entry = 'src/files/viewers/docxFrame.ts'
+  let made: Promise<string> | null = null
+  const make = async () => {
+    const result = await build({
+      configFile: false,
+      logLevel: 'warn',
+      publicDir: false,
+      build: { write: false, lib: { entry, formats: ['iife'], name: 'documentFrame' } },
+    })
+    const output = [result].flat()[0]
+    if (!('output' in output)) throw new Error('No script for the document frame')
+    const script = output.output[0].code
+    // What the page's parser would end the script at, or change before it is hashed.
+    if (/<\/script|<!--|[\0\r]/i.test(script)) throw new Error('The frame’s script would be cut')
+    const hash = `sha256-${createHash('sha256').update(script).digest('base64')}`
+    return `export const script = ${JSON.stringify(script)}\nexport const hash = '${hash}'\n`
+  }
+  return {
+    name: 'campuspulse:document-frame',
+    resolveId: (source) => (source === id ? `\0${id}` : null),
+    load(source) {
+      if (source !== `\0${id}`) return null
+      this.addWatchFile(resolve(entry))
+      made ??= make()
+      return made
+    },
+    watchChange: () => void (made = null),
   }
 }
 
@@ -104,5 +143,5 @@ export default defineConfig(({ command, mode }) => {
         'locally, put it in .env.local).',
     )
   }
-  return { plugins: [react(), tailwindcss(), serviceWorker(), hosting()] }
+  return { plugins: [react(), tailwindcss(), documentFrame(), serviceWorker(), hosting()] }
 })

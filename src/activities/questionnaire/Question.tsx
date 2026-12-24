@@ -4,17 +4,10 @@ import type { CvQuestionnaireQuestion } from '../../api/useCvQuestionnaires'
 import { Icon } from '../../components/Icon'
 import { htmlToPlain } from '../quiz/answers'
 import { losesFormatting, type Draft } from './answers'
+import { OtherHtml } from '../OtherHtml'
 
 /** What the API said is wrong with a question's answer. */
 export type Problem = 'required' | 'answer' | 'tooLong'
-
-/** A Campus Virtual fragment the API sanitised (a question, an option), inline. */
-function Html({ html, className }: { html: string; className?: string }) {
-  // Sanitised by the API (HtmlSanitizer: no scripts, event handlers, frames or forms).
-  return (
-    <span className={`cp-html ${className ?? ''}`} dangerouslySetInnerHTML={{ __html: html }} />
-  )
-}
 
 /**
  * One question of a questionnaire page (api #105), by its kind: choices as rows (an "other"
@@ -39,7 +32,13 @@ export function QuestionnaireQuestion({
   const promptId = useId()
   const errorId = useId()
   if (question.kind === 'label')
-    return <Html html={question.html} className="block text-body-l text-on-surface-variant" />
+    return (
+      <OtherHtml
+        inline
+        html={question.html}
+        className="block text-body-l text-on-surface-variant"
+      />
+    )
 
   const describedBy = problem ? errorId : undefined
   return (
@@ -60,7 +59,7 @@ export function QuestionnaireQuestion({
               {t('questionnaire.number', { number: question.number })}
             </span>
           )}
-          <Html html={question.html} className="min-w-0" />
+          <OtherHtml inline html={question.html} className="min-w-0" />
         </span>
         {question.required && (
           <span className="text-label-m text-on-surface-variant">
@@ -226,7 +225,7 @@ function Choices({
                 className="mt-1 size-5 flex-none accent-[var(--color-primary)]"
               />
               <span className="cp-item-body">
-                <Html html={option.html} className="text-body-l" />
+                <OtherHtml inline html={option.html} className="text-body-l" />
               </span>
             </label>
             {option.other && on && (
@@ -302,7 +301,7 @@ function Rating({
             ) : (
               <div className="flex flex-col gap-2">
                 <span id={`${rowId}-label`} className="text-body-m">
-                  <Html html={row.html} />
+                  <OtherHtml inline html={row.html} />
                 </span>
                 {pills}
               </div>

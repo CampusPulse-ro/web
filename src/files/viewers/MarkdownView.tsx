@@ -4,10 +4,10 @@ import { Segmented } from '../../components/Segmented'
 import { useDecodedText } from './text'
 import { TextView } from './TextView'
 import { useCssZoom } from '../zoom'
+import { OtherHtml } from '../../activities/OtherHtml'
 
 /**
- * A Markdown file rendered (sanitised: a teacher's file may carry any HTML), or its source. Links
- * open in a new tab.
+ * A Markdown file rendered (`OtherHtml`: it may carry any HTML), or its source.
  */
 export function MarkdownView({ blob, name }: { blob: Blob; name: string }) {
   const { t } = useTranslation()
@@ -18,10 +18,8 @@ export function MarkdownView({ blob, name }: { blob: Blob; name: string }) {
   useEffect(() => {
     if (!decoded) return
     let cancelled = false
-    void Promise.all([import('marked'), import('dompurify')]).then(([{ marked }, purify]) => {
-      const raw = marked.parse(decoded.text, { async: false })
-      const clean = purify.default.sanitize(raw, { USE_PROFILES: { html: true } })
-      if (!cancelled) setHtml(clean)
+    void import('marked').then(({ marked }) => {
+      if (!cancelled) setHtml(marked.parse(decoded.text, { async: false }))
     })
     return () => {
       cancelled = true
@@ -46,23 +44,8 @@ export function MarkdownView({ blob, name }: { blob: Blob; name: string }) {
           <TextView blob={blob} name={name} />
         </div>
       ) : (
-        <div
-          className="min-h-0 flex-1 overflow-auto p-5 text-body-l"
-          tabIndex={0}
-          onClick={(event) => {
-            const link = (event.target as Element).closest('a')
-            const href = link?.getAttribute('href') ?? ''
-            if (!link) return
-            event.preventDefault()
-            if (/^(https?:|mailto:)/i.test(href)) window.open(href, '_blank', 'noopener,noreferrer')
-          }}
-        >
-          {/* Sanitised by DOMPurify above. */}
-          <div
-            className="cp-html"
-            style={{ zoom }}
-            dangerouslySetInnerHTML={{ __html: html ?? '' }}
-          />
+        <div className="min-h-0 flex-1 overflow-auto p-5 text-body-l" tabIndex={0}>
+          <OtherHtml html={html ?? ''} style={{ zoom }} />
         </div>
       )}
     </div>

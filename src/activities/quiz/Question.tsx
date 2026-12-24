@@ -17,14 +17,7 @@ import { hasMoreFormatting, htmlToPlain, type Draft } from './answers'
 import { STATE_LOOK } from './looks'
 import { RichText } from './RichText'
 import { num } from './time'
-
-/** A Campus Virtual fragment the API sanitised (a choice's text, a stem), inline. */
-function Html({ html, className }: { html: string; className?: string }) {
-  // Sanitised by the API (HtmlSanitizer: no scripts, event handlers, frames or forms).
-  return (
-    <span className={`cp-html ${className ?? ''}`} dangerouslySetInnerHTML={{ __html: html }} />
-  )
-}
+import { OtherHtml } from '../OtherHtml'
 
 /** "1 mark", "0.5 marks". */
 function useMarks() {
@@ -81,8 +74,8 @@ export function QuestionFrame({
   const marks = useMarks()
   const legendId = useId()
   const textId = useId()
-  const [element, setElement] = useState<HTMLDivElement | null>(null)
-  const onElement = useCallback((el: HTMLDivElement | null) => setElement(el), [])
+  const [element, setElement] = useState<HTMLElement | null>(null)
+  const onElement = useCallback((el: HTMLElement | null) => setElement(el), [])
   const input = question.input
   const disabled = locked || still || !input || input.readOnly
   const description = question.type === 'description'
@@ -276,7 +269,7 @@ function Control({
   draft: Draft
   onDraft: (draft: Draft) => void
   disabled: boolean
-  container: HTMLDivElement | null
+  container: HTMLElement | null
   onAttach: (keep: string[], files: File[]) => void
   busy: boolean
 }) {
@@ -379,7 +372,7 @@ function Choices({
                   {option.label && (
                     <span className="flex-none text-on-surface-variant">{option.label}</span>
                   )}
-                  <Html html={option.html} />
+                  <OtherHtml inline html={option.html} />
                 </span>
                 {option.correct !== null && (
                   <span
@@ -389,7 +382,8 @@ function Choices({
                   </span>
                 )}
                 {option.feedbackHtml && (
-                  <Html
+                  <OtherHtml
+                    inline
                     html={option.feedbackHtml}
                     className="text-body-m text-on-surface-variant"
                   />
@@ -428,7 +422,7 @@ function TextAnswer({
   draft: Draft
   onDraft: (draft: Draft) => void
   disabled: boolean
-  container: HTMLDivElement | null
+  container: HTMLElement | null
 }) {
   const { t } = useTranslation()
   const numeric = /^(numerical|calculated|calculatedsimple)$/.test(question.type)
@@ -654,7 +648,7 @@ function Matching({
     <div className="flex flex-col gap-2">
       {(input.stems ?? []).map((stem) => (
         <label key={stem.id} className="flex flex-wrap items-center justify-between gap-2">
-          <Html html={stem.html} className="min-w-0 flex-1 text-body-l" />
+          <OtherHtml inline html={stem.html} className="min-w-0 flex-1 text-body-l" />
           <select
             value={parts[stem.id]?.[0] ?? ''}
             disabled={disabled}
@@ -819,7 +813,7 @@ function OrderingRow({
         {index + 1}
       </span>
       <span className="cp-item-body">
-        <Html html={html} className="text-body-l" />
+        <OtherHtml inline html={html} className="text-body-l" />
       </span>
       {!disabled && (
         <span className="flex flex-none">
@@ -856,7 +850,7 @@ function Gaps({
   draft: Draft
   onDraft: (draft: Draft) => void
   disabled: boolean
-  container: HTMLDivElement | null
+  container: HTMLElement | null
 }) {
   const { t } = useTranslation()
   const gaps = input.gaps ?? []
@@ -914,7 +908,7 @@ function Gaps({
                     : 'bg-tertiary-container text-on-tertiary-container'
                 }`}
               >
-                <Html html={choice.html} />
+                <OtherHtml inline html={choice.html} />
               </m.span>
             ))}
           </div>
@@ -1041,7 +1035,7 @@ function GapControl({
                   }
                   className="size-4 accent-[var(--color-primary)]"
                 />
-                <Html html={option.html} />
+                <OtherHtml inline html={option.html} />
               </label>
             )
           })}

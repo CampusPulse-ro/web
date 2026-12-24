@@ -1,3 +1,4 @@
+import { useSyncExternalStore } from 'react'
 import type { CvFileRef } from '../api/useCampusVirtualActivities'
 
 /** A Campus Virtual file the app can show: its ref (id, name, type, size, date) and where it is. */
@@ -24,11 +25,16 @@ function read(): Record<string, FileInfo> {
   }
 }
 
+const listeners = new Set<() => void>()
+let changes = 0
+
 /** Remembers files about to be shown (a row's, an activity's, a search result's). */
 export function rememberFiles(files: FileInfo[]) {
   if (files.length === 0) return
   const all = read()
+  const before = JSON.stringify(all)
   for (const file of files) all[file.fileId] = { ...all[file.fileId], ...file }
+  if (JSON.stringify(all) === before) return
   try {
     sessionStorage.setItem(
       storageKey,
@@ -37,6 +43,19 @@ export function rememberFiles(files: FileInfo[]) {
   } catch {
     // storage full or blocked: the panel names the file once it has loaded it
   }
+  changes++
+  for (const listener of listeners) listener()
+}
+
+/** Draws a component again when files get their names (`fileInfoOf`). */
+export function useRememberedFiles() {
+  useSyncExternalStore(
+    (listener) => {
+      listeners.add(listener)
+      return () => void listeners.delete(listener)
+    },
+    () => changes,
+  )
 }
 
 export function fileInfoOf(fileId: string): FileInfo | null {

@@ -13,6 +13,7 @@ import { DeadlineRow } from './DeadlineRow'
 import { List, SectionTitle } from './List'
 import { LoadError, NothingSaved } from './LoadStates'
 import { Skeleton } from './Skeleton'
+import { openOutside } from '../addresses'
 
 /**
  * Today's "Due soon": three deadlines that aren't done, the student's own and Campus Virtual's: the
@@ -41,7 +42,7 @@ export function DueSoon() {
           link: item.deadline.url,
           courseId: item.deadline.course?.id,
         })
-        if (url) window.open(url, '_blank', 'noopener,noreferrer')
+        if (url) openOutside(url)
         return
       }
     }

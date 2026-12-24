@@ -1,86 +1,131 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
+import { openOutside } from '../../addresses'
 import { Icon } from '../../components/Icon'
-import { stepZoom, useViewerZoom } from '../zoom'
+import { LoadingIndicator } from '../../components/Shape'
+import { useViewerZoom } from '../zoom'
+import type { FromFrame, ToFrame } from './docxMessages'
+
+/** Past this long without a drawn page, the quick view gives up. */
+const GIVE_UP_MS = 15_000
 
 /**
- * A Word document's quick view, drawn in the browser (`docx-preview`): close to the layout, not
- * exact; the exact one comes with CampusPulse's converter. Its styles stay inside the view. The
- * pages fill the canvas's width, kept as it changes size, until the student zooms (#179).
- * `note` replaces the line above it (the converter's progress); `onScroll`: the student scrolled.
+ * The frame's page: our drawing script, and nothing else that runs or loads. Its policy names that one
+ * script by its hash; the pictures and fonts are the document's own, inside it.
+ */
+async function framePage(): Promise<string> {
+  const { script, hash } = await import('virtual:document-frame')
+  const policy = `default-src 'none'; script-src '${hash}'; style-src 'unsafe-inline'; img-src data:; font-src data:`
+  return `<!doctype html>
+<meta charset="utf-8" />
+<meta http-equiv="Content-Security-Policy" content="${policy}" />
+<meta name="color-scheme" content="dark" />
+<style>
+  html, body { height: 100%; margin: 0; }
+  body { font-family: sans-serif; }
+  .pages { height: 100%; overflow: auto; }
+  .pages:focus-visible { outline: 3px solid #afc6ff; outline-offset: -3px; }
+  .docx-wrapper { background: transparent !important; padding: 16px 0 48px !important; }
+  .docx-wrapper > section.docx { margin-bottom: 16px !important; }
+</style>
+<body><script>${script}</script></body>`
+}
+
+/**
+ * A Word document's quick view (`docx-preview`): close to the layout, not exact; the exact one comes with
+ * CampusPulse's converter. It is drawn in a frame of its own (`docxFrame.ts`) that hasn't our origin: a
+ * document finds no session there, no page of ours and nothing to load. The pages fill the canvas's
+ * width, kept as it changes size, until the student zooms (#179). `note` replaces the line above it (the
+ * converter's progress); `onScroll`: the student scrolled; `onFailed`: there is no quick view of this
+ * one (it can't be read, is too big, or wasn't drawn in time).
  */
 export function DocxView({
   blob,
+  name,
   note,
   onScroll,
+  onFailed,
 }: {
   blob: Blob
+  name: string
   note?: ReactNode
   onScroll?: () => void
+  onFailed: () => void
 }) {
   const { t } = useTranslation()
-  const body = useRef<HTMLDivElement>(null)
-  const styles = useRef<HTMLDivElement>(null)
-  const [state, setState] = useState<'loading' | 'ready' | 'failed'>('loading')
-  /** null: fitted to the width; else the zoom the student chose. */
-  const [chosen, setChosen] = useState<number | null>(null)
-  const shown = useRef(1)
+  const frame = useRef<HTMLIFrameElement>(null)
+  const [page, setPage] = useState<string | null>(null)
+  const [drawn, setDrawn] = useState(false)
+  const latest = useRef({ onScroll, onFailed })
   useEffect(() => {
-    let cancelled = false
-    const target = body.current
-    const style = styles.current
-    if (!target || !style) return
-    void import('docx-preview')
-      .then(({ renderAsync }) =>
-        renderAsync(blob, target, style, {
-          className: 'docx',
-          inWrapper: true,
-          ignoreLastRenderedPageBreak: true,
-          experimental: false,
-          useBase64URL: true,
-        }),
-      )
-      .then(() => {
-        if (!cancelled) setState('ready')
-      })
-      .catch(() => {
-        if (!cancelled) setState('failed')
-      })
+    latest.current = { onScroll, onFailed }
+  })
+  // A frame without an origin can only be written to as "whoever is there".
+  const tell = (message: ToFrame, transfer: Transferable[] = []) =>
+    frame.current?.contentWindow?.postMessage(message, '*', transfer)
+
+  useEffect(() => {
+    let over = false
+    let given = false
+    const fail = () => {
+      if (!over) latest.current.onFailed()
+      over = true
+    }
+    const timer = window.setTimeout(fail, GIVE_UP_MS)
+    const hear = (event: MessageEvent<FromFrame>) => {
+      const element = frame.current
+      if (over || !element || event.source !== element.contentWindow) return
+      const said = event.data
+      switch (said.type) {
+        case 'here':
+          // Once: what else could come to this frame has no business with the file.
+          if (given) return
+          given = true
+          return void blob
+            .arrayBuffer()
+            .then((bytes) => tell({ type: 'draw', bytes }, [bytes]), fail)
+        case 'drawn':
+          window.clearTimeout(timer)
+          return setDrawn(true)
+        case 'failed':
+          return fail()
+        case 'scrolled':
+          return latest.current.onScroll?.()
+        case 'open':
+          return openOutside(said.address)
+        // The rest as if it had been done on the frame: the panels, menus and the zoom hear it.
+        case 'pressed':
+          return void element.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))
+        case 'key':
+          return void element.dispatchEvent(
+            new KeyboardEvent('keydown', { ...said, bubbles: true, cancelable: true }),
+          )
+        case 'wheel':
+          return void element.dispatchEvent(
+            new WheelEvent('wheel', { ...said, ctrlKey: true, bubbles: true, cancelable: true }),
+          )
+      }
+    }
+    window.addEventListener('message', hear)
+    void framePage().then((html) => {
+      if (!over) setPage(html)
+    }, fail)
     return () => {
-      cancelled = true
-      target.replaceChildren()
-      style.replaceChildren()
+      over = true
+      window.clearTimeout(timer)
+      window.removeEventListener('message', hear)
+      setPage(null)
+      setDrawn(false)
     }
   }, [blob])
-  // The pages are drawn at their real size (A4: 21 cm); CSS zoom fits them, or sizes them.
-  useEffect(() => {
-    const target = body.current
-    if (!target || state !== 'ready') return
-    const wrapper = target.querySelector<HTMLElement>('.docx-wrapper')
-    if (!wrapper) return
-    wrapper.style.zoom = ''
-    // A page with its size set (Word's usual 21 cm) is fitted; one without flows to the width.
-    const pages = [...wrapper.querySelectorAll<HTMLElement>('section.docx')]
-    const sized = pages.some((page) => page.style.width)
-    const natural = Math.max(1, ...pages.map((page) => page.offsetWidth))
-    const apply = () => {
-      const fitted = sized ? Math.min(3, Math.max(0.25, (target.clientWidth - 16) / natural)) : 1
-      shown.current = chosen ?? fitted
-      wrapper.style.zoom = String(shown.current)
-    }
-    apply()
-    if (chosen !== null) return
-    const observer = new ResizeObserver(apply)
-    observer.observe(target)
-    return () => observer.disconnect()
-  }, [state, chosen])
+
   useViewerZoom(
     {
-      zoomIn: () => setChosen(stepZoom(shown.current, 1)),
-      zoomOut: () => setChosen(stepZoom(shown.current, -1)),
-      reset: () => setChosen(null),
+      zoomIn: () => tell({ type: 'zoom', step: 1 }),
+      zoomOut: () => tell({ type: 'zoom', step: -1 }),
+      reset: () => tell({ type: 'zoom', step: 0 }),
     },
-    state === 'ready',
+    drawn,
   )
 
   return (
@@ -91,14 +136,27 @@ export function DocxView({
           {t('file.quickView')}
         </p>
       )}
-      {state === 'failed' && <p className="m-0 p-6 text-body-l">{t('file.unreadable')}</p>}
-      <div ref={styles} />
-      <div
-        ref={body}
-        className="cp-docx min-h-0 flex-1 overflow-auto"
-        tabIndex={0}
-        onScroll={onScroll}
-      />
+      <div className="relative min-h-0 flex-1">
+        {!drawn && (
+          <div
+            role="status"
+            aria-label={t('file.loading')}
+            className="absolute inset-0 grid place-items-center"
+          >
+            <LoadingIndicator />
+          </div>
+        )}
+        {page !== null && (
+          <iframe
+            ref={frame}
+            title={name}
+            sandbox="allow-scripts"
+            referrerPolicy="no-referrer"
+            srcDoc={page}
+            className={`absolute inset-0 size-full border-0 ${drawn ? '' : 'invisible'}`}
+          />
+        )}
+      </div>
     </div>
   )
 }

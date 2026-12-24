@@ -36,7 +36,7 @@ import { cvDiscussionKey, useCvDiscussion, type CvDiscussion } from '../api/useC
 import type { InfiniteData } from '@tanstack/react-query'
 import { useAuth } from '../auth'
 import i18n from '../i18n'
-import { fileInfoOf, type FileInfo } from '../files/meta'
+import { fileInfoOf, useRememberedFiles, type FileInfo } from '../files/meta'
 import { shortCodeOf, type CourseRef } from './courseLook'
 import { activityHint } from './hints'
 import { kindOf, mainDate, materialKinds, type ActivityKind } from './kinds'
@@ -333,6 +333,7 @@ function fromActivity(activity: CvActivity, courses: CvCourseSummary[] | undefin
  */
 export function usePanelInfo(ref: PanelRef) {
   const parsed = parseRef(ref)
+  useRememberedFiles()
   const { user } = useAuth()
   const linked = user?.uptLinked ?? false
   const own = useDeadlines()
