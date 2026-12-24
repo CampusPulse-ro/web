@@ -97,7 +97,7 @@ test('who does nothing until March is asked from two weeks before the semester, 
   // The exams: the last classes are over, and nothing is asked yet.
   api.semesters.firstIsOver = true
   await on('2027-01-27')
-  await expect(page.getByRole('heading', { level: 1, name: /25 – 29 January/ })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: /25\s?–\s?29 January/ })).toBeVisible()
   await expect(ahead.or(missing)).toBeHidden()
   await expect(page.getByText("CampusPulse doesn't have your exam dates.")).toBeVisible()
   // Its own weeks ask at any time.

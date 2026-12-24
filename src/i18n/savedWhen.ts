@@ -1,6 +1,6 @@
 import { campusDate, useDateTimeFormat, useMinute } from './format'
 
-/** When saved data was saved, for "showing what was saved at …": the time today, else the day too. */
+/** When saved data was saved, for "What you see is from …": the time today, else the day too. */
 export function useSavedWhen() {
   const format = useDateTimeFormat()
   const now = useMinute()

@@ -12,7 +12,7 @@ test('another week or day is said, and the week’s classes are grouped by day',
     1,
   )
   await page.getByRole('button', { name: 'Next week' }).click()
-  await expect(said(page)).toHaveText(/^Week 13, 21 – 25 December$/)
+  await expect(said(page)).toHaveText(/^Week 13, 21\s?–\s?25 December$/)
 
   await page.goto('/today')
   await page.getByRole('button', { name: 'Next day' }).click()

@@ -22,8 +22,12 @@ export async function madeUpMicrosoft(context: BrowserContext) {
         client_info: clientInfo,
         state: asked.get('state')!,
       })
-      const Location = `${asked.get('redirect_uri')}#${answer}`
-      return route.fulfill({ status: 302, headers: { Location } })
+      const back = JSON.stringify(`${asked.get('redirect_uri')}#${answer}`)
+      // Not a redirect: Playwright can't answer with one in WebKit.
+      return route.fulfill({
+        contentType: 'text/html',
+        body: `<script>location.replace(${back})</script>`,
+      })
     }
     if (url.pathname.endsWith('/token')) {
       const at = Math.floor(NOW.getTime() / 1000)

@@ -39,8 +39,11 @@ async function campusVirtual(
 test.describe('connecting Campus Virtual', () => {
   // The worker that takes its answer is part of it.
   test.use({ serviceWorkers: 'allow' })
-  test.beforeEach(async ({ page, api, isMobile }) => {
-    test.skip(isMobile, 'A phone’s browser can’t take Campus Virtual’s answer.')
+  test.beforeEach(async ({ page, api, isMobile, browserName }) => {
+    test.skip(
+      isMobile || browserName === 'webkit',
+      'A phone’s browser and Safari can’t take Campus Virtual’s answer.',
+    )
     api.accessEnded = true
     // The browser has been asked about our links before.
     await page.addInitScript(() => {

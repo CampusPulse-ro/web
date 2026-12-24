@@ -10,10 +10,10 @@ const staged = (page: Page) =>
       const all = opening.result.transaction('stages').objectStore('stages').getAll()
       all.onsuccess = async () => {
         opening.result.close()
-        const files = all.result.flatMap((stage) => stage.files.map((item) => item.file))
-        resolve(await Promise.all(files.map(async (file) => ({
-          name: file.name,
-          bytes: [...new Uint8Array(await file.arrayBuffer())],
+        const files = all.result.flatMap((stage) => stage.files)
+        resolve(await Promise.all(files.map(async ({ file, name, bytes }) => ({
+          name: file?.name ?? name,
+          bytes: [...new Uint8Array(file ? await file.arrayBuffer() : bytes)],
         }))))
       }
     }
@@ -39,6 +39,43 @@ async function sidewaysPhoto(page: Page) {
     jpeg.subarray(2),
   ])
 }
+
+for (const refuses of [false, true])
+  test(`a collected file is still there after a reload${refuses ? ', in a browser that stores no files' : ''}`, async ({
+    page,
+    api,
+  }) => {
+    api.takesFiles = true
+    // As Safari does in a private window.
+    if (refuses)
+      await page.addInitScript(`{
+        const { put } = IDBObjectStore.prototype
+        IDBObjectStore.prototype.put = function (value) {
+          if (value.files.some(({ file }) => file)) throw new DOMException('no files here', 'UnknownError')
+          return put.call(this, value)
+        }
+      }`)
+    await openSignedIn(page, '/courses/3?open=cm:84')
+    await page.getByLabel(/^Add files/).setInputFiles({
+      name: 'report.pdf',
+      mimeType: 'application/pdf',
+      buffer: Buffer.from('%PDF-1.4 made up'),
+    })
+    const inStore = `new Promise((resolve) => {
+      const opening = indexedDB.open('campuspulse-staging')
+      opening.onsuccess = () => {
+        const count = opening.result.transaction('stages').objectStore('stages').count()
+        count.onsuccess = () => { opening.result.close(); resolve(count.result) }
+      }
+    })`
+    await expect.poll(() => page.evaluate(inStore)).toBe(1)
+    await page.reload()
+    await expect(page.getByText('report.pdf')).toBeVisible()
+    await page.getByRole('button', { name: 'Hand in 1 file' }).press('Enter')
+    const dialog = page.getByRole('dialog', { name: 'Hand in to Campus Virtual?' })
+    await dialog.getByRole('button', { name: 'Hand in' }).press('Enter')
+    await expect(page.getByText(/^Handed in, /)).toBeVisible()
+  })
 
 test('a photo taken with the phone turned stands upright in its PDF', async ({ page, api }) => {
   api.takesFiles = true
