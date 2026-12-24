@@ -3,6 +3,7 @@ import { useEffect, useState, type CSSProperties, type HTMLAttributes, type Reac
 import { useReducedMotion } from '../design/media'
 import { springs } from '../design/motion'
 import { loadingSequence, shapePath, type ShapeName } from '../design/shapes'
+import { badgeText } from './badgeText'
 
 /**
  * The signature of the design: a shape (M3 Expressive's shape library) that morphs, and turns a
@@ -63,9 +64,9 @@ export function ShapeBadge({
   )
 }
 
-/** A subject's identity: its colour and its own shape, with the short name inside. */
+/** A subject's identity: its colour and its own shape, with the short name inside (`badgeText`). */
 export function SubjectAvatar({
-  short,
+  short: name,
   tone,
   shape,
   size = 40,
@@ -78,6 +79,7 @@ export function SubjectAvatar({
   size?: number
   past?: boolean
 }) {
+  const short = badgeText(name)
   return (
     <span
       aria-hidden="true"

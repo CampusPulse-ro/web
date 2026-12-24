@@ -64,7 +64,11 @@ test('the week goes on into the coming semester, and speaks of that one there', 
   const asks = page.getByText('Semester 2 starts on 22 February. Choose its optional subjects')
   await expect(page.getByRole('heading', { level: 1, name: /^Week 12/ })).toBeVisible()
   await expect(asks).toBeHidden()
-  await page.goto('/week?week=2027-02-22')
+  // A week between the two says when classes start again.
+  await page.goto('/week?week=2027-02-01')
+  await expect(page.getByText(/^Classes start again on .*22 February\.$/)).toBeVisible()
+  await page.getByRole('button', { name: 'Go to that week' }).click()
+  await expect(page).toHaveURL(/week=2027-02-22/)
   await expect(asks).toBeVisible()
   await expect(page.getByRole('button', { name: 'Next week' })).toBeEnabled()
   await page.getByRole('link', { name: 'Choose them' }).click()
@@ -95,8 +99,9 @@ test('who does nothing until March is asked from two weeks before the semester, 
   await on('2027-01-27')
   await expect(page.getByRole('heading', { level: 1, name: /25 – 29 January/ })).toBeVisible()
   await expect(ahead.or(missing)).toBeHidden()
+  await expect(page.getByText("CampusPulse doesn't have your exam dates.")).toBeVisible()
   // Its own weeks ask at any time.
-  await page.goto('/week?week=2027-02-22')
+  await page.getByRole('button', { name: 'Go to that week' }).click()
   await expect(ahead).toBeVisible()
 
   await on('2027-02-10')
