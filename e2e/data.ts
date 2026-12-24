@@ -83,7 +83,7 @@ export const inBreak: Schemas['SemesterResponse'] = {
   todayWeek: null,
 }
 
-const cls = (
+export const cls = (
   date: string,
   [startsAt, endsAt]: [string, string],
   short: string,
@@ -104,24 +104,28 @@ const cls = (
   teacher: 'T. Testescu',
   note: null,
   optional: false,
-  slotId: `00000000-0000-4000-8000-${date.replaceAll('-', '')}${startsAt.replace(':', '')}`,
+  slotId: `000000${short === 'DSA' ? '10' : '11'}-0000-4000-8000-${date.replaceAll('-', '')}${startsAt.replace(':', '')}`,
   offeredSlotId: null,
 })
 
-const classes = [
+export const classes = [
   cls('2026-12-14', ['08:00', '10:00'], 'DSA', 'course', 'A101'),
   cls('2026-12-15', ['08:00', '10:00'], 'STQ', 'course', 'A204'),
   cls('2026-12-15', ['14:00', '16:00'], 'DSA', 'lab', 'B515'),
   cls('2026-12-16', ['10:00', '12:00'], 'STQ', 'lab', 'B418'),
 ]
 
-export const timetable = (from: string, to: string): Schemas['TimetableResponse'] => ({
+export const timetable = (
+  from: string,
+  to: string,
+  all = classes,
+): Schemas['TimetableResponse'] => ({
   from,
   to,
   studyGroup,
   pickGroupAgain: false,
   chooseSubjects: false,
-  occurrences: classes.filter(({ date }) => date >= from && date <= to),
+  occurrences: all.filter(({ date }) => date >= from && date <= to),
   notes: [],
 })
 

@@ -30,6 +30,7 @@ export class MadeUpApi {
   sessionEnded = false
   me = data.me
   semester = data.semester
+  classes = data.classes
   refreshes = 0
   /** Unlinking UPT asks for a code first. */
   unlinkNeedsCode = false
@@ -147,7 +148,7 @@ export class MadeUpApi {
     'GET /timetable/groups/:id/choices': ({ path }) =>
       this.offersSubjects ? this.semesters.choices(path[2]) : [],
     'GET /me/timetable': ({ query }) =>
-      data.timetable(query.get('from') ?? '', query.get('to') ?? ''),
+      data.timetable(query.get('from') ?? '', query.get('to') ?? '', this.classes),
     'GET /me/deadlines': () => this.deadlines,
     'POST /me/deadlines': ({ body }) => {
       const added = {
