@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
-import { useLocation } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { queryClient } from '../api/queryClient'
 import { campusVirtualKey, fetchCampusVirtual } from '../api/useCampusVirtual'
 import { useAuth } from '../auth'
@@ -9,6 +9,7 @@ import { Modal, ModalActions } from '../components/Modal'
 import { LoadingIndicator } from '../components/Shape'
 import { useSnackbar } from '../components/snackbarContext'
 import { Steps } from '../components/Steps'
+import { answerWorkerReady, onAnswer } from './answerWorker'
 import { pendingAttempt, startAttempt, takeAttempt } from './attempt'
 import {
   browserFamily,
@@ -43,7 +44,8 @@ type Dialog =
  *
  * The flow: CampusPulse registers itself for `web+campuspulse` links (the browser asks the student
  * once), then the tab goes to Campus Virtual's launch page, which answers with such a link; the
- * browser opens it on our callback route (`CampusVirtualCallbackPage`). The browser's question
+ * browser opens it on our callback route (`CampusVirtualCallbackPage`), where a worker takes it, so
+ * that it doesn't stay in the browser's history (`answerWorker.ts`). The browser's question
  * can't be seen or awaited, and leaving the page dismisses it, so the first time in a browser a
  * dialog explains first, calls `registerProtocolHandler` from the student's click, and waits for
  * them to continue. Later connects skip the dialog (asking again changes nothing once allowed).
@@ -60,6 +62,7 @@ export function CampusVirtualConnectProvider({ children }: { children: ReactNode
   const { t } = useTranslation()
   const snack = useSnackbar()
   const location = useLocation()
+  const navigate = useNavigate()
   const [supported] = useState(canConnectHere)
   const [dialog, setDialog] = useState<Dialog | null>(null)
   const [leaving, setLeaving] = useState(false)
@@ -85,6 +88,17 @@ export function CampusVirtualConnectProvider({ children }: { children: ReactNode
     return () => window.removeEventListener('pageshow', cameBack)
   }, [])
 
+  // Campus Virtual answered without showing anything in between: the callback page goes on with it.
+  useEffect(
+    () =>
+      onAnswer(() => {
+        setLeaving(false)
+        setDialog(null)
+        navigate(callbackPath, { replace: true })
+      }),
+    [navigate],
+  )
+
   /** To Campus Virtual: a top-level navigation of this tab (a popup opened after an await is
    * blocked, and Moodle's answer must come back to this tab's sessionStorage). */
   const go = useCallback(
@@ -98,7 +112,7 @@ export function CampusVirtualConnectProvider({ children }: { children: ReactNode
       }
       clearConnectProblem()
       setLeaving(true)
-      window.location.assign(launchUrl(attempt.passport))
+      void answerWorkerReady().then(() => window.location.assign(launchUrl(attempt.passport)))
     },
     [snack, t],
   )

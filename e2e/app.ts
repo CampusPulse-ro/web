@@ -56,6 +56,8 @@ export class MadeUpApi {
   takesFiles = false
   /** Campus Virtual doesn't accept the student's access any more. */
   accessEnded = false
+  /** The access the app gave the API. */
+  access: string | null = null
   /** The student's latest answers to the questionnaire, and what happens to the next ones sent. */
   response: Parameters<typeof data.survey>[0] = null
   survey: 'open' | 'closes' | 'showsOthers' = 'open'
@@ -192,6 +194,11 @@ export class MadeUpApi {
       return this.deadlines.find(({ id }) => id === path[2]) ?? null
     },
     'GET /me/campus-virtual': () => (this.accessEnded ? data.endedStatus : data.cvStatus),
+    'PUT /me/campus-virtual': ({ body }) => {
+      this.access = (body() as { token: string }).token
+      this.accessEnded = false
+      return data.cvStatus
+    },
     'GET /me/notifications': () => ({
       items: [
         ...(this.accessEnded ? [data.accessEnded] : []),
