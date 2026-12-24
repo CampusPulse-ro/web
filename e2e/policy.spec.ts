@@ -41,3 +41,31 @@ test('and a page made of our own bytes starts nothing either', async ({ page, ap
   expect(await tab.evaluate('document.documentElement.dataset.ran ?? null')).toBeNull()
   api.stopped = []
 })
+
+test('another site doesn’t learn where a visit comes from, but for a video’s player', async ({
+  page,
+  api,
+}) => {
+  const from: Record<string, string | undefined> = {}
+  await page
+    .context()
+    .route(/^https:\/\/(elsewhere\.example|www\.youtube-nocookie\.com)\//, async (route) => {
+      const request = route.request()
+      from[new URL(request.url()).pathname] = (await request.allHeaders()).referer
+      await route.fulfill({ contentType: 'text/html', body: '' })
+    })
+  api.activity = {
+    modName: 'url',
+    descriptionHtml: `<p>A plan <img src="${ELSEWHERE}/plan.png"></p>`,
+    link: {
+      url: 'https://www.youtube.com/watch?v=x',
+      domain: 'youtube.com',
+      service: 'youtube',
+      embedUrl: 'https://www.youtube-nocookie.com/embed/x',
+    },
+  }
+  await openSignedIn(page, '/courses/3?open=cm:301')
+  await expect.poll(() => Object.keys(from).sort()).toEqual(['/embed/x', '/plan.png'])
+  expect(from['/plan.png']).toBeUndefined()
+  expect(from['/embed/x']).toBe(new URL('/', page.url()).href)
+})
