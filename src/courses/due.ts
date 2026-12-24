@@ -9,7 +9,7 @@ export type CvDue = Extract<DueItem, { source: 'cv' }>
 /**
  * What each course wants from the student next, from Campus Virtual's timeline (the rows of
  * Deadlines): its open items by course id, soonest first (late ones first of all). Closed ones
- * (past their cut-off) are left out: nothing can be done there.
+ * (past their cut-off) are left out: nothing can be done there. `dueNext` says which one a card shows.
  */
 export function useCourseDue() {
   const { items, now } = useDueItems()

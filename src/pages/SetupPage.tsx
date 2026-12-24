@@ -588,10 +588,13 @@ function SubjectsStep({
     const pick = pickOf(subject)
     const picked = subject.offers.find((o) => o.id === pick.slot)
     const needsTime = pick.on && subject.offers.length > 1
+    // Its picked time went when the faculty moved it.
+    const isMoved =
+      needsTime && !picked && chosenHere.some((m) => m.subjectId === subject.id && m.pickTimeAgain)
     const summary = picked
       ? describe(picked).when
       : needsTime
-        ? t('setup.subjects.pickTime')
+        ? t(isMoved ? 'setup.subjects.timeMoved' : 'setup.subjects.pickTime')
         : pick.on || subject.choice === 'pickSlot'
           ? t('setup.subjects.noTimeNeeded')
           : t('setup.subjects.timesToPick', { count: subject.offers.length })
@@ -621,7 +624,7 @@ function SubjectsStep({
               <span className="cp-item-body">
                 <span className="text-body-l">{subject.name}</span>
                 <span
-                  className={`text-body-m ${isMissing ? 'text-error' : 'text-on-surface-variant'}`}
+                  className={`text-body-m ${isMissing || isMoved ? 'text-error' : 'text-on-surface-variant'}`}
                 >
                   {summary}
                 </span>

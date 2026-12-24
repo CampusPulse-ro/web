@@ -148,6 +148,32 @@ const dsa = {
   fullName: 'Distributed systems and algorithms',
 }
 
+/** A course's announcements, one a day. */
+export const announcements = (
+  count: number,
+  hasOlder = false,
+): Schemas['CampusVirtualAnnouncements'] => ({
+  items: Array.from({ length: count }, (_, i) => ({
+    discussionId: 700 + i,
+    forumCmid: 80,
+    courseId: dsa.id,
+    courseName: dsa.fullName,
+    subject: `News ${i + 1}`,
+    excerpt: 'Bring your laptop.',
+    authorName: 'Teodora Testescu',
+    authorPhoto: null,
+    postedAt: inDays(-i),
+    modifiedAt: null,
+    replies: 0,
+    isNew: false,
+    hasAttachments: false,
+    pinned: false,
+  })),
+  courses: [{ courseId: dsa.id, shortName: dsa.shortName, fullName: dsa.fullName, newCount: 0 }],
+  asOf: NOW.toISOString(),
+  hasOlder,
+})
+
 export const cvDeadlines: Schemas['CampusVirtualDeadline'][] = [
   {
     id: 41,

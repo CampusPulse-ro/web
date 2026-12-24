@@ -1,5 +1,5 @@
 import { expect, openSignedIn, test } from './app.ts'
-import { NOW } from './data.ts'
+import { announcements, NOW } from './data.ts'
 
 test('ticks a deadline off, takes it back, and adds one', async ({ page, api }) => {
   await openSignedIn(page, '/deadlines')
@@ -81,13 +81,13 @@ test('"nothing due" is said only after Campus Virtual was read', async ({
   await page.clock.setFixedTime(new Date(NOW.getTime() + 86_400_000))
   await page.reload()
   await expect(soon).toContainText("Campus Virtual isn't answering", { timeout: 20_000 })
-  await expect(soon).toContainText('Nothing was due in what was saved.')
+  await expect(soon).toContainText('Nothing due in the saved copy.')
   await expect(soon).not.toContainText('Add a deadline')
   if (!isMobile) {
     await page.goto('/week')
     const due = page.getByRole('region', { name: 'Due this week' })
     await expect(due).toContainText("Campus Virtual isn't answering", { timeout: 20_000 })
-    await expect(due).toContainText('Nothing was due in what was saved.')
+    await expect(due).toContainText('Nothing due in the saved copy.')
   }
 })
 
@@ -98,4 +98,32 @@ test('with all of the student’s own done, the rest isn’t "done" unread', asy
   await expect(page.getByText(/^Your Campus Virtual access ended/)).toBeVisible()
   await expect(page.getByText('Nothing due among your own deadlines.')).toBeVisible()
   await expect(page.getByText("Everything's done.")).toHaveCount(0)
+})
+
+test('what is late since the start of the semester stays, and the course shows what comes', async ({
+  page,
+  api,
+}) => {
+  const [report] = api.cvDeadlines
+  const from: string[] = []
+  page.on('request', (request) => {
+    const url = new URL(request.url())
+    if (url.pathname.endsWith('/campus-virtual/deadlines')) from.push(url.searchParams.get('from')!)
+  })
+  const old = new Date(NOW.getTime() - 60 * 86_400_000).toISOString()
+  api.cvDeadlines = [{ ...report, id: -7, cmid: 77, activityName: 'Essay', dueAt: old }, report]
+  await openSignedIn(page, '/deadlines')
+  const late = page.getByRole('region', { name: /^Overdue/ })
+  await expect(late.getByRole('button', { name: /^Essay/ })).toBeVisible()
+  expect(from.sort()[0]).toBe(`${api.semester.weeks[0].startsOn}T00:00:00.000Z`)
+  await page.goto('/courses')
+  await expect(page.locator('#main [data-origin-key="course:3"]')).toContainText('Lab 4 report')
+})
+
+test('the announcements say when there are older ones', async ({ page, api }) => {
+  api.news = announcements(3, true)
+  await openSignedIn(page, '/courses')
+  await page.getByRole('button', { name: /^Announcements/ }).click()
+  await expect(page.getByText('News 3')).toBeVisible()
+  await expect(page.getByText('Older ones are on Campus Virtual.')).toBeVisible()
 })

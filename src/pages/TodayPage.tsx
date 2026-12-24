@@ -50,6 +50,7 @@ import {
   type SubjectLook,
 } from '../timetable/model'
 import { SetupPrompt } from '../timetable/SetupPrompt'
+import { TimeMoved } from '../timetable/TimeMoved'
 import { SubjectLegend, WeekGrid } from '../timetable/WeekGrid'
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/
@@ -277,6 +278,7 @@ function TodayPane({
         )}
         {isToday && user && <LinkUptNudge user={user} />}
         {settings.data?.studyGroup && <SetupPrompt settings={settings.data} from={day} to={day} />}
+        <TimeMoved subjects={timetable.pickTimeAgain} />
         <SavedDataNotice query={timetable.data ? timetable : settings} />
         {/* All of a day travels together. The way back to today stays put above the other days,
             in room each of them keeps for it: coming and going it moves nothing. */}
@@ -324,7 +326,7 @@ function TodayPane({
               {body}
               {isToday && <DueSoon />}
               {isToday && <NewestAnnouncement />}
-              {timetable.data && <UpdatedLine timetable={timetable} compact={compact} />}
+              {timetable.data && <UpdatedLine day={day} timetable={timetable} compact={compact} />}
             </m.div>
           </AnimatePresence>
         </div>
@@ -619,14 +621,28 @@ function WeekPane({
   )
 }
 
-/** "From the official timetable. Updated at 14:32." with a way to read it again. */
-function UpdatedLine({ timetable, compact }: { timetable: Timetable; compact: boolean }) {
+/** "Faculty timetable as loaded on 3 Oct 2026.": the day's classes are as old as that, whenever they were
+ * read (an API that doesn't say it: when that was). With a way to read them again. */
+function UpdatedLine({
+  day,
+  timetable,
+  compact,
+}: {
+  day: string
+  timetable: Timetable
+  compact: boolean
+}) {
   const { t } = useTranslation()
   const format = useDateTimeFormat()
+  const loadedAt = timetable.importedAt(day)
   return (
     <div className="flex flex-wrap items-center gap-x-2 px-1 text-body-s text-on-surface-variant">
       <Icon name="history" size={16} />
-      <span>{t('today.updated', { time: format.time(timetable.dataUpdatedAt) })}</span>
+      <span>
+        {loadedAt
+          ? t('today.loadedOn', { date: format.date(Date.parse(loadedAt)) })
+          : t('today.updated', { time: format.time(timetable.dataUpdatedAt) })}
+      </span>
       <Button
         variant="text"
         size="sm"

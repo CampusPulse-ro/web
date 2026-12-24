@@ -42,6 +42,7 @@ import {
 } from '../timetable/model'
 import { meaningfulNotes } from '../timetable/notes'
 import { SetupPrompt } from '../timetable/SetupPrompt'
+import { TimeMoved } from '../timetable/TimeMoved'
 import { SubjectLegend, WeekAgenda, WeekGrid } from '../timetable/WeekGrid'
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/
@@ -316,8 +317,9 @@ export function WeekPage() {
         <div className="min-w-0">
           <SavedDataNotice query={timetable.data ? timetable : settings} className="mx-1 mb-3" />
           {group && settings.data && (
-            <div className="mx-1 mb-3 empty:hidden">
+            <div className="mx-1 mb-3 flex flex-col gap-3 empty:hidden">
               <SetupPrompt settings={settings.data} from={monday} to={addDays(monday, 6)} />
+              <TimeMoved subjects={timetable.pickTimeAgain} />
             </div>
           )}
           {content}
