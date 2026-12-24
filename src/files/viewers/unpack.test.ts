@@ -1,6 +1,6 @@
 import { strToU8, unzipSync, zipSync } from 'fflate'
 import { describe, expect, it } from 'vitest'
-import { drawnParts, sizeOf } from './docxParts'
+import { drawnParts, heaviest } from './docxParts'
 import { readXlsx } from './sheets'
 import { unpack } from './unpack'
 
@@ -35,6 +35,16 @@ describe('an office file', () => {
     expect(parts?.['a.xml'].length ?? 0).toBeLessThanOrEqual(1000)
   })
 
+  it('that isn’t packed counts by what is there, whatever it says', async () => {
+    const zip = saying(zipSync({ 'word/document.xml': new Uint8Array(13 * MB) }, STORED), 0)
+    await expect(drawnParts(zip)).rejects.toThrow('Too big to show')
+  })
+
+  it('with too much to read is refused', async () => {
+    const book = zipSync({ 'xl/workbook.xml': strToU8('<c/>'.repeat(3_000_001)) })
+    await expect(readXlsx(book)).rejects.toThrow('Too much to show')
+  })
+
   it('is drawn without the pages and programs in it', async () => {
     const parts = await drawnParts(
       zipSync({
@@ -52,12 +62,9 @@ describe('an office file', () => {
   it('that is more than a browser can lay out is refused', async () => {
     const nested = (n: number): string =>
       n ? `<w:tbl><w:tblPr/><w:tr><w:tc>${nested(n - 1)}</w:tc></w:tr></w:tbl>` : ''
-    expect(sizeOf(nested(3) + '<w:tbl />' + nested(2)).deepest).toBe(3)
-    expect(sizeOf('<w:p w:rsidR="0"/><w:p><w:r/><w:r/></w:p><w:sectPr/>')).toEqual({
-      tags: 6,
-      longest: 3,
-      deepest: 0,
-    })
+    expect(heaviest(nested(3) + '<w:tbl />' + nested(2)).deepest).toBe(3)
+    const spaced = '<w:p w:rsidR="0"/><w:p ><w:r/><w:r/></w:p ><w:sectPr/>'
+    expect(heaviest(spaced)).toEqual({ longest: 3, deepest: 0 })
     const draws = (text: string) =>
       drawnParts(zipSync({ 'word/document.xml': strToU8(text) })).then(
         () => true,
@@ -69,5 +76,14 @@ describe('an office file', () => {
     expect(await draws(`<w:p>${'<w:r/>'.repeat(11_000)}</w:p>`)).toBe(false)
     expect(await draws('<w:p></w:p>'.repeat(190_000))).toBe(true)
     expect(await draws('<w:p></w:p>'.repeat(210_000))).toBe(false)
+  })
+
+  it('is looked through in a time that grows with its length, whatever is in it', () => {
+    // Tags that begin and never end; looking for each one's end through all the rest would take minutes.
+    for (const begun of ['<w:p ', '<w:tbl ', '</w:p ', '<w:p', '<a:']) {
+      const began = performance.now()
+      heaviest(begun.repeat((2 * MB) / begun.length))
+      expect(performance.now() - began).toBeLessThan(2000)
+    }
   })
 })

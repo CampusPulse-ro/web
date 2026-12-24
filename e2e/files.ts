@@ -103,7 +103,7 @@ ${IMAGE}
 [A link to a site](${ELSEWHERE}/site)
 `
 
-export const webPage = `<!doctype html><meta http-equiv="refresh" content="0;url=${ELSEWHERE}/moved"><base target="_top">${MARKUP}<h1>The first heading</h1><a href="javascript:${RUN}">A link that runs</a><form action="${ELSEWHERE}/form" target="_top"><button>Send</button></form>`
+export const webPage = `<!doctype html><meta http-equiv="refresh" content="0;url=${ELSEWHERE}/moved"><base target="_top">${MARKUP}<h1>The first heading</h1><a href="javascript:${RUN}">A link that runs</a> <a href="${ELSEWHERE}/site">Its link to a site</a><form action="${ELSEWHERE}/form" target="_top"><button>Send</button></form>`
 
 /** An archive with names that climb out of it or are markup, and a drawing. */
 export const archive = () =>

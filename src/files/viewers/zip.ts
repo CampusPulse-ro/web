@@ -109,7 +109,9 @@ export async function listZip(source: RangeSource): Promise<ZipEntry[]> {
 export async function readEntry(source: RangeSource, entry: ZipEntry): Promise<Uint8Array> {
   if (entry.encrypted || (entry.method !== 0 && entry.method !== 8))
     throw new ZipError('unsupported')
-  if (entry.size > 200 * 1024 * 1024) throw new ZipError('tooBig')
+  if (Math.max(entry.size, entry.compressedSize) > 200 * 1024 * 1024) throw new ZipError('tooBig')
+  // Without a size to keep to, it would be unpacked without a limit.
+  if (entry.size === 0) return new Uint8Array()
   const header = await source.read(entry.offset, 30)
   if (u32(header, 0) !== 0x04034b50) throw new ZipError('notZip')
   const start = entry.offset + 30 + u16(header, 26) + u16(header, 28)

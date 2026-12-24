@@ -67,3 +67,25 @@ test('a file opened from a copied link has its name, and is read once', async ({
   // Its name, then the whole of it.
   expect(asked).toEqual(['bytes=0-0', undefined])
 })
+
+test('a wide sheet shows as many rows as a browser draws in good time, and says so', async ({
+  page,
+}) => {
+  const row = (r: number) => Array.from({ length: 100 }, (_, c) => `${r}.${c}`).join(',')
+  await page.route(FILE_LINK, (route) =>
+    route.fulfill({
+      headers: {
+        'access-control-allow-origin': '*',
+        'access-control-allow-headers': '*',
+        'access-control-expose-headers': 'Content-Disposition',
+        'content-disposition': 'inline; filename="marks.csv"',
+      },
+      contentType: 'text/csv',
+      body: Array.from({ length: 300 }, (_, r) => row(r + 1)).join('\n'),
+    }),
+  )
+  await openSignedIn(page, `/courses/3?open=file:${linkedFile}`)
+  await expect(page.getByRole('cell', { name: '200.99', exact: true })).toBeAttached()
+  await expect(page.getByRole('row')).toHaveCount(201)
+  await expect(page.getByText(/^Only the first 200 rows/)).toBeAttached()
+})

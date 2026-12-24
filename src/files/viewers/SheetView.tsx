@@ -44,6 +44,9 @@ function cellStyle(
   return Object.keys(style).length ? style : undefined
 }
 
+/** Cells drawn at once: a browser takes seconds over many more (Firefox above all), and our page waits. */
+const MOST_CELLS = 20_000
+
 /**
  * One sheet as a real table: column letters and row numbers as headers, merged cells as one cell,
  * the file's column widths and cell looks.
@@ -59,13 +62,15 @@ function SheetTable({ sheet, label }: { sheet: Sheet; label: string }) {
       .filter((m) => m.row < sheet.rows.length)
       .map((m) => Math.min(m.col + m.cols, MAX_COLS)),
   )
+  // The wider the sheet, the fewer of its rows.
+  const rows = sheet.rows.slice(0, Math.floor(MOST_CELLS / Math.max(1, columns)))
   // A merge's top-left cell spans it; the cells it covers aren't drawn.
   const spans = new Map<string, { rowSpan: number; colSpan: number }>()
   const covered = new Set<string>()
   // Merges that a spreadsheet makes never overlap: together no more cells than the sheet has.
-  let room = sheet.rows.length * columns
+  let room = rows.length * columns
   for (const m of merges) {
-    const rowSpan = Math.min(m.rows, sheet.rows.length - m.row)
+    const rowSpan = Math.min(m.rows, rows.length - m.row)
     const colSpan = Math.min(m.cols, columns - m.col)
     if (rowSpan < 1 || colSpan < 1 || covered.has(`${m.row},${m.col}`)) continue
     room -= rowSpan * colSpan
@@ -77,12 +82,7 @@ function SheetTable({ sheet, label }: { sheet: Sheet; label: string }) {
   }
   return (
     <div className="min-h-0 flex-1 overflow-auto" tabIndex={0}>
-      <table
-        className="cp-table"
-        aria-label={label}
-        aria-rowcount={sheet.rows.length}
-        style={{ zoom }}
-      >
+      <table className="cp-table" aria-label={label} aria-rowcount={rows.length} style={{ zoom }}>
         <thead>
           <tr>
             <th scope="col">
@@ -96,7 +96,7 @@ function SheetTable({ sheet, label }: { sheet: Sheet; label: string }) {
           </tr>
         </thead>
         <tbody>
-          {sheet.rows.map((row, r) => (
+          {rows.map((row, r) => (
             <tr key={r}>
               <th scope="row">{r + 1}</th>
               {Array.from({ length: columns }, (_, c) => {
@@ -117,9 +117,12 @@ function SheetTable({ sheet, label }: { sheet: Sheet; label: string }) {
           ))}
         </tbody>
       </table>
-      {sheet.cut && (
+      {(sheet.cut || rows.length < sheet.rows.length) && (
         <p className="m-0 p-3 text-body-s text-on-surface-variant">
-          {t('file.sheetCut', { rows: MAX_ROWS, columns: MAX_COLS })}
+          {t('file.sheetCut', {
+            rows: rows.length < sheet.rows.length ? rows.length : MAX_ROWS,
+            columns: MAX_COLS,
+          })}
         </p>
       )}
     </div>

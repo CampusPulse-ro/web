@@ -31,10 +31,10 @@ describe('HTML that somebody else wrote', () => {
 
   it('has no names or classes that our own code goes by', () => {
     const root = page(
-      '<img name="createElement" src="a"><img id="main" src="b"><a name="body">x</a><p class="fixed inset-0" data-panel="file:1" tabindex="0" role="dialog">y</p><span data-cp-gap="answer"></span>',
+      '<img name="createElement" src="a"><img id="main" src="b"><a name="body">x</a><p class="fixed inset-0" data-panel="file:1" tabindex="0" role="dialog">y</p><label for="item-301">z</label><span data-cp-gap="answer"></span>',
     )
     for (const element of root.querySelectorAll('*'))
-      for (const name of ['name', 'id', 'class', 'data-panel', 'tabindex', 'role'])
+      for (const name of ['name', 'id', 'for', 'class', 'data-panel', 'tabindex', 'role'])
         expect(element.hasAttribute(name)).toBe(false)
     expect(root.querySelector('[data-cp-gap="answer"]')).not.toBeNull()
   })
