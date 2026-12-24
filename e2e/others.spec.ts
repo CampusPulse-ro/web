@@ -13,6 +13,11 @@ test.beforeEach(async ({ context }) => {
   })
 })
 
+// The document's picture from elsewhere is stopped by its frame's own policy.
+test.afterEach(({ api }) => {
+  api.stopped = api.stopped.filter((message) => !message.includes('/courses/null'))
+})
+
 /** Opens a course's file, as Campus Virtual would give it. The converter is off. */
 async function openFile(page: Page, name: string, type: string, body: string | Uint8Array) {
   const headers = {
@@ -95,6 +100,26 @@ test('its zoom and the panels’ keys work from inside the document', async ({ p
   await expect(frame).toBeFocused()
   await page.keyboard.press('F6')
   await expect(frame).not.toBeFocused()
+})
+
+test('what its frame says does no more than a student could in it', async ({ page }) => {
+  // Nothing was pressed.
+  await page.addInitScript(
+    `Object.defineProperty(Navigator.prototype, 'userActivation', { value: { isActive: false } })`,
+  )
+  await openFile(page, 'report.docx', WORD, made.busyDocument())
+  const shown = page.locator('iframe[title="report.docx"]').contentFrame()
+  await expect(shown.getByText('The first page')).toBeVisible()
+  await page.evaluate('addEventListener("keydown", (event) => (window.heard = event.key))')
+  await shown.locator('body').evaluate(`
+    parent.postMessage({ type: 'open', address: '${made.ELSEWHERE}/site' }, '*')
+    parent.postMessage({ type: 'key', key: 'Enter', ctrlKey: false, shiftKey: false }, '*')
+    parent.postMessage({ type: 'key', key: 'Escape', ctrlKey: false, shiftKey: false }, '*')`)
+  await page.waitForTimeout(500)
+  expect(await page.evaluate('window.heard ?? null')).toBeNull()
+  expect(page.context().pages()).toHaveLength(1)
+  await expect(shown.getByText('The first page')).toBeVisible()
+  await onlyShown(page)
 })
 
 test('a Word document that is never drawn ends in its download', async ({ page }) => {

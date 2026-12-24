@@ -4,7 +4,7 @@ import { openOutside } from '../../addresses'
 import { Icon } from '../../components/Icon'
 import { LoadingIndicator } from '../../components/Shape'
 import { useViewerZoom } from '../zoom'
-import type { FromFrame, ToFrame } from './docxMessages'
+import { appKey, type FromFrame, type ToFrame } from './docxMessages'
 
 /** Past this long without a drawn page, the quick view gives up. */
 const GIVE_UP_MS = 15_000
@@ -64,6 +64,7 @@ export function DocxView({
   const tell = (message: ToFrame, transfer: Transferable[] = []) =>
     frame.current?.contentWindow?.postMessage(message, '*', transfer)
 
+  // What the frame says is the document's word too: no more is done for it than a student could do in it.
   useEffect(() => {
     let over = false
     let given = false
@@ -92,17 +93,35 @@ export function DocxView({
         case 'scrolled':
           return latest.current.onScroll?.()
         case 'open':
-          return openOutside(said.address)
+          // Only when the student has just pressed something: the browser knows, not the frame.
+          return navigator.userActivation?.isActive === false
+            ? undefined
+            : openOutside(String(said.address))
         // The rest as if it had been done on the frame: the panels, menus and the zoom hear it.
         case 'pressed':
           return void element.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))
-        case 'key':
+        case 'key': {
+          const { key, shiftKey, ctrlKey } = said
+          if (document.activeElement !== element || !appKey(key, ctrlKey)) return
           return void element.dispatchEvent(
-            new KeyboardEvent('keydown', { ...said, bubbles: true, cancelable: true }),
+            new KeyboardEvent('keydown', {
+              key,
+              shiftKey,
+              ctrlKey,
+              bubbles: true,
+              cancelable: true,
+            }),
           )
+        }
         case 'wheel':
           return void element.dispatchEvent(
-            new WheelEvent('wheel', { ...said, ctrlKey: true, bubbles: true, cancelable: true }),
+            new WheelEvent('wheel', {
+              deltaY: said.deltaY,
+              deltaMode: said.deltaMode,
+              ctrlKey: true,
+              bubbles: true,
+              cancelable: true,
+            }),
           )
       }
     }

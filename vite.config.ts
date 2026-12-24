@@ -4,6 +4,7 @@ import { resolve } from 'node:path'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { build, defineConfig, loadEnv, type Plugin } from 'vite'
+import { VIDEO_HOSTS } from './src/videoHosts.ts'
 
 /** What `public/` serves that the app shell needs offline (the icons the manifest and page name). */
 const PUBLIC_SHELL = [
@@ -61,33 +62,106 @@ function serviceWorker(): Plugin {
  */
 function documentFrame(): Plugin {
   const id = 'virtual:document-frame'
-  const entry = 'src/files/viewers/docxFrame.ts'
-  let made: Promise<string> | null = null
-  const make = async () => {
-    const result = await build({
-      configFile: false,
-      logLevel: 'warn',
-      publicDir: false,
-      build: { write: false, lib: { entry, formats: ['iife'], name: 'documentFrame' } },
-    })
-    const output = [result].flat()[0]
-    if (!('output' in output)) throw new Error('No script for the document frame')
-    const script = output.output[0].code
-    // What the page's parser would end the script at, or change before it is hashed.
-    if (/<\/script|<!--|[\0\r]/i.test(script)) throw new Error('The frame’s script would be cut')
-    const hash = `sha256-${createHash('sha256').update(script).digest('base64')}`
-    return `export const script = ${JSON.stringify(script)}\nexport const hash = '${hash}'\n`
-  }
   return {
     name: 'campuspulse:document-frame',
     resolveId: (source) => (source === id ? `\0${id}` : null),
-    load(source) {
+    async load(source) {
       if (source !== `\0${id}`) return null
-      this.addWatchFile(resolve(entry))
-      made ??= make()
-      return made
+      this.addWatchFile(resolve(FRAME_ENTRY))
+      const script = await frameScript()
+      return `export const script = ${JSON.stringify(script)}\nexport const hash = '${hashOf(script)}'\n`
     },
-    watchChange: () => void (made = null),
+    watchChange: () => void (frame = null),
+  }
+}
+
+const FRAME_ENTRY = 'src/files/viewers/docxFrame.ts'
+let frame: Promise<string> | null = null
+const frameScript = () => (frame ??= bundleFrame())
+
+async function bundleFrame() {
+  const result = await build({
+    configFile: false,
+    logLevel: 'warn',
+    publicDir: false,
+    build: { write: false, lib: { entry: FRAME_ENTRY, formats: ['iife'], name: 'documentFrame' } },
+  })
+  const output = [result].flat()[0]
+  if (!('output' in output)) throw new Error('No script for the document frame')
+  const script = output.output[0].code
+  // What the page's parser would end the script at, or change before it is hashed.
+  if (/<\/script|<!--|[\0\r]/i.test(script)) throw new Error('The frame’s script would be cut')
+  return script
+}
+
+/** A script in a page, as a policy names it. */
+const hashOf = (script: string) => `sha256-${createHash('sha256').update(script).digest('base64')}`
+
+/**
+ * The content security policy of the app's `page`: what may run, load and be framed. Whatever else finds
+ * a way onto the page does nothing.
+ *
+ * - Scripts: this build's files, and the two that stand in a page (the startup's in `index.html`, the
+ *   document frame's), each by its hash. Never `unsafe-inline`.
+ * - Styles may be inline: a teacher's text and a Word document carry theirs on their elements.
+ * - Pictures and film from any site over https: posts and pages on Campus Virtual link to them.
+ * - `blob:` is the app's own bytes: pdf.js's worker, a file from the device, a PDF being printed.
+ */
+async function policyOf(page: string, apiBase: string) {
+  const inline = [...page.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(([, script]) => script)
+  if (inline.length !== 1) throw new Error(`${inline.length} scripts in index.html, not one`)
+  const hashes = [...inline, await frameScript()].map((script) => `'${hashOf(script)}'`)
+  const rules: Record<string, string[]> = {
+    'default-src': ["'none'"],
+    'script-src': ["'self'", ...hashes],
+    'worker-src': ["'self'", 'blob:'],
+    'style-src': ["'self'", "'unsafe-inline'"],
+    'font-src': ["'self'", 'data:'],
+    'img-src': ["'self'", 'data:', 'blob:', 'https:'],
+    'media-src': ["'self'", 'blob:', 'https:'],
+    'connect-src': ["'self'", new URL(apiBase).origin, 'https://login.microsoftonline.com'],
+    'frame-src': ['blob:', ...VIDEO_HOSTS.map((host) => `https://${host}`)],
+    'manifest-src': ["'self'"],
+    'object-src': ["'none'"],
+    'base-uri': ["'none'"],
+    'form-action': ["'none'"],
+    // Not `none`: in Safari the PDF being printed has this policy too, and stands in a frame of ours.
+    'frame-ancestors': ["'self'"],
+  }
+  const policy = Object.entries(rules)
+    .map(([rule, sources]) => `${rule} ${sources.join(' ')}`)
+    .join('; ')
+  // Cloudflare Pages drops a longer line of `_headers`.
+  if (policy.length > 1900) throw new Error('The policy is too long for _headers')
+  return policy
+}
+
+/** It only reports for now: enforced once staging has shown that nothing of ours is stopped (#362). */
+const POLICY_HEADER = 'Content-Security-Policy-Report-Only'
+
+/** What a browser may keep. */
+const HEADERS = `# Built files are named by their content: kept for a year without asking again.
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+# The service worker and the manifest: always asked again, so a new build is found at once.
+/sw.js
+  Cache-Control: no-cache
+/manifest.webmanifest
+  Cache-Control: no-cache
+`
+
+/** `vite preview`, which the smoke tests run on, enforces the build's policy. */
+function previewPolicy(): Plugin {
+  return {
+    name: 'campuspulse:preview-policy',
+    configurePreviewServer(server) {
+      const headers = readFileSync(resolve(server.config.build.outDir, '_headers'), 'utf8')
+      const policy = headers.split(`${POLICY_HEADER}: `)[1].split('\n')[0]
+      server.middlewares.use((_request, response, next) => {
+        response.setHeader('Content-Security-Policy', policy)
+        next()
+      })
+    },
   }
 }
 
@@ -103,13 +177,14 @@ function documentFrame(): Plugin {
  * - `404.html`: any other address gets the app too, with a real 404 (it shows its own not-found
  *   page); Pages sends 404s with `Cache-Control: no-store`.
  * - `assets/404.html`: a missing built file gets a plain 404 (the nearest `404.html`), never a page.
+ * - `_headers`: the policy (`policyOf`), and what may be kept for how long.
  */
-function hosting(): Plugin {
+function hosting(apiBase: string): Plugin {
   return {
     name: 'campuspulse:hosting',
     apply: 'build',
     enforce: 'post',
-    generateBundle(_options, bundle) {
+    async generateBundle(_options, bundle) {
       const routes = [
         ...readFileSync('src/App.tsx', 'utf8').matchAll(/<Route\b[^>]*\spath="([^"]+)"/g),
       ]
@@ -126,6 +201,15 @@ function hosting(): Plugin {
       if (!page || page.type !== 'asset') throw new Error('No index.html in the build')
       this.emitFile({ type: 'asset', fileName: '404.html', source: page.source })
       this.emitFile({ type: 'asset', fileName: 'assets/404.html', source: 'Not found\n' })
+      const policy = await policyOf(String(page.source), apiBase)
+      this.emitFile({
+        type: 'asset',
+        fileName: '_headers',
+        source: `# Generated by vite.config.ts (hosting): Cloudflare Pages' response headers.
+/*
+  ${POLICY_HEADER}: ${policy}
+${HEADERS}`,
+      })
     },
   }
 }
@@ -143,5 +227,14 @@ export default defineConfig(({ command, mode }) => {
         'locally, put it in .env.local).',
     )
   }
-  return { plugins: [react(), tailwindcss(), documentFrame(), serviceWorker(), hosting()] }
+  return {
+    plugins: [
+      react(),
+      tailwindcss(),
+      documentFrame(),
+      serviceWorker(),
+      hosting(apiBase ?? ''),
+      previewPolicy(),
+    ],
+  }
 })

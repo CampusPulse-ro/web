@@ -6,7 +6,7 @@
  */
 import { renderAsync } from 'docx-preview'
 import { stepZoom } from '../zoomSteps'
-import type { FromFrame, ToFrame } from './docxMessages'
+import { appKey, type FromFrame, type ToFrame } from './docxMessages'
 import { drawnParts } from './docxParts'
 
 // The frame has no origin that either could name the other by; nothing said here is a secret.
@@ -77,7 +77,7 @@ document.addEventListener('click', (event) => {
 document.addEventListener('keydown', (event) => {
   const { key, shiftKey } = event
   const ctrlKey = event.ctrlKey || event.metaKey
-  if (!['F6', 'Escape'].includes(key) && !(ctrlKey && '+=-_0'.includes(key))) return
+  if (!appKey(key, ctrlKey)) return
   event.preventDefault()
   say({ type: 'key', key, shiftKey, ctrlKey })
 })
