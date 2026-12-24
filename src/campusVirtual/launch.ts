@@ -18,6 +18,10 @@ export const handlerScheme = 'web+campuspulse'
 /** Where the browser opens Moodle's answer (`#u=` + the whole `web+campuspulse://…` link). */
 export const callbackPath = '/campus-virtual/callback'
 
+/** Where the worker sends the browser on, keeping the answer (`answerWorker.ts`): never shown, the
+ * page goes on as the callback. Outside `/campus-virtual/`, the part of the site the worker has. */
+export const keptPath = '/campus-virtual-answer'
+
 /**
  * The passport binds Moodle's answer to this tab's launch: only an answer whose siteid is
  * md5(site address + passport) is used. The site address is public, so the passport's

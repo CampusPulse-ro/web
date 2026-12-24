@@ -4,7 +4,7 @@
  * Moodle's answer comes back (`callback.ts`), or when the student comes back without one
  * (`CampusVirtualConnect`). Never the token.
  */
-import { newPassport } from './launch'
+import { keptPath, newPassport } from './launch'
 
 export interface Attempt {
   passport: string
@@ -20,7 +20,9 @@ const attemptLifetimeMs = 30 * 60_000
 /** Only a path inside this app: never `//evil.example` or a full URL. */
 export function safeReturnTo(value: unknown): string {
   if (typeof value !== 'string' || !value.startsWith('/') || value.startsWith('//')) return '/today'
-  return value.startsWith('/\\') || value.startsWith('/campus-virtual/') ? '/today' : value
+  return ['/\\', '/campus-virtual/', keptPath].some((start) => value.startsWith(start))
+    ? '/today'
+    : value
 }
 
 /** Starts an attempt (replacing an older one) and returns it. Null when storage is blocked: the
