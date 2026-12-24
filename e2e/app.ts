@@ -29,8 +29,8 @@ export class MadeUpApi {
   handedIn = ''
   /** What is handed in has formatting, which the app can't write. */
   formatted = false
-  /** The API doesn't know the browser's session any more. */
-  sessionEnded = false
+  /** The API doesn't know the browser's session any more: it ran out, or the student ended it. */
+  sessionEnded: false | 'refresh-invalid' | 'session-ended' = false
   me = data.me
   semester = data.semester
   classes = data.classes
@@ -331,7 +331,11 @@ export class MadeUpApi {
       return text.startsWith('{') ? (JSON.parse(text) as unknown) : text
     }
     if (this.sessionEnded && url.pathname === '/auth/refresh')
-      return route.fulfill({ status: 401, headers: { 'access-control-allow-origin': '*' } })
+      return route.fulfill({
+        status: 401,
+        headers: { 'access-control-allow-origin': '*' },
+        json: { type: this.sessionEnded, status: 401 },
+      })
     if (this.accessEnded && /^\/me\/campus-virtual\/(?!unread$)/.test(url.pathname))
       return route.fulfill({
         status: 409,
