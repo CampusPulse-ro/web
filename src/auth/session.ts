@@ -245,8 +245,8 @@ function endHere(reason: SignedOutReason | null, expired: string | null): Promis
   return forgotten
 }
 
-/** The account is gone: nothing of it stays on this device. */
-async function endForGood(reason: SignedOutReason) {
+/** The account is gone, or the student ended this session (from another device): nothing of it stays here. */
+async function endForGood(reason: SignedOutReason | null) {
   writeStored(null)
   const started = Date.now()
   await endHere(reason, null)
@@ -352,7 +352,8 @@ async function refreshHoldingLock(): Promise<RefreshOutcome | 'stale'> {
     return 'ok'
   }
   if (result.response.status === 401) {
-    expire(stored.userId)
+    if (result.error?.type === 'session-ended') void endForGood(null)
+    else expire(stored.userId)
     return 'signedOut'
   }
   return 'unreachable' // 429, 5xx: the session may well be fine; try again later

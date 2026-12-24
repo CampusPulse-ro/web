@@ -68,9 +68,22 @@ test('signing out names what isn’t sent, then leaves nothing of it in the brow
   await expect(page.getByLabel('Your text')).toHaveValue('')
 })
 
+test('a session that the student ended on another device leaves nothing here', async ({
+  page,
+  api,
+}) => {
+  await writeText(page)
+  api.sessionEnded = 'session-ended'
+  await page.reload()
+  await expect(page).toHaveURL(/\/sign-in$/)
+  await expect(page.getByRole('button', { name: 'Continue with email' })).toBeVisible()
+  await expect(page.getByText(/^Your session has expired/)).toHaveCount(0)
+  expect(await kept(page)).toEqual([])
+})
+
 test('a session that ends by itself keeps what was not sent', async ({ page, api }) => {
   await writeText(page)
-  api.sessionEnded = true
+  api.sessionEnded = 'refresh-invalid'
   await page.reload()
   await expect(page.getByText(/^Your session has expired/)).toBeVisible()
 

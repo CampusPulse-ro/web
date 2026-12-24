@@ -192,6 +192,19 @@ describe('signing out', () => {
   })
 })
 
+it('ended by the student on another device, leaves nothing here either', async () => {
+  const page = await signedIn()
+  refreshed = () => Response.json({ type: 'session-ended', status: 401 }, { status: 401 })
+  vi.setSystemTime(Date.now() + 3_600_000)
+  const { api } = await import('../api/client')
+  await api.GET('/me')
+  await vi.waitFor(() => expect(freshPage).toHaveBeenCalledExactlyOnceWith('/sign-in'))
+  expect(page.getSessionState()).toEqual({ status: 'signedOut', reason: null })
+  expect(stored()).toEqual(LANGUAGE)
+  // It is over there already: nothing to tell.
+  expect(sent).not.toContain('/auth/sign-out')
+})
+
 describe('a session that ends by itself', () => {
   const unsent = () => {
     const { 'campuspulse.keptFor': note, ...rest } = stored()
