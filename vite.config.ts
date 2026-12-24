@@ -127,9 +127,11 @@ async function policyOf(page: string, apiBase: string) {
     'form-action': ["'none'"],
     // Not `none`: in Safari the PDF being printed has this policy too, and stands in a frame of ours.
     'frame-ancestors': ["'self'"],
+    // A picture with an `http:` address in an old page.
+    'upgrade-insecure-requests': [],
   }
   const policy = Object.entries(rules)
-    .map(([rule, sources]) => `${rule} ${sources.join(' ')}`)
+    .map(([rule, sources]) => [rule, ...sources].join(' '))
     .join('; ')
   // Cloudflare Pages drops a longer line of `_headers`.
   if (policy.length > 1900) throw new Error('The policy is too long for _headers')
@@ -153,7 +155,11 @@ function previewPolicy(): Plugin {
     name: 'campuspulse:preview-policy',
     configurePreviewServer(server) {
       const headers = readFileSync(resolve(server.config.build.outDir, '_headers'), 'utf8')
-      const policy = headers.split('Content-Security-Policy: ')[1].split('\n')[0]
+      const policy = headers
+        .split('Content-Security-Policy: ')[1]
+        .split('\n')[0]
+        // Safari would ask for our own files on localhost over https.
+        .replace('; upgrade-insecure-requests', '')
       server.middlewares.use((_request, response, next) => {
         response.setHeader('Content-Security-Policy', policy)
         next()

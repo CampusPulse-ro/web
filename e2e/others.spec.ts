@@ -151,15 +151,23 @@ test('a Markdown file looks like itself and leaves the app alone', async ({ page
   await opensOutside(page, () => text.getByText('A link to a site').click())
 })
 
-test('an HTML file stays in its frame', async ({ page }) => {
+test('an HTML file stays in its frame, and its links open in a new tab', async ({ page, api }) => {
   await openFile(page, 'page.html', 'text/html', made.webPage)
   const frame = page.locator('iframe[title="page.html"]')
-  await expect(frame).toHaveAttribute('sandbox', '')
+  await expect(frame).toHaveAttribute('sandbox', 'allow-popups allow-popups-to-escape-sandbox')
   const shown = frame.contentFrame()
   await expect(shown.getByRole('heading', { name: 'The first heading' })).toBeVisible()
-  await shown.getByText('A link that runs').click()
   await shown.getByRole('button', { name: 'Send' }).click()
+  await shown.getByText('A link that runs').click()
   await onlyShown(page)
+  // A tab that this one may have opened is empty.
+  for (const tab of page.context().pages().slice(1)) {
+    expect(tab.url()).toBe('about:blank')
+    expect(await tab.evaluate('document.documentElement.dataset.ran ?? null')).toBeNull()
+    await tab.close()
+  }
+  await opensOutside(page, () => shown.getByText('Its link to a site').click())
+  api.stopped = []
 })
 
 for (const [name, type] of [

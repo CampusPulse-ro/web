@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Segmented } from '../../components/Segmented'
+import { withLinksOutside } from './linksOutside'
 import { useDecodedText } from './text'
 import { TextView } from './TextView'
 
@@ -35,9 +36,10 @@ export function HtmlFileView({ blob, name }: { blob: Blob; name: string }) {
         decoded && (
           <iframe
             title={name}
-            sandbox=""
+            // A followed link's tab is a page like any other; the file itself runs and sends nothing.
+            sandbox="allow-popups allow-popups-to-escape-sandbox"
             referrerPolicy="no-referrer"
-            srcDoc={decoded.text}
+            srcDoc={withLinksOutside(decoded.text)}
             className="min-h-0 w-full flex-1 border-0"
             // A web page expects white paper (the theme has no white token).
             style={{ background: '#fff' }}
