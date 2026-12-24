@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import { memo, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Segmented } from '../../components/Segmented'
 import { localeOf } from '../../i18n/format'
@@ -44,16 +44,14 @@ function cellStyle(
   return Object.keys(style).length ? style : undefined
 }
 
-/** Cells drawn at once: a browser takes seconds over many more (Firefox above all), and our page waits. */
+/** Cells drawn: a browser takes seconds over many more, and our page waits. */
 const MOST_CELLS = 20_000
+/** Cells drawn at a time, so that the page answers in between. All of them are drawn soon: the browser's
+ * own search finds only what is there. */
+const CELLS_AT_ONCE = 2_000
 
-/**
- * One sheet as a real table: column letters and row numbers as headers, merged cells as one cell,
- * the file's column widths and cell looks.
- */
-function SheetTable({ sheet, label }: { sheet: Sheet; label: string }) {
-  const { t } = useTranslation()
-  const zoom = useCssZoom()
+/** What a sheet looks like as a table: how much of it is drawn, and which cells its merges join. */
+function layout(sheet: Sheet) {
   const merges = sheet.merges ?? []
   const columns = Math.max(
     0,
@@ -63,14 +61,14 @@ function SheetTable({ sheet, label }: { sheet: Sheet; label: string }) {
       .map((m) => Math.min(m.col + m.cols, MAX_COLS)),
   )
   // The wider the sheet, the fewer of its rows.
-  const rows = sheet.rows.slice(0, Math.floor(MOST_CELLS / Math.max(1, columns)))
+  const rows = Math.min(sheet.rows.length, Math.floor(MOST_CELLS / Math.max(1, columns)))
   // A merge's top-left cell spans it; the cells it covers aren't drawn.
   const spans = new Map<string, { rowSpan: number; colSpan: number }>()
   const covered = new Set<string>()
   // Merges that a spreadsheet makes never overlap: together no more cells than the sheet has.
-  let room = rows.length * columns
+  let room = rows * columns
   for (const m of merges) {
-    const rowSpan = Math.min(m.rows, rows.length - m.row)
+    const rowSpan = Math.min(m.rows, rows - m.row)
     const colSpan = Math.min(m.cols, columns - m.col)
     if (rowSpan < 1 || colSpan < 1 || covered.has(`${m.row},${m.col}`)) continue
     room -= rowSpan * colSpan
@@ -80,9 +78,66 @@ function SheetTable({ sheet, label }: { sheet: Sheet; label: string }) {
       for (let c = m.col; c < m.col + colSpan; c++)
         if (r !== m.row || c !== m.col) covered.add(`${r},${c}`)
   }
+  return { columns, rows, spans, covered }
+}
+
+/** Some of a sheet's rows, drawn once: more of them, or another zoom, doesn't draw these again. */
+const Rows = memo(function Rows({
+  sheet,
+  laidOut: { columns, spans, covered },
+  from,
+  to,
+}: {
+  sheet: Sheet
+  laidOut: ReturnType<typeof layout>
+  from: number
+  to: number
+}) {
+  return sheet.rows.slice(from, to).map((row, i) => {
+    const r = from + i
+    return (
+      <tr key={r}>
+        <th scope="row">{r + 1}</th>
+        {Array.from({ length: columns }, (_, c) => {
+          if (covered.has(`${r},${c}`)) return null
+          const span = spans.get(`${r},${c}`)
+          return (
+            <td
+              key={c}
+              rowSpan={span && span.rowSpan > 1 ? span.rowSpan : undefined}
+              colSpan={span && span.colSpan > 1 ? span.colSpan : undefined}
+              style={cellStyle(sheet.looks?.[r]?.[c], sheet.widths?.[c], !!span)}
+            >
+              {row[c] ?? ''}
+            </td>
+          )
+        })}
+      </tr>
+    )
+  })
+})
+
+/**
+ * One sheet as a real table: column letters and row numbers as headers, merged cells as one cell,
+ * the file's column widths and cell looks. Its rows come a few at a time.
+ */
+function SheetTable({ sheet, label }: { sheet: Sheet; label: string }) {
+  const { t } = useTranslation()
+  const zoom = useCssZoom()
+  const laidOut = useMemo(() => layout(sheet), [sheet])
+  const { columns, rows } = laidOut
+  const step = Math.max(1, Math.ceil(CELLS_AT_ONCE / Math.max(1, columns)))
+  const parts = Math.ceil(rows / step)
+  const [drawn, setDrawn] = useState(1)
+  useEffect(() => {
+    if (drawn >= parts) return
+    // A turn of its own for each: what the student does meanwhile, and showing the last ones, come first.
+    const next = window.setTimeout(() => setDrawn((n) => n + 1))
+    return () => window.clearTimeout(next)
+  }, [drawn, parts])
   return (
     <div className="min-h-0 flex-1 overflow-auto" tabIndex={0}>
-      <table className="cp-table" aria-label={label} aria-rowcount={rows.length} style={{ zoom }}>
+      <table className="cp-table" aria-label={label} aria-rowcount={rows} style={{ zoom }}>
         <thead>
           <tr>
             <th scope="col">
@@ -96,31 +151,21 @@ function SheetTable({ sheet, label }: { sheet: Sheet; label: string }) {
           </tr>
         </thead>
         <tbody>
-          {rows.map((row, r) => (
-            <tr key={r}>
-              <th scope="row">{r + 1}</th>
-              {Array.from({ length: columns }, (_, c) => {
-                if (covered.has(`${r},${c}`)) return null
-                const span = spans.get(`${r},${c}`)
-                return (
-                  <td
-                    key={c}
-                    rowSpan={span && span.rowSpan > 1 ? span.rowSpan : undefined}
-                    colSpan={span && span.colSpan > 1 ? span.colSpan : undefined}
-                    style={cellStyle(sheet.looks?.[r]?.[c], sheet.widths?.[c], !!span)}
-                  >
-                    {row[c] ?? ''}
-                  </td>
-                )
-              })}
-            </tr>
+          {Array.from({ length: Math.min(drawn, parts) }, (_, part) => (
+            <Rows
+              key={part}
+              sheet={sheet}
+              laidOut={laidOut}
+              from={part * step}
+              to={Math.min(rows, (part + 1) * step)}
+            />
           ))}
         </tbody>
       </table>
-      {(sheet.cut || rows.length < sheet.rows.length) && (
+      {drawn >= parts && (sheet.cut || rows < sheet.rows.length) && (
         <p className="m-0 p-3 text-body-s text-on-surface-variant">
           {t('file.sheetCut', {
-            rows: rows.length < sheet.rows.length ? rows.length : MAX_ROWS,
+            rows: rows < sheet.rows.length ? rows : MAX_ROWS,
             columns: MAX_COLS,
           })}
         </p>
@@ -167,6 +212,10 @@ export function SheetView({
   const [book, setBook] = useState<Sheet[] | 'failed' | null>(null)
   const [index, setIndex] = useState('0')
   const [source, setSource] = useState<'table' | 'source'>('table')
+  const csv = useMemo(
+    () => (format === 'csv' && decoded ? parseCsv(decoded.text) : null),
+    [format, decoded],
+  )
 
   useEffect(() => {
     if (format === 'csv') return
@@ -195,7 +244,7 @@ export function SheetView({
   }, [book])
 
   if (format === 'csv') {
-    if (!decoded) return null
+    if (!csv) return null
     return (
       <div className="flex h-full flex-col">
         <div className="flex-none border-b border-outline-variant p-2">
@@ -215,7 +264,7 @@ export function SheetView({
             <TextView blob={blob} name={name} />
           </div>
         ) : (
-          <SheetTable sheet={parseCsv(decoded.text)} label={name} />
+          <SheetTable sheet={csv} label={name} />
         )}
       </div>
     )
@@ -235,7 +284,7 @@ export function SheetView({
           />
         </div>
       )}
-      <SheetTable sheet={shown} label={`${name}, ${shown.name}`} />
+      <SheetTable key={index} sheet={shown} label={`${name}, ${shown.name}`} />
     </div>
   )
 }
