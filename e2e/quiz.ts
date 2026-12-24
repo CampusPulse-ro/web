@@ -4,6 +4,11 @@ import { NOW } from './data.ts'
 type Schemas = components['schemas']
 export const QUIZ = 90
 
+export interface Finish {
+  answers: Schemas['CampusVirtualQuizAnswer'][]
+  confirm: boolean
+}
+
 const ASKED = [
   { html: '<p>Name an amphibian:</p>', type: 'shortanswer' },
   { html: '<p>What does a duck say?</p>', type: 'shortanswer' },
@@ -11,9 +16,11 @@ const ASKED = [
 
 /** A quiz of two questions, one per page, with the student's attempt. */
 export class MadeUpQuiz {
-  state: 'none' | 'inProgress' | 'finished' = 'none'
+  state: 'none' | 'inProgress' | 'overdue' | 'finished' = 'none'
   /** The attempt's time, from its start. */
   seconds: number | null = null
+  /** After it, the time in which only the student submits. */
+  graceSeconds: number | null = null
   readonly texts = ['', '']
   /** An API that sees to the end of an attempt; an older one doesn't say so. */
   seesToTheEnd = true
@@ -38,8 +45,8 @@ export class MadeUpQuiz {
         safeExamBrowser: false,
         sequential: false,
         questionsPerPage: 1,
-        overdue: 'autoSubmit',
-        graceSeconds: null,
+        overdue: this.overdue,
+        graceSeconds: this.graceSeconds,
         behaviour: 'deferredfeedback',
       },
       attemptMode: 'inApp',
@@ -75,18 +82,23 @@ export class MadeUpQuiz {
     }
   }
 
+  private get overdue() {
+    return this.graceSeconds === null ? 'autoSubmit' : 'gracePeriod'
+  }
+
   private get attempt(): Schemas['CampusVirtualQuizAttemptInfo'] {
-    const { seconds } = this
+    const { seconds, graceSeconds, state } = this
+    const after = (time: number) => new Date(NOW.getTime() + time * 1000).toISOString()
     return {
       id: 7,
       quizId: 9,
       number: 1,
-      state: this.state === 'finished' ? 'finished' : 'inProgress',
+      state: state === 'none' ? 'inProgress' : state,
       startedAt: NOW.toISOString(),
-      endsAt: seconds === null ? null : new Date(NOW.getTime() + seconds * 1000).toISOString(),
-      graceEndsAt: null,
+      endsAt: seconds === null ? null : after(seconds),
+      graceEndsAt: state === 'overdue' ? after(seconds! + graceSeconds!) : null,
       timed: seconds !== null,
-      overdue: 'autoSubmit',
+      overdue: this.overdue,
       sequential: false,
       pageCount: ASKED.length,
       currentPage: 0,
@@ -155,9 +167,9 @@ export class MadeUpQuiz {
     }
   }
 
-  finish(answers: Schemas['CampusVirtualQuizAnswer'][]): Schemas['CampusVirtualQuizAttemptFinish'] {
+  finish({ answers, confirm }: Finish): Schemas['CampusVirtualQuizAttemptFinish'] {
     this.take(answers)
-    this.state = 'finished'
-    return { attemptId: 7, state: 'finished', quiz: this.quiz, leftOut: [] }
+    this.state = this.graceSeconds === null || confirm ? 'finished' : 'overdue'
+    return { attemptId: 7, state: this.state, quiz: this.quiz, leftOut: [] }
   }
 }

@@ -9,8 +9,9 @@ export interface Waiting {
   typedAt: string | null
   /** An answer to the question went out and no word came back: it may be there. */
   unheard?: boolean
-  /** What went with a sequential quiz's Next that no word came back from. */
-  next?: Draft
+  /** What went with a sequential quiz's Next that no word came back from. Null: more than one did, with
+   * different answers, so which of them is in can't be known. */
+  next?: Draft | null
   /** Campus Virtual doesn't take it as it is: it waits until the student changes it. */
   refused?: boolean
   /** Ready to go, in the copy kept in this browser: a page opened around the end sends it without

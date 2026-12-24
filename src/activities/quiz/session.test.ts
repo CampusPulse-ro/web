@@ -9,6 +9,8 @@ import { forgetKept } from './waiting'
 const SECOND = 1000
 const text = (value: string) => ({ text: value, unit: null })
 const wait = (ms: number) => vi.advanceTimersByTimeAsync(ms)
+/** The end of an attempt of one minute that starts now. */
+const start = () => Date.now() + 60 * SECOND
 
 let stops: ((send: boolean) => void)[] = []
 /** The attempt opened in this browser. */
@@ -285,8 +287,6 @@ describe('typing while a file uploads', () => {
 })
 
 describe('a file on its way', () => {
-  const start = () => Date.now() + 60 * SECOND
-
   it('is waited for by Submit and by Next', async () => {
     const server = new QuizServer()
     const session = open(server)
@@ -588,8 +588,6 @@ describe('submitting', () => {
 })
 
 describe('when the time runs out', () => {
-  const start = () => Date.now() + 60 * SECOND
-
   it('hands in what was typed until the last second, reading nothing before', async () => {
     const server = new QuizServer(start())
     const session = open(server)
@@ -657,8 +655,11 @@ describe('when the time runs out', () => {
     await wait(8 * SECOND)
     await Promise.all([checked, turned])
     expect(server.calls).toEqual(['check'])
+    // Its time is up, and nothing is left to send: only the quiz is asked, until other devices have gone.
     await wait(7 * SECOND)
-    expect(server.calls).toEqual(['check', 'finish'])
+    expect(server.calls).toEqual(['check', 'quiz'])
+    await wait(14 * SECOND)
+    expect(server.calls).toEqual(['check', 'quiz', 'finish'])
   })
 
   it.each([300, 1500])(
@@ -703,7 +704,7 @@ describe('when the time runs out', () => {
     await wait(51 * SECOND)
     server.slow.summary = [2 * SECOND, 0]
     const after = open(server)
-    await wait(12 * SECOND)
+    await wait(25 * SECOND)
     expect([server.state, server.text(2)]).toEqual(['finished', 'two'])
     expect(missing(after)).toEqual([])
   })
@@ -727,7 +728,7 @@ describe('when the time runs out', () => {
     void session.goTo(1)
     await wait(47 * SECOND)
     session.setDraft(2, text('last'))
-    await wait(14 * SECOND)
+    await wait(28 * SECOND)
     expect([server.state, server.text(2)]).toEqual(['finished', 'last'])
     expect(server.calls.filter((call) => call === 'finish')).toHaveLength(1)
   })
@@ -877,8 +878,320 @@ describe('when the time runs out', () => {
     session.setDraft(1, text('more time'))
     await wait(5 * SECOND)
     expect(server.text(1)).toBe('more time')
-    await wait(540 * SECOND)
+    await wait(550 * SECOND)
     expect(session.snapshot().timeUp).toBe('auto')
+  })
+})
+
+describe('the end with other devices', () => {
+  /** When the attempt was handed in, in seconds after its end. */
+  async function handedInAfter(server: QuizServer, end: number) {
+    while (!server.calls.includes('finish') && Date.now() < end + 60 * SECOND) await wait(100)
+    return (Date.now() - end) / SECOND
+  }
+
+  it.each([
+    ['autosubmit', 10, 14.2],
+    ['abandon', 3, 4.2],
+  ] as const)('a browser with nothing to send lets them go first (%s)', async (rule, from, to) => {
+    const end = start()
+    const server = new QuizServer(end, rule)
+    const session = open(server)
+    session.setDraft(1, text('saved long before'))
+    const after = await handedInAfter(server, end)
+    expect(after).toBeGreaterThanOrEqual(from)
+    expect(after).toBeLessThanOrEqual(to)
+    await wait(SECOND)
+    expect([server.state, session.snapshot().timeUp]).toEqual(['finished', 'auto'])
+  })
+
+  it('one that has something to send goes at once, and so does one that is left meanwhile', async () => {
+    const end = start()
+    const server = new QuizServer(end)
+    const session = open(server)
+    await wait(57 * SECOND)
+    session.setDraft(1, text('last'))
+    expect(await handedInAfter(server, end)).toBeLessThan(0.5)
+    session.close()
+
+    const later = start()
+    const other = new QuizServer(later)
+    open(other)
+    await wait(62 * SECOND)
+    expect(other.calls).not.toContain('finish')
+    window.dispatchEvent(new Event('pagehide'))
+    await wait(0)
+    expect(other.calls).toContain('finish')
+  })
+
+  it('the last answers from the phone still get in, and the laptop doesn’t miss them', async () => {
+    const end = start()
+    const server = new QuizServer(end)
+    const laptop = open(server)
+    await wait(61 * SECOND)
+    const answer = {
+      slot: 1,
+      sequenceCheck: 1,
+      text: 'phone',
+      typedAt: new Date(end - SECOND).toISOString(),
+    }
+    const body = { confirm: false, timeUp: true, answers: [answer], filesKept: [] }
+    expect(await server.api.finish(body as never)).toMatchObject({ state: 'finished', leftOut: [] })
+    await wait(15 * SECOND)
+    expect(server.text(1)).toBe('phone')
+    expect(laptop.snapshot()).toMatchObject({ result: { state: 'finished' }, unsent: new Map() })
+  })
+
+  it('more time from the teacher is noticed during the wait', async () => {
+    const server = new QuizServer(start())
+    const session = open(server)
+    await wait(58 * SECOND)
+    server.endsAt = Date.now() + 600 * SECOND
+    await wait(3 * SECOND)
+    expect(session.snapshot().timeUp).toBeNull()
+    expect(server.calls).not.toContain('finish')
+  })
+})
+
+describe('a device that slept, or whose clock was changed', () => {
+  /** The time goes on, but no timer does. */
+  const sleep = (ms: number) => vi.setSystemTime(Date.now() + ms)
+  const lookAgain = () => document.dispatchEvent(new Event('visibilitychange'))
+
+  it('hands in at the end when it woke just before it, with what is typed then', async () => {
+    const server = new QuizServer(start())
+    const session = open(server)
+    await wait(5 * SECOND)
+    sleep(30 * SECOND)
+    lookAgain()
+    await wait(23 * SECOND)
+    session.setDraft(1, text('after waking'))
+    await wait(4 * SECOND)
+    expect([server.state, server.text(1)]).toEqual(['finished', 'after waking'])
+  })
+
+  it('hands in on time when nobody touched it since it woke, and nothing said that it did', async () => {
+    const server = new QuizServer(start(), 'abandon')
+    open(server)
+    await wait(5 * SECOND)
+    sleep(40 * SECOND)
+    await wait(20 * SECOND)
+    expect(server.state).toBe('finished')
+  })
+
+  it('hands in at once when it woke after it', async () => {
+    const server = new QuizServer(start(), 'abandon')
+    const session = open(server)
+    onlineManager.setOnline(false)
+    session.setDraft(1, text('before the sleep'))
+    await wait(5 * SECOND)
+    sleep(65 * SECOND)
+    onlineManager.setOnline(true)
+    await wait(2 * SECOND)
+    expect([server.state, server.text(1)]).toEqual(['finished', 'before the sleep'])
+  })
+
+  it.each([
+    ['forward', 10 * 60 * SECOND],
+    ['back', -10 * 60 * SECOND],
+  ])('goes on saving, and ends on time, with its clock set %s', async (_, change) => {
+    const server = new QuizServer(start())
+    const session = open(server)
+    await wait(5 * SECOND)
+    // The server's clock is the test's: it doesn't move with this one.
+    sleep(change)
+    server.endsAt! += change
+    server.ahead = -change
+    session.setDraft(1, text('typed after'))
+    await wait(6 * SECOND)
+    expect(server.text(1)).toBe('typed after')
+    expect(session.snapshot().timeUp).toBeNull()
+    await wait(47 * SECOND)
+    session.setDraft(1, text('the last word'))
+    await wait(5 * SECOND)
+    expect([server.state, server.text(1)]).toEqual(['finished', 'the last word'])
+  })
+})
+
+describe('a quiz with a grace period', () => {
+  const MINUTE = 60 * SECOND
+  /** What the student read, in order. */
+  function read(session: AttemptSession) {
+    const said: unknown[] = []
+    session.subscribe(() => {
+      const { timeUp } = session.snapshot()
+      if (timeUp !== null && said.at(-1) !== timeUp) said.push(timeUp)
+    })
+    return said
+  }
+
+  it('never says that it is submitting: only the student does', async () => {
+    const server = new QuizServer(start(), 'grace')
+    const session = open(server)
+    const said = read(session)
+    await wait(61 * SECOND)
+    expect(said).toEqual(['grace'])
+    await wait(15 * SECOND)
+    expect([server.state, said]).toEqual(['overdue', ['grace']])
+    expect(await session.submit()).toBe(true)
+    expect(server.state).toBe('finished')
+  })
+
+  it('isn’t over because the clock here was set forward', async () => {
+    const server = new QuizServer(start(), 'grace')
+    const session = open(server)
+    await wait(80 * SECOND)
+    vi.setSystemTime(Date.now() + 20 * MINUTE)
+    server.graceEndsAt! += 20 * MINUTE
+    server.ahead = -20 * MINUTE
+    await wait(20 * SECOND)
+    expect(session.snapshot().timeUp).toBe('grace')
+    expect(await session.submit()).toBe(true)
+  })
+
+  it('takes Submit right after the end, without waiting for other devices', async () => {
+    const server = new QuizServer(start(), 'grace')
+    const session = open(server)
+    await wait(61 * SECOND)
+    expect(await session.submit()).toBe(true)
+    expect([server.state, session.snapshot().result?.state]).toEqual(['finished', 'finished'])
+  })
+
+  it('takes a Submit pressed while the last answers are on their way', async () => {
+    const server = new QuizServer(start(), 'grace')
+    const session = open(server)
+    await wait(58 * SECOND)
+    session.setDraft(1, text('last'))
+    server.slow.finish = [SECOND, SECOND]
+    await wait(2.5 * SECOND)
+    const submitted = session.submit()
+    await wait(10 * SECOND)
+    expect(await submitted).toBe(true)
+    expect([server.state, server.text(1)]).toEqual(['finished', 'last'])
+  })
+
+  it('that runs out: asks Campus Virtual before it says that the attempt is over', async () => {
+    const server = new QuizServer(start(), 'grace')
+    const session = open(server)
+    const said = read(session)
+    await wait(11 * MINUTE + 5 * SECOND)
+    expect(said).toEqual(['grace', 'graceEnds'])
+    await wait(65 * SECOND)
+    expect(said).toEqual(['grace', 'graceEnds', 'asking'])
+    await wait(20 * SECOND)
+    expect(said).toEqual(['grace', 'graceEnds', 'asking', 'abandon'])
+    expect(session.isRunning).toBe(false)
+  })
+
+  it('that runs out: the attempt was submitted on the phone, or got more time', async () => {
+    const server = new QuizServer(start(), 'grace')
+    const session = open(server)
+    await wait(10 * MINUTE)
+    server.state = 'finished'
+    await wait(MINUTE + 5 * SECOND)
+    expect(session.snapshot()).toMatchObject({ result: { state: 'finished' } })
+
+    const longer = new QuizServer(start(), 'grace')
+    const other = open(longer)
+    await wait(10 * MINUTE)
+    longer.graceEndsAt! += 5 * MINUTE
+    await wait(MINUTE + 5 * SECOND)
+    expect(other.snapshot().timeUp).toBe('grace')
+    expect(await other.submit()).toBe(true)
+    expect(longer.state).toBe('finished')
+  })
+})
+
+describe('a quiz that ends because it closes, and doesn’t say its rules once it is over', () => {
+  it.each([
+    ['autosubmit', 'autoSubmit', 10, 14.5],
+    ['abandon', 'autoAbandon', 3, 4.5],
+  ] as const)('is handed in as its rule was (%s)', async (rule, said, from, to) => {
+    const end = start()
+    const server = new QuizServer(end, rule)
+    server.closes = true
+    const session = open(server)
+    await wait(from * SECOND + 60 * SECOND - 100)
+    expect(server.calls).not.toContain('finish')
+    await wait((to - from) * SECOND)
+    expect([server.state, session.snapshot().timeUp]).toEqual(['finished', 'auto'])
+    expect(session.snapshot().attempt.overdue).toBe(said)
+  })
+
+  it('leaves the student the whole grace period to submit', async () => {
+    const server = new QuizServer(start(), 'grace')
+    server.closes = true
+    const session = open(server)
+    await wait(80 * SECOND)
+    expect(server.state).toBe('overdue')
+    const { attempt } = session.snapshot()
+    expect(attempt).toMatchObject({ state: 'overdue', overdue: 'gracePeriod' })
+    await wait(9 * 60 * SECOND)
+    expect(session.snapshot().timeUp).toBe('grace')
+    expect(await session.submit()).toBe(true)
+    expect(server.state).toBe('finished')
+  })
+})
+
+describe('files and pages that change behind the student', () => {
+  it('of two Nexts without a word, says that the last answer may not be in', async () => {
+    const server = new QuizServer(null, 'autosubmit', true)
+    const session = open(server)
+    // The first one turned the page there, and nothing here knows.
+    session.setDraft(1, text('first'))
+    server.fault('next', 'lost')
+    for (let i = 0; i < 2; i++) server.fault('readPage', 'gateway')
+    await expect(session.moveOn()).rejects.toThrow()
+    session.setDraft(1, text('second'))
+    await wait(SECOND)
+    server.fault('next', 'gateway')
+    await session.moveOn().catch(() => undefined)
+    await wait(90 * SECOND)
+    expect(server.text(1)).toBe('first')
+    expect(session.snapshot().page).toBe(1)
+    expect(missing(session)).toEqual([[1, 'second']])
+  })
+
+  it('Next leaves only the page it was asked for', async () => {
+    const server = new QuizServer(null, 'autosubmit', true)
+    const session = open(server)
+    await wait(SECOND)
+    // The phone went on to the second page, and a save here finds that out.
+    server.currentPage = 1
+    session.setDraft(1, text('one'))
+    await wait(5 * SECOND)
+    expect(session.snapshot().page).toBe(1)
+    await session.moveOn(0)
+    expect([server.currentPage, session.snapshot().page]).toEqual([1, 1])
+    await session.moveOn(1)
+    expect(server.currentPage).toBe(2)
+  })
+
+  it('a file that the end came before has to be added again when there is more time', async () => {
+    const server = new QuizServer(start())
+    const session = open(server)
+    await wait(53 * SECOND)
+    await session.attach(1, [], [file('scan.pdf')]).catch(() => undefined)
+    server.endsAt = Date.now() + 600 * SECOND
+    await wait(10 * SECOND)
+    expect(session.snapshot().timeUp).toBeNull()
+    expect(session.snapshot().again).toEqual(new Map([[1, ['scan.pdf']]]))
+    await session.attach(1, [], [file('scan.pdf')])
+    expect([server.files(1), session.snapshot().again.size]).toEqual([['scan.pdf'], 0])
+  })
+
+  it('a photo that is in, but not shown, isn’t replaced by the next one', async () => {
+    const server = new QuizServer()
+    const session = open(server)
+    server.fault('attach', 'written')
+    server.fault('readPage', 'gateway')
+    await expect(session.attach(1, [], [file('one.jpg')])).rejects.toMatchObject({ isShown: false })
+    await expect(session.attach(1, [], [file('two.jpg')])).rejects.toMatchObject({ isShown: true })
+    expect(server.files(1)).toEqual(['one.jpg'])
+    const files = session.snapshot().questions.get(1)?.input?.essay?.files ?? []
+    expect(files.map(({ name }) => name)).toEqual(['one.jpg'])
+    await session.attach(1, ['one.jpg'], [file('two.jpg')])
+    expect(server.files(1)).toEqual(['one.jpg', 'two.jpg'])
   })
 })
 

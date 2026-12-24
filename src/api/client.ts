@@ -70,6 +70,24 @@ export function setSessionHooks(hooks: SessionHooks | null) {
   session = hooks
 }
 
+const waitingForSignIn = new Set<() => void>()
+/** For work that is kept while nobody is signed in: done after the next sign-in, or in a while, should
+ * the session be there all the same. */
+export const signedInAgain = () =>
+  new Promise<void>((resolve) => {
+    const go = () => {
+      window.clearTimeout(timer)
+      waitingForSignIn.delete(go)
+      resolve()
+    }
+    const timer = window.setTimeout(go, 60_000)
+    waitingForSignIn.add(go)
+  })
+/** A student has signed in: that work goes on. */
+export function sessionBegan() {
+  for (const go of [...waitingForSignIn]) go()
+}
+
 /** The request's path on the API (without the base's own path, if it has one). */
 function apiPath(request: Request): string {
   const base = new URL(apiBase || window.location.origin).pathname.replace(/\/+$/, '')

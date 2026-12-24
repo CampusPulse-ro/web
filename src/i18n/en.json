@@ -2353,9 +2353,9 @@
       "timer_other": "The {{count}}-minute timer starts now and keeps running if you close CampusPulse.",
       "endAuto": "When the time is up, your answers are handed in, also while you're on another page or tab. If CampusPulse is closed, Campus Virtual hands in what was saved.",
       "endAbandon": "When the time is up, CampusPulse hands in your answers, also while you're on another page or tab. It can't if it's closed or the computer is asleep: then this attempt may not count.",
-      "endGrace_one": "When the time is up, you still have to submit, within {{count}} minute.",
-      "endGrace_few": "When the time is up, you still have to submit, within {{count}} minutes.",
-      "endGrace_other": "When the time is up, you still have to submit, within {{count}} minutes.",
+      "endGrace_one": "When the time is up, you still have to submit it yourself: you get {{count}} minute for that, and nothing does it for you. Not submitted by then, it doesn't count.",
+      "endGrace_few": "When the time is up, you still have to submit it yourself: you get {{count}} minutes for that, and nothing does it for you. Not submitted by then, it doesn't count.",
+      "endGrace_other": "When the time is up, you still have to submit it yourself: you get {{count}} minutes for that, and nothing does it for you. Not submitted by then, it doesn't count.",
       "only": "This is your only attempt.",
       "last": "This is your last attempt.",
       "left_one": "You have {{count}} attempt left.",
@@ -2486,9 +2486,9 @@
     "aside": "You had another answer in this browser when this question was answered somewhere else.",
     "takeBack": "Use the answer from this browser",
     "refused": "Campus Virtual doesn't take this answer as it is. Change it, or it won't be sent.",
-    "unsent_one": "Campus Virtual may not have your last answer to question {{numbers}}. It's kept here until you close this quiz.",
-    "unsent_few": "Campus Virtual may not have your last answers to questions {{numbers}}. They're kept here until you close this quiz.",
-    "unsent_other": "Campus Virtual may not have your last answers to questions {{numbers}}. They're kept here until you close this quiz.",
+    "unsent_one": "Your answer to question {{numbers}} may not have got in. It's kept here until you close this quiz.",
+    "unsent_few": "Your answers to questions {{numbers}} may not have got in. They're kept here until you close this quiz.",
+    "unsent_other": "Your answers to questions {{numbers}} may not have got in. They're kept here until you close this quiz.",
     "pageOf": "Page {{page}} of {{count}}",
     "previous": "Previous",
     "next": "Next",
@@ -2507,14 +2507,14 @@
       "handedIn": "Time's up in {{name}}. Your answers were submitted.",
       "abandoned": "Time ran out in {{name}}, and it can't be submitted any more.",
       "unknown": "Time ran out in {{name}} while CampusPulse was closed.",
-      "unsent_one": "Time's up in {{name}}. Campus Virtual may not have your last answer to question {{numbers}}.",
-      "unsent_few": "Time's up in {{name}}. Campus Virtual may not have your last answers to questions {{numbers}}.",
-      "unsent_other": "Time's up in {{name}}. Campus Virtual may not have your last answers to questions {{numbers}}.",
+      "unsent_one": "Time's up in {{name}}. Your answer to question {{numbers}} may not have got in.",
+      "unsent_few": "Time's up in {{name}}. Your answers to questions {{numbers}} may not have got in.",
+      "unsent_other": "Time's up in {{name}}. Your answers to questions {{numbers}} may not have got in.",
       "look": "Look",
       "reconnect": "Time's up in {{name}}. Connect to Campus Virtual again to submit your answers.",
-      "elsewhere_one": "{{name}} was submitted on another device. Campus Virtual may not have your last answer to question {{numbers}}.",
-      "elsewhere_few": "{{name}} was submitted on another device. Campus Virtual may not have your last answers to questions {{numbers}}.",
-      "elsewhere_other": "{{name}} was submitted on another device. Campus Virtual may not have your last answers to questions {{numbers}}."
+      "elsewhere_one": "{{name}} was submitted on another device. Your answer to question {{numbers}} may not have got in.",
+      "elsewhere_few": "{{name}} was submitted on another device. Your answers to questions {{numbers}} may not have got in.",
+      "elsewhere_other": "{{name}} was submitted on another device. Your answers to questions {{numbers}} may not have got in."
     },
     "pageFailed": "Couldn't open that page. Try again.",
     "summaryFailed": "Couldn't read the attempt's summary. Try again.",
@@ -2553,7 +2553,8 @@
       "back": "Back to the attempt",
       "continue": "Continue",
       "backStep": "Back",
-      "submit": "Submit"
+      "submit": "Submit",
+      "unknown": "CampusPulse can't tell right now whether every question is answered."
     },
     "submitFailed": "Couldn't submit. Your answers are still here: try again.",
     "timeUp": {
@@ -2566,7 +2567,11 @@
       "abandon": "Time's up. This attempt can't be submitted any more.",
       "offline": "Time ran out while you were offline. When you're back, we send the answers that weren't saved, but Campus Virtual may no longer take them.",
       "sending": "Submitting your answers…",
-      "reconnect": "Time's up, but Campus Virtual takes your answers only after you connect again."
+      "reconnect": "Time's up, but Campus Virtual takes your answers only after you connect again.",
+      "signIn": "Time's up. Sign in again, so that your answers can be sent.",
+      "thenSubmit": "After that, you still have to submit the attempt yourself.",
+      "asking": "Time's up. Asking Campus Virtual how your attempt ended…",
+      "graceBegins": "Time's up. Only you can submit this attempt: the button for it comes in a moment."
     },
     "result": {
       "pending": "Submitted. Your grade appears when your teacher releases it.",
@@ -2611,7 +2616,12 @@
     "uploading_other": "Your files are still uploading. You can go on once they're in.",
     "stopUpload": "Stop uploading",
     "unsentFile": "Question {{number}}: {{name}} wasn't uploaded in time.",
-    "graceEnds": "Time's up. You can still submit your answers for a moment."
+    "graceEnds": "Time's up. You can still submit your answers for a moment.",
+    "files": {
+      "again": "Question {{number}}: {{name}} didn't get in before you were given more time. Add it again.",
+      "notShown": "Your files were added, but they can't be shown right now.",
+      "look": "These are the files Campus Virtual has now. Look at them, then add yours again."
+    }
   },
   "remind": {
     "quiz": "Remind me 10 min before and when it opens",

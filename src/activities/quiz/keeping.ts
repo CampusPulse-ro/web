@@ -10,15 +10,20 @@
  */
 import { refreshQuiz, type CvQuizFinish, type CvQuizPage } from '../../api/useCvQuizzes'
 import {
+  ASK_UNTIL_MS,
   attemptApi,
   CLOSING_MS,
   isHopeless,
+  isSignedOut,
   isUntakeable,
   leftOutOf,
+  othersFirst,
   refusalOf,
   saysHandIn,
+  TAKES_FOR_MS,
+  type EndRule,
 } from './attemptApi'
-import { handIn, inThisBrowser } from './handIn'
+import { handIn, inThisBrowser, letOthersGo } from './handIn'
 import {
   clearRunningQuiz,
   isOnScreen,
@@ -30,8 +35,8 @@ import {
 import { AttemptSession, type AttemptState } from './session'
 import { forgetAttempt, readKept, type Waiting } from './waiting'
 
-/** How long after the end Moodle takes the last answers. */
-const TAKES_FOR_MS = 60_000
+/** After a failed read of an attempt that runs without a view: longer each time, then once a minute. */
+const TRY_AFTER_MS = [2000, 5000, 15_000, 60_000]
 
 type Quiz = Pick<RunningQuiz, 'cmid' | 'name'>
 
@@ -103,6 +108,7 @@ function follow(quiz: Quiz, session: AttemptSession, lost: AbortSignal): Promise
         offset,
         timed: attempt.timed || grace,
         grace,
+        rule: attempt.overdue,
       })
       if (grace && last.attempt.state !== 'overdue')
         say({ ...quiz, how: 'grace', unsent: numbersOf(now) })
@@ -146,10 +152,12 @@ export function takeAttempt(quiz: Quiz, start: CvQuizPage): AttemptSession {
   }
   now?.release()
   const session = new AttemptSession(start, attemptApi(quiz.cmid, start.attempt.id))
-  held.set(quiz.cmid, { ...quiz, session, release: () => undefined })
-  void inCharge(start.attempt.id, 'take', (lost) => follow(quiz, session, lost)).then((end) => {
+  const { cmid, name } = quiz
+  held.set(cmid, { cmid, name, session, release: () => undefined })
+  const work = (lost: AbortSignal) => follow({ cmid, name }, session, lost)
+  void inCharge(start.attempt.id, 'take', work).then((end) => {
     // The tab that took it may be closed before the attempt ends.
-    if (end === 'lost') void goOn(quiz.cmid)
+    if (end === 'lost') void goOn(cmid)
   })
   return session
 }
@@ -160,7 +168,8 @@ export function leaveAttempt(cmid: number) {
   if (now && !now.session.isRunning) held.delete(cmid)
 }
 
-/** Takes care of an attempt that runs without a view, as soon as no other tab does. */
+/** Takes care of an attempt that runs without a view, as soon as no other tab does. While it can't be read
+ * (no connection, nobody signed in) it is tried again: nobody else would hand it in. */
 async function goOn(cmid: number): Promise<void> {
   const known = runningQuiz(cmid)
   if (!known) return
@@ -168,24 +177,35 @@ async function goOn(cmid: number): Promise<void> {
   const mine = era
   const end = await inCharge(attemptId, 'wait', async (lost) => {
     // It may have ended, or been opened here, while another tab was in charge.
-    const quiz = runningQuiz(cmid)
-    if (mine !== era || quiz?.attemptId !== attemptId || held.has(cmid)) return
+    const current = () => {
+      const quiz = runningQuiz(cmid)
+      const isOurs = mine === era && !lost.aborted && !held.has(cmid)
+      return isOurs && quiz?.attemptId === attemptId ? quiz : null
+    }
     const api = attemptApi(cmid, attemptId)
+    let quiz = current()
     let start: CvQuizPage | null = null
-    let closing = !quiz.grace && (quiz.endsAt ?? Infinity) - Date.now() < CLOSING_MS
-    // Twice when it isn't over after all, or only its grace period is left.
-    for (let tries = 0; !start && tries < 2; tries++) {
+    let closing = !!quiz && !quiz.grace && (quiz.endsAt ?? Infinity) - Date.now() < CLOSING_MS
+    for (let tries = 0; quiz && !start; quiz = current()) {
       if (closing && !(await handInKept(quiz))) return
       closing = false
-      start = await api.readPage().catch((error: unknown) => {
+      try {
+        start = await api.readPage()
+      } catch (error) {
+        if (!current()) return
+        if (refusalOf(error) === 'notInProgress') return endedElsewhere(quiz)
+        if (isHopeless(error)) return clearRunningQuiz(cmid)
         closing = saysHandIn(error) && !quiz.grace
-        if (mine === era && refusalOf(error) === 'notInProgress') endedElsewhere(quiz)
-        return null
-      })
-      // Can't be read now: the attempt's own view, or the next page opened, tries again.
-      if (!start && !closing) return
+        if (closing) continue
+        // Refused for a reason that time doesn't change: the attempt's own view says it.
+        if (isUntakeable(error) && !saysHandIn(error)) return
+        const { isOnline, backOnline, signedInAgain, pause } = inThisBrowser
+        if (!isOnline()) await backOnline()
+        else if (isSignedOut(error)) await signedInAgain()
+        else await pause(TRY_AFTER_MS[Math.min(tries++, TRY_AFTER_MS.length - 1)])
+      }
     }
-    if (!start || lost.aborted || mine !== era) return
+    if (!start || !current()) return
     if (start.attempt.state !== 'inProgress' && start.attempt.state !== 'overdue')
       return clearRunningQuiz(cmid)
     await follow({ cmid, name }, new AttemptSession(start, api), lost)
@@ -195,22 +215,61 @@ async function goOn(cmid: number): Promise<void> {
 
 const numberOf = ([slot, { ready }]: [number, Waiting]) => ready?.number ?? String(slot)
 
-/** Submitted on another device while no page was open here. Only answers that never went out are news. */
-function endedElsewhere({ cmid, attemptId, name }: RunningQuiz) {
-  const unsent = [...readKept(attemptId).waiting].map(numberOf)
+/** Ended while no page was open here: submitted on another device, or handed in from here and the answer
+ * lost. Only answers that aren't in are news: asked to end once more, the API says which. */
+async function endedElsewhere({ cmid, attemptId, name }: RunningQuiz) {
+  const mine = era
+  const { waiting } = readKept(attemptId)
+  const answers = [...waiting.values()].flatMap(({ ready }) => (ready ? [ready.answer] : []))
+  const asked = { confirm: false, timeUp: true, answers, filesKept: [] }
+  const out =
+    answers.length > 0
+      ? await attemptApi(cmid, attemptId)
+          .finish(asked)
+          .then((over) => leftOutOf(over, [...waiting.keys()]))
+          .catch(() => [...waiting.keys()])
+      : []
+  if (mine !== era) return
+  const unsent = [...waiting].filter(([slot, { ready }]) => !ready || out.includes(slot))
   forgetAttempt(attemptId)
   clearRunningQuiz(cmid)
-  if (unsent.length > 0) say({ cmid, name, how: 'elsewhere', unsent })
+  if (unsent.length > 0) say({ cmid, name, how: 'elsewhere', unsent: unsent.map(numberOf) })
 }
 
 /** An attempt found with nothing left but to hand it in (the quiz's own word, `handIn`): from here, unless
  * another tab does. */
-export async function handInFound(quiz: Quiz, attemptId: number, endsAt: string | null) {
+export async function handInFound(
+  quiz: Quiz,
+  attemptId: number,
+  endsAt: string | null,
+  rule: EndRule,
+) {
   // The API says so from `CLOSING_MS` before the end, whatever the clock here says.
   const soon = Math.min(Date.parse(endsAt ?? '') || 0, Date.now() + CLOSING_MS)
-  if (runningQuiz(quiz.cmid)?.attemptId !== attemptId)
-    setRunningQuiz({ ...quiz, attemptId, endsAt: soon, offset: 0, timed: true, grace: false })
+  const known = runningQuiz(quiz.cmid)
+  // Known from before it got more time: the end the quiz says counts.
+  const isKnown = known?.attemptId === attemptId
+  if (!isKnown || (known.endsAt !== null && known.endsAt < soon))
+    setRunningQuiz({
+      ...quiz,
+      attemptId,
+      endsAt: soon,
+      offset: 0,
+      timed: true,
+      grace: false,
+      rule: rule ?? (isKnown ? known.rule : null),
+    })
   if (!held.has(quiz.cmid)) await goOn(quiz.cmid)
+}
+
+/** What the quiz says of an attempt that is about to be handed in from here without an answer: that it is
+ * over, or has got more time. Null: nothing new. */
+async function newsOf(quiz: RunningQuiz) {
+  const { attempts } = await attemptApi(quiz.cmid, quiz.attemptId).quiz()
+  const listed = attempts.find(({ id }) => id === quiz.attemptId)
+  if (listed?.state === 'finished' || listed?.state === 'abandoned') return listed.state
+  if (listed?.state === 'overdue') return 'extended'
+  return listed && !listed.handIn ? 'extended' : null
 }
 
 /**
@@ -228,6 +287,19 @@ async function handInKept(quiz: RunningQuiz): Promise<boolean> {
   // Those kept by an older version can't be sent without their question. None, once it takes no more.
   let sent = kept.filter(([, { ready }]) => ready)
   await inThisBrowser.pause(Math.min(CLOSING_MS, Math.max(0, endsAt - Date.now())))
+  // Without anything to send, other devices go first.
+  if (kept.length === 0 && Date.now() < endsAt + ASK_UNTIL_MS) {
+    const wait = endsAt + othersFirst(quiz.rule) - Date.now()
+    const news = await letOthersGo(wait, () => newsOf(quiz))
+    if (signedOut()) return false
+    if (news === 'extended') return true
+    if (news !== null) {
+      await endedElsewhere(quiz)
+      refreshQuiz(cmid)
+      if (news === 'abandoned') say({ cmid, name, how: news, unsent: [] })
+      return false
+    }
+  }
   let early = false
   let asked = false
   const ended = await handIn<CvQuizFinish>({

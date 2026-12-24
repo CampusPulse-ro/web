@@ -5,8 +5,9 @@ import { AttemptSession } from './session'
 
 /**
  * Whole attempts of a minute and a half, played at random: typing, page changes, Next, flags, files, and
- * Submit in the last seconds, with calls that take their time, get lost or fail, and a phone that answers
- * too. Whatever happens, no answer or file may be lost without a word, and the attempt must be handed in.
+ * Submit in the last seconds, with calls that take their time, get lost or fail, a computer that sleeps, a
+ * teacher who gives more time, and a phone that answers, moves on, submits or hands in too. Whatever
+ * happens, no answer or file may be lost without a word, and the attempt must be handed in.
  * Always the same attempts; `VITE_RUNS=2000 bunx vitest run random` plays more, and a failure names its number.
  */
 const RUNS = Number(import.meta.env.VITE_RUNS ?? 120)
@@ -27,10 +28,13 @@ interface Play {
   slow: number
   fails?: boolean
   phone?: boolean
+  sleeps?: boolean
+  /** The teacher gives a minute more around the end. */
+  more?: boolean
 }
 
 /** Plays one attempt; what went wrong with it, and what was done. */
-async function play(number: number, { slow, fails, phone }: Play) {
+async function play(number: number, { slow, fails, phone, sleeps, more }: Play) {
   const random = numbers(number)
   const pick = <T>(from: T[]) => from[Math.floor(random() * from.length)]
   localStorage.clear()
@@ -38,6 +42,7 @@ async function play(number: number, { slow, fails, phone }: Play) {
   const rule = pick(['autosubmit', 'grace', 'abandon'] as const)
   const sequential = random() < 0.35
   const server = new QuizServer(Date.now() + TIME, rule, sequential)
+  server.closes = random() < 0.3
   const session = new AttemptSession(server.page(), server.api)
   const stop = session.start()
   const began = Date.now()
@@ -52,6 +57,12 @@ async function play(number: number, { slow, fails, phone }: Play) {
   const files = new Map<number, string>()
   let submitted = 'no'
   let count = 0
+  /** The pages whose Next was pressed. */
+  const pressed: number[] = []
+  const wrong: string[] = []
+  let time = TIME
+  /** No connection from just before the end until more than a minute after it. */
+  const cutOff = !!fails && random() < 0.15
 
   const delay = () => {
     const calls = ['readPage', 'summary', 'save', 'next', 'flag', 'finish', 'quiz'] as const
@@ -67,8 +78,12 @@ async function play(number: number, { slow, fails, phone }: Play) {
   const turn = () => {
     if (sequential) {
       if (random() > 0.4) return
-      note('Next')
-      return void session.moveOn().catch(failed('Next'))
+      // The question whether to go on stands there for a while.
+      const from = session.snapshot().page
+      pressed.push(from)
+      note(`Next from ${from}`)
+      const press = () => void session.moveOn(from).catch(failed('Next'))
+      return void setTimeout(press, random() < 0.5 ? 0 : random() * 6 * SECOND)
     }
     const page = pick([0, 1, 2])
     note(`opens page ${page}`)
@@ -119,30 +134,74 @@ async function play(number: number, { slow, fails, phone }: Play) {
     given.set(slot, null)
     note(`the phone answers ${value} to ${slot}`)
   }
+  /** What the phone does once, near the end: it submits, or it hands in an answer of its last seconds. */
+  let phoneEnds = phone && !more ? pick(['submits', 'hands in', 'nothing'] as const) : 'nothing'
+  const phoneAtTheEnd = () => {
+    if (phoneEnds === 'submits') {
+      if (server.state === 'inProgress') server.state = 'finished'
+      note('the phone submits')
+    } else if (!sequential) {
+      const slot = pick([1, 2, 3])
+      const value = `p${++count}`
+      const typedAt = Date.now()
+      given.set(slot, null)
+      byPhone.set(slot, value)
+      note(`the phone answers ${value} to ${slot}, not sent yet`)
+      setTimeout(
+        () => {
+          note(`the phone hands in ${value}`)
+          const wasFirst = server.finishes.length === 0
+          if (!wasFirst && server.finishes[0] === 0 && submitted === 'no')
+            wrong.push('it was handed in with nothing before the phone could')
+          const isIn = !server.phoneHandsIn(slot, value, typedAt).leftOut.includes(slot)
+          // The browser had something to send, or the student submitted there: the phone says it.
+          if (!isIn && given.get(slot) === null) given.delete(slot)
+        },
+        TIME + random() * SECOND - now(),
+      )
+    }
+    phoneEnds = 'nothing'
+  }
+  const giveMore = () => {
+    more = false
+    if (server.state !== 'inProgress') return
+    server.endsAt! += 60 * SECOND
+    time += 60 * SECOND
+    note('more time')
+  }
 
-  while (now() < TIME + 10 * SECOND) {
+  while (now() < time + 10 * SECOND) {
     delay()
+    if (cutOff && now() > time - 6 * SECOND) onlineManager.setOnline(false)
+    if (phoneEnds !== 'nothing' && now() > TIME - 5 * SECOND) phoneAtTheEnd()
+    if (more && now() > TIME - 9 * SECOND && random() < 0.3) giveMore()
     const { attempt, timeUp, pageSlots, page, moving, uploading } = session.snapshot()
     const open = attempt.state === 'inProgress' && timeUp === null && submitted !== 'pressed'
     const slot = pageSlots.get(page)?.[0] ?? 1
     const what = random()
     if (fails && what > 0.88) fail()
-    else if (phone && what > 0.82 && open && !sequential && now() < TIME - 10 * SECOND)
+    else if (sleeps && what > 0.93) {
+      vi.setSystemTime(Date.now() + random() * 25 * SECOND)
+      note('slept')
+    } else if (phone && sequential && what > 0.95 && server.state === 'inProgress') {
+      if (server.currentPage < 2 && now() < TIME - 9 * SECOND) server.currentPage++
+      note(`the phone is on page ${server.currentPage}`)
+    } else if (phone && what > 0.82 && open && !sequential && now() < TIME - 10 * SECOND)
       phoneAnswers()
     else if (!open || (moving && random() < 0.8)) note('waits')
     else if (what < 0.5) type(slot)
     else if (what < 0.66) turn()
     else if (what < 0.7) void session.flag(slot, true)
     else if (what < 0.75 && !uploading.has(slot)) attach(slot)
-    else if (what > 0.79 && now() > TIME - 10 * SECOND && uploading.size === 0) submit()
-    await wait(random() * (now() > TIME - 12 * SECOND ? 700 : 5000))
+    else if (what > 0.79 && now() > time - 10 * SECOND && uploading.size === 0) submit()
+    await wait(random() * (now() > time - 12 * SECOND ? 700 : 5000))
   }
+  if (cutOff) await wait(65 * SECOND)
   onlineManager.setOnline(true)
   await wait(150 * SECOND)
   stop(false)
 
   const { unsent, aside, result, timeUp, changedElsewhere } = session.snapshot()
-  const wrong: string[] = []
   for (const [slot, value] of given) {
     if (value === null) {
       if (server.text(slot) !== byPhone.get(slot))
@@ -152,13 +211,16 @@ async function play(number: number, { slow, fails, phone }: Play) {
     const isThere = server.text(slot) === value
     const isSaid = unsent.get(slot)?.draft?.text === value
     if (!isThere && !isSaid) wrong.push(`${value} is lost without a word`)
-    if (!isThere && !fails && !sequential) wrong.push(`${value} didn't get in`)
-    if (isThere && isSaid) wrong.push(`${value} is called missing`)
+    if (!isThere && !fails && !sequential && !phone) wrong.push(`${value} didn't get in`)
+    // The API names a question for its answer or its files: with a file out, both may be.
+    const fileIsOut = files.has(slot) && !server.files(slot).includes(files.get(slot)!)
+    if (isThere && isSaid && !fileIsOut) wrong.push(`${value} is called missing`)
   }
   for (const [slot, name] of files)
     if (!server.files(slot).includes(name) && !unsent.get(slot)?.files.includes(name))
       wrong.push(`${name} is lost without a word`)
   if (!phone && (changedElsewhere || aside.size > 0)) wrong.push('nobody else changed anything')
+  if (server.left.some((page) => !pressed.includes(page))) wrong.push('a page was left unasked')
   if (server.state === 'inProgress') wrong.push('it was never handed in')
   if (server.state === 'overdue' && submitted !== 'no') wrong.push("it wasn't submitted")
   if (server.state === 'abandoned' && !fails) wrong.push("it didn't count")
@@ -174,7 +236,9 @@ it.each<[string, Play]>([
   ['when things go wrong', { slow: 600, fails: true }],
   ['when things go wrong slowly', { slow: 3000, fails: true }],
   ['with the phone at hand', { slow: 600, phone: true }],
-  ['with all of it', { slow: 1500, fails: true, phone: true }],
+  ['when the computer sleeps', { slow: 600, sleeps: true }],
+  ['with more time from the teacher', { slow: 600, more: true }],
+  ['with all of it', { slow: 1500, fails: true, phone: true, sleeps: true, more: true }],
 ])('loses nothing without a word %s', { timeout: 60_000 + RUNS * 50 }, async (_, how) => {
   vi.useFakeTimers({ now: Date.parse('2026-12-15T10:00:00Z') })
   for (let number = 1; number <= RUNS; number++) expect(await play(number, how)).toEqual([])

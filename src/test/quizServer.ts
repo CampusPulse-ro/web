@@ -43,15 +43,21 @@ export class QuizServer {
   currentPage = 0
   readonly questions: Asked[]
   readonly calls: string[] = []
+  /** The pages that were left by Next, and what each finish brought. */
+  readonly left: number[] = []
+  readonly finishes: number[] = []
   /** Refuses an answer without saying which. */
   unnamed = false
   /** How long a call takes until it is done, and its answer to come back after that (ms). */
   readonly slow: Partial<Record<Call, [number, number]>> = {}
   graceEndsAt: number | null = null
+  /** It ends because the quiz closes, not by a time limit. Once it is all over (with a grace period, after
+   * that), Moodle doesn't say its rules any more. */
+  closes = false
+  /** Its clock against the device's, which a test may have changed. */
+  ahead = 0
   /** An essay's files that arrived in the last seconds, by question. */
   private readonly kept = new Map<number, string[]>()
-  /** What the finish that ended it left out. */
-  private leftOut: number[] | null = null
   private readonly faults: [Call, Fault][] = []
   private fails: Fault | null = null
 
@@ -88,7 +94,16 @@ export class QuizServer {
     Object.assign(this.at(slot), { text, savedAt: Date.now(), typedAt: Date.now() + 1 })
   }
 
+  /** The phone hands it in with an answer it hadn't sent yet, given at `typedAt`. */
+  phoneHandsIn(slot: number, text: string, typedAt: number) {
+    const answer = { slot, sequenceCheck: 0, text, typedAt: this.iso(typedAt) } as CvQuizAnswer
+    return this.finish({ confirm: false, timeUp: true, answers: [answer], filesKept: [] })
+  }
+
   private at = (slot: number) => this.questions.find((question) => question.slot === slot)!
+
+  /** Its grace period ran out, and Moodle's own clean-up came by. */
+  private isGone = () => this.state === 'overdue' && Date.now() > this.graceEndsAt! + 70 * 1000
 
   /** Nobody handed it in: Moodle ends it by itself, a while after its time. */
   expire() {
@@ -97,15 +112,29 @@ export class QuizServer {
     if (this.rule === 'grace') this.graceEndsAt = this.endsAt! + 10 * MINUTE
   }
 
+  /** A moment as this server tells it. */
+  private iso = (at: number) => new Date(at + this.ahead).toISOString()
+
   /** What every call about the attempt goes through, but the finish. */
   private touch(files?: { slot: number; names: string[] }) {
+    if (this.isGone()) this.state = 'abandoned'
     if (this.state === 'finished' || this.state === 'abandoned')
       throw refusal('quiz-not-allowed', { refusal: 'notInProgress' })
     const end = this.state === 'overdue' ? this.graceEndsAt : this.endsAt
-    if (end === null || Date.now() < end - CLOSING_MS) return
+    if (end === null || Date.now() < end - CLOSING_MS) {
+      // Once it has ended, they are in, or named when it's asked to end again.
+      if (this.state === 'inProgress') this.kept.clear()
+      return
+    }
     if (files) this.kept.set(files.slot, files.names)
-    const endsAt = new Date(end).toISOString()
+    const endsAt = this.iso(end)
     throw refusal('quiz-hand-in', { endsAt, ...(files && { filesKept: true }) })
+  }
+
+  private ruleSaid = () => {
+    const over = this.endsAt! + (this.rule === 'grace' ? 10 * MINUTE : 0)
+    if (this.closes && Date.now() >= over) return null
+    return { autosubmit: 'autoSubmit', grace: 'gracePeriod', abandon: 'autoAbandon' }[this.rule]
   }
 
   private info = (): CvQuizPage['attempt'] =>
@@ -115,14 +144,14 @@ export class QuizServer {
       number: 1,
       state: this.state,
       startedAt: null,
-      endsAt: this.endsAt === null ? null : new Date(this.endsAt).toISOString(),
-      graceEndsAt: this.graceEndsAt === null ? null : new Date(this.graceEndsAt).toISOString(),
-      timed: true,
-      overdue: 'submit',
+      endsAt: this.endsAt === null ? null : this.iso(this.endsAt),
+      graceEndsAt: this.graceEndsAt === null ? null : this.iso(this.graceEndsAt),
+      timed: !this.closes,
+      overdue: this.ruleSaid(),
       sequential: this.sequential,
       pageCount: this.questions.length,
       currentPage: this.currentPage,
-      serverTime: new Date().toISOString(),
+      serverTime: this.iso(Date.now()),
     }) as unknown as CvQuizPage['attempt']
 
   private read = ({ slot, page, text, files, savedAt, step, closed }: Asked) =>
@@ -193,15 +222,37 @@ export class QuizServer {
     }
   }
 
-  private quiz = () => ({ attempts: [{ id: 7, state: this.state }] }) as unknown as CvQuiz
+  /** The quiz's card, which can be read at any time and changes nothing. */
+  private quiz = () => {
+    if (this.isGone()) this.state = 'abandoned'
+    const { state } = this
+    const end = state === 'overdue' ? this.graceEndsAt : state === 'inProgress' ? this.endsAt : null
+    const endsAt = end === null ? null : this.iso(end)
+    const handIn = end !== null && Date.now() >= end - CLOSING_MS
+    return { attempts: [{ id: 7, state, endsAt, handIn }] } as unknown as CvQuiz
+  }
 
-  private finish({ confirm, timeUp, answers }: Parameters<AttemptApi['finish']>[0]): CvQuizFinish {
+  private finish(body: Parameters<AttemptApi['finish']>[0]): CvQuizFinish {
+    const { confirm, timeUp, answers, filesKept } = body
+    if (this.isGone()) this.state = 'abandoned'
+    // By what is there now, whoever asks: another device than the one that ended it, too.
+    const isOut = ({ slot, text }: CvQuizAnswer) =>
+      text !== undefined && text !== null && this.at(slot).text !== text
+    const isLost = (slot: number) => {
+      const there = this.at(slot).files
+      return !this.kept.get(slot)?.every((name) => there.includes(name))
+    }
     const done = () =>
       ({
         attemptId: 7,
         state: this.state,
         quiz: this.quiz(),
-        leftOut: this.leftOut ?? answers.map(({ slot }) => slot),
+        leftOut: [
+          ...new Set([
+            ...answers.filter(isOut).map(({ slot }) => slot),
+            ...(filesKept ?? []).filter(isLost),
+          ]),
+        ],
       }) as CvQuizFinish
     if (this.state === 'finished' || this.state === 'abandoned') return done()
     if (this.state === 'overdue') {
@@ -214,19 +265,14 @@ export class QuizServer {
     else if (!confirm && (this.endsAt === null || Date.now() < this.endsAt))
       throw refusal('quiz-not-allowed', {
         refusal: 'timeNotUp',
-        endsAt: this.endsAt === null ? undefined : new Date(this.endsAt).toISOString(),
+        endsAt: this.endsAt === null ? undefined : this.iso(this.endsAt),
       })
     const late = this.endsAt !== null && Date.now() > this.endsAt + MINUTE
     const usable = answers.filter(
       (answer) => !late && !this.isNewer(answer) && !answer.text?.includes('!'),
     )
     this.write(usable)
-    const taken = usable.map(({ slot }) => slot)
-    for (const [slot, names] of this.kept) if (!late) this.at(slot).files = names
-    this.leftOut = [
-      ...answers.map(({ slot }) => slot).filter((slot) => !taken.includes(slot)),
-      ...(late ? this.kept.keys() : []),
-    ]
+    if (!late) for (const [slot, names] of this.kept) this.at(slot).files = names
     this.expire()
     // In time, it counts also in a quiz that doesn't count late ones.
     if (confirm || (this.rule === 'abandon' && !late)) this.state = 'finished'
@@ -279,6 +325,7 @@ export class QuizServer {
           for (const { slot } of answers) this.at(slot).step++
           throw refusal('unavailable', { mayBeWritten: true }, 502)
         }
+        this.left.push(this.currentPage)
         this.currentPage = page
         return this.page(page)
       }),
@@ -316,6 +363,10 @@ export class QuizServer {
       })
       return Promise.race([upload, stopped])
     },
-    finish: (body) => this.call('finish', () => this.finish(body)),
+    finish: (body) =>
+      this.call('finish', () => {
+        this.finishes.push(body.answers.length)
+        return this.finish(body)
+      }),
   }
 }

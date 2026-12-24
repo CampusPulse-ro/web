@@ -57,6 +57,25 @@ test('when a quiz’s time runs out, the focus is on what became of it', async (
   expect(api.quiz.texts[0]).toBe('newt')
 })
 
+test('in a quiz with a grace period, only the student submits', async ({ page, api }) => {
+  api.quiz.seconds = 6
+  api.quiz.graceSeconds = 600
+  await start(page)
+  await page.getByRole('textbox', { name: 'Answer' }).fill('toad')
+  await expect(page.getByText("Time's up. You have 10 minutes to submit.")).toBeVisible({
+    timeout: 12_000,
+  })
+  await expect(page.getByText('Submitting your answers…')).toHaveCount(0)
+  await expect.poll(() => [api.quiz.state, api.quiz.texts[0]]).toEqual(['overdue', 'toad'])
+  await press(page.getByRole('button', { name: /^Finish attempt/ }).last())
+  await press(page.getByRole('button', { name: 'Submit all and finish' }))
+  const dialog = page.getByRole('dialog')
+  await press(dialog.getByRole('button', { name: 'Continue' }))
+  await readStep(page)
+  await press(dialog.getByRole('button', { name: 'Submit', exact: true }))
+  await expect(page.getByRole('region', { name: '5 / 10' })).toBeFocused()
+})
+
 test('with an API that can’t see to its end, an attempt is taken on Campus Virtual', async ({
   page,
   api,

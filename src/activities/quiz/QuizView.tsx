@@ -34,7 +34,7 @@ import { RemindSwitch } from '../RemindMe'
 import { AttemptSurface } from './AttemptSurface'
 import { saysHandIn } from './attemptApi'
 import { handInFound, sessionOf, takeAttempt } from './keeping'
-import { clearRunningQuiz, takeResume } from './running'
+import { clearRunningQuiz, runningQuiz, takeResume } from './running'
 import { QuizReview } from './QuizReview'
 import type { AttemptSession } from './session'
 import { SubmitDialog } from './SubmitDialog'
@@ -312,9 +312,11 @@ function AttemptCard({
   const { cmid, name } = quiz
   const handInId = handIn ? running.id : null
   const endsAt = running?.endsAt ?? null
+  // Once the quiz has closed, Moodle doesn't say it any more.
+  const rule = quiz.rules.overdue ?? runningQuiz(cmid)?.rule ?? null
   useEffect(() => {
-    if (handInId !== null) void handInFound({ cmid, name }, handInId, endsAt)
-  }, [handInId, cmid, name, endsAt])
+    if (handInId !== null) void handInFound({ cmid, name }, handInId, endsAt, rule)
+  }, [handInId, cmid, name, endsAt, rule])
 
   // The running-quiz chip's tap: continue the attempt at once.
   const shouldResume = !!running && inApp && !handIn
@@ -335,7 +337,7 @@ function AttemptCard({
   if (handIn) {
     body = (
       <p role="status" className="m-0 text-body-m text-live">
-        {t('quiz.timeUp.ending')}
+        {t(rule === 'gracePeriod' ? 'quiz.timeUp.graceBegins' : 'quiz.timeUp.ending')}
       </p>
     )
   } else if (running?.handIn && inApp) {

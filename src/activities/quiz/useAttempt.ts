@@ -35,7 +35,7 @@ export function useAttempt(cmid: number, session: AttemptSession) {
       .map((slot) => state.questions.get(slot))
       .filter((q): q is CvQuizQuestion => !!q),
     goTo: (page: number) => turn(() => session.goTo(page)),
-    moveOn: () => turn(session.moveOn),
+    moveOn: (from: number) => turn(() => session.moveOn(from)),
   }
 }
 

@@ -13,6 +13,7 @@ import {
   saveQuizAttachments,
   tryQuizQuestionAgain,
   type CvQuizAnswer,
+  type CvQuizAttemptInfo,
   type CvQuizFinish,
   type CvQuizFinishRequest,
 } from '../../api/useCvQuizzes'
@@ -92,15 +93,32 @@ export const asksToConnect = (error: unknown) =>
 /** Refused for what was asked, not for the moment (signed out, too many calls): the same again won't do. */
 export const isUntakeable = (error: unknown) =>
   error instanceof ApiError && [400, 409, 422].includes(error.status) && !asksToConnect(error)
-/** Asking again is pointless: signed out, or the attempt is gone. */
-export const isHopeless = (error: unknown) =>
-  error instanceof ApiError && (error.status === 401 || error.status === 404)
+/** Our own session has ended: nothing goes until the student has signed in again. */
+export const isSignedOut = (error: unknown) => error instanceof ApiError && error.status === 401
+/** Asking again is pointless: the attempt is gone. */
+export const isHopeless = (error: unknown) => error instanceof ApiError && error.status === 404
 
 /* ── How it ended ────────────────────────────────────────────────────────────────────────── */
 
 /** The questions whose last answers or files a finish didn't get in: all of them when it doesn't say (an
  * API from before #146). */
 export const leftOutOf = ({ leftOut }: Partial<CvQuizFinish>, slots: number[]) => leftOut ?? slots
+
+/** What the quiz does with an attempt whose time is up. */
+export type EndRule = CvQuizAttemptInfo['overdue']
+
+/**
+ * With nothing left to hand in, another device may still bring its last answers: this one goes only this
+ * long after the end, and a little more at random, so that two don't come at once (agreed for both apps).
+ * Less where a late attempt doesn't count: there the whole attempt is at stake.
+ */
+export const othersFirst = (rule: EndRule | undefined) =>
+  rule === 'autoAbandon' ? 3000 + Math.random() * 1000 : 10_000 + Math.random() * 4000
+
+/** Longer after the end than this, there is no time left to ask whether the attempt got more. */
+export const ASK_UNTIL_MS = 45_000
+/** How long after an end Moodle takes the last answers, and a grace period's Submit. */
+export const TAKES_FOR_MS = 60_000
 
 /* ── The clock ───────────────────────────────────────────────────────────────────────────── */
 

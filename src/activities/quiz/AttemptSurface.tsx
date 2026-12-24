@@ -20,7 +20,7 @@ import { answered, inWords } from './answers'
 import { CLOSING_MS, ClosingError } from './attemptApi'
 import { countdown, markAttemptOnScreen } from './running'
 import { useSecureWindow } from './secureWindow'
-import type { AttemptSession } from './session'
+import { UnseenFilesError, type AttemptSession } from './session'
 import { STATE_LOOK } from './looks'
 import { SubmitDialog } from './SubmitDialog'
 import { QuestionFrame } from './Question'
@@ -69,7 +69,8 @@ export function AttemptSurface({
   const [summary, setSummary] = useState<CvQuizSummary | null>(null)
   const [busySlot, setBusySlot] = useState<number | null>(null)
   const [direction, setDirection] = useState(1)
-  const [confirmMove, setConfirmMove] = useState(false)
+  /** The page whose Next is being confirmed: when another one comes up behind the question, it's gone. */
+  const [confirmMove, setConfirmMove] = useState<number | null>(null)
   const [dontAsk, setDontAsk] = useState(false)
   const [finishing, setFinishing] = useState<0 | 1 | 2>(0)
   const [busy, setBusy] = useState(false)
@@ -81,31 +82,38 @@ export function AttemptSurface({
   const guard = useSecureWindow(secure)
 
   const now = useServerNow(state.offset)
-  const endsAt =
-    // The grace period's end is known only once the attempt is read again: until then, not the quiz's.
-    attempt.state === 'overdue'
-      ? attempt.graceEndsAt
-        ? Date.parse(attempt.graceEndsAt)
-        : null
-      : attempt.endsAt
-        ? Date.parse(attempt.endsAt)
-        : null
+  const { graceSeconds } = quiz.rules
+  const graceMs = (graceSeconds ?? 0) * 1000
+  /** The time is up, and what is left is to submit: Campus Virtual may not have been told yet. */
+  const inGrace = attempt.state === 'overdue' || state.timeUp === 'grace'
+  const attemptEnd = attempt.endsAt ? Date.parse(attempt.endsAt) : null
+  const endsAt = !inGrace
+    ? attemptEnd
+    : attempt.graceEndsAt
+      ? Date.parse(attempt.graceEndsAt)
+      : attemptEnd && attemptEnd + graceMs
   const left = endsAt !== null ? endsAt - now : null
+  /** Never more than the period is long: the clock runs a moment behind. */
+  const graceLeft = Math.min(left ?? graceMs, graceMs || Infinity)
   // Handed in: the timer, the save line and the time-up banners have nothing left to say.
   const ended = result !== null
   /** What is left is a limit of its own (the grace period too), not just when the quiz closes. */
-  const timed = attempt.timed || attempt.state === 'overdue'
+  const timed = attempt.timed || inGrace
   const showTimer = !ended && countdown(left, timed) !== null
   // The wave measures what it counts down: the time limit, then the grace period.
-  const span = attempt.state === 'overdue' ? quiz.rules.graceSeconds : quiz.rules.timeLimitSeconds
+  const span = inGrace ? graceSeconds : quiz.rules.timeLimitSeconds
   const limit = span ? span * 1000 : null
-  // The grace period ran out too: Campus Virtual won't take it any more.
-  const graceOver = !ended && attempt.state === 'overdue' && left !== null && left <= 0
   // A read can find the grace period begun before the clock here says so.
-  const timeUp = graceOver ? 'abandon' : attempt.state === 'overdue' ? 'grace' : state.timeUp
+  const timeUp =
+    attempt.state === 'overdue' && (!state.timeUp || state.timeUp === 'ending')
+      ? 'grace'
+      : state.timeUp
+  /** The end can't go out yet. */
+  const waitsFor = timeUp === 'offline' || timeUp === 'reconnect' || timeUp === 'signIn'
   const locked = timeUp !== null || attempt.state !== 'inProgress' || ended
-  /** Only Submit is left in the grace period; while the end hands it in, or once it's over, not even that. */
-  const closed = timeUp !== null && timeUp !== 'grace'
+  /** Only Submit is left in the grace period, and for a moment after it; while the end hands it in, or once
+   * it's over, not even that. */
+  const closed = timeUp !== null && timeUp !== 'grace' && timeUp !== 'graceEnds'
 
   // Leaving this view doesn't end the attempt (`keeping.ts`); while it is open the way back from
   // elsewhere in the app (`RunningQuizChip`) isn't needed.
@@ -144,7 +152,9 @@ export function AttemptSurface({
     } catch (error) {
       // An upload that the student stopped: they know.
       const stopped = error instanceof DOMException && error.name === 'AbortError'
-      if (!stopped) failed(error, 'actionFailed')
+      if (error instanceof UnseenFilesError)
+        snack(t(error.isShown ? 'quiz.files.look' : 'quiz.files.notShown'))
+      else if (!stopped) failed(error, 'actionFailed')
     } finally {
       setBusySlot(null)
     }
@@ -158,7 +168,7 @@ export function AttemptSurface({
   useEffect(() => focusArrival(() => pageLine.current), [])
   // The time ran out, and only Submit is left, or nothing: the answer boxes let go of the focus.
   const timeLine = useRef<HTMLDivElement>(null)
-  const locks = timeUp === 'grace' || timeUp === 'abandon'
+  const locks = timeUp === 'grace' || timeUp === 'graceEnds' || timeUp === 'abandon'
   useEffect(() => {
     if (locks) focusArrival(() => timeLine.current)
   }, [locks])
@@ -181,12 +191,12 @@ export function AttemptSurface({
     }
   }
 
-  const moveOn = async () => {
-    setConfirmMove(false)
+  const moveOn = async (from: number) => {
+    setConfirmMove(null)
     setDirection(1)
     focusPage.current = true
     try {
-      await state.moveOn()
+      await state.moveOn(from)
     } catch (error) {
       focusPage.current = false
       failed(error, 'pageFailed')
@@ -200,7 +210,7 @@ export function AttemptSurface({
       setView('summary')
     } catch (error) {
       // Right before the grace period ends the summary can't be read any more, but Submit still counts.
-      if (attempt.state === 'overdue') setFinishing(1)
+      if (inGrace) setFinishing(1)
       else failed(error, 'summaryFailed')
     } finally {
       setBusy(false)
@@ -272,18 +282,19 @@ export function AttemptSurface({
           >
             {timeUp === 'grace'
               ? t('quiz.timeUp.grace', {
-                  count: Math.max(
-                    1,
-                    Math.ceil((left ?? (quiz.rules.graceSeconds ?? 0) * 1000) / 60_000),
-                  ),
+                  count: Math.max(1, Math.ceil(graceLeft / 60_000)),
                 })
-              : t(`quiz.timeUp.${timeUp}`)}
+              : timeUp === 'graceEnds'
+                ? t('quiz.graceEnds')
+                : t(`quiz.timeUp.${timeUp}`)}
+            {waitsFor && attempt.overdue === 'gracePeriod' && ` ${t('quiz.timeUp.thenSubmit')}`}
           </Banner>
           {timeUp === 'reconnect' && (
             <CvNotice problem="reconnect" context="activity" className="mt-3" />
           )}
         </div>
       )}
+      {!ended && <Again state={state} />}
       {!ended && <Unsent state={state} />}
 
       {view === 'result' && result ? (
@@ -414,8 +425,8 @@ export function AttemptSurface({
                   onClick={() =>
                     sequential
                       ? dontAsk
-                        ? void moveOn()
-                        : setConfirmMove(true)
+                        ? void moveOn(state.page)
+                        : setConfirmMove(state.page)
                       : void go(state.nextPage ?? state.page + 1)
                   }
                 >
@@ -455,8 +466,8 @@ export function AttemptSurface({
       </Modal>
 
       <Modal
-        open={confirmMove}
-        onClose={() => setConfirmMove(false)}
+        open={confirmMove === state.page && !locked}
+        onClose={() => setConfirmMove(null)}
         title={t('quiz.sequential.title')}
         variant="dialog"
         icon="arrowForward"
@@ -481,10 +492,10 @@ export function AttemptSurface({
           </label>
         </div>
         <ModalActions>
-          <Button variant="text" data-autofocus onClick={() => setConfirmMove(false)}>
+          <Button variant="text" data-autofocus onClick={() => setConfirmMove(null)}>
             {t('quiz.sequential.stay')}
           </Button>
-          <Button onClick={() => void moveOn()}>{t('quiz.sequential.goOn')}</Button>
+          <Button onClick={() => void moveOn(state.page)}>{t('quiz.sequential.goOn')}</Button>
         </ModalActions>
       </Modal>
 
@@ -498,7 +509,7 @@ export function AttemptSurface({
             ? summary.notAnswered > 0
               ? t('quiz.submit.unanswered', { count: summary.notAnswered })
               : t('quiz.submit.allAnswered')
-            : undefined
+            : t('quiz.submit.unknown')
         }
         refused={refused}
       />
@@ -883,6 +894,28 @@ function Uploading({ count, onStop }: { count: number; onStop: () => void }) {
         {t('quiz.stopUpload')}
       </Button>
     </div>
+  )
+}
+
+/** Files that the end came before, though the student then got more time: only they can add them again. */
+function Again({ state }: { state: AttemptView }) {
+  const { t } = useTranslation()
+  if (state.again.size === 0) return null
+  return (
+    <Banner tone="error" icon="warning" role="alert">
+      <span className="flex flex-col gap-1">
+        {[...state.again].flatMap(([slot, files]) =>
+          files.map((name) => (
+            <span key={`${slot} ${name}`} className="[overflow-wrap:anywhere]">
+              {t('quiz.files.again', {
+                number: state.questions.get(slot)?.number ?? String(slot),
+                name,
+              })}
+            </span>
+          )),
+        )}
+      </span>
+    </Banner>
   )
 }
 

@@ -1,4 +1,5 @@
-import { useSyncExternalStore } from 'react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
+import type { EndRule } from './attemptApi'
 
 /**
  * The quiz attempts running in the app, so the student can leave an attempt's view (another course, a
@@ -19,9 +20,17 @@ export interface RunningQuiz {
   timed: boolean
   /** Its time ran out, and it can only be submitted. */
   grace: boolean
+  /** What becomes of it at its end (none: kept by an older version). Once a quiz has closed, Moodle doesn't
+   * say it any more (but in a grace period): what was known before counts. */
+  rule?: EndRule
 }
 
 const HOUR = 3_600_000
+/** How long "time's up" stays before the way back goes. The attempt itself is `keeping.ts`'s to end, and
+ * to forget: hidden, it may still have to be handed in, or its answers told of. */
+const TIME_UP_SHOWN_MS = 120_000
+const isShown = ({ endsAt }: RunningQuiz, now: number) =>
+  endsAt === null || now <= endsAt + TIME_UP_SHOWN_MS
 
 /** The time left that is worth counting down: a time limit's, or the last hour before the quiz closes
  * (which may be a week away). */
@@ -123,8 +132,10 @@ export function takeResume(cmid: number): boolean {
   return true
 }
 
-/** The running attempt to offer a way back to: the first to end that isn't on screen. */
+/** The running attempt to offer a way back to: the first to end that isn't on screen, and didn't end a
+ * while ago. */
 export function useRunningQuiz(): RunningQuiz | null {
+  const [now, setNow] = useState(() => Date.now())
   const running = useSyncExternalStore(onRunningChange, runningQuizzes, () => none)
   const version = useSyncExternalStore(
     onRunningChange,
@@ -132,5 +143,13 @@ export function useRunningQuiz(): RunningQuiz | null {
     () => 0,
   )
   void version
-  return running.find((quiz) => !onScreen.has(quiz.cmid)) ?? null
+  const offered = running.find((quiz) => !onScreen.has(quiz.cmid) && isShown(quiz, now)) ?? null
+  const endsAt = offered?.endsAt ?? null
+  useEffect(() => {
+    if (endsAt === null) return
+    const over = Math.min(endsAt + TIME_UP_SHOWN_MS + 1 - Date.now(), 2_000_000_000)
+    const timer = window.setTimeout(() => setNow(Date.now()), Math.max(0, over))
+    return () => window.clearTimeout(timer)
+  }, [endsAt, now])
+  return offered
 }
