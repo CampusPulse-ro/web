@@ -40,6 +40,7 @@ import {
   classesOn,
   dayOffOf,
   dayStateOf,
+  isOutside,
   nextClassFrom,
   shortOf,
   toClasses,
@@ -374,7 +375,6 @@ function DayBody({
       {isToday ? (
         <DayCard
           state={dayStateOf(classes, semester, now)}
-          classes={classes}
           now={now}
           compact={compact}
           onOpen={onOpen}
@@ -492,9 +492,11 @@ function OtherDaySummary({
     const next = nextClassFrom(classes, addDays(day, 1), 0)
     const why = off?.name
       ? t('today.offNoClasses', { name: text.calendarName(off.name) })
-      : isWeekend(day)
-        ? t('today.weekendNoClasses')
-        : t('timetable.noClasses')
+      : isOutside(semester, day)
+        ? t('today.outsideNoClasses')
+        : isWeekend(day)
+          ? t('today.weekendNoClasses')
+          : t('today.noClasses')
     line = next
       ? t('today.offNext', {
           why,

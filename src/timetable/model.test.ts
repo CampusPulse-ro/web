@@ -109,6 +109,74 @@ describe('what Today says', () => {
   })
 })
 
+describe('what Today says when classes overlap', () => {
+  const day = (...list: [subject: string, from: string, to: string][]) =>
+    toClasses(list.map(([subject, from, to]) => occurrence('2026-12-15', from, to, subject)))
+  const at = (list: ReturnType<typeof day>, minutes: number) => {
+    const state = dayStateOf(list, semester, { date: '2026-12-15', minutes })
+    const named = (cls: { o: { shortName: string | null } } | null) => cls?.o.shortName ?? null
+    return [
+      state.kind,
+      'cls' in state ? named(state.cls) : null,
+      'then' in state ? named(state.then) : 'next' in state ? named(state.next) : null,
+    ]
+  }
+
+  it('names the lab inside a long class, before it starts and during it', () => {
+    const list = day(['PROJ', '10:00', '14:00'], ['LAB', '12:00', '14:00'])
+    expect(at(list, 11 * 60 + 50)).toEqual(['now', 'PROJ', 'LAB'])
+    expect(at(list, 12 * 60 + 30)).toEqual(['now', 'PROJ', 'LAB'])
+  })
+
+  it('names both of two at the same time', () => {
+    const list = day(['A', '10:00', '12:00'], ['B', '10:00', '12:00'])
+    expect(at(list, 8 * 60)).toEqual(['later', 'A', 'B'])
+    expect(at(list, 9 * 60 + 50)).toEqual(['soon', 'A', 'B'])
+  })
+
+  it('counts free time from the end of the longest one', () => {
+    const list = day(
+      ['LONG', '08:00', '12:00'],
+      ['SHORT', '09:00', '10:00'],
+      ['C', '14:00', '16:00'],
+    )
+    expect(dayStateOf(list, semester, { date: '2026-12-15', minutes: 12 * 60 + 30 })).toMatchObject(
+      { kind: 'break', since: 12 * 60 },
+    )
+  })
+
+  it('stays as it was for one after the other', () => {
+    const list = day(['A', '08:00', '10:00'], ['B', '10:00', '12:00'], ['C', '14:00', '16:00'])
+    expect(at(list, 7 * 60)).toEqual(['later', 'A', 'B'])
+    expect(at(list, 9 * 60)).toEqual(['now', 'A', 'B'])
+    expect(at(list, 13 * 60 + 50)).toEqual(['soon', 'C', null])
+    expect(at(list, 15 * 60)).toEqual(['now', 'C', null])
+  })
+})
+
+describe('a day without classes', () => {
+  const why = (date: string) => {
+    const state = dayStateOf([], semester, { date, minutes: 9 * 60 })
+    return state.kind === 'off' ? state.why : state.kind
+  }
+
+  it('is free in a teaching week, and off in a break', () => {
+    expect(why('2026-12-15')).toBe('none')
+    expect(why('2026-12-19')).toBe('weekend')
+    expect(why('2026-12-25')).toBe('holiday')
+    expect(why('2027-01-05')).toBe('break')
+    // The last teaching week's Sunday.
+    expect(why('2027-01-17')).toBe('weekend')
+  })
+
+  it('isn’t called free outside the semester’s weeks, at a weekend neither', () => {
+    expect(why('2027-01-18')).toBe('outside')
+    expect(why('2027-01-23')).toBe('outside')
+    // Between semesters the API answers with the one to come.
+    expect(why('2026-12-11')).toBe('outside')
+  })
+})
+
 describe('the calendar', () => {
   const day = '2026-12-22'
 

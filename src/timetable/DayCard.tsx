@@ -10,7 +10,6 @@ import { capital } from '../i18n/format'
 import { hhmm } from './dates'
 import { useTimetableText } from './hooks'
 import {
-  classesOn,
   shortOf,
   timeRange,
   STATE_SHAPES,
@@ -50,14 +49,11 @@ type Unit = 'min' | 'minLeft' | 'minFree'
  */
 export function DayCard({
   state,
-  classes,
   now,
   compact,
   onOpen,
 }: {
   state: DayState
-  /** Today's and the coming days' classes (for "then" and the next class). */
-  classes: Cls[]
   now: Now
   compact: boolean
   onOpen: (c: Cls, from: HTMLElement) => void
@@ -230,10 +226,10 @@ export function DayCard({
         time: hhmm(c.start),
       })
       main = roomBlock(c)
-      const then = classesOn(classes, c.date).find((x) => x.start >= c.end)
+      const { then } = state
       const only = state.kind === 'later' || state.first
       footer = then
-        ? nextLine(then, t('today.card.then'))
+        ? nextLine(then, t(then.start === c.start ? 'today.card.sameTime' : 'today.card.then'))
         : only
           ? t('today.card.onlyToday')
           : t('today.card.lastToday')
@@ -266,7 +262,11 @@ export function DayCard({
       footer = state.next
         ? nextLine(
             state.next,
-            state.next.start === c.end ? t('today.card.straightAfter') : t('today.card.next'),
+            state.next.start <= now.minutes
+              ? t('today.card.sameTime')
+              : state.next.start === c.end
+                ? t('today.card.straightAfter')
+                : t('today.card.next'),
           )
         : state.after
           ? nextLine(state.after, t('today.card.lastThenNext'))
@@ -320,13 +320,17 @@ export function DayCard({
           ? t('today.card.holidayLine')
           : state.why === 'break' && state.dayOff?.kind === 'break' && state.dayOff.resumesOn
             ? t('today.card.breakLine', { day: text.longDate(state.dayOff.resumesOn) })
-            : t('today.card.isFree', { day: capital(text.weekday(now.date)) })
+            : state.why === 'outside'
+              ? t('today.noExamDates')
+              : t('today.card.isFree', { day: capital(text.weekday(now.date)) })
       badge = glyph(
         state.why === 'holiday'
           ? 'celebration'
           : state.why === 'weekend' || state.why === 'break'
             ? 'weekend'
-            : 'eventAvailable',
+            : state.why === 'outside'
+              ? 'event'
+              : 'eventAvailable',
       )
       announce = state.next
         ? t('today.card.announceNext', {
