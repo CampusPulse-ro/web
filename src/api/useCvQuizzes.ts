@@ -229,6 +229,9 @@ export async function finishQuizAttempt(
     await api.POST('/me/campus-virtual/quizzes/{cmid}/attempts/{attemptId}/finish', {
       params: { path: { cmid, attemptId } },
       body,
+      // It goes also from a page that is being closed. With answers it may be longer than a browser takes
+      // for that (64 KB), and nothing waits then.
+      keepalive: body.answers.length === 0,
     }),
   )
   queryClient.setQueryData(cvQuizKey(cmid), finished.quiz)

@@ -3,11 +3,9 @@ import { useTranslation } from 'react-i18next'
 import { Icon } from '../../components/Icon'
 import { useWorkspace } from '../../workspace/context'
 import { cmRef } from '../refs'
-import { clearRunningQuiz, countdown, requestResume, useRunningQuiz } from './running'
+import { countdown, requestResume, useRunningQuiz } from './running'
 import { clock } from './time'
 
-/** How long "time's up" stays before the way back goes. */
-const TIME_UP_SHOWN_MS = 120_000
 /** The height of the bar at the foot of a phone's screen, which ends above it. */
 export const QUIZ_BAR = 48
 
@@ -37,13 +35,7 @@ export function RunningQuizChip({
     const timer = window.setInterval(() => setNow(Date.now()), 1000)
     return () => window.clearInterval(timer)
   }, [running?.endsAt])
-  // Time's up: said for two minutes (Campus Virtual hands it in, or gives the grace period the quiz
-  // allows; the quiz shows which), then the way back goes.
-  const over = running?.endsAt != null && now > running.endsAt + TIME_UP_SHOWN_MS
-  useEffect(() => {
-    if (over && running) clearRunningQuiz(running.cmid)
-  }, [over, running])
-  if (!running || over) return null
+  if (!running) return null
   const left = countdown(running.endsAt !== null ? running.endsAt - now : null, running.timed)
   const timeUp = left === 0
   const open = () => {

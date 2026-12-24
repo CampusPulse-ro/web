@@ -70,6 +70,24 @@ export function setSessionHooks(hooks: SessionHooks | null) {
   session = hooks
 }
 
+const waitingForSignIn = new Set<() => void>()
+/** For work that is kept while nobody is signed in: done after the next sign-in, or in a while, should
+ * the session be there all the same. */
+export const signedInAgain = () =>
+  new Promise<void>((resolve) => {
+    const go = () => {
+      window.clearTimeout(timer)
+      waitingForSignIn.delete(go)
+      resolve()
+    }
+    const timer = window.setTimeout(go, 60_000)
+    waitingForSignIn.add(go)
+  })
+/** A student has signed in: that work goes on. */
+export function sessionBegan() {
+  for (const go of [...waitingForSignIn]) go()
+}
+
 /** The request's path on the API (without the base's own path, if it has one). */
 function apiPath(request: Request): string {
   const base = new URL(apiBase || window.location.origin).pathname.replace(/\/+$/, '')
@@ -77,12 +95,11 @@ function apiPath(request: Request): string {
   return base && path.startsWith(base) ? path.slice(base.length) || '/' : path
 }
 
-function send(request: Request, timeout = timeoutMs): Promise<Response> {
-  return fetch(
-    new Request(request, {
-      signal: AbortSignal.any([request.signal, AbortSignal.timeout(timeout)]),
-    }),
-  )
+/** `keepalive`: it goes also from a page that is being closed. Said to `fetch` itself: Firefox neither reads
+ * it from a request nor keeps it in a copy of one. */
+function send(request: Request, timeout: number, keepalive = false): Promise<Response> {
+  const signal = AbortSignal.any([request.signal, AbortSignal.timeout(timeout)])
+  return fetch(new Request(request, { signal }), { keepalive })
 }
 
 /** Whether the account behind a valid token is gone (deleted, maybe on another device): only the
@@ -111,23 +128,24 @@ function withBearer(request: Request, token: string): Request {
  */
 async function authorizedFetch(request: Request): Promise<Response> {
   const path = apiPath(request)
-  if (path.startsWith('/auth/')) return send(request, longTimeoutMs)
+  const { keepalive } = request
+  if (path.startsWith('/auth/')) return send(request, longTimeoutMs, keepalive)
   const timeout = waitsLong(path) ? longTimeoutMs : timeoutMs
-  if (!session || request.headers.has('Authorization')) return send(request, timeout)
+  if (!session || request.headers.has('Authorization')) return send(request, timeout, keepalive)
 
   let token = await session.accessToken()
-  if (!token) return send(request, timeout)
+  if (!token) return send(request, timeout, keepalive)
 
   // The body can be read only once: keep a copy for the retry.
   const retry = request.clone()
-  let response = await send(withBearer(request, token), timeout)
+  let response = await send(withBearer(request, token), timeout, keepalive)
 
   // A 401 always means our session token: the API answers a refused Microsoft token with 422.
   if (response.status === 401) {
     const fresh = await session.replaceRejected(token)
     if (!fresh) return response
     token = fresh
-    response = await send(withBearer(retry, fresh), timeout)
+    response = await send(withBearer(retry, fresh), timeout, keepalive)
     if (response.status === 401) session.sessionRefused()
   }
 

@@ -11,8 +11,10 @@ import {
 } from '../../api/useCvQuizzes'
 import { answerOf, type Draft } from './answers'
 import {
+  ASK_UNTIL_MS,
   CLOSING_MS,
   ClosingError,
+  endSaidBy,
   isChanged,
   isHopeless,
   isRefused,
@@ -20,13 +22,15 @@ import {
   isUntakeable,
   leftOutOf,
   offsetAfter,
+  othersFirst,
   refusalOf,
   saysHandIn,
   saysOver,
+  TAKES_FOR_MS,
   through,
   type AttemptApi,
 } from './attemptApi'
-import { handIn, inThisBrowser, type HandingIn } from './handIn'
+import { handIn, inThisBrowser, letOthersGo, type HandingIn } from './handIn'
 import {
   absorb,
   answerFor,
@@ -44,10 +48,24 @@ export type SaveState =
   | { kind: 'offline' }
   | { kind: 'failed' }
 
-/** How the attempt's time ran out: being handed in, or what that waits for (`HandingIn`; `sending`: the
- * student submitted it in the last seconds), handed in, its grace period begun, or over without a
- * submission. */
-export type TimeUp = HandingIn | 'sending' | 'auto' | 'grace' | 'abandon'
+/** An essay's files are in, but the question couldn't be read again: the list on screen isn't the one that
+ * is there. */
+export class UnseenFilesError extends Error {
+  /** It is now: the student looks at it before they change it. */
+  readonly isShown: boolean
+  constructor(isShown: boolean) {
+    super('The files are in, but were not shown')
+    this.isShown = isShown
+  }
+}
+
+/** How the attempt's time ran out: about to be handed in, once other devices had their turn (`soon`), being
+ * handed in, or what that waits for (`HandingIn`; `sending`: the student submitted it in the last seconds),
+ * handed in, its grace period (only the student submits then),
+ * that one's end (Submit is still taken for a moment, then Campus Virtual is asked how it ended), or over
+ * without a submission, by Campus Virtual's own word. */
+export type TimeUp =
+  HandingIn | 'soon' | 'sending' | 'auto' | 'grace' | 'graceEnds' | 'asking' | 'abandon'
 
 /** What Campus Virtual may not have of a question, now that it takes no more: the student's own. */
 export interface Unsent {
@@ -75,6 +93,8 @@ export interface AttemptState extends Answers {
   unsent: Map<number, Unsent>
   /** The files on their way, by slot (none: files that are being removed). */
   uploading: Map<number, string[]>
+  /** Files that the end came before, by slot, though the attempt then got more time: to be added again. */
+  again: Map<number, string[]>
   /** Next is on its way: the page's answers have gone, and nothing on it changes any more. */
   moving: boolean
   /** Another tab goes on with the attempt: this one sends nothing any more. */
@@ -95,6 +115,16 @@ const EXTENDED_MS = 6000
 const SETTLE_MS = 500
 /** Longer than a timer can wait (24 days): the next read sets it. */
 const LONGEST_TIMER_MS = 2_000_000_000
+/** The device's clock and its timers this far apart: it slept, or its clock was changed. */
+const DRIFT_MS = 1500
+/** How often that is looked at: a computer that wakes says nothing to a page that stayed on screen. */
+const WATCH_EVERY_MS = 5000
+/** The server's time isn't asked for more often than this. */
+const ASK_AGAIN_MS = 15_000
+/** How often Campus Virtual is asked how an attempt ended whose grace period ran out: every few seconds at
+ * first, then once a minute. */
+const ASK_EVERY_MS = 10_000
+const ASK_LATER_MS = 60_000
 
 const pause = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))
 const isEnded = ({ state }: CvQuizAttemptInfo) => state === 'finished' || state === 'abandoned'
@@ -119,8 +149,19 @@ export class AttemptSession {
   private readonly keep: ReturnType<typeof keeper>
   private last: Promise<unknown> = Promise.resolve()
   private offset: number
+  /** Both of the device's clocks when the server's was last heard: the one that shows the time, which can
+   * be changed, and the one that only runs, which may stand still while it sleeps. */
+  private heardAt = { time: Date.now(), steady: performance.now() }
+  /** When the server's was last asked for because of them, by the second one. */
+  private askedAt = -Infinity
   /** The attempt being handed in at its end. */
   private ending: Promise<void> | null = null
+  /** Ends the wait for other devices. */
+  private hurry = new AbortController()
+  /** Asking how the attempt ended, its grace period being over. */
+  private asking = false
+  /** Essays whose files are in, but couldn't be read again: what is on screen isn't what is there. */
+  private readonly unseen = new Set<number>()
   /** Submitted by the student, with both confirmations: should the end come first, it goes out as that. */
   private confirmed = false
   /** Another tab goes on with it, or the student signed out: nothing goes out from here any more. */
@@ -133,6 +174,8 @@ export class AttemptSession {
   private stops: (() => void)[] = []
   private saveTimer = 0
   private endTimers: number[] = []
+  /** When the last of those timers is due, by the clock that only runs. */
+  private dueAt = Infinity
   /** The uploads under way, by slot: whether they got in. */
   private readonly uploads = new Map<number, Promise<boolean>>()
   private uploading = new AbortController()
@@ -172,6 +215,7 @@ export class AttemptSession {
       result: null,
       unsent: new Map(),
       uploading: new Map(),
+      again: new Map(),
       moving: false,
       takenOver: false,
     }
@@ -205,16 +249,19 @@ export class AttemptSession {
   /** Watches the clock, the window and the connection, until the returned function stops it; `send`:
    * what waits still goes out (not when another tab goes on with the attempt). */
   start(): (send: boolean) => void {
-    const every = window.setInterval(() => this.flushWaiting(), SAVE_EVERY_MS)
-    const onHide = () => {
-      if (document.visibilityState === 'hidden') this.flushWaiting()
+    const look = () => {
+      this.flushWaiting()
+      this.checkClock()
     }
-    document.addEventListener('visibilitychange', onHide)
+    const every = window.setInterval(() => this.flushWaiting(), SAVE_EVERY_MS)
+    const watch = window.setInterval(() => this.checkClock(), WATCH_EVERY_MS)
+    document.addEventListener('visibilitychange', look)
     this.stops = [
       () => window.clearInterval(every),
-      () => document.removeEventListener('visibilitychange', onHide),
+      () => window.clearInterval(watch),
+      () => document.removeEventListener('visibilitychange', look),
       onlineManager.subscribe((online) => {
-        if (online) this.flushWaiting()
+        if (online) look()
       }),
     ]
     this.watchClock()
@@ -255,42 +302,90 @@ export class AttemptSession {
     const askedAt = Date.now()
     const answer = await call()
     const attempt = (answer as { attempt?: CvQuizAttemptInfo } | null)?.attempt
-    if (attempt) this.offset = offsetAfter(this.offset, attempt.serverTime, askedAt)
+    if (attempt) this.heard(attempt.serverTime, askedAt)
     return answer
   }
+
+  private heard(serverTime: string, askedAt?: number) {
+    this.offset = offsetAfter(this.offset, serverTime, askedAt)
+    this.heardAt = { time: Date.now(), steady: performance.now() }
+  }
+
+  /** How much further the time has gone here than the clock that only runs, since the server's was heard. */
+  private drift = () => Date.now() - this.heardAt.time - (performance.now() - this.heardAt.steady)
 
   /**
    * Every call but the end's own comes through here, so that nothing else asks for the attempt in its
    * last seconds (`CLOSING_MS`), whatever began before them or waited in the queue.
    */
   private async unlessClosing(call: () => Promise<unknown>) {
-    if (this.dropped || this.isEnding()) throw new ClosingError()
+    if (this.dropped || (await this.isClosing())) throw new ClosingError()
     try {
       return await call()
     } catch (error) {
       // Submitted on another device, or its time ran out there: how it ended shows.
       if (saysOver(error)) await this.isOver().catch(() => false)
-      if (saysHandIn(error)) this.closeBy(quizProblemOf(error)?.endsAt)
+      if (saysHandIn(error)) this.closeBy(endSaidBy(error))
       throw error
     }
   }
 
   /** The API says that it's time to hand in: on its clock the end is at most `CLOSING_MS` away. */
-  private closeBy(endsAt: string | null | undefined) {
+  private closeBy(endsAt: string | null) {
     if (!endsAt) return
     const now = new Date(Date.parse(endsAt) - CLOSING_MS).toISOString()
-    this.offset = offsetAfter(this.offset, now)
+    this.heard(now)
     const { attempt } = this.state
     const end = attempt.state === 'overdue' ? { graceEndsAt: endsAt } : { endsAt }
     this.set({ attempt: { ...attempt, ...end }, offset: this.offset })
   }
 
-  /** What is left of the attempt's time, on the server's clock; null when it doesn't end, or did. */
+  /** What is left until `end`, on the server's clock. Of the device's own two the one that has gone further
+   * counts, until the server's is heard again: an end comes too early rather than too late. */
+  private until = (end: string) =>
+    Date.parse(end) - this.offset - Date.now() + Math.min(0, this.drift())
+
+  /** What is left of the attempt's time; null when it doesn't end, or did. */
   private left(): number | null {
     const { attempt } = this.state
-    return attempt.state === 'inProgress' && attempt.endsAt
-      ? Date.parse(attempt.endsAt) - this.offset - Date.now()
+    return attempt.state === 'inProgress' && attempt.endsAt ? this.until(attempt.endsAt) : null
+  }
+
+  /** The same of its grace period. */
+  private graceLeft(): number | null {
+    const { attempt } = this.state
+    return attempt.state === 'overdue' && attempt.graceEndsAt
+      ? this.until(attempt.graceEndsAt)
       : null
+  }
+
+  /** Whether only the end's own calls may go any more. Was the clock here changed, the server's says so:
+   * it is asked also when nothing else may, because at the end the API answers no read. */
+  private async isClosing(): Promise<boolean> {
+    if (this.isEnding() && !this.ending && Math.abs(this.drift()) >= DRIFT_MS) await this.askTime()
+    return this.isEnding()
+  }
+
+  private async askTime() {
+    this.askedAt = performance.now()
+    try {
+      // Only the time: the student may be typing in what it shows, and the answer can be slow.
+      const { attempt } = await this.atEnd.readPage()
+      this.take(attempt, [])
+    } catch (error) {
+      if (saysHandIn(error)) this.closeBy(endSaidBy(error))
+    }
+  }
+
+  /** The timers for the end wait in real time. After a sleep, or when the clock was changed, they are due
+   * at the wrong moment. */
+  private checkClock() {
+    const canAsk = onlineManager.isOnline() && performance.now() - this.askedAt >= ASK_AGAIN_MS
+    if (Math.abs(this.drift()) >= DRIFT_MS && canAsk)
+      void this.askTime().then(() => this.watchClock())
+    const left = this.left() ?? this.graceLeft()
+    if (left !== null && Math.abs(performance.now() + left - this.dueAt) >= DRIFT_MS)
+      this.watchClock()
   }
 
   private isEnding = () => this.ending !== null || (this.left() ?? Infinity) <= CLOSING_MS
@@ -298,14 +393,22 @@ export class AttemptSession {
   private clearEnd() {
     for (const timer of this.endTimers) window.clearTimeout(timer)
     this.endTimers = []
+    this.dueAt = Infinity
   }
 
   private watchClock() {
     this.clearEnd()
-    const left = this.left()
+    this.giveBackFiles()
+    const inGrace = this.graceLeft()
+    const left = inGrace ?? this.left()
     if (this.stops.length === 0 || left === null || left > LONGEST_TIMER_MS) return
+    this.dueAt = performance.now() + left
     const at = (ms: number, work: () => void) =>
       this.endTimers.push(window.setTimeout(work, Math.max(0, left - ms)))
+    if (inGrace !== null) {
+      at(0, () => void this.graceOver())
+      return
+    }
     if (left > LAST_SAVE_MS) at(LAST_SAVE_MS, () => this.flushWaiting())
     at(0, () => void this.outOfTime())
   }
@@ -325,16 +428,19 @@ export class AttemptSession {
     const { answers, elsewhere } = absorb(this.state, read, refused)
     this.reads++
     this.elsewhere += elsewhere.length
-    this.offset = offsetAfter(this.offset, info.serverTime)
+    this.heard(info.serverTime)
+    for (const { slot } of read) this.unseen.delete(slot)
     const graceBegan = info.state === 'overdue' && this.state.attempt.state === 'inProgress'
     this.set({
       ...answers,
-      attempt: info,
+      // Once a quiz has closed, Moodle doesn't say any more what becomes of a late attempt.
+      attempt: { ...info, overdue: info.overdue ?? this.state.attempt.overdue },
       offset: this.offset,
       ...(elsewhere.length > 0 ? { changedElsewhere: true } : {}),
       ...more,
     })
-    if (graceBegan) this.takesNoMore()
+    // While the end is on its way from here, its answer says what isn't in.
+    if (graceBegan && !this.ending) this.takesNoMore()
     return elsewhere
   }
 
@@ -343,6 +449,8 @@ export class AttemptSession {
 
   /** Shows a page just read. */
   show(read: CvQuizPage) {
+    // A tap meant for the page before it doesn't leave this one, unseen (`moveOn`).
+    if (read.page !== this.state.page) this.movedAt = performance.now()
     this.take(read.attempt, read.questions, {
       page: read.page,
       nextPage: read.nextPage,
@@ -486,7 +594,14 @@ export class AttemptSession {
    * they may be there. */
   private async noting<T>(answers: Map<number, Draft>, send: () => Promise<T>, withNext = false) {
     const before = this.state.waiting
-    this.mark(answers, (_, next) => ({ unheard: true, ...(withNext && { next }) }))
+    const alone = (slot: number, next: Draft) => {
+      const went = before.get(slot)?.next
+      return went === undefined || JSON.stringify(went) === JSON.stringify(next) ? next : null
+    }
+    this.mark(answers, (slot, next) => ({
+      unheard: true,
+      ...(withNext && { next: alone(slot, next) }),
+    }))
     try {
       return await send()
     } catch (error) {
@@ -540,7 +655,7 @@ export class AttemptSession {
     if (this.state.waiting.size === 0 || !isOpen())
       return this.state.save.kind === 'saved' ? true : done()
     // Close to the end what waits goes with the finish, which is no failure to show.
-    if (this.isEnding()) return false
+    if (await this.isClosing()) return false
     if (!onlineManager.isOnline()) return failed()
     try {
       await this.readKeptPages()
@@ -623,19 +738,51 @@ export class AttemptSession {
   }
 
   /** Whether the attempt ended meanwhile (submitted on another device), or its grace period began. */
-  private async isOver(): Promise<boolean> {
-    if (this.state.result) return true
-    // The quiz itself can be read at any time.
+  private isOver = async () => (await this.lookUp()) === 'over'
+
+  /** What the quiz says of the attempt, which can be asked at any time: `over` (or in its grace period),
+   * only to be handed `in`, or it goes on. Its end there counts from then on: the teacher may have given
+   * more time. */
+  private async lookUp(): Promise<'over' | 'in' | 'goesOn'> {
+    if (this.state.result) return 'over'
     const quiz = await this.atEnd.quiz()
     const { attempt } = this.state
-    const state = quiz.attempts.find((one) => one.id === attempt.id)?.state
+    const listed = quiz.attempts.find((one) => one.id === attempt.id)
+    const state = listed?.state
     if (state === 'finished' || state === 'abandoned') {
+      await this.settleWaiting()
       this.end({ attemptId: attempt.id, state, quiz, leftOut: [] })
-      return true
+      return 'over'
     }
-    if (state !== 'overdue') return false
-    if (attempt.state !== 'overdue') await this.beginGrace()
-    return true
+    if (state === 'overdue' && attempt.state !== 'overdue') {
+      await this.settleWaiting()
+      await this.beginGrace()
+    }
+    const { endsAt } = listed ?? {}
+    const now = this.state.attempt
+    const known = now.state === 'overdue' ? now.graceEndsAt : now.endsAt
+    const isLater = !known || Date.parse(endsAt ?? '') - Date.parse(known) > 1000
+    if (endsAt && state === now.state && isLater) {
+      const end = now.state === 'overdue' ? { graceEndsAt: endsAt } : { endsAt }
+      this.set({ attempt: { ...now, ...end } })
+    }
+    return state === 'overdue' ? 'over' : listed?.handIn ? 'in' : 'goesOn'
+  }
+
+  /** It takes no more, and something still waits here. It may be in all the same, its answer lost: asked to end
+   * once more, the API says what isn't. */
+  private async settleWaiting() {
+    const batch = this.lastAnswers()
+    if (batch.size === 0 && this.arrivedLate.size === 0) return
+    for (const wait of [1000, 2000, 0]) {
+      try {
+        await this.finish(this.atEnd, batch, { confirm: false, timeUp: true })
+        return
+      } catch (error) {
+        if (isUntakeable(error) || isHopeless(error) || !onlineManager.isOnline()) return
+        await pause(wait)
+      }
+    }
   }
 
   /* ── Moving, checking, attaching ────────────────────────────────────────────────────────── */
@@ -649,7 +796,7 @@ export class AttemptSession {
       if (!pageSlots.has(target)) throw new ClosingError()
       this.set({ page: target, nextPage: target + 1 < attempt.pageCount ? target + 1 : null })
     }
-    if (this.isEnding()) return showSeen()
+    if (await this.isClosing()) return showSeen()
     await this.flush()
     // In its turn: read beside a save, it could show the answer from before it.
     await this.queue(async () => {
@@ -662,11 +809,13 @@ export class AttemptSession {
     })
   }
 
-  /** Sequential: submit this page and move on (there's no coming back). A file on its way goes first. */
-  moveOn = async () => {
+  /** Sequential: submit this page and move on (there's no coming back). A file on its way goes first.
+   * `from`: the page the student leaves; another one, turned to behind their back, isn't left unseen. */
+  moveOn = async (from = this.state.page) => {
     const { page, nextPage, moving } = this.state
+    if (page !== from || nextPage === null) return
     // A second tap must not take the next page, unseen, for this one.
-    if (moving || performance.now() - this.movedAt < SETTLE_MS || nextPage === null) return
+    if (moving || performance.now() - this.movedAt < SETTLE_MS) return
     this.set({ moving: true })
     try {
       await this.uploaded()
@@ -782,7 +931,9 @@ export class AttemptSession {
    */
   attach = async (slot: number, kept: string[], files: File[]) => {
     const names = files.map(({ name }) => name)
-    this.set({ uploading: new Map(this.state.uploading).set(slot, names) })
+    const again = new Map(this.state.again)
+    again.delete(slot)
+    this.set({ uploading: new Map(this.state.uploading).set(slot, names), again })
     const upload = this.upload(slot, kept, files)
     this.uploads.set(
       slot,
@@ -809,6 +960,12 @@ export class AttemptSession {
   private async upload(slot: number, kept: string[], files: File[]) {
     const { signal } = this.uploading
     await this.flush()
+    // The list the student sees isn't what is there: what they add now would take the place of a file that
+    // they can't see. They get to see it first.
+    if (this.unseen.has(slot)) {
+      await this.queue(() => this.readAgain([slot]))
+      throw new UnseenFilesError(true)
+    }
     const { questions, drafts, waiting } = this.state
     const question = questions.get(slot)
     if (!question) return
@@ -851,7 +1008,11 @@ export class AttemptSession {
         return
       }
       const isThere = (now: CvQuizQuestion) => sameNames(filesOf(now), wanted)
-      if (await this.queue(() => this.wentIn(error, slot, isThere))) return
+      if (fateOf(error) === 'made') this.unseen.add(slot)
+      if (await this.queue(() => this.wentIn(error, slot, isThere))) {
+        if (this.unseen.has(slot)) throw new UnseenFilesError(false)
+        return
+      }
       // Another device was there first: read again, so that the next try can go in.
       if (isChanged(error)) await this.queue(() => this.readAgain([slot])).catch(() => undefined)
       throw error
@@ -879,17 +1040,21 @@ export class AttemptSession {
 
   /** The attempt takes no more: what still waits, and files that were on their way, it may not have. */
   private takesNoMore(more: Partial<AttemptState> = {}) {
-    const { waiting, uploading, unsent } = this.state
+    const { waiting, uploading, unsent, again } = this.state
     const missing = new Map(unsent)
     for (const [slot, { draft }] of waiting) missing.set(slot, { draft, files: [] })
-    for (const [slot, files] of [...this.cut, ...this.arrivedLate, ...uploading])
-      missing.set(slot, { draft: missing.get(slot)?.draft ?? null, files })
+    // More than one lot for a question: an upload that came too late, and what was added after it.
+    for (const [slot, files] of [...again, ...this.cut, ...this.arrivedLate, ...uploading]) {
+      const { draft = null, files: others = [] } = missing.get(slot) ?? {}
+      missing.set(slot, { draft, files: [...new Set([...others, ...files])] })
+    }
     this.cut.clear()
     this.arrivedLate.clear()
     this.set({
       unsent: missing,
       waiting: new Map(),
       aside: new Map(),
+      again: new Map(),
       save: { kind: 'saved', at: missing.size > 0 ? null : Date.now() },
       ...more,
     })
@@ -909,6 +1074,16 @@ export class AttemptSession {
     // For its end.
     const read = await this.atEnd.readPage(this.state.page).catch(() => null)
     if (read) this.take(read.attempt, read.questions)
+    if (this.graceLeft() === null) void this.askGraceEnd()
+  }
+
+  /** Its end couldn't be read: asked for until it is known. The quiz's card says it too. */
+  private async askGraceEnd() {
+    for (let tries = 0; !this.dropped && this.isRunning && this.graceLeft() === null; tries++) {
+      await pause(tries < 6 ? ASK_EVERY_MS : ASK_LATER_MS)
+      await this.lookUp().catch(() => null)
+    }
+    this.watchClock()
   }
 
   /** Ends the attempt with these answers; the ones it took don't wait any more. */
@@ -946,9 +1121,12 @@ export class AttemptSession {
       }
     }
     // Its last seconds: it goes as the end does, with the answers and without a read, and is tried until
-    // it is in.
+    // it is in. The other devices aren't waited for any more.
+    this.hurry.abort()
     await this.outOfTime()
-    return true
+    // The end went out just before this Submit: only its grace period has begun.
+    const isIn = this.state.result !== null || this.state.attempt.state !== 'overdue'
+    return isIn || (await this.queue(() => this.submitSaved()))
   }
 
   private async submitSaved(): Promise<boolean> {
@@ -988,11 +1166,80 @@ export class AttemptSession {
     return this.ending
   }
 
+  /** What the student reads while the attempt is ended from here. In a quiz with a grace period nothing is
+   * submitted unless they do it. */
+  private sayEnding = (how: HandingIn | 'soon') => {
+    const { overdue } = this.state.attempt
+    const isEnding = how === 'ending' || how === 'soon'
+    const isGrace = overdue === 'gracePeriod'
+    this.set({ timeUp: !isEnding ? how : this.confirmed ? 'sending' : isGrace ? 'grace' : how })
+  }
+
+  /** What can go with the finish: also what was kept from before, whose page there was no time to read. */
+  private lastAnswers = () =>
+    new Map(
+      [...this.state.waiting].filter(
+        ([slot, { refused, ready }]) => !refused && (this.state.questions.has(slot) || ready),
+      ),
+    )
+
+  /** Nothing to hand in from here, and not submitted: other devices go first. The quiz is asked meanwhile
+   * whether it's over, or got more time. */
+  private async othersGo(): Promise<'extended' | 'over' | null> {
+    const nothing =
+      !this.confirmed &&
+      this.lastAnswers().size === 0 &&
+      this.uploads.size === 0 &&
+      this.arrivedLate.size === 0
+    const since = -(this.left() ?? 0)
+    if (!nothing || since > ASK_UNTIL_MS) return null
+    this.hurry = new AbortController()
+    // Nothing is sent yet.
+    this.sayEnding(onlineManager.isOnline() ? 'soon' : 'offline')
+    const news = async () => {
+      const now = await this.lookUp()
+      if (now === 'over') return now
+      // It isn't time yet there: the clock here is wrong.
+      if (now === 'goesOn' && this.isLate()) await this.askTime()
+      return this.isLate() ? null : 'extended'
+    }
+    const wait = othersFirst(this.state.attempt.overdue) - since
+    return letOthersGo(wait, news, this.hurry.signal)
+  }
+
+  /** Nearly no time is left: more than that, and the attempt got more. */
+  private isLate = () => (this.left() ?? 0) <= EXTENDED_MS
+
+  /** It got more time: the student goes on. */
+  private goOn() {
+    this.confirmed = false
+    this.set({ timeUp: null })
+    this.watchClock()
+  }
+
+  /** The end isn't near any more. Files that it came before have to be added again. */
+  private giveBackFiles() {
+    if (this.cut.size + this.arrivedLate.size === 0 || (this.left() ?? 0) <= CLOSING_MS) return
+    const again = new Map(this.state.again)
+    for (const [slot, files] of [...this.cut, ...this.arrivedLate])
+      again.set(slot, [...new Set([...(again.get(slot) ?? []), ...files])])
+    this.cut.clear()
+    this.arrivedLate.clear()
+    this.set({ again })
+  }
+
   /** Time's up, or as good as: ended as the quiz says (handed in, a grace period, or not counted), or
    * handed in because the student said so. */
   private async handInLast() {
     if (this.state.result || this.state.attempt.state !== 'inProgress') return
     window.clearTimeout(this.saveTimer)
+    if (Math.abs(this.drift()) >= DRIFT_MS) {
+      await this.askTime()
+      if (!this.isLate()) return this.watchClock()
+    }
+    const news = await this.othersGo()
+    if (this.dropped || news === 'over' || this.state.result) return
+    if (news === 'extended') return this.goOn()
     let early = false
     const ended = await handIn<CvQuizFinish>({
       finish: async () => {
@@ -1004,12 +1251,7 @@ export class AttemptSession {
         // Submitted by the student at the last moment.
         if (this.state.result) return this.state.result
         early = false
-        // Also those kept from before whose page there was no time to read.
-        const batch = new Map(
-          [...this.state.waiting].filter(
-            ([slot, { refused, ready }]) => !refused && (this.state.questions.has(slot) || ready),
-          ),
-        )
+        const batch = this.lastAnswers()
         try {
           return await this.finish(this.atEnd, batch, { confirm: this.confirmed, timeUp: true })
         } catch (error) {
@@ -1025,29 +1267,52 @@ export class AttemptSession {
           const read = await this.atEnd.readPage()
           this.take(read.attempt, read.questions)
           if (read.attempt.state === 'overdue') return 'overdue'
-          return (this.left() ?? 0) > EXTENDED_MS ? 'extended' : 'running'
+          return this.isLate() ? 'running' : 'extended'
         }
         // After any other failure the next try says itself how it ended.
         return 'running'
       },
       ...inThisBrowser,
       hopeless: (error) => this.dropped || isHopeless(error),
-      say: (how) => this.set({ timeUp: how === 'ending' && this.confirmed ? 'sending' : how }),
+      say: this.sayEnding,
     })
     if (this.dropped) return
     if (ended === 'gone') this.takesNoMore({ timeUp: 'abandon' })
-    else if (ended === 'extended') {
-      this.confirmed = false
-      this.cut.clear()
-      this.arrivedLate.clear()
-      this.set({ timeUp: null })
-      this.watchClock()
-    } else if (ended === 'overdue' || ended.state === 'overdue') {
+    else if (ended === 'extended') this.goOn()
+    else if (ended === 'overdue' || ended.state === 'overdue') {
       this.set({ timeUp: 'grace' })
       await this.beginGrace()
     } else {
       this.set({ timeUp: this.confirmed ? null : 'auto' })
       this.end(ended)
     }
+  }
+
+  /**
+   * The grace period ran out without a Submit from here. How the attempt ended only Campus Virtual knows:
+   * it may have been submitted on another device, or have got more time; and it still takes a Submit for a
+   * moment. It is asked until it says so.
+   */
+  private async graceOver() {
+    if (this.asking) return
+    this.asking = true
+    if (Math.abs(this.drift()) >= DRIFT_MS) await this.askTime()
+    for (;;) {
+      const left = this.graceLeft()
+      if (this.dropped || !this.isRunning || left === null || left > 0) break
+      this.set({ timeUp: left > -TAKES_FOR_MS ? 'graceEnds' : 'asking' })
+      try {
+        await this.isOver()
+        // More time: said at once.
+        if (!this.isRunning || (this.graceLeft() ?? 0) > 0) continue
+      } catch (error) {
+        if (isHopeless(error)) this.takesNoMore({ timeUp: 'abandon' })
+      }
+      await pause(left > -3 * TAKES_FOR_MS ? ASK_EVERY_MS : ASK_LATER_MS)
+    }
+    this.asking = false
+    if (this.dropped || !this.isRunning) return
+    this.set({ timeUp: 'grace' })
+    this.watchClock()
   }
 }

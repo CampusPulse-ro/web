@@ -1,6 +1,6 @@
 import { test as base, expect, type Page, type Route } from '@playwright/test'
 import * as data from './data.ts'
-import { MadeUpQuiz } from './quiz.ts'
+import { MadeUpQuiz, type Finish } from './quiz.ts'
 import { MadeUpSemesters } from './semesters.ts'
 
 /** Where the built app asks (`VITE_API_BASE` of the build under test): nothing gets there. */
@@ -267,7 +267,7 @@ export class MadeUpApi {
       this.quiz.save((body() as { answers: [] }).answers),
     'GET /me/campus-virtual/quizzes/:cmid/attempts/:id/summary': () => this.quiz.summary,
     'POST /me/campus-virtual/quizzes/:cmid/attempts/:id/finish': ({ body }) =>
-      this.quiz.finish((body() as { answers: [] }).answers),
+      this.quiz.finish(body() as Finish),
     'GET /me/campus-virtual/attendance/:cmid': () => data.attendance,
     'POST /me/campus-virtual/attendance/:cmid/sessions': () => data.sessions(this.present),
     'POST /me/campus-virtual/attendance/:cmid/sessions/:session': () => {

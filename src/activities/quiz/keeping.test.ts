@@ -1,4 +1,6 @@
 import { onlineManager } from '@tanstack/react-query'
+import { act, createElement } from 'react'
+import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError } from '../../api/client'
 import { QuizServer } from '../../test/quizServer'
@@ -51,9 +53,10 @@ async function tab() {
   vi.resetModules()
   const keeping = await import('./keeping')
   const running = await import('./running')
+  const { endedToRead, forgetEnded } = await import('./ended')
   const ended: unknown[] = []
   keeping.onEndedElsewhere((how) => ended.push(how))
-  return { ...keeping, ...running, ended }
+  return { ...keeping, ...running, endedToRead, forgetEnded, ended }
 }
 
 beforeEach(() => {
@@ -121,9 +124,21 @@ describe('an attempt whose view is closed', () => {
     const { takeAttempt, leaveAttempt, runningQuizzes, ended } = await tab()
     takeAttempt(QUIZ, server.page())
     leaveAttempt(QUIZ.cmid)
-    await wait(MINUTE + 10 * SECOND)
+    await wait(MINUTE + 15 * SECOND)
     expect(ended).toEqual([{ ...QUIZ, how: 'grace', unsent: [] }])
     expect(runningQuizzes()).toMatchObject([{ grace: true }])
+  })
+
+  it('says when the grace period ran out too, once Campus Virtual says that the attempt is over', async () => {
+    server = new QuizServer(at(MINUTE), 'grace')
+    const { takeAttempt, leaveAttempt, runningQuizzes, ended } = await tab()
+    takeAttempt(QUIZ, server.page())
+    leaveAttempt(QUIZ.cmid)
+    await wait(11 * MINUTE + 5 * SECOND)
+    expect(ended).toHaveLength(1)
+    await wait(90 * SECOND)
+    expect(ended.at(-1)).toEqual({ ...QUIZ, how: 'abandoned', unsent: [] })
+    expect(runningQuizzes()).toEqual([])
   })
 })
 
@@ -196,20 +211,198 @@ describe('a page that is opened again', () => {
     resumeAttempts()
     await wait(SECOND)
     expect(runningQuizzes()).toEqual([])
-    expect(server.calls).toEqual(['readPage'])
+    // Asked to end once more, the API says that this answer isn't in.
+    expect(server.calls).toEqual(['readPage', 'quiz', 'finish'])
     expect(ended).toEqual([{ ...QUIZ, how: 'elsewhere', unsent: ['1'] }])
+  })
+
+  it('says nothing of answers that are in: only the word that they are was lost', async () => {
+    server = new QuizServer(at(MINUTE))
+    await closedWith('kept')
+    await wait(61 * SECOND)
+    server.phoneHandsIn(1, 'kept', Date.now())
+    const { resumeAttempts, runningQuizzes, ended } = await tab()
+    await wait(10 * MINUTE)
+    resumeAttempts()
+    await wait(SECOND)
+    expect(runningQuizzes()).toEqual([])
+    expect(ended).toEqual([])
   })
 
   it('hands in an attempt that it never had, when the quiz says that nothing else is left', async () => {
     server = new QuizServer(at(MINUTE), 'abandon')
     await wait(55 * SECOND)
     const { handInFound, ended } = await tab()
-    void handInFound(QUIZ, 7, new Date(at(5 * SECOND)).toISOString())
+    void handInFound(QUIZ, 7, new Date(at(5 * SECOND)).toISOString(), 'autoAbandon')
     await wait(4 * SECOND)
     expect(server.calls).toEqual([])
+    // Other devices go first; the quiz itself can be asked.
     await wait(3 * SECOND)
-    expect(server.calls).toEqual(['finish'])
+    expect(server.calls).toEqual(['quiz'])
+    await wait(3 * SECOND)
+    expect(server.calls).toEqual(['quiz', 'finish'])
     expect(ended).toHaveLength(1)
+  })
+
+  it.each([
+    ['40 minutes behind', 40 * MINUTE],
+    ['40 minutes ahead', -40 * MINUTE],
+  ])('hands it in on time also with a clock that is %s', async (_, ahead) => {
+    server = new QuizServer(at(MINUTE), 'abandon')
+    server.ahead = ahead
+    await wait(54 * SECOND)
+    const { handInFound } = await tab()
+    const said = new Date(server.endsAt! + ahead).toISOString()
+    void handInFound(QUIZ, 7, said, 'autoAbandon')
+    await wait(20 * SECOND)
+    expect(server.state).toBe('finished')
+  })
+
+  it('goes by the rule kept here when the quiz has closed, and doesn’t say it any more', async () => {
+    server = new QuizServer(at(MINUTE), 'abandon')
+    server.closes = true
+    const first = await tab()
+    first.takeAttempt(QUIZ, server.page())
+    await wait(SECOND)
+    vi.clearAllTimers()
+    locks.next(LOCK)
+    server.calls.length = 0
+    await wait(60 * SECOND)
+    const { handInFound } = await tab()
+    void handInFound(QUIZ, 7, new Date(server.endsAt!).toISOString(), null)
+    await wait(4 * SECOND)
+    expect([server.calls, server.state]).toEqual([['quiz', 'finish'], 'finished'])
+  })
+
+  it('from a card with a later end than the one kept here, goes by the later one', async () => {
+    server = new QuizServer(at(MINUTE))
+    await closedWith('kept')
+    server.endsAt = at(2 * MINUTE)
+    await wait(2 * MINUTE - 6 * SECOND)
+    const { handInFound } = await tab()
+    void handInFound(QUIZ, 7, new Date(server.endsAt).toISOString(), 'autoSubmit')
+    await wait(5 * SECOND)
+    expect(server.calls).not.toContain('finish')
+    await wait(2 * SECOND)
+    expect([server.state, server.text(1)]).toEqual(['finished', 'kept'])
+  })
+
+  it.each([
+    ['just before the end it knows', 6 * SECOND, 5 * SECOND, true],
+    ['after it, with an answer', 5 * MINUTE, 7 * SECOND, true],
+    ['after it, with nothing to send', 5 * MINUTE, 7 * SECOND, false],
+  ])('waits for an end that was moved meanwhile: opened %s', async (_, more, before, hasKept) => {
+    server = new QuizServer(at(MINUTE))
+    if (hasKept) await closedWith('kept')
+    else {
+      const first = await tab()
+      first.takeAttempt(QUIZ, server.page())
+      await wait(SECOND)
+      vi.clearAllTimers()
+      locks.next(LOCK)
+    }
+    const known = server.endsAt!
+    server.endsAt = known + more
+    await wait((more < MINUTE ? known : server.endsAt) - Date.now() - before)
+    const { resumeAttempts } = await tab()
+    resumeAttempts()
+    // On the phone the student writes until the end.
+    await wait(server.endsAt - Date.now() - SECOND)
+    server.elsewhere(2, 'the last word')
+    expect(server.state).toBe('inProgress')
+    await wait(20 * SECOND)
+    expect([server.state, server.text(1), server.text(2)]).toEqual([
+      'finished',
+      hasKept ? 'kept' : '',
+      'the last word',
+    ])
+  })
+
+  describe('and finds that it doesn’t count: always told', () => {
+    it.each([
+      ['with everything saved', 'abandon', false],
+      ['with an answer that wasn’t', 'abandon', true],
+      ['closed in its grace period', 'grace', false],
+    ] as const)('%s', async (_, rule, hasUnsent) => {
+      server = new QuizServer(at(MINUTE), rule)
+      if (hasUnsent) await closedWith('kept')
+      else {
+        const first = await tab()
+        first.takeAttempt(QUIZ, server.page())
+        await wait(rule === 'grace' ? 80 * SECOND : SECOND)
+        vi.clearAllTimers()
+        locks.next(LOCK)
+      }
+      await wait(20 * MINUTE)
+      server.state = 'abandoned'
+      const { resumeAttempts, runningQuizzes, ended, endedToRead } = await tab()
+      resumeAttempts()
+      await wait(5 * SECOND)
+      const told = { ...QUIZ, how: 'abandoned', unsent: hasUnsent ? ['1'] : [] }
+      expect(ended).toEqual([told])
+      expect(runningQuizzes()).toEqual([])
+      // Also on a page opened later, until the student has read it.
+      expect(endedToRead()).toEqual(told)
+      const later = await tab()
+      expect(later.endedToRead()).toEqual(told)
+      later.forgetEnded(QUIZ.cmid)
+      expect(later.endedToRead()).toBeNull()
+    })
+
+    it('also when the quiz’s card can’t be read at first', async () => {
+      server = new QuizServer(at(MINUTE), 'abandon')
+      await closedWith('kept')
+      await wait(20 * MINUTE)
+      server.state = 'abandoned'
+      server.fault('quiz', 'gateway')
+      const { resumeAttempts, ended } = await tab()
+      resumeAttempts()
+      await wait(5 * SECOND)
+      expect(ended).toEqual([{ ...QUIZ, how: 'abandoned', unsent: ['1'] }])
+    })
+  })
+
+  it('without a connection, goes on as soon as there is one', async () => {
+    server = new QuizServer(at(MINUTE))
+    await closedWith('kept')
+    onlineManager.setOnline(false)
+    server.fault('readPage', 'gateway')
+    const { resumeAttempts } = await tab()
+    resumeAttempts()
+    await wait(20 * SECOND)
+    onlineManager.setOnline(true)
+    await wait(5 * SECOND)
+    expect(server.text(1)).toBe('kept')
+    await wait(60 * SECOND)
+    expect(server.state).toBe('finished')
+  })
+
+  it('after a gateway error, tries again', async () => {
+    server = new QuizServer(at(MINUTE))
+    await closedWith('kept')
+    server.fault('readPage', 'gateway')
+    const { resumeAttempts } = await tab()
+    resumeAttempts()
+    await wait(5 * SECOND)
+    expect(server.text(1)).toBe('kept')
+  })
+
+  it('whose session ended by itself keeps the answers, and hands in after the next sign-in', async () => {
+    server = new QuizServer(at(MINUTE))
+    await closedWith('kept')
+    await wait(65 * SECOND)
+    const { finish } = server.api
+    server.api.finish = () => Promise.reject(new ApiError(401, null))
+    const { resumeAttempts, ended } = await tab()
+    const { sessionBegan } = await import('../../api/client')
+    resumeAttempts()
+    await wait(10 * SECOND)
+    expect(ended).toEqual([])
+    server.api.finish = finish
+    sessionBegan()
+    await wait(SECOND)
+    expect([server.state, server.text(1)]).toEqual(['finished', 'kept'])
+    expect(ended).toEqual([{ ...QUIZ, how: 'handedIn', unsent: [] }])
   })
 
   it('asks for a new connection to Campus Virtual once, and hands in when it is there', async () => {
@@ -292,4 +485,27 @@ it('keeps several running quizzes, the first to end at the head', async () => {
   expect(runningQuizzes().map(({ cmid }) => cmid)).toEqual([3, 2, 1])
   clearRunningQuiz(3)
   expect(runningQuizzes().map(({ cmid }) => cmid)).toEqual([2, 1])
+})
+
+it('offers no way back two minutes after the end, but keeps the attempt to be handed in', async () => {
+  const { setRunningQuiz, runningQuizzes, useRunningQuiz } = await tab()
+  setRunningQuiz({
+    ...QUIZ,
+    attemptId: 7,
+    endsAt: at(-MINUTE),
+    offset: 0,
+    timed: true,
+    grace: false,
+  })
+  const root = createRoot(document.createElement('div'))
+  let offered: unknown
+  const Chip = () => {
+    offered = useRunningQuiz()
+    return null
+  }
+  await act(async () => root.render(createElement(Chip)))
+  expect(offered).toMatchObject(QUIZ)
+  await act(async () => void (await wait(MINUTE + SECOND)))
+  expect(offered).toBeNull()
+  expect(runningQuizzes()).toHaveLength(1)
 })

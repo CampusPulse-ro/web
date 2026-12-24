@@ -15,7 +15,7 @@
  * Kept free of React: `useSession()` reads it through `useSyncExternalStore`.
  */
 import { useSyncExternalStore } from 'react'
-import { api, setSessionHooks, type Me, type TokenResponse } from '../api/client'
+import { api, sessionBegan, setSessionHooks, type Me, type TokenResponse } from '../api/client'
 import { queryClient } from '../api/queryClient'
 import { offerPersonalEmail } from './personalEmailState'
 import { forgetSavedCache, keepCacheFor, savedCacheOwner, stopSavingCache } from '../api/savedCache'
@@ -220,6 +220,7 @@ function adopt(tokens: TokenResponse) {
   writeStored({ refreshToken: tokens.refreshToken, userId: tokens.user.id })
   access = { token: tokens.accessToken, expiresAt: Date.now() + lifetimeMs(tokens) }
   setState({ status: 'signedIn', user: tokens.user })
+  sessionBegan()
 }
 
 /**

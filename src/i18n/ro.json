@@ -2353,9 +2353,9 @@
       "timer_other": "Cronometrul de {{count}} de minute pornește acum și merge în continuare dacă închizi CampusPulse.",
       "endAuto": "Când expiră timpul, răspunsurile se predau singure, chiar dacă ești pe altă pagină sau în altă filă. Dacă CampusPulse e închis, Campus Virtual predă ce era salvat.",
       "endAbandon": "Când expiră timpul, CampusPulse predă răspunsurile, chiar dacă ești pe altă pagină sau în altă filă. Nu poate dacă e închis sau calculatorul e în repaus: atunci s-ar putea ca încercarea să nu conteze.",
-      "endGrace_one": "Când expiră timpul, mai ai {{count}} minut ca să trimiți încercarea.",
-      "endGrace_few": "Când expiră timpul, mai ai {{count}} minute ca să trimiți încercarea.",
-      "endGrace_other": "Când expiră timpul, mai ai {{count}} de minute ca să trimiți încercarea.",
+      "endGrace_one": "Când expiră timpul, încercarea trebuie trimisă de tine: ai {{count}} minut pentru asta și nimic n-o trimite în locul tău. Netrimisă până atunci, nu contează.",
+      "endGrace_few": "Când expiră timpul, încercarea trebuie trimisă de tine: ai {{count}} minute pentru asta și nimic n-o trimite în locul tău. Netrimisă până atunci, nu contează.",
+      "endGrace_other": "Când expiră timpul, încercarea trebuie trimisă de tine: ai {{count}} de minute pentru asta și nimic n-o trimite în locul tău. Netrimisă până atunci, nu contează.",
       "only": "Aceasta e singura ta încercare.",
       "last": "Aceasta e ultima ta încercare.",
       "left_one": "Mai ai {{count}} încercare.",
@@ -2486,9 +2486,9 @@
     "aside": "Aveai alt răspuns în acest browser când s-a răspuns la întrebare în altă parte.",
     "takeBack": "Folosește răspunsul din acest browser",
     "refused": "Campus Virtual nu primește răspunsul așa cum e. Schimbă-l, altfel nu se trimite.",
-    "unsent_one": "S-ar putea ca ultimul tău răspuns la întrebarea {{numbers}} să nu fi ajuns pe Campus Virtual. Îl vezi aici până închizi testul.",
-    "unsent_few": "S-ar putea ca ultimele tale răspunsuri la întrebările {{numbers}} să nu fi ajuns pe Campus Virtual. Le vezi aici până închizi testul.",
-    "unsent_other": "S-ar putea ca ultimele tale răspunsuri la întrebările {{numbers}} să nu fi ajuns pe Campus Virtual. Le vezi aici până închizi testul.",
+    "unsent_one": "Răspunsul tău la întrebarea {{numbers}} poate nu a ajuns. Îl vezi aici până închizi testul.",
+    "unsent_few": "Răspunsurile tale la întrebările {{numbers}} poate nu au ajuns. Le vezi aici până închizi testul.",
+    "unsent_other": "Răspunsurile tale la întrebările {{numbers}} poate nu au ajuns. Le vezi aici până închizi testul.",
     "pageOf": "Pagina {{page}} din {{count}}",
     "previous": "Înapoi",
     "next": "Înainte",
@@ -2507,14 +2507,19 @@
       "handedIn": "A expirat timpul la {{name}}. Răspunsurile tale au fost trimise.",
       "abandoned": "A expirat timpul la {{name}} și nu se mai poate trimite.",
       "unknown": "A expirat timpul la {{name}} cât timp CampusPulse era închis.",
-      "unsent_one": "A expirat timpul la {{name}}. E posibil ca pe Campus Virtual să nu fie ultimul tău răspuns la întrebarea {{numbers}}.",
-      "unsent_few": "A expirat timpul la {{name}}. E posibil ca pe Campus Virtual să nu fie ultimele tale răspunsuri la întrebările {{numbers}}.",
-      "unsent_other": "A expirat timpul la {{name}}. E posibil ca pe Campus Virtual să nu fie ultimele tale răspunsuri la întrebările {{numbers}}.",
       "look": "Vezi",
-      "reconnect": "A expirat timpul la {{name}}. Conectează din nou Campus Virtual ca să trimitem răspunsurile.",
-      "elsewhere_one": "{{name}}: încercarea a fost trimisă de pe alt dispozitiv. E posibil ca pe Campus Virtual să nu fie ultimul tău răspuns la întrebarea {{numbers}}.",
-      "elsewhere_few": "{{name}}: încercarea a fost trimisă de pe alt dispozitiv. E posibil ca pe Campus Virtual să nu fie ultimele tale răspunsuri la întrebările {{numbers}}.",
-      "elsewhere_other": "{{name}}: încercarea a fost trimisă de pe alt dispozitiv. E posibil ca pe Campus Virtual să nu fie ultimele tale răspunsuri la întrebările {{numbers}}."
+      "reconnect": "A expirat timpul la {{name}}. Conectează din nou Campus Virtual ca să trimitem răspunsurile."
+    },
+    "ended": {
+      "submitted": "Încercarea ta a fost trimisă",
+      "abandoned": "Încercarea ta nu a fost trimisă la timp",
+      "over": "Încercarea ta s-a încheiat",
+      "away": "„{{name}}” s-a încheiat cât erai în altă parte.",
+      "awayAbandoned": "„{{name}}” s-a încheiat cât erai în altă parte, iar încercarea nu contează.",
+      "missing_one": "Răspunsul tău la întrebarea {{numbers}} poate nu a ajuns.",
+      "missing_few": "Răspunsurile tale la întrebările {{numbers}} poate nu au ajuns.",
+      "missing_other": "Răspunsurile tale la întrebările {{numbers}} poate nu au ajuns.",
+      "open": "Deschide testul"
     },
     "pageFailed": "Pagina nu s-a putut deschide. Încearcă din nou.",
     "summaryFailed": "Rezumatul încercării nu s-a putut citi. Încearcă din nou.",
@@ -2553,11 +2558,13 @@
       "back": "Înapoi la încercare",
       "continue": "Continuă",
       "backStep": "Înapoi",
-      "submit": "Trimite"
+      "submit": "Trimite",
+      "unknown": "CampusPulse nu poate spune acum dacă ai răspuns la toate întrebările."
     },
     "submitFailed": "Nu s-a putut trimite. Răspunsurile tale sunt tot aici: încearcă din nou.",
     "timeUp": {
       "ending": "Timpul a expirat. Trimitem răspunsurile…",
+      "soon": "Timpul a expirat. Încercarea se trimite imediat.",
       "auto": "Timpul a expirat. Răspunsurile au fost trimise.",
       "autoSome": "Timpul a expirat. Încercarea a fost trimisă.",
       "grace_one": "Timpul a expirat. Mai ai {{count}} minut să trimiți.",
@@ -2566,7 +2573,11 @@
       "abandon": "Timpul a expirat. Încercarea nu mai poate fi trimisă.",
       "offline": "Timpul a expirat cât erai offline. Când revii, trimitem răspunsurile nesalvate, dar s-ar putea ca Campus Virtual să nu le mai primească.",
       "sending": "Trimitem răspunsurile…",
-      "reconnect": "Timpul a expirat, dar Campus Virtual primește răspunsurile abia după ce îl conectezi din nou."
+      "reconnect": "Timpul a expirat, dar Campus Virtual primește răspunsurile abia după ce îl conectezi din nou.",
+      "signIn": "Timpul a expirat. Autentifică-te din nou ca să îți putem trimite răspunsurile.",
+      "thenSubmit": "După aceea, încercarea trebuie trimisă tot de tine.",
+      "asking": "Timpul a expirat. Întrebăm Campus Virtual cum s-a încheiat încercarea…",
+      "graceBegins": "Timpul a expirat. Doar tu poți trimite încercarea: butonul apare imediat."
     },
     "result": {
       "pending": "Trimis. Nota apare când o publică profesorul.",
@@ -2611,7 +2622,12 @@
     "uploading_other": "Fișierele tale încă se încarcă. Poți continua după ce ajung.",
     "stopUpload": "Oprește încărcarea",
     "unsentFile": "Întrebarea {{number}}: {{name}} nu s-a încărcat la timp.",
-    "graceEnds": "Timpul a expirat. Mai poți trimite răspunsurile doar câteva clipe."
+    "graceEnds": "Timpul a expirat. Mai poți trimite răspunsurile doar câteva clipe.",
+    "files": {
+      "again": "Întrebarea {{number}}: {{name}} nu a ajuns înainte să primești mai mult timp. Adaugă fișierul din nou.",
+      "notShown": "Fișierele au fost adăugate, dar nu pot fi afișate acum.",
+      "look": "Acestea sunt fișierele de pe Campus Virtual acum. Uită-te la ele, apoi adaugă-le din nou pe ale tale."
+    }
   },
   "remind": {
     "quiz": "Amintește-mi cu 10 minute înainte și când se deschide",

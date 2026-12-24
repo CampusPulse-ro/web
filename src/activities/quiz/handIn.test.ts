@@ -21,6 +21,8 @@ function play(
     look: () => (log.push('look'), next(looks.length > 0 ? looks : ['running'])),
     hopeless: (error) => (error as Error).message === '401',
     asksToConnect: (error) => (error as Error).message === '409',
+    isSignedOut: (error) => (error as Error).message === 'signed out',
+    signedInAgain: () => (log.push('signed in'), Promise.resolve()),
     isOnline: () => true,
     backOnline: () => Promise.resolve(),
     pause: (ms) => (log.push(`${ms / 1000} s`), Promise.resolve()),
@@ -81,6 +83,12 @@ describe('ending an attempt whose time ran out', () => {
       'reconnect',
       'finish',
     ])
+  })
+
+  it('waits for the student to sign in again, and hands in then', async () => {
+    const { ended, log } = play([new Error('signed out'), 'finished'])
+    expect(await ended).toBe('finished')
+    expect(log).toEqual(['ending', 'finish', 'signIn', 'signed in', 'ending', 'finish'])
   })
 
   it('gives up only when asking again is pointless', async () => {

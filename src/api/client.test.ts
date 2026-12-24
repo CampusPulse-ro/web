@@ -43,3 +43,14 @@ it.each([
   await api.GET('/me/subjects')
   expect(accountGone).not.toHaveBeenCalled()
 })
+
+it('tells fetch itself which request goes also from a page being closed: Firefox reads it nowhere else', async () => {
+  const fetch = vi.fn<typeof globalThis.fetch>(() => Promise.resolve(Response.json({})))
+  vi.stubGlobal('fetch', fetch)
+  const params = { path: { cmid: 90, attemptId: 7 } }
+  const body = { confirm: false, timeUp: true, answers: [], filesKept: [] }
+  const finish = '/me/campus-virtual/quizzes/{cmid}/attempts/{attemptId}/finish'
+  await api.POST(finish, { params, body, keepalive: true })
+  await api.POST(finish, { params, body })
+  expect(fetch.mock.calls.map(([, init]) => init?.keepalive)).toEqual([true, false])
+})
